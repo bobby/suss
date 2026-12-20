@@ -6,15 +6,24 @@ parent and es6-iterable/lazy-seq macros are retained. This target uses the origi
 `@@iterator` fallback; native Symbol and instance property lookup are not covered
 by the retained execution evidence.
 
-The 30 cases in `tests/oracle/transducer-cases.json`, recorded on JVM Clojure by
-`scripts/oracle.py` since #597, cover sequence's one/two/variadic clauses,
-completing, eduction reductions and repeated traversal, multi-output and
-completion buffering, nil/false, shortest input, throws, Reduced stopping and
-31/32/33 effect boundaries. A case that records effects binds its own `trace`
-atom and returns the trace with its value. `portable_transducers` checks them
-through compiled macros in both Session phases after GC. One is a known
-failure: JVM Clojure's `sequence` steps its first input when created (#640).
-The chunk-boundary cases leave out the count at creation, so they still match.
+The `sequence-functions` group adds the public higher-order functions,
+sequence operations and transducer factories after their dependencies.
+Its patches expand the pinned definitions in Suss. Stateful transforms
+allocate a fresh volatile per reducing function. Partition buffers hold
+persistent vectors and clear before invoking the downstream reducer.
+
+The JVM Clojure cases in `tests/oracle/transducer-cases.json` cover
+empty inputs, early reduction, completion, repeated traversal, bounded
+infinite sequences, multiple input collections and the 31/32/33 element
+boundaries. Creating a transduced `sequence` probes for its first output
+immediately, which can step several inputs for a filtering transform.
+Realizing a chunk takes up to 32 outputs and probes for the next chunk.
+The one-argument form preserves an existing lazy sequence.
+
+Run `python3 scripts/oracle.py --check` and
+`cargo test --locked -p suss-cli --test cli_portable_data portable_transducers:: -- --test-threads=2`
+to check the JVM recordings and execute both Session phases.
+
 JVM Clojure's eduction is `IReduceInit` only, so `reduce` without an init
 throws; the Eduction patch makes Suss throw too (#641). The init arity,
 `transduce` without an init and `into` with a transducer over an eduction have

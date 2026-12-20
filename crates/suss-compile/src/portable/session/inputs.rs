@@ -98,7 +98,7 @@ impl CompilationSnapshot {
         if !forms.iter().enumerate().any(|(i, form)| {
             matches!(form.kind, Kind::SplicingConditional(_))
                 || (i != 0
-                    && (portable::source::starts_namespace(form)
+                    && (portable::source::starts_input(form)
                         || matches!(form.kind, Kind::Conditional(_))))
         }) {
             return self
@@ -134,7 +134,7 @@ impl CompilationSnapshot {
             if let Some(first) = forms.next() {
                 chunk.push(first);
                 while let Some(next) =
-                    forms.next_if(|form| !portable::source::starts_namespace(form))
+                    forms.next_if(|form| !portable::source::starts_input(form))
                 {
                     chunk.push(next);
                 }
@@ -227,18 +227,9 @@ impl SessionHost<'_> {
             let namespace = input.session_namespace(self.phase)?;
             if let Some(publication) = publication {
                 let mut environment = self.compilation_snapshot().environment;
-                let mut meter = |work| {
-                    self.charge_host_work(work).map_err(|error| Diagnostic {
-                        span: 0..0,
-                        message: error.to_string(),
-                    })
-                };
-                publication
-                    .apply_catalog(&mut environment, &mut meter)
-                    .map_err(SessionError::Compile)?;
-                publication
-                    .apply_runtime(&mut environment, &mut meter)
-                    .map_err(SessionError::Compile)?;
+                let mut meter = |work| self.charge_host_work(work);
+                publication.apply_catalog(&mut environment, &mut meter)?;
+                publication.apply_runtime(&mut environment, &mut meter)?;
                 input.fragment.environment = environment;
             }
             let value = self.eval_prepared_with_link(input, &mut false, |session| {

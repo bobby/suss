@@ -29,13 +29,13 @@ bigint-multiply bigint-multiply-gc bigint-multiply-helper bigint-negate bigint-n
 bigint-rem bigint-string bigint-subtract bigint-test bigint-word-hash binding-bound
 binding-defined binding-force binding-get binding-get-unforced binding-getter
 binding-import-initialization binding-read binding-restore-in binding-root-define binding-root-set
-binding-set binding-set-in binding-snapshot bitwise-current-reducer bitwise-long-operand
+binding-set binding-set-in binding-snapshot binding-try-set bitwise-current-reducer bitwise-long-operand
 builtin-construct-guard builtin-extension-guard builtin-internal-get-guard
 builtin-internal-set-guard call-0 call-1 call-2 call-3 call-4 call-5 call-6 call-7 call-8
 call-entry-0 call-entry-1 call-entry-2 call-entry-3 call-entry-4 call-entry-5 call-entry-6
 call-entry-7 call-entry-8 call-fallback-0 call-fallback-1 call-fallback-2 call-fallback-3
 call-fallback-4 call-fallback-5 call-fallback-6 call-fallback-7 call-fallback-8 call-spread
-callable-bind callable-key-register callable-property-get checked-add checked-divide
+callable-bind callable-key-register callable-marker-test callable-property-get checked-add checked-divide
 checked-divide-primitive checked-identity-add checked-identity-multiply checked-multiply
 checked-negate checked-subtract checked-subtract-primitive class-value-new closure-environment
 closure-named-get closure-new closure-property-fields closure-property-get closure-property-set
@@ -91,7 +91,7 @@ object-method-invoke-6 object-method-invoke-7 object-method-invoke-dispatch obje
 object-method-site-0 object-method-site-1 object-method-site-2 object-method-site-3
 object-method-site-4 object-method-site-5 object-method-site-6 object-method-site-7 object-new
 object-to-primitive packed-array-get-2 packed-array-length packed-array-set-3
-packed-array-type-byte packed-array-type-double packed-array-type-float packed-array-type-int
+packed-array-type-boolean packed-array-type-byte packed-array-type-char packed-array-type-double packed-array-type-float packed-array-type-int
 packed-array-type-long packed-array-type-object packed-array-type-short packed-array?
 predicate-false predicate-identical predicate-nil predicate-number predicate-string predicate-true
 primitive-bit-and-function primitive-bit-and-not-function primitive-bit-clear-function

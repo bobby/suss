@@ -70,7 +70,7 @@ impl Analyzer<'_> {
             span: form.span.clone(),
             metadata: Vec::new(),
             ty: Type::Value,
-            kind: std::sync::Arc::new(Expression::Definition { compiler_root: false, result: None, constant: None,
+            kind: std::sync::Arc::new(Expression::Definition { compiler_root: false, bindable: None, result: None, constant: None,
                 global: global.clone(),
                 name_metadata: Vec::new(),
                 name_span: form.span.clone(),
@@ -168,7 +168,8 @@ impl Analyzer<'_> {
             Kind::Number(value) => Ok(self.literal_form(form, Literal::Number(*value))),
             Kind::Long(value) => Ok(self.literal_form(form, Literal::Long(*value))),
             // Quoted data can't hold it either until #338.
-            Kind::Uuid(value) => self.uuid_literal(form, *value),
+            Kind::Instant(value) => self.tagged_literal(form, "instant-from-ms", [value.0]),
+            Kind::Uuid(value) => self.tagged_literal(form, "uuid-from-parts", [value.most, value.least]),
             Kind::Pattern(value) => self.pattern_literal(form, value),
             Kind::Exact(number) => self.exact_literal(form, number),
             Kind::String(value) => Ok(self.literal_form(form, Literal::String(value.clone()))),
@@ -327,10 +328,15 @@ impl Analyzer<'_> {
         &mut self,
         form: &Form,
         value: Hir,
-        entries: Vec<Form>,
+        mut entries: Vec<Form>,
     ) -> Result<Hir, Diagnostic> {
         if entries.is_empty() {
             return Ok(value);
+        }
+        for key in entries.iter_mut().step_by(2) {
+            normalize_metadata_key(key, false, &mut |work| {
+                self.expander.charge_expansion_work(work, form.span.clone())
+            })?;
         }
         // Analyze the actual merged metadata map in its own source frame. It
         // must not overwrite the enclosing literal's original child records.
@@ -349,14 +355,6 @@ impl Analyzer<'_> {
         }));
         self.data_core_call(form, "with-meta", vec![value, metadata])
     }
-    pub(super) fn attach_constant_metadata(
-        &mut self,
-        form: &Form,
-        value: Hir,
-    ) -> Result<Hir, Diagnostic> {
-        // Empty-list literals are constants, so their metadata remains data.
-        self.attach_data_metadata(form, value, 0, false)
-    }
     fn attach_data_metadata(
         &mut self,
         form: &Form,
@@ -373,10 +371,13 @@ impl Analyzer<'_> {
         let mut retained = reader_data;
         // Reader-data merging precedes construction. Actual source -assoc
         // supplies equality of the resulting compiled runtime keys.
-        let entries = merged_metadata_pairs_metered(form, reader_data, &mut |work| {
+        let mut entries = merged_metadata_pairs_metered(form, reader_data, &mut |work| {
             self.expander.charge_expansion_work(work, form.span.clone())
         })?;
-        for pair in entries.chunks_exact(2) {
+        for pair in entries.chunks_exact_mut(2) {
+            normalize_metadata_key(&mut pair[0], true, &mut |work| {
+                self.expander.charge_expansion_work(work, form.span.clone())
+            })?;
             let key = self.quote_data_impl(&pair[0], depth + 2, reader_data)?;
             let item = self.quote_data_impl(&pair[1], depth + 2, reader_data)?;
             let previous = self.local(form, result.id);
@@ -433,7 +434,7 @@ fn merged_metadata_pairs_metered(
         meter(1)?;
         let pairs = metadata_pairs_metered(prefix, meter)?;
         for (pair_index, pair) in pairs.chunks_exact(2).enumerate() {
-            if !reader_data && irrelevant_metadata_key(&pair[0]) {
+            if !reader_data && reader_annotation(prefix, &pair[0]) {
                 continue;
             }
             let mut previous = None;
@@ -469,6 +470,46 @@ fn merged_metadata_pairs_metered(
         .into_iter()
         .flat_map(|(key, value, _)| [key, value])
         .collect())
+}
+
+// Metadata keys compare by their reader data, including repeated entries
+// in native forms. Materialize the same canonical keys. In evaluated metadata
+// only fold literal data, so computed entries retain effects and duplicate checks.
+fn normalize_metadata_key(
+    key: &mut Form,
+    quoted: bool,
+    meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>,
+) -> Result<bool, Diagnostic> {
+    stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || {
+        meter(1)?;
+        let map = matches!(key.kind, Kind::Map(_));
+        let set = matches!(key.kind, Kind::Set(_));
+        let items = match &mut key.kind {
+            Kind::Map(items) | Kind::Set(items) | Kind::Vector(items) => items,
+            Kind::List(items) if quoted => items,
+            Kind::Tagged { form, .. } if quoted => return normalize_metadata_key(form, quoted, meter),
+            Kind::Nil | Kind::Bool(_) | Kind::Long(_) | Kind::Number(_)
+            | Kind::String(_) | Kind::Keyword(_) => return Ok(true),
+            _ => return Ok(quoted),
+        };
+        let mut data = quoted || key.metadata.is_empty();
+        for item in items.iter_mut() {
+            data &= normalize_metadata_key(item, quoted, meter)?;
+        }
+        if data && (map || set) {
+            let unique = if map {
+                reader_map_entries(items, 0, meter)?.into_iter()
+                    .flat_map(|(key, value)| [key, value]).collect::<Vec<_>>()
+            } else {
+                reader_set_members(items, 0, meter)?
+            };
+            if unique.len() < items.len() {
+                *items = unique.into_iter().map(|entry| super::super::clone_form_metered(entry, meter))
+                    .collect::<Result<Vec<_>, _>>()?;
+            }
+        }
+        Ok(data)
+    })
 }
 
 // Original reader-data normalization. This comparison is deliberately about
@@ -522,6 +563,7 @@ fn reader_key_equal_inner(
         (Kind::Number(a), Kind::Number(b)) => a == b,
         (Kind::Long(a), Kind::Long(b)) => a == b,
         (Kind::Exact(a), Kind::Exact(b)) => a == b,
+        (Kind::Instant(a), Kind::Instant(b)) => a == b,
         (Kind::Uuid(a), Kind::Uuid(b)) => a == b,
         (Kind::Pattern(a), Kind::Pattern(b)) => a == b,
         (Kind::String(a), Kind::String(b)) => a == b,
@@ -589,7 +631,7 @@ fn reader_key_equal_inner(
 }
 // Native Forms can contain repeated map/set entries even though the pinned
 // textual reader rejects some such spellings. Compare their canonical data,
-// matching source map construction's last-value and set uniqueness semantics.
+// using last-value map semantics and unique set membership.
 fn reader_map_entries<'a>(
     items: &'a [Form],
     depth: usize,
@@ -639,10 +681,17 @@ fn reader_set_members<'a>(
     Ok(entries)
 }
 
-fn irrelevant_metadata_key(form: &Form) -> bool {
-    matches!(&form.kind, Kind::Keyword(key) if
-        (key.namespace.is_none() && matches!(key.name.as_str(), "file" | "line" | "column" | "end-column" | "end-line" | "source"))
-        || (key.namespace.as_deref() == Some("cljs.analyzer") && key.name == "analyzed"))
+// Indexing keys inserted by the reader share the enclosing metadata
+// map's span. Keys written inside a metadata map have their own spans.
+pub(crate) fn position_name(form: &Form) -> Option<&str> {
+    let Kind::Keyword(key) = &form.kind else {return None};
+    let name = key.name.as_str();
+    (key.namespace.is_none() && matches!(name, "line" | "column" | "file" | "source" | "end-line" | "end-column")).then_some(name)
+}
+
+fn reader_annotation(prefix: &Form, form: &Form) -> bool {
+    (prefix.span == form.span && matches!(&prefix.kind, Kind::Map(_)) && position_name(form).is_some())
+        || matches!(&form.kind, Kind::Keyword(key) if key.namespace.as_deref() == Some("cljs.analyzer") && key.name == "analyzed")
 }
 fn metadata_pairs_metered(
     prefix: &Form,

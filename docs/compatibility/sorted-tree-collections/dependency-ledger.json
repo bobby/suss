@@ -683,12 +683,11 @@
       "IVector/-assoc-n",
       "IEquiv/-equiv",
       "ILookup/-lookup",
-      "IAssociative/-assoc",
       "ISeq/-first",
       "INext/-next",
       "IMapEntry/-val"
     ],
-    "retained-live": "untyped ret/e, tree-map field, public nth/destructuring, sequence/chunk helpers, comparator and bound predicates remain live",
+    "retained-live": "shared map insertion, tree-map field, public nth/destructuring, sequence/chunk helpers, comparator and bound predicates remain live",
     "evaluation-order": "receiver once; canonical actual method captured before argument expressions; original source order retained"
   },
   "prerequisites": {

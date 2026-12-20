@@ -284,6 +284,7 @@ fn compile_project_typed_with_compile_fuel(
                 optimize_config: world_opt,
                 ..Default::default()
             },
+            world.wasi_imports,
         )?;
         result.insert(name, bytes);
     }

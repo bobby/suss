@@ -16,6 +16,25 @@ from cljs_reviews import data, fields, keyword, validate
 RECIPE = 'docs/compatibility/core-import.json'
 DESTINATION = 'runtime/core-import'
 VERSION = 1
+RECIPE_VERSION = 2
+EXTENSIONS = ('literals', 'original', 'strings', 'patterns', 'bindings', 'api', 'instants', 'jvm', 'tasks')
+
+# Require the complete dependency order even when regenerating from scratch.
+# In particular, vector nodes precede both vector implementations, and the
+# sorted collections need comparison, tree nodes and iterators in that order.
+GROUP_ORDER = (
+    'predicates', 'sequence-protocols', 'hash-primitives', 'lists-and-seqs', 'reduction',
+    'indexed-access', 'metadata-and-hashing', 'vector-nodes', 'atoms-and-volatiles',
+    'identifiers', 'persistent-vectors', 'transient-vectors', 'array-maps',
+    'chunks-and-apply', 'transient-maps', 'hash-tries', 'collection-builders', 'hash-sets',
+    'lazy-sequences', 'constructors-and-subvectors', 'numeric-and-stack', 'vars-and-writers',
+    'identifier-printing', 'queues', 'chunk-transforms', 'higher-order',
+    'destructuring-and-conversions', 'comparison', 'tree-nodes', 'iterators',
+    'sorted-collections', 'sequence-sources', 'sequence-transforms', 'transducers',
+    'delays-and-tags', 'hierarchies-and-multimethods', 'predicates-and-lookup',
+    'stream-printing', 'public-collection-functions', 'sequence-functions', 'pattern-functions',
+    'reference-protocols',
+)
 
 
 def json_data(raw):
@@ -96,6 +115,38 @@ def repository_file(root, path):
     return target
 
 
+def read_recipe(root):
+    """Expand the checked groups once, identically for provenance and assembly."""
+    path = root / RECIPE
+    recipe = json_data(path.read_bytes())
+    exact(recipe, 'schema upstream-commit namespace phase groups'
+          + (' loader' if 'loader' in recipe else ''), 'recipe')
+    if (type(recipe['schema']) is not int or recipe['schema'] != RECIPE_VERSION
+            or recipe['upstream-commit'] != PIN):
+        raise ValueError('unsupported recipe schema or source pin')
+    if recipe['namespace'] != 'suss.core' or recipe['phase'] not in ('runtime', 'macro'):
+        raise ValueError('recipe requires canonical suss.core and an explicit phase')
+    groups = recipe['groups']
+    if not isinstance(groups, list) or tuple(
+            exact(group, 'name sha256', 'group')['name'] for group in groups) != GROUP_ORDER:
+        raise ValueError('missing, duplicate or unexpected core group order')
+    directory = Path(RECIPE).parent / 'core-groups'
+    extras = {p.stem for p in (root / directory).glob('*.json')} - set(GROUP_ORDER)
+    if extras:
+        raise ValueError(f'unregistered core groups: {sorted(extras)}')
+    selections = []
+    for group in groups:
+        name = group['name']
+        raw = repository_file(root, str(directory / f'{name}.json')).read_bytes()
+        if digest(raw) != group['sha256']:
+            raise ValueError(f'stale group hash: {name}')
+        forms = json_data(raw)
+        if not isinstance(forms, list) or not forms:
+            raise ValueError(f'invalid or empty group: {name}')
+        selections.extend(forms)
+    return recipe | {'forms': selections}
+
+
 def build(root=ROOT):
     # inventory_records validates the pin and clean source before any extraction.
     if root != ROOT:
@@ -109,17 +160,8 @@ def build(root=ROOT):
     validate(overlay_path.read_text(), records)
     overlay = fields(data(Scanner(overlay_path.read_text()).all()[0]),
                      'schema upstream-commit reviews', 'overlay')['reviews']
-    recipe_path = root / RECIPE
-    recipe_data = json_data(recipe_path.read_bytes())
-    loader_recipe = recipe_data.pop('loader', None)
-    recipe = exact(recipe_data,
-                   'schema upstream-commit namespace phase forms', 'recipe')
-    if type(recipe['schema']) is not int or recipe['schema'] != VERSION or recipe['upstream-commit'] != PIN:
-        raise ValueError('unsupported recipe schema or source pin')
-    if recipe['namespace'] != 'suss.core' or recipe['phase'] not in ('runtime', 'macro'):
-        raise ValueError('recipe requires canonical suss.core and an explicit phase')
-    if not isinstance(recipe['forms'], list) or not recipe['forms']:
-        raise ValueError('recipe requires selected forms in explicit dependency order')
+    recipe = read_recipe(root)
+    loader_recipe = recipe.get('loader')
     sources, forms, notices = {}, {}, {}
     for relative in SOURCES:
         path = 'clojurescript/' + relative
@@ -192,10 +234,10 @@ def build(root=ROOT):
     loader_sources = {}
     loader_records = {}
     if loader_recipe is not None:
-        exact(loader_recipe, 'before after' + (' original' if 'original' in loader_recipe else ''), 'loader')
+        exact(loader_recipe, 'before after' + ''.join(' ' + stage for stage in EXTENSIONS if stage in loader_recipe), 'loader')
         # Fixed stage order, independent of JSON key order. Original extensions
         # remain separate from licensed standalone upstream setup forms.
-        for stage in ('before', 'after', 'original'):
+        for stage in ('before', 'after', *EXTENSIONS):
             if stage not in loader_recipe:
                 continue
             selection = loader_recipe[stage]
@@ -216,7 +258,7 @@ def build(root=ROOT):
     # Each independently parsed input needs a lexical boundary: a final line
     # comment must not consume the first declaration of the following stage.
     stages = [loader_sources.get('before', ''), '\n\n'.join(adapted_forms),
-              loader_sources.get('after', ''), loader_sources.get('original', '')]
+              *(loader_sources.get(stage, '') for stage in ('after', *EXTENSIONS))]
     output += ''.join(stage + ('' if stage.endswith('\n') else '\n')
                       for stage in stages if stage)
     outputs[artifact] = output.encode()
@@ -228,7 +270,7 @@ def build(root=ROOT):
         'tool-sha256': digest(Path(__file__).read_bytes()),
         'scanner-sha256': digest((root / 'scripts/cljs_inventory.py').read_bytes()),
         'review-validator-sha256': digest((root / 'scripts/cljs_reviews.py').read_bytes()),
-        'recipe': RECIPE, 'recipe-sha256': digest(recipe_path.read_bytes()),
+        'recipe': RECIPE, 'recipe-sha256': digest((root / RECIPE).read_bytes()),
         'reviews-sha256': digest(overlay_path.read_bytes()),
         'inventory-sha256': digest(inventory_path.read_bytes()), 'forms': entries,
         'loader': loader_records,

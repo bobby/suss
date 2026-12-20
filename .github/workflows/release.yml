@@ -1,0 +1,138 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag label for dry-run artifacts (e.g. v0.1.0-alpha.1)'
+        required: false
+        default: 'v0.1.0-dev'
+
+permissions:
+  contents: read
+
+env:
+  CARGO_BUILD_JOBS: 2
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            os: macos-latest
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-22.04
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-22.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository without submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-${{ matrix.target }}
+      - name: Build standalone release binary
+        run: cargo build --release --locked -p suss-cli --bin suss
+      - name: Package tarball and SHA-256 checksum
+        id: pkg
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -eu
+          archive="suss-${TAG}-${TARGET}.tar.gz"
+          stage="$(mktemp -d)"
+          cp target/release/suss "$stage/suss"
+          chmod +x "$stage/suss"
+          cp README.md LICENSE-MIT LICENSE-APACHE "$stage/"
+          mkdir -p "$stage/licenses"
+          cp runtime/core-import/LICENSE "$stage/licenses/core-import-LICENSE"
+          cp runtime/core-import/epl-v10.html "$stage/licenses/epl-v10.html"
+          cp runtime/numeric/NOTICE "$stage/licenses/numeric-NOTICE"
+          tar -czf "$archive" -C "$stage" suss README.md LICENSE-MIT LICENSE-APACHE licenses
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum "$archive" > "${archive}.sha256"
+          else
+            shasum -a 256 "$archive" > "${archive}.sha256"
+          fi
+          echo "archive=${archive}" >> "$GITHUB_OUTPUT"
+      - name: Smoke-test standalone binary and installer outside the repository
+        env:
+          ARCHIVE: ${{ steps.pkg.outputs.archive }}
+        run: |
+          set -eu
+          work="$(mktemp -d)"
+          install_dir="$work/bin"
+          printf 'incorrect checksum\n' > "$work/bad.sha256"
+          if sh scripts/install.sh --archive "$ARCHIVE" --checksum "$work/bad.sha256" --dir "$install_dir"; then
+            echo "Installer accepted an incorrect checksum" >&2
+            exit 1
+          fi
+          test ! -e "$install_dir/suss"
+          sh scripts/install.sh --archive "$ARCHIVE" --checksum "${ARCHIVE}.sha256" --dir "$install_dir"
+          cd "$work"
+          # Only the installed executable is visible to the guest process.
+          mkdir "$work/home"
+          standalone() {
+            env -i HOME="$work/home" PATH="$install_dir" suss "$@"
+          }
+          standalone --version
+          standalone doctor > doctor.txt
+          cat doctor.txt
+          grep -q 'Optional Binaryen unavailable' doctor.txt
+          grep -q 'export SUSS_WASM_OPT=' doctor.txt
+          test "$(standalone -e '(+ 1 2 3)')" = "6"
+          test "$(standalone -e '(= (+ 0.1M 0.2M) 0.3M)')" = "true"
+          repl_out="$(printf '(+ 40 2)\n' | standalone repl)"
+          test "$repl_out" = "42"
+          cat > math.wit <<'WIT'
+          package demo:math;
+          world api {
+            export add: func(a: s64, b: s64) -> s64;
+          }
+          WIT
+          cat > math.sus <<'SUSS'
+          (ns math)
+          (defn ^:export add [a b] (+ a b))
+          SUSS
+          standalone compile math.sus -w math.wit --wit-world api -o math.wasm
+          run_out="$(standalone run math.wasm --invoke add 40 2)"
+          test "$run_out" = "42"
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: suss-${{ matrix.target }}
+          path: |
+            ${{ steps.pkg.outputs.archive }}
+            ${{ steps.pkg.outputs.archive }}.sha256
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/* \
+            --title "Suss $TAG" \
+            --generate-notes

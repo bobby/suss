@@ -9,6 +9,7 @@
 mod parser;
 pub mod forms;
 pub mod edn;
+pub mod instant;
 pub mod uuid;
 
 #[cfg(all(feature = "component", target_family = "wasm"))]

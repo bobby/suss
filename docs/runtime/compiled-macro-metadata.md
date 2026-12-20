@@ -14,17 +14,18 @@ depth64 cap. Actual compiled association supplies
 equality of evaluated runtime keys; the reader-data comparison does not replace
 that runtime operation. Ordered HIR temporaries avoid deep association chains.
 
-Ordinary vector/map/set metadata evaluates expressions in the surrounding lexical
+Ordinary vector/map/set and empty-list metadata evaluates expressions in the surrounding lexical
 environment after collection entries. The `with-meta` callee is captured first.
 Reader merging removes overridden expressions before analysis or evaluation.
-Quoted literals, empty-list constants and native form transport retain metadata
+Quoted literals and native form transport retain metadata
 as data. Discarded data values are not constructed, so redefining a public vector
 factory cannot expose discarded metadata. Surviving metadata entries use textual
 order, following the accepted source-order decision instead of the pinned reader's
 incidental hash iteration or prefix insertion order.
 
-Ordinary runtime constants and collection literals elide the six reader-location
-keys and `cljs.analyzer/analyzed`, matching the pinned analyzer/compiler. The
+Ordinary runtime constants and collection literals elide generated reader
+positions and `cljs.analyzer/analyzed`. Explicit annotations survive, including
+position keys written by users or returned in a fresh macro metadata map. The
 internal `suss.bootstrap/quote-form` compiler form shares quoted-data lowering but
 preserves explicit reader metadata for native form transport and `&form`. This
 purpose is explicit; Runtime and Macro phases have the same literal semantics.
@@ -51,9 +52,14 @@ large doubles, subnormal values and invalid operands.
 phases. Its prelude, `tests/oracle/preludes/macro-metadata.cljc`, defines the
 `form-tag` and `form-line` macros, which read their call form's metadata.
 
-Of its 50 cases, 46 run on the JVM. Four cases still fail for three reasons.
-- the reader drops `:line`, `:column` and `:file` metadata written in the source (#673).
-- metadata on an empty list literal isn't evaluated (#674).
-- calling a non-function evaluates its arguments before failing (#675).
+Metadata keys written in the source, including `:line`, `:column` and
+`:file`, survive quotation and ordinary literal evaluation. The reader's
+own indexing annotations remain available to macros. Metadata expressions
+on an empty list literal are evaluated like those on a vector. Quoted
+metadata remains data.
 
-Four Suss cases cover `IFn` and the chunked sequence protocol.
+The call-order cases check that the callee is evaluated once. A failed
+cast to IFn occurs before argument evaluation. Nil passes the cast, as on
+the JVM, and fails at invocation after the arguments run. Arity errors
+also occur at invocation. Four Suss cases cover IFn and the chunked
+sequence protocol.

@@ -6,7 +6,7 @@ fn assert_flag_is_read_in_the_macro_store_before_operand_analysis() {
         let mut macros = MacroHost::new().unwrap();
         let initial = macros.session.eval("suss.core/*assert*").unwrap();
         assert!(matches!(macros.bridge.read(&mut macros.session, &initial, 0..0).unwrap().kind, Kind::Bool(true)));
-        macros.session.eval("(set! suss.core/*assert* false)").unwrap();
+        macros.session.eval("(alter-var-root #'suss.core/*assert* (constantly false))").unwrap();
         macros.session.collect().unwrap();
         let source = "(assert definitely-missing (also-missing))";
         let omitted = target.eval_with_macros(source, &mut macros).unwrap();
@@ -21,7 +21,7 @@ fn assert_flag_is_read_in_the_macro_store_before_operand_analysis() {
         let repeated_source = "(try (assert false) (catch :default e (ex-message e)))";
         let disabled_known = target.eval_with_macros(repeated_source, &mut macros).unwrap();
         assert!(matches!(bridge.read(&mut target, &disabled_known, 0..0).unwrap().kind, Kind::Nil));
-        macros.session.eval("(set! suss.core/*assert* true)").unwrap();
+        macros.session.eval("(alter-var-root #'suss.core/*assert* (constantly true))").unwrap();
         macros.session.collect().unwrap();
         // Recompile identical text after the flag changes. Expansion must
         // observe current Macro state rather than replaying a cached result.

@@ -1,17 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "0943806cc30e7671db633d406ca33c688c22dcaaa64b5fafacb68248d65f4a86",
-  "known-failures": {
-    "combine-3": "#657",
-    "combine-7": "#657",
-    "combine-8": "#657",
-    "combine-9": "#657",
-    "combine-nil": "#657",
-    "combine-bool": "#657",
-    "combine-string-seed": "#657",
-    "combine-string-hash": "#657"
-  },
+  "cases-sha256": "a2aea09ca465a6e132605a6cff93470df38436c3a9897dcc4ff9894305d6a8a5",
   "cases": [
     {
       "id": "double-0",
@@ -271,7 +261,7 @@
     },
     {
       "id": "double-argument-once",
-      "source": "(do (def double_trace 0) (hash-double (do (set! double_trace (+ double_trace 1)) 1.5)) double_trace)",
+      "source": "(do (def double_trace 0) (hash-double (do (def double_trace (+ double_trace 1)) 1.5)) double_trace)",
       "oracle": "suss",
       "why": "hash-double and hash-long are Suss core internals that hash a double's IEEE words; JVM Clojure hashes a double with Double.hashCode.",
       "expected": "1"
@@ -335,7 +325,7 @@
     },
     {
       "id": "double-throwing-argument",
-      "source": "(do (def hash_throw_trace 0) (try (hash-double (do (set! hash_throw_trace 1) (throw 9))) (catch :default e nil)) hash_throw_trace)",
+      "source": "(do (def hash_throw_trace 0) (try (hash-double (do (def hash_throw_trace 1) (throw 9))) (catch :default e nil)) hash_throw_trace)",
       "oracle": "suss",
       "why": "hash-double and hash-long are Suss core internals that hash a double's IEEE words; JVM Clojure hashes a double with Double.hashCode.",
       "expected": "1"
@@ -412,7 +402,7 @@
     },
     {
       "id": "double-dependency-argument-mutation",
-      "source": "(do (def numeric_review_trace 0) (with-redefs [hash-long (fn [high low] 7)] (hash-double (do (set! hash-long (fn [high low] (do (set! numeric_review_trace (+ numeric_review_trace 1)) 83))) 1.5))) numeric_review_trace)",
+      "source": "(do (def numeric_review_trace 0) (with-redefs [hash-long (fn [high low] 7)] (hash-double (do (alter-var-root #'hash-long (constantly (fn [high low] (do (def numeric_review_trace (+ numeric_review_trace 1)) 83)))) 1.5))) numeric_review_trace)",
       "oracle": "suss",
       "why": "hash-double and hash-long are Suss core internals that hash a double's IEEE words; JVM Clojure hashes a double with Double.hashCode. Shipped core is direct-linked, so redefining hash-long reaches only user call sites, not core's own callers (design doc, direct linking).",
       "expected": "0"
@@ -465,6 +455,16 @@
       "id": "combine-string-hash",
       "source": "(hash-combine 7 \"13\")",
       "expected": "-1640529509"
+    },
+    {
+      "id": "combine-hashcode",
+      "source": "(mapv (fn [x] (hash-combine -7 x)) [nil false true -1 -1.5 -0.0 2N 2.0M 1/2 \"ab\" :abc (symbol \"a\") [1 2] {:a 1} #{1 2}])",
+      "expected": "[1640531982 1640530741 1640530751 1640531982 -1580169202 -506951666 1640531968 1640531357 1640531971 1640528865 620529178 -1013910114 1640530976 626621414 1640531971]"
+    },
+    {
+      "id": "combine-int-cast",
+      "source": "(mapv (fn [x] (try (hash-combine x 0) (catch :default e :threw))) [nil true \"1\" 1.5 1/2 1.5M 2147483648 -2147483649])",
+      "expected": "[:threw :threw :threw -1640531464 -1640531527 -1640531464 :threw :threw]"
     }
   ]
 }

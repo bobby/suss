@@ -83,7 +83,9 @@ you can observe the local host’s denial. Other paths return 404 with
 [middleware](middleware/app.sus) forwards the request to the supplied
 service and changes a successful 200 response to 202. It preserves the body
 and leaves other status codes alone. Both projects include the official HTTP
-world in their WIT file.
+world in their WIT file. Their `deps.sus` files select `:imports :wasi` to
+[derive the import bindings](../../docs/runtime/wit-imports.md#wasi-projects)
+for that world. The same host grants apply with either binding syntax.
 
 `--http` sends an empty GET to the component in process. It accepts an
 absolute path with an optional query. The request uses the authority

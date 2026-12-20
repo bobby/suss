@@ -74,23 +74,72 @@ impl SessionHost<'_> {
             }
             values
         };
+        let result = self.call_foreign(endpoint, values.iter(), None, false, |source, value| {
+            source.export_value(value)
+        })?;
+        self.import_value(result.ok_or(SessionError::ForeignValue)?)
+    }
+
+    /// A projected Var can point back to the original source transformer.
+    /// Read the expansion there so lazy syntax runs under the owner’s fuel
+    /// budget. A normal cross-store callback must never force its result.
+    pub(crate) fn invoke_imported_macro(
+        &mut self,
+        function: &SessionValue,
+        arguments: &[&SessionValue],
+        catalog: Option<crate::portable::ExpansionContext<'_>>,
+        inspecting: bool,
+        span: std::ops::Range<usize>,
+        owner: Option<u64>,
+    ) -> Result<Option<Form>, SessionError> {
+        let endpoint = self.native_value_endpoint(function)?.ok_or(SessionError::ForeignValue)?;
+        if !matches!(endpoint.kind, NativeKind::Function { .. }) {
+            return Err(SessionError::ForeignValue);
+        }
+        self.charge_host_work(arguments.len() as u64 + 3)?;
+        let _values = self.native_values_scope();
+        self.call_foreign(&endpoint, arguments.iter().copied(), catalog, inspecting, |source, result| {
+            let bridge = source.value_state()?.bridge(source)?;
+            if let Some(owner) = owner {
+                let expanded = source.read_native_evaluation(&bridge, result, span)?;
+                source.transport_expansion_constants(expanded, owner)
+            } else {
+                bridge.read(source, result, span)
+            }
+        })
+    }
+
+    fn call_foreign<'a, T>(
+        &mut self,
+        endpoint: &ForeignValue,
+        values: impl ExactSizeIterator<Item = &'a SessionValue>,
+        catalog: Option<crate::portable::ExpansionContext<'_>>,
+        inspecting: bool,
+        decode: impl FnOnce(&mut SessionHost<'_>, &SessionValue) -> Result<T, SessionError>,
+    ) -> Result<Option<T>, SessionError> {
         let mut arguments = Vec::with_capacity(values.len());
-        for value in &values {
+        for value in values {
             arguments.push(self.export_value(value)?);
         }
         let namespace = self.export_function_namespace()?;
-        let result = endpoint.with_source(self, |source, function| {
-            let mut values = Vec::with_capacity(arguments.len());
+        endpoint.with_source(self, |source, function| {
+            let mut values = Vec::with_capacity(arguments.len() + usize::from(catalog.is_some()));
             for argument in arguments {
                 values.push(source.import_value(argument)?);
+            }
+            if let Some(context) = catalog {
+                let bridge = endpoint.active_source("Native macro owner has retired")?.bridge(source)?;
+                let mut graph = crate::portable_macro_graph::AnalysisGraph::new(&bridge, source);
+                values.insert(1, graph.expansion_with_compiler_catalog(context)?);
             }
             let checkpoint = source.enter_function_namespace(namespace)?;
             let result = source.invoke_callable(function, &values.iter().collect::<Vec<_>>());
             let restoration = source.leave_compilation_namespace(&checkpoint);
-            let result = match result { Err(error) => return Err(error), Ok(value) => { restoration?; value } };
-            source.export_value(&result)
-        })?;
-        self.import_value(result)
+            // Inspect before with_source transfers a thrown payload into the caller.
+            let result = crate::portable::expansion::transformer_result(result, inspecting)?;
+            restoration?;
+            result.map(|value| decode(source, &value)).transpose()
+        })
     }
     pub(in super::super) fn construct_foreign_function(
         &mut self,

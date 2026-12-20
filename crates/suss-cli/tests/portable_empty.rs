@@ -3,9 +3,9 @@ use suss_cli::portable_session::{Session, SessionError, SessionValue};
 const FIXTURE: &str = r#"(def empty-trace 0)
 (def saved-empty cljs.core/empty)
 (deftype EmptyDirectProbe [m] cljs.core/IEmptyableCollection
-  (-empty [this] (do (set! empty-trace (+ (* empty-trace 10) 2)) (with-meta [] m))))
+  (-empty [this] (do (def empty-trace (+ (* empty-trace 10) 2)) (with-meta [] m))))
 (deftype EmptyThrowProbe [payload] cljs.core/IEmptyableCollection
-  (-empty [this] (do (set! empty-trace (+ (* empty-trace 10) 3)) (throw payload))))
+  (-empty [this] (do (def empty-trace (+ (* empty-trace 10) 3)) (throw payload))))
 "#;
 // Original shared reference cases, also extracted unchanged for the pinned oracle.
 const CASES_JSON: &str = r#"[
@@ -125,7 +125,7 @@ const CASES_JSON: &str = r#"[
   },
   {
     "id": "source-once",
-    "source": "(do (set! empty-trace 0) (empty (do (set! empty-trace (inc empty-trace)) [1])) (= empty-trace 1))",
+    "source": "(do (def empty-trace 0) (empty (do (def empty-trace (inc empty-trace)) [1])) (= empty-trace 1))",
     "expected": {
       "tag": "bool",
       "value": true
@@ -213,7 +213,7 @@ fn empty_retains_direct_and_native_fallback_and_live_dispatch() {
         session.eval(FIXTURE).unwrap();
         truth(
             &mut session,
-            "(do (set! empty-trace 0) (def empty-direct (EmptyDirectProbe. {:marker 37})) (let [v (empty (do (set! empty-trace 1) empty-direct))] (and (= empty-trace 12) (= (count v) 0) (= (:marker (meta v)) 37))))",
+            "(do (def empty-trace 0) (def empty-direct (EmptyDirectProbe. {:marker 37})) (let [v (empty (do (def empty-trace 1) empty-direct))] (and (= empty-trace 12) (= (count v) 0) (= (:marker (meta v)) 37))))",
         );
         // Core protocols of host types are closed to user code (design
         // decision 2026-10-25), so a non-collection has no empty value.
@@ -222,7 +222,7 @@ fn empty_retains_direct_and_native_fallback_and_live_dispatch() {
         // empty keeps its own -empty while user call sites see redefinition.
         truth(
             &mut session,
-            "(with-redefs [cljs.core/-empty (fn [v] (do (set! empty-trace 56) []))] (do (set! empty-trace 0) (empty empty-direct) (not= empty-trace 56)))",
+            "(with-redefs [cljs.core/-empty (fn [v] (do (def empty-trace 56) []))] (do (def empty-trace 0) (empty empty-direct) (not= empty-trace 56)))",
         );
         truth(
             &mut session,
@@ -260,7 +260,7 @@ fn empty_preserves_throw_payloads_arity_and_recovery_after_gc() {
                 serde_json::json!({"tag":"nil"}),
             ),
         ] {
-            session.eval("(set! empty-trace 0)").unwrap();
+            session.eval("(def empty-trace 0)").unwrap();
             let SessionError::Language(payload) = session.eval(source).unwrap_err() else {
                 panic!("language payload")
             };
@@ -268,7 +268,7 @@ fn empty_preserves_throw_payloads_arity_and_recovery_after_gc() {
             truth(&mut session, "(= empty-trace 3)");
             truth(&mut session, "(= (count (empty [1])) 0)");
         }
-        session.eval("(set! empty-trace 0)").unwrap();
+        session.eval("(def empty-trace 0)").unwrap();
         error(
             &mut session,
             "(empty (EmptyThrowProbe. (suss.bootstrap/error \"empty method\")))",
@@ -278,7 +278,7 @@ fn empty_preserves_throw_payloads_arity_and_recovery_after_gc() {
         truth(&mut session, "(= empty-trace 3)");
         truth(&mut session, "(= (count (empty [1])) 0)");
         session
-            .eval("(def empty-reference (reify)) (set! empty-trace 0)")
+            .eval("(def empty-reference (reify)) (def empty-trace 0)")
             .unwrap();
         let reference = session.eval("empty-reference").unwrap();
         let root = session
@@ -303,14 +303,14 @@ fn empty_preserves_throw_payloads_arity_and_recovery_after_gc() {
                 .unwrap()
         );
         truth(&mut session, "(= empty-trace 3)");
-        session.eval("(set! empty-trace 0)").unwrap();
+        session.eval("(def empty-trace 0)").unwrap();
         let SessionError::Language(payload) = session
-            .eval("(empty (do (set! empty-trace 1) (throw empty-reference)))")
+            .eval("(empty (do (def empty-trace 1) (throw empty-reference)))")
             .unwrap_err()
         else {
             panic!("reference payload")
         };
-        session.eval("(set! empty-reference nil)").unwrap();
+        session.eval("(def empty-reference nil)").unwrap();
         session.collect().unwrap();
         assert!(
             session

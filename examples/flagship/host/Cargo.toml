@@ -1,0 +1,9 @@
+[package]
+name = "suss-flagship-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+wasmtime = { workspace = true }
+tokio = { workspace = true }

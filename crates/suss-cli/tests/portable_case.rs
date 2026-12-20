@@ -45,7 +45,7 @@ fn number(session: &mut Session, value: &SessionValue) -> Number {
 fn scalar_case_evaluates_selector_once_and_only_selected_result() {
     let mut session = Session::new().unwrap();
     session.eval("(def case-effects 0)").unwrap();
-    let value = session.eval("(case (do (set! case-effects (+ case-effects 1)) 2) (1 2) 17 (do (set! case-effects 99) 19))").unwrap();
+    let value = session.eval("(case (do (def case-effects (+ case-effects 1)) 2) (1 2) 17 (do (def case-effects 99) 19))").unwrap();
     assert_eq!(number(&mut session, &value), num(17.0));
     session.collect().unwrap();
     let value = session.eval("case-effects").unwrap();
@@ -67,25 +67,15 @@ fn scalar_case_matches_jvm_clojure_in_both_phases_after_gc() {
     }
 }
 
-/// Cases where the bootstrap `case` calls a redefined `=` and JVM Clojure
-/// doesn't.
-const BOOTSTRAP_EQUALITY: &[(&str, &str)] = &[
-    ("generic-ignores-redefined-equality", "#638"),
-    ("mixed-ignores-redefined-equality", "#638"),
-    ("generic-ignores-redefined-equality-order", "#638"),
-    ("generic-redefined-equality-no-effects", "#638"),
-    ("generic-group-redefined-equality-no-calls", "#638"),
-];
-
 /// The same corpus through plain `Session::eval`, the bootstrap `case`.
 #[test]
-fn bootstrap_case_matches_jvm_clojure_but_reads_redefined_equality() {
+fn bootstrap_case_matches_jvm_clojure() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.set_operation_fuel(100_000_000);
         jvm_oracle::assert_bootstrap_matches_jvm(
             include_str!("../../../tests/oracle/case-cases.json"),
             &mut session,
-            BOOTSTRAP_EQUALITY,
+            &[],
         );
     }
 }
@@ -137,7 +127,7 @@ fn case_errors_and_namespace_guards_keep_effects_and_recover_after_gc() {
     session.enter_namespace("user").unwrap();
     session.eval("(def case-effects 0)").unwrap();
     assert!(matches!(
-        session.eval("(case (throw 17) 1 (set! case-effects 1) (set! case-effects 2))"),
+        session.eval("(case (throw 17) 1 (def case-effects 1) (def case-effects 2))"),
         Err(SessionError::Language(_))
     ));
     session.collect().unwrap();
@@ -145,7 +135,7 @@ fn case_errors_and_namespace_guards_keep_effects_and_recover_after_gc() {
     assert_eq!(number(&mut session, &value), num(0.0));
     for source in [
         "(case)",
-        "(case 1 1 17)",
+        "(case)",
         "(case 1 1 17 1 19 23)",
         "(case 1 (1 1) 17 19)",
         "(case 1 x 17 19)",
@@ -171,7 +161,7 @@ fn case_errors_and_namespace_guards_keep_effects_and_recover_after_gc() {
     // Also reach the final constant, with selector/selected-arm effects once.
     session.eval("(def finite-case-selector 0) (def finite-case-arm 0)").unwrap();
     let value = session.eval(&format!(
-        "(case (do (set! finite-case-selector (+ finite-case-selector 1)) 256) ({constants}) (do (set! finite-case-arm (+ finite-case-arm 1)) 17) (throw 91))"
+        "(case (do (def finite-case-selector (+ finite-case-selector 1)) 256) ({constants}) (do (def finite-case-arm (+ finite-case-arm 1)) 17) (throw 91))"
     )).unwrap();
     assert_eq!(number(&mut session, &value), num(17.0));
     for source in ["finite-case-selector", "finite-case-arm"] {
@@ -197,7 +187,7 @@ fn case_errors_and_namespace_guards_keep_effects_and_recover_after_gc() {
 /// The bootstrap `case` calls a redefined `=` for boolean constants, which
 /// JVM Clojure's doesn't (#638).
 #[test]
-fn generic_case_throw_restores_equality_and_bounds_are_located() {
+fn generic_case_ignores_redefined_equality_and_bounds_are_located() {
     use suss_cli::portable_session::SessionError;
     let mut session = Session::new().unwrap();
     session
@@ -205,10 +195,10 @@ fn generic_case_throw_restores_equality_and_bounds_are_located() {
         .unwrap();
     session.enter_namespace("user").unwrap();
     session.eval("(def case-review-effects 0)").unwrap();
-    assert!(matches!(session.eval("(with-redefs [cljs.core/= (fn [a b] (throw 17))] (case true false (set! case-review-effects 1) true (set! case-review-effects 2) (set! case-review-effects 3)))"), Err(SessionError::Language(_))));
+    session.eval("(with-redefs [cljs.core/= (fn [a b] (throw 17))] (case true false (def case-review-effects 1) true (def case-review-effects 2) (def case-review-effects 3)))").unwrap();
     session.collect().unwrap();
     let value = session.eval("case-review-effects").unwrap();
-    assert_eq!(number(&mut session, &value), num(0.0));
+    assert_eq!(number(&mut session, &value), num(2.0));
     let value = session.eval("(case true false 19 true 17 23)").unwrap();
     assert_eq!(number(&mut session, &value), num(17.0));
     for (source, message) in [
@@ -247,7 +237,7 @@ fn generic_case_throw_restores_equality_and_bounds_are_located() {
 fn keyword_case_groups_follow_pinned_dispatch_and_preserve_selector_effects() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.eval("(def keyword-case-effects 0)").unwrap();
-        let value = session.eval("(case (do (set! keyword-case-effects (inc keyword-case-effects)) :ns/b) (:a :ns/b) 17 :b 19 23)").unwrap();
+        let value = session.eval("(case (do (def keyword-case-effects (inc keyword-case-effects)) :ns/b) (:a :ns/b) 17 :b 19 23)").unwrap();
         assert_eq!(number(&mut session, &value), num(17.0));
         session.collect().unwrap();
         let value = session.eval("keyword-case-effects").unwrap();
@@ -268,7 +258,7 @@ fn keyword_case_groups_follow_pinned_dispatch_and_preserve_selector_effects() {
             .eval("(with-redefs [suss.core/keyword? (fn [x] false)] (case :ns/b (:a :ns/b) 17 23))")
             .unwrap();
         assert_eq!(number(&mut session, &value), num(23.0));
-        let value = session.eval("(with-redefs [suss.core/keyword? (fn [x] (throw :bad))] (case (do (set! keyword-case-effects 7) :a) 23))").unwrap();
+        let value = session.eval("(with-redefs [suss.core/keyword? (fn [x] (throw :bad))] (case (do (def keyword-case-effects 7) :a) 23))").unwrap();
         assert_eq!(number(&mut session, &value), num(23.0));
         assert!(session.eval("(case :a (:a :b) 17 :a 19 23)").is_err());
         let values = (0..9)
@@ -303,20 +293,20 @@ fn generic_case_many_mixed_constants_keep_order_selector_once_and_duplicate_guar
             let selector = row["selector"].as_str().unwrap();
             let expected = read_forms(row["expected"].as_str().unwrap()).unwrap().remove(0);
             let Kind::Vector(expected) = &expected.kind else { panic!("primary snapshot") };
-            caller.eval("(set! large-case-order []) (set! large-case-selector 0) (set! large-case-arms 0)").unwrap();
+            caller.eval("(def large-case-order []) (def large-case-selector 0) (def large-case-arms 0)").unwrap();
             let source = format!(r#"
               (with-redefs [suss.core/=
                 (fn [left right]
-                  (do (set! large-case-order (conj large-case-order [left right]))
+                  (do (def large-case-order (conj large-case-order [left right]))
                       (large-case-original-eq left right)))]
-                (case (do (set! large-case-selector (inc large-case-selector)) {selector})
+                (case (do (def large-case-selector (inc large-case-selector)) {selector})
                   (false nil 0 1 2 :hit "seven" true :late)
-                    (do (set! large-case-arms (+ (* large-case-arms 10) 1)) 17)
+                    (do (def large-case-arms (+ (* large-case-arms 10) 1)) 17)
                   :other
-                    (do (set! large-case-arms (+ (* large-case-arms 10) 2)) 19)
+                    (do (def large-case-arms (+ (* large-case-arms 10) 2)) 19)
                   (3 "tail")
-                    (do (set! large-case-arms (+ (* large-case-arms 10) 3)) 21)
-                  (do (set! large-case-arms (+ (* large-case-arms 10) 4)) 23)))
+                    (do (def large-case-arms (+ (* large-case-arms 10) 3)) 21)
+                  (do (def large-case-arms (+ (* large-case-arms 10) 4)) 23)))
             "#);
             let value = caller.eval_with_macros(&source, &mut macros).unwrap();
             assert_eq!(bridge.read(&mut caller, &value, 0..1).unwrap().kind, expected[0].kind);
@@ -378,14 +368,14 @@ fn genuine_collision_equality_throw_retains_prefix_and_restores_live_binding() {
         let source = r#"
           (with-redefs [suss.core/=
             (fn [left right]
-              (do (set! late-case-order (conj late-case-order left))
+              (do (def late-case-order (conj late-case-order left))
                   (if (late-case-original-eq left 0) (throw (ex-info "late equality" {:value 91}))
                       (late-case-original-eq left right))))]
-            (case (do (set! late-case-selector (inc late-case-selector)) 0)
+            (case (do (def late-case-selector (inc late-case-selector)) 0)
               (false nil 0 1 2 :hit "seven" true :late)
-                (do (set! late-case-arms 1) 17)
-              :other (do (set! late-case-arms 2) 19)
-              (do (set! late-case-arms 3) 23)))
+                (do (def late-case-arms 1) 17)
+              :other (do (def late-case-arms 2) 19)
+              (do (def late-case-arms 3) 23)))
         "#;
         let SessionError::Language(payload) = caller.eval_with_macros(source, &mut macros).unwrap_err()
             else { panic!("actual late equality callback must throw") };

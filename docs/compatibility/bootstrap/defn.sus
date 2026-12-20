@@ -27,5 +27,5 @@
       (throw (ex-info "defn requires at least one signature" {})))
     (list 'def (with-meta name attributes)
       (if (:tag attributes)
-        (with-meta (cons 'suss.core/fn (seq signatures)) {:rettag (:tag attributes)})
-        (cons 'suss.core/fn (seq signatures))))))
+        (with-meta (cons 'clojure.core/fn (seq signatures)) {:rettag (:tag attributes)})
+        (cons 'clojure.core/fn (seq signatures))))))

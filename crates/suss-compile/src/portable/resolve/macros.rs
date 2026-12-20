@@ -180,10 +180,13 @@ impl Environment {
     }
     /// Whether `resolve` finds `name` as one of `namespace`'s own bindings.
     pub(crate) fn declares(&self, phase: Phase, namespace: &str, name: &str) -> bool {
+        self.declared_global(phase, namespace, name).is_some()
+    }
+    pub(crate) fn declared_global(&self, phase: Phase, namespace: &str, name: &str) -> Option<&Global> {
         let global = Global { phase, namespace: namespace.into(), name: name.into() };
-        self.bindings
-            .get(&global)
-            .is_some_and(|binding| !matches!(binding, Binding::InternalCell(_) | Binding::ReaderCell(_)))
+        self.bindings.get_key_value(&global)
+            .filter(|(_, binding)| !matches!(binding, Binding::InternalCell(_) | Binding::ReaderCell(_)))
+            .map(|(identity, _)| identity)
     }
     /// The bounded bootstrap macro lookup is separate from ordinary var lookup:
     /// lexical locals (handled by HIR) hide macros. User runtime definitions also
@@ -200,6 +203,9 @@ impl Environment {
                 && BOOTSTRAP_MACROS.contains(&&*global.name)
             {
                 Some(&*global.name)
+            } else if matches!(symbol.name.as_str(), "<" | "<=" | ">" | ">=" | "==") {
+                // A referred non-core function owns this call site.
+                None
             } else {
                 (BOOTSTRAP_MACROS.contains(&symbol.name.as_str()) && !scope.excluded_core.contains(&symbol.name))
                 .then_some(symbol.name.as_str())
@@ -236,6 +242,7 @@ impl Environment {
                     | "or"
                     | "cond"
                     | "case"
+                    | "selector"
                     | "declare"
                     | "caching-hash"
                     | "->"

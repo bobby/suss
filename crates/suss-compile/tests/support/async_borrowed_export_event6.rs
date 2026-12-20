@@ -23,7 +23,7 @@ const SOURCE_EVENT6: &str = r#"(ns app (:require [host] [suss.async]) (:require-
    (do (host/read (get @held 1)) 1) 0)
   (if (and (host/native-ready) (or (not (== cleanup-mode 2)) cleanup-entered)) 1 0)))
 (defn work [owner ticket mode offset]
- (when (== ticket 1) (set! cleanup-mode mode) (set! cleanup-entered false) (reset! unclaimed nil))
+ (when (== ticket 1) (def cleanup-mode mode) (def cleanup-entered false) (reset! unclaimed nil))
  (future
   (swap! held assoc ticket owner)
   (let [value (host/read owner) id (host/identity owner) request (host/read-async owner ticket)]
@@ -35,7 +35,7 @@ const SOURCE_EVENT6: &str = r#"(ns app (:require [host] [suss.async]) (:require-
     (finally
      (suss.async/cancel! request)
      (when (and (== ticket 1) (> mode 0))
-      (set! cleanup-entered true)
+      (def cleanup-entered true)
       (let [answer (await (host/read-async owner 301))]
        (when-not (== answer value) (throw "incoming canonical cleanup changed value"))))
      (when-not (and (== (host/read owner) value) (== (host/identity owner) id))

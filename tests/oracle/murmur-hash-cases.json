@@ -1,10 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "625ddb8e2ee48523abbc3d882f81800ba546e156984323c62c0b82ae98ce571f",
-  "known-failures": {
-    "collection-mix-4": "#657"
-  },
+  "cases-sha256": "eae9edd30af64f967de03d68c408dbced5742dfc7522ad34b8a346787940f3c1",
   "cases": [
     {
       "id": "mix-k-0",
@@ -437,6 +434,11 @@
       "oracle": "suss",
       "why": "The m3 helpers and hash-long are Suss core internals behind its Murmur3 hashing; JVM Clojure's Murmur3 is the Java class clojure.lang.Murmur3.",
       "expected": "-2147483648"
+    },
+    {
+      "id": "collection-mix-invalid",
+      "source": "(mapv (fn [[a b]] (try (mix-collection-hash a b) (catch :default e :threw))) [[1 2147483648] [2147483648 1] [nil 0] [1 true] [1.5 2.9]])",
+      "expected": "[:threw :threw :threw :threw 1734656966]"
     }
   ]
 }

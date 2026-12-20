@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "1ee95012dbdb4b08066b66cf96cb05243d66f3ecf8afee6084c5f3c00b502ea4",
+  "cases-sha256": "42695ea4578c213a98a90a31c6cf25942c95cc3a6ff068d1dde8fd90ca7fc53f",
   "cases": [
     {
       "id": "global-cache-miss",
@@ -33,42 +33,42 @@
     },
     {
       "id": "false-is-cached",
-      "source": "(do (set! hash-cache false) (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
+      "source": "(do (def hash-cache false) (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "false"
     },
     {
       "id": "zero-is-cached",
-      "source": "(do (set! hash-cache 0) (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
+      "source": "(do (def hash-cache 0) (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "0"
     },
     {
       "id": "negative-zero-bits-preserved",
-      "source": "(do (set! hash-cache -0.0) (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
+      "source": "(do (def hash-cache -0.0) (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "-0.0"
     },
     {
       "id": "nan-is-cached",
-      "source": "(do (set! hash-cache ##NaN) (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
+      "source": "(do (def hash-cache ##NaN) (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "##NaN"
     },
     {
       "id": "cached-string-preserved",
-      "source": "(do (set! hash-cache \"cached\") (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
+      "source": "(do (def hash-cache \"cached\") (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "\"cached\""
     },
     {
       "id": "nil-hash-result-recomputed",
-      "source": "(do (def hash-calls (array 0)) (def nil-hasher (fn [x] (do (aset hash-calls 0 (inc (aget hash-calls 0))) nil))) (set! hash-cache nil) (suss.core/caching-hash 7 nil-hasher hash-cache) (suss.core/caching-hash 7 nil-hasher hash-cache) (aget hash-calls 0))",
+      "source": "(do (def hash-calls (array 0)) (def nil-hasher (fn [x] (do (aset hash-calls 0 (inc (aget hash-calls 0))) nil))) (def hash-cache nil) (suss.core/caching-hash 7 nil-hasher hash-cache) (suss.core/caching-hash 7 nil-hasher hash-cache) (aget hash-calls 0))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "2"
@@ -145,7 +145,7 @@
     },
     {
       "id": "hash-function-called-once",
-      "source": "(do (def hash-once (array 0)) (set! hash-cache nil) (suss.core/caching-hash 7 (fn [x] (do (aset hash-once 0 (inc (aget hash-once 0))) (* x 3))) hash-cache) (aget hash-once 0))",
+      "source": "(do (def hash-once (array 0)) (def hash-cache nil) (suss.core/caching-hash 7 (fn [x] (do (aset hash-once 0 (inc (aget hash-once 0))) (* x 3))) hash-cache) (aget hash-once 0))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "1"
@@ -166,7 +166,7 @@
     },
     {
       "id": "callee-throw-suppresses-collection",
-      "source": "(do (set! hash-cache nil) (aset hash-effects 0 0) (try (suss.core/caching-hash (hash-mark 2 7) (throw (hash-mark 1 91)) hash-cache) (catch :default e nil)) (aget hash-effects 0))",
+      "source": "(do (def hash-cache nil) (aset hash-effects 0 0) (try (suss.core/caching-hash (hash-mark 2 7) (throw (hash-mark 1 91)) hash-cache) (catch :default e nil)) (aget hash-effects 0))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "1"
@@ -180,14 +180,14 @@
     },
     {
       "id": "miss-overwrites-operand-cache-mutation",
-      "source": "(do (set! hash-cache nil) (suss.core/caching-hash (do (set! hash-cache 53) 7) (do (set! hash-cache 41) (fn [x] (* x 3))) hash-cache) hash-cache)",
+      "source": "(do (def hash-cache nil) (suss.core/caching-hash (do (def hash-cache 53) 7) (do (def hash-cache 41) (fn [x] (* x 3))) hash-cache) hash-cache)",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "21"
     },
     {
       "id": "false-hash-is-stored-hit",
-      "source": "(do (def review-hash-count (array 0)) (set! hash-cache nil) (suss.core/caching-hash 7 (fn [x] (do (aset review-hash-count 0 (inc (aget review-hash-count 0))) false)) hash-cache) (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
+      "source": "(do (def review-hash-count (array 0)) (def hash-cache nil) (suss.core/caching-hash 7 (fn [x] (do (aset review-hash-count 0 (inc (aget review-hash-count 0))) false)) hash-cache) (suss.core/caching-hash (throw 31) (throw 37) hash-cache))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "false"
@@ -222,7 +222,7 @@
     },
     {
       "id": "cached-callable-identity",
-      "source": "(do (def review-cached-function (fn [x] x)) (set! hash-cache review-cached-function) (identical? review-cached-function (suss.core/caching-hash (throw 31) (throw 37) hash-cache)))",
+      "source": "(do (def review-cached-function (fn [x] x)) (def hash-cache review-cached-function) (identical? review-cached-function (suss.core/caching-hash (throw 31) (throw 37) hash-cache)))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "true"
@@ -236,7 +236,7 @@
     },
     {
       "id": "qualified-global-key-ignores-local-shadow",
-      "source": "(do (set! hash-cache nil) (let [hash-cache 91] (suss.core/caching-hash 7 (fn [x] (* x 3)) user/hash-cache)))",
+      "source": "(do (def hash-cache nil) (let [hash-cache 91] (suss.core/caching-hash 7 (fn [x] (* x 3)) user/hash-cache)))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart.",
       "expected": "21"
@@ -257,7 +257,7 @@
     },
     {
       "id": "callable-hash-function-miss-and-hit",
-      "source": "(do\n  (def memo-call-count 0)\n  (def memo-call-cache nil)\n  (deftype MemoCallable [] IFn\n    (-invoke [this value]\n      (do (set! memo-call-count (inc memo-call-count)) (+ value 62))))\n  (def memo-call-ordinary ((MemoCallable.) 9))\n  (set! memo-call-count 0)\n  (def memo-call-first (suss.core/caching-hash 9 (MemoCallable.) memo-call-cache))\n  (def memo-call-hit (suss.core/caching-hash (throw 31) (throw 37) memo-call-cache))\n  (vector memo-call-ordinary memo-call-first memo-call-hit memo-call-count))",
+      "source": "(do\n  (def memo-call-count 0)\n  (def memo-call-cache nil)\n  (deftype MemoCallable [] IFn\n    (-invoke [this value]\n      (do (def memo-call-count (inc memo-call-count)) (+ value 62))))\n  (def memo-call-ordinary ((MemoCallable.) 9))\n  (def memo-call-count 0)\n  (def memo-call-first (suss.core/caching-hash 9 (MemoCallable.) memo-call-cache))\n  (def memo-call-hit (suss.core/caching-hash (throw 31) (throw 37) memo-call-cache))\n  (vector memo-call-ordinary memo-call-first memo-call-hit memo-call-count))",
       "oracle": "suss",
       "why": "caching-hash is the ClojureScript core macro behind cached collection and record hashes; it reads and assigns a cache place, here a global or a ^:mutable field. JVM Clojure caches hashes in Java fields and has no counterpart. Here the hash function is a callable deftype.",
       "expected": "[71 71 71 1]"

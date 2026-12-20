@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "92781173a491eb02a77cb2cd209ea95e3fdafbea999bf147450439405bb85272",
+  "replacement": "(def ^{:doc \"Return true for a Pattern value.\" :arglists '([x])} regexp?\n  (fn [x] (rx-pattern? x)))",
+  "rationale": "Replace the JavaScript RegExp dependency with the Suss Pattern interpreter and JVM match and capture semantics. Return true for a Pattern value."
+}

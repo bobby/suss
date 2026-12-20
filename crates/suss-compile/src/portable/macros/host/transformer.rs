@@ -2,10 +2,34 @@
 use super::*;
 
 impl MacroHost<'_> {
+    fn fallback_expand(
+        &mut self, form: &Form, context: ExpansionContext<'_>,
+        on_throw: Option<&mut dyn FnMut(String)>,
+    ) -> Result<Option<Form>, Diagnostic> {
+        if self.fallback.is_none() { return Ok(None); }
+        let result = self.fallback_step(form.span.clone(), true, |host| host.expand_with_handler(form, context, on_throw));
+        if matches!(&result, Ok(Some(_))) { catalog(&self.catalog).source_expansions += 1; }
+        // Context entry and restoration run outside the transformer's
+        // own stage tracking. Fuel exhaustion there still belongs to this
+        // source invocation. Keep cancellation and guest payloads intact.
+        if result.is_err()
+            && let Some(error) = self.invocation_error.take_if(|error| {
+                matches!(error, SessionError::Trap(trap)
+                    if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel))
+            })
+        {
+            return Err(Diagnostic {
+                span: form.span.clone(),
+                message: format!("Compiled macro expansion failed during isolated invocation: {error}"),
+            });
+        }
+        result
+    }
     pub(super) fn expand_form(
         &mut self,
         form: &Form,
         context: ExpansionContext<'_>,
+        on_throw: Option<&mut dyn FnMut(String)>,
     ) -> Result<Option<Form>, Diagnostic> {
         let Kind::List(items) = &form.kind else {
             return Ok(None);
@@ -42,7 +66,7 @@ impl MacroHost<'_> {
                 .last()
                 .is_some_and(|module| module.external)
             {
-                return self.fallback_expand(form, context);
+                return self.fallback_expand(form, context, on_throw);
             }
             self.define_inline_macro(form, context.environment, context.phase)
                 .map_err(|error| Diagnostic {
@@ -213,7 +237,7 @@ impl MacroHost<'_> {
             {
                 return Ok(None);
             }
-            return self.fallback_expand(form, context);
+            return self.fallback_expand(form, context, on_throw);
         };
         let (mut caller_form_free, mut environment_free, mut compiler_catalog) = {
             let state = catalog(&self.catalog);
@@ -230,6 +254,7 @@ impl MacroHost<'_> {
         // A canonical caller Var owns its cell even when its function still
         // belongs to the isolated source Store. Authenticate the function,
         // rather than deriving its body proofs from the cell's owner.
+        let mut imported_transformer = false;
         if native && binding_override {
             self.session
                 .charge_host_work((target.0.len() + target.1.len()) as u64 * 4 + 32)
@@ -247,6 +272,7 @@ impl MacroHost<'_> {
                     caller_form_free = proof.caller_form_free;
                     environment_free = proof.environment_free;
                     compiler_catalog = proof.compiler_catalog;
+                    imported_transformer = true;
                 }
             }
         }
@@ -259,10 +285,11 @@ impl MacroHost<'_> {
             .current_namespace(context.phase)
             .to_owned();
         let origin = context.origin;
+        let inspecting = on_throw.is_some();
         let result = crate::portable::expansion::invoke(
             &mut self.session,
             form,
-            |session| -> Result<Form, SessionError> {
+            |session| -> Result<Option<Form>, SessionError> {
                 trace_fuel(session, &target, "start")?;
                 let mut meter = |work| {
                     session.charge_host_work(work).map_err(|error| Diagnostic {
@@ -303,20 +330,27 @@ impl MacroHost<'_> {
                 // A macro that cannot read &env receives nil instead of a
                 // materialized analysis graph; nothing else can observe it.
                 stage = "caller &env input transport".into();
-                let caller_environment = if environment_free {
-                    self.bridge.quote(
+                let mut owner_catalog = None;
+                let mut arguments = vec![caller_form];
+                if imported_transformer && !environment_free
+                    && matches!(compiler_catalog, Some(CompilerCatalogMode::Full)) {
+                    // Keep the analyzer graph shared. Sending the materialized
+                    // catalog back through Form would expand every shared edge.
+                    catalog(&self.catalog).environment_materializations += 1;
+                    owner_catalog = Some(context);
+                } else if environment_free {
+                    arguments.push(self.bridge.quote(
                         session,
                         Form {
                             span: form.span.clone(),
                             metadata: vec![],
                             kind: Kind::Nil,
                         },
-                    )?
+                    )?);
                 } else {
                     catalog(&self.catalog).environment_materializations += 1;
                     let mut graph = AnalysisGraph::new(&self.bridge, session);
-                    let mode = compiler_catalog;
-                    match mode {
+                    arguments.push(match compiler_catalog {
                         Some(CompilerCatalogMode::Full) => {
                             graph.expansion_with_compiler_catalog(context)?
                         }
@@ -327,9 +361,8 @@ impl MacroHost<'_> {
                             graph.native_evaluation_locals(context)?
                         }
                         None => graph.expansion(context)?,
-                    }
-                };
-                let mut arguments = vec![caller_form, caller_environment];
+                    });
+                }
                 trace_fuel(session, &target, "caller-environment")?;
                 let Kind::List(caller_items) = &caller_data.kind else {
                     unreachable!("matched macro call")
@@ -402,17 +435,29 @@ impl MacroHost<'_> {
                     None
                 };
                 stage = "compiled macro invocation".into();
-                let invocation = session.invoke(&function, &arguments);
+                enum Expansion {
+                    Local(SessionValue),
+                    Imported(Form),
+                }
+                let invocation = if imported_transformer {
+                    session.invoke_imported_macro(&function, &arguments, owner_catalog,
+                        inspecting, form.span.clone(), native_owner)
+                        .map(|result| result.map(Expansion::Imported))
+                } else {
+                    crate::portable::expansion::transformer_result(
+                        session.invoke(&function, &arguments), inspecting)
+                        .map(|result| result.map(Expansion::Local))
+                };
                 let restoration = match &namespace_checkpoint {
                     Some(checkpoint) => session.leave_compilation_namespace(checkpoint),
                     None => Ok(()),
                 };
-                let invocation = match invocation {
-                    Err(error) => Err(error),
-                    Ok(value) => restoration.map(|()| value),
-                };
                 let result = match invocation {
-                    Ok(value) => value,
+                    Ok(value) => {
+                        restoration?;
+                        let Some(value) = value else { return Ok(None); };
+                        value
+                    }
                     Err(error) => {
                         if native || native_owner.is_some() {
                             return Err(error);
@@ -441,14 +486,18 @@ impl MacroHost<'_> {
                 };
                 trace_fuel(session, &target, "invoked")?;
                 stage = "expanded result transport".into();
-                let expanded = if let Some(owner) = native_owner {
-                    let expanded =
-                        session.read_native_evaluation(&self.bridge, &result, form.span.clone())?;
-                    session.transport_expansion_constants(expanded, owner)?
-                } else {
-                    self.bridge.read(session, &result, form.span.clone())?
+                let mut expanded = match (result, native_owner) {
+                    (Expansion::Imported(form), _) => form,
+                    (Expansion::Local(value), Some(owner)) => {
+                        let expanded = session.read_native_evaluation(&self.bridge, &value, form.span.clone())?;
+                        session.transport_expansion_constants(expanded, owner)?
+                    }
+                    (Expansion::Local(value), None) => self.bridge.read(session, &value, form.span.clone())?,
                 };
                 trace_fuel(session, &target, "decoded")?;
+                restore_written_positions(&caller_data, &mut expanded, |work| {
+                    session.charge_host_work(work)
+                })?;
                 crate::portable::expansion::record(
                     session,
                     &target.0,
@@ -457,7 +506,7 @@ impl MacroHost<'_> {
                     &caller_data,
                     &expanded,
                 )?;
-                Ok(expanded)
+                Ok(Some(expanded))
             },
         );
         if let Some(before) = before {
@@ -467,7 +516,12 @@ impl MacroHost<'_> {
             }
         }
         match result {
-            Ok(value) => Ok(Some(value)),
+            Ok(value) => {
+                if let (None, Some(handler)) = (&value, on_throw) {
+                    handler(format!("Error expanding {}/{}", target.0, target.1));
+                }
+                Ok(value)
+            }
             Err(error) => {
                 let detail = match &error {
                     SessionError::Compile(diagnostic) if diagnostic.span == form.span => {
@@ -492,4 +546,115 @@ impl MacroHost<'_> {
             }
         }
     }
+}
+
+// The macro bridge transports metadata as ordinary maps, without byte spans.
+// Only elide unchanged reader entries. Recover written spans before filtering the
+// reader's indexing keys. Use the reader's end coordinates so reordering or
+// copying two equal arguments does not transfer annotations between them.
+fn restore_written_positions(
+    input: &Form,
+    output: &mut Form,
+    mut charge: impl FnMut(u64) -> Result<(), SessionError>,
+) -> Result<(), SessionError> {
+    fn coordinate(metadata: &[Form], end: bool) -> Option<(i64, i64)> {
+        let mut line = None;
+        let mut column = None;
+        for prefix in metadata.iter().rev() {
+            if let Kind::Map(entries) = &prefix.kind {
+                for pair in entries.chunks_exact(2) {
+                    if let (Kind::Keyword(key), Kind::Long(value)) = (&pair[0].kind, &pair[1].kind)
+                    {
+                        if key.namespace.is_none() {
+                            match key.name.as_str() {
+                                "end-line" if end => line = Some(*value),
+                                "line" if !end => line = Some(*value),
+                                "column" if !end => column = Some(*value),
+                                "end-column" if end => column = Some(*value),
+                                _ => (),
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Some((line?, column?))
+    }
+    use crate::portable::hir::position_name;
+    // Track the winning prefix per key. None denotes explicit metadata.
+    // Remember the actual indexed value so a macro may replace a coordinate
+    // while retaining all other entries from the original metadata map.
+    let mut positions = std::collections::BTreeMap::new();
+    let mut starts = std::collections::BTreeMap::new();
+    let mut pending = vec![input];
+    while let Some(node) = pending.pop() {
+        charge(1 + node.metadata.len() as u64)?;
+        if let Some(coord) = coordinate(&node.metadata, true) {
+            if let Some(start) = coordinate(&node.metadata, false) {
+                starts
+                    .entry(start)
+                    .and_modify(|old| *old = None)
+                    .or_insert(Some(coord));
+            }
+            for prefix in node.metadata.iter().rev() {
+                if let Some(name) = position_name(prefix) {
+                    positions.insert((coord, name), (None, &prefix.span));
+                }
+                if let Kind::Map(entries) = &prefix.kind {
+                    charge(entries.len() as u64)?;
+                    for pair in entries.chunks_exact(2) {
+                        if let Some(name) = position_name(&pair[0]) {
+                            let indexed = (pair[0].span == prefix.span).then_some(&pair[1].kind);
+                            positions.insert((coord, name), (indexed, &pair[0].span));
+                        }
+                    }
+                }
+            }
+        }
+        if let Kind::List(items) | Kind::Vector(items) | Kind::Map(items) | Kind::Set(items) =
+            &node.kind
+        {
+            pending.extend(items);
+        }
+    }
+    let mut pending = vec![output];
+    while let Some(node) = pending.pop() {
+        charge(1 + node.metadata.len() as u64)?;
+        // If a macro moved the end, match by an unambiguous start.
+        let coord = coordinate(&node.metadata, true)
+            .filter(|end| positions.contains_key(&(*end, "end-line")))
+            .or_else(|| {
+                starts
+                    .get(&coordinate(&node.metadata, false)?)
+                    .copied()
+                    .flatten()
+            });
+        for prefix in &mut node.metadata {
+            if let Kind::Map(entries) = &mut prefix.kind {
+                charge(entries.len() as u64)?;
+                for pair in entries.chunks_exact_mut(2) {
+                    let Some(name) = position_name(&pair[0]) else {
+                        continue;
+                    };
+                    match coord.and_then(|coord| positions.get(&(coord, name))) {
+                        Some((Some(Kind::Long(old)), _)) if matches!(&pair[1].kind, Kind::Long(new) if new == old) => {
+                            ()
+                        }
+                        Some((Some(Kind::String(old)), _)) if matches!(&pair[1].kind, Kind::String(new) if new == old) => {
+                            ()
+                        }
+                        Some((None, span)) => pair[0].span = (*span).clone(),
+                        // A new or modified annotation was written at this call.
+                        _ => pair[0].span = prefix.span.start..prefix.span.start,
+                    }
+                }
+            }
+        }
+        if let Kind::List(items) | Kind::Vector(items) | Kind::Map(items) | Kind::Set(items) =
+            &mut node.kind
+        {
+            pending.extend(items);
+        }
+    }
+    Ok(())
 }

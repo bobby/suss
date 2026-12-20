@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "a4416d2133c1ca5725d6ce7cbc87d6fa64b72d58d1d7d9086ad825d8d50f8019",
+  "replacement": "(def ^{:doc \"Returns a lazy seq of the intermediate values of the reduction (as\n  per reduce) of coll by f, starting with init.\" :arglists '([f coll] [f init coll])} reductions\n  (fn ([f coll]\n   (LazySeq. nil (fn* []\n     (if-let [s (seq coll)]\n       (reductions f (first s) (rest s))\n       (list (f)))) nil nil))\n  ([f init coll]\n   (if (reduced? init)\n     (list @init)\n     (cons init\n       (LazySeq. nil (fn* []\n         (let [s (seq coll)] (when s\n           (reductions f (f init (first s)) (rest s))))) nil nil))))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order. Expand lazy thunks and once-only bindings into Suss."
+}

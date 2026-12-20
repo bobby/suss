@@ -203,7 +203,7 @@ impl Analyzer<'_> {
             span: span.clone(),
             metadata: Vec::new(),
             ty: Type::Value,
-            kind: std::sync::Arc::new(Expression::Definition { compiler_root: false, result: None, constant: None,
+            kind: std::sync::Arc::new(Expression::Definition { compiler_root: false, bindable: None, result: None, constant: None,
                 global: cell.clone(),
                 name_metadata: Vec::new(),
                 name_span: span.clone(),
@@ -222,32 +222,27 @@ impl Analyzer<'_> {
             let full_call = synthetic(&span, Kind::List(vec![
                 symbol(&span, publish), name.clone(), scope_form, list(full),
             ]));
-            let deferred = synthetic(
-                &span,
-                Kind::List(vec![
-                    symbol(&span, Symbol::new("do")),
-                    synthetic(
-                        &span,
-                        Kind::List(vec![
-                            symbol(&span, Symbol::new("set!")),
-                            symbol(&span, Symbol::namespaced("suss.core", "pending-publication")),
-                            synthetic(
-                                &span,
-                                Kind::List(vec![
-                                    symbol(&span, Symbol::new("fn")),
-                                    synthetic(&span, Kind::Vector(Vec::new())),
-                                    full_call,
-                                ]),
-                            ),
-                        ]),
-                    ),
-                    synthetic(
-                        &span,
-                        Kind::List(vec![symbol(&span, Symbol::namespaced("suss.core", "intern-namespace")), name.clone()]),
-                    ),
-                ]),
-            );
-            effects.push(definition(self.form(&deferred)?));
+            // Publishing compiler-owned namespace state is a root operation.
+            // It must not go through the source set! binding check.
+            let target = symbol(&span, Symbol::namespaced("suss.core", "pending-publication"));
+            let global = self.assignment_target(&target)?;
+            // The shipped reader reads the linked core cell. Publish the
+            // same thunk there and in the ordinary Var.
+            let linked = self.core_reference_link(&global);
+            let deferred = synthetic(&span, Kind::List(vec![
+                symbol(&span, Symbol::new("fn")),
+                synthetic(&span, Kind::Vector(Vec::new())),
+                full_call,
+            ]));
+            let value = Box::new(self.form(&deferred)?);
+            effects.push(Hir {
+                source: None, span: span.clone(), metadata: Vec::new(), ty: Type::Value,
+                kind: std::sync::Arc::new(Expression::Assign { global, value, linked }),
+            });
+            let intern = synthetic(&span, Kind::List(vec![
+                symbol(&span, Symbol::namespaced("suss.core", "intern-namespace")), name.clone(),
+            ]));
+            effects.push(definition(self.form(&intern)?));
         } else if changed {
             effects.push(definition(call(self, &scope_form, list(full))?));
         } else if core || self.environment.ordered_namespace_initialization {

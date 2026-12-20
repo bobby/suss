@@ -1,6 +1,17 @@
 //! Original bounded binding/with-redefs bootstrap, informed by the pinned macros.
 use super::*;
 impl Analyzer<'_> {
+    pub(super) fn binding_flag(&self, form: &Form, global: Global, operation: Bitwise) -> Hir {
+        let cell = Hir {
+            source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
+            kind: std::sync::Arc::new(Expression::GlobalCell(global)),
+        };
+        Hir {
+            source: None, span: form.span.clone(), metadata: vec![], ty: operation.result(),
+            kind: std::sync::Arc::new(Expression::Bitwise { operation, arguments: vec![cell] }),
+        }
+    }
+
     pub(super) fn assignment_target(&mut self, form: &Form) -> Result<Global, Diagnostic> {
         let Kind::Symbol(name) = &form.kind else {
             return Err(fail(
@@ -34,6 +45,35 @@ impl Analyzer<'_> {
             )),
         }
     }
+    pub(super) fn language_error(&self, form: &Form, text: String) -> Hir {
+        let message = self.literal_form(form, Literal::String(text.encode_utf16().collect()));
+        let exception = self.nominal(form, Nominal::LanguageError, vec![message]);
+        Hir {
+            source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
+            kind: std::sync::Arc::new(Expression::Throw(Box::new(exception))),
+        }
+    }
+
+    pub(super) fn assign_dynamic(&mut self, form: &Form, global: Global, value: Hir) -> Hir {
+        // Evaluate the RHS exactly once, even on a failed assignment.
+        let value = self.fresh_binding(form, value);
+        let node = |kind| Hir {
+            source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
+            kind: std::sync::Arc::new(kind),
+        };
+        let error = self.language_error(form, format!(
+            "Can't change/establish root binding of: {} with set", global.name()));
+        let cell = node(Expression::GlobalCell(global));
+        let read = self.local(form, value.id);
+        let updated = self.nominal(form, Nominal::BindingTrySet, vec![cell, read.clone()]);
+        let body = node(Expression::If {
+            condition: Box::new(updated),
+            consequent: Box::new(read),
+            alternative: Box::new(error),
+        });
+        node(Expression::Let { bindings: vec![value], body: Box::new(body) })
+    }
+
     pub(super) fn dynamic_scope(
         &mut self,
         form: &Form,
@@ -80,6 +120,30 @@ impl Analyzer<'_> {
             } else { &pair[1] };
             bindings.push((self.assignment_target(&pair[0])?, self.form(value)?));
         }
+        // Both scope forms evaluate operands left to right before installing
+        // a frame. Check all Vars after the last initializer, preserving its
+        // value across the checks. Keep the scope itself in source position
+        // so a returning binding shares its ^:once captures with its body.
+        if !roots && !self.privileged {
+            let mut checks = Vec::new();
+            for (global, _) in &bindings {
+                let test = self.binding_flag(form, global.clone(), Bitwise::BindingEligible);
+                let message = format!("Can't dynamically bind non-dynamic var: {}/{}",
+                    global.namespace(), global.name());
+                let error = self.language_error(form, message);
+                checks.push(self.control_if(form, test, self.literal_form(form, Literal::Nil), error));
+            }
+            if let Some((_, last)) = bindings.last_mut() {
+                let init = self.fresh_binding(form, last.clone());
+                checks.push(self.local(form, init.id));
+                *last = Hir {
+                    source: None, span: form.span.clone(), metadata: vec![], ty: Type::Value,
+                    kind: std::sync::Arc::new(Expression::Let {
+                        bindings: vec![init], body: Box::new(self.do_hir(form, checks)),
+                    }),
+                };
+            }
+        }
         let target = self.target.take();
         let body = self.body(&args[1..], form.span.clone(), context.returning(), false);
         self.target = target;
@@ -93,11 +157,8 @@ impl Analyzer<'_> {
                 let namespace = if duplicate.namespace() == "suss.core" {
                     "clojure.core"
                 } else { duplicate.namespace() };
-                let message = self.literal_form(form, Literal::String(
-                    format!("Duplicate key: #'{namespace}/{}", duplicate.name()).encode_utf16().collect()));
-                let exception = self.nominal(form, Nominal::LanguageError, vec![message]);
-                let failure = Hir { source: None, span: form.span.clone(), metadata: vec![],
-                    ty: Type::Value, kind: std::sync::Arc::new(Expression::Throw(Box::new(exception))) };
+                let failure = self.language_error(form,
+                    format!("Duplicate key: #'{namespace}/{}", duplicate.name()));
                 let mut effects = bindings.into_iter().map(|(_, initializer)| initializer).collect::<Vec<_>>();
                 effects.push(failure);
                 return Ok(self.do_hir(form, effects));

@@ -15,6 +15,24 @@ pub(super) fn functions(b: &mut Builder) -> Entries {
         &[VALUE],
         &[LocalGet(0), I32Const(1), sentinel_value(NIL), StructNew(5)],
     );
+    b.function("binding-eligible", &[VALUE], &[VALUE], &[
+        LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)),
+        StructGet { struct_type_index: BINDING, field_index: 1 },
+        I32Const(CELL_BINDABLE), I32And, If(BlockType::Result(VALUE)),
+        sentinel_value(TRUE), Else, sentinel_value(FALSE), End,
+    ]);
+    for (name, mask, operation) in [
+        ("binding-enable", CELL_BINDABLE, I32Or),
+        ("binding-disable", !CELL_BINDABLE, I32And),
+    ] {
+        b.function(name, &[VALUE], &[VALUE], &[
+            LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)),
+            LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)),
+            StructGet { struct_type_index: BINDING, field_index: 1 },
+            I32Const(mask), operation,
+            StructSet { struct_type_index: BINDING, field_index: 1 }, LocalGet(0),
+        ]);
+    }
     b.function("binding-declare", &[VALUE], &[VALUE], &[
         LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)),
         LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)),

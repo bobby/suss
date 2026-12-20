@@ -1,31 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8cbd8ee5f81b1c40879db5a9003ff12723a63ef2c4d97613d4e58aee8452741c",
-  "known-failures": {
-    "duplicate-anonymous-arity": "#683",
-    "duplicate-named-arity": "#683",
-    "duplicate-higher-order-arity": "#683",
-    "dynamic-snapshot-before-initializers": "#684",
-    "dynamic-initializer-throw-keeps-effects": "#684",
-    "dynamic-non-dynamic-binding": "#684",
-    "dynamic-set-expression-result": "#684",
-    "nominal-empty-extension-truthiness": "#685",
-    "nominal-protocol-expression": "#685",
-    "nominal-old-arrow-live-type": "#685",
-    "nominal-protocol-redefinition": "#685",
-    "nominal-protocol-value-alias": "#685",
-    "nominal-method-recur-receiver": "#686",
-    "exception-info-message-value": "#689",
-    "exception-info-false-message": "#689",
-    "exception-info-false-cause": "#689",
-    "exception-info-data": "#671",
-    "exception-info-cause": "#671",
-    "exception-info-default-cause": "#671",
-    "exception-info-false-data": "#671",
-    "exception-info-first-class": "#671",
-    "exception-info-redefinition": "#671"
-  },
+  "cases-sha256": "4ddce6ee7bdf420e6d6db23a5edba517687e858896ed7e42c2bd35f5ec54ab82",
   "cases": [
     {
       "id": "rounding",
@@ -2165,14 +2141,14 @@
     },
     {
       "id": "exception-info-identity",
-      "source": "(if (instance? ExceptionInfo (ex-info \"message\" 7)) 1 0)",
+      "source": "(if (instance? ExceptionInfo (ExceptionInfo. \"message\" 7 nil)) 1 0)",
       "oracle": "suss",
       "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
       "expected": "1"
     },
     {
       "id": "exception-info-typed-catch",
-      "source": "(try (throw (ex-info \"message\" 7)) (catch ExceptionInfo error (ex-data error)))",
+      "source": "(try (throw (ExceptionInfo. \"message\" 7 nil)) (catch ExceptionInfo error (ex-data error)))",
       "oracle": "suss",
       "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
       "expected": "7"
@@ -2222,17 +2198,17 @@
     },
     {
       "id": "exception-info-class-predicate-live",
-      "source": "(do (deftype AlternateInfo [message data cause]) (let [original (ex-info \"message\" 7)] (with-redefs [ExceptionInfo AlternateInfo] (if (ex-data original) 1 0))))",
+      "source": "(do (deftype AlternateInfo [message data cause]) (let [original (ExceptionInfo. \"message\" 7 nil)] (with-redefs [ExceptionInfo AlternateInfo] (if (ex-data original) 1 0))))",
       "oracle": "suss",
       "why": "Compiled core links its original ExceptionInfo class directly. Rebinding its public Var is specific to Suss.",
       "expected": "1"
     },
     {
       "id": "exception-info-constructor-class-live",
-      "source": "(do (deftype AlternateConstructorInfo [message data cause]) (with-redefs [ExceptionInfo AlternateConstructorInfo] (ex-data (ex-info \"message\" 42 9))))",
+      "source": "(do (deftype AlternateConstructorInfo [message data cause]) (with-redefs [ExceptionInfo AlternateConstructorInfo] (ex-message (ex-info \"retained\" nil))))",
       "oracle": "suss",
       "why": "Suss bootstrap ExceptionInfo class and live constructor cells, unavailable as JVM Vars.",
-      "expected": "42"
+      "expected": "\"retained\""
     },
     {
       "id": "predicate-nil-nil",
@@ -2657,6 +2633,41 @@
       "id": "nullable-product-binary",
       "source": "((fn [x] (* (* x) 2)) nil)",
       "threw": "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\" because \"x\" is null"
+    },
+    {
+      "id": "dynamic-set-right-hand-side",
+      "source": "(do (def plain 1) (def ran 0) (try (set! plain (do (def ran 1) 42)) (catch :default e nil)) (+ plain ran))",
+      "expected": "2"
+    },
+    {
+      "id": "dynamic-reject-after-values",
+      "source": "(do (def plain 1) (def ^:dynamic *b* 0) (def ran 0) (try (binding [plain (do (def ran 1) 2) *b* (do (def ran 3) 4)] (def ran 7)) (catch :default e nil)) (+ plain *b* ran))",
+      "expected": "4"
+    },
+    {
+      "id": "dynamic-set-through-closure",
+      "source": "(do (def ^:dynamic *x* 1) (let [f (fn [] (set! *x* 7))] (+ (binding [*x* 2] (+ (f) *x*)) *x*)))",
+      "expected": "15"
+    },
+    {
+      "id": "dynamic-set-under-redefs",
+      "source": "(do (def ^:dynamic *x* 1) (with-redefs [*x* 2] (try (set! *x* 3) (catch :default e *x*))))",
+      "expected": "2"
+    },
+    {
+      "id": "dynamic-late-check",
+      "source": "(do (def ^:dynamic first-var 1) (def first-f (fn [] (binding [first-var 99] first-var))) (def first-var 2) (def second-var 1) (def second-f (fn [] (binding [second-var 99] 42))) (def ^:dynamic second-var 2) (+ (try (first-f) (catch :default _ 0)) (try (second-f) (catch :default _ -1))))",
+      "expected": "42"
+    },
+    {
+      "id": "dynamic-initializer-def",
+      "source": "(do (def ^:dynamic live-target 1) (def ^:dynamic other-target 2) (def trace 0) (binding [live-target (do (def trace 1) 7) other-target (do (def live-target 3) (def trace (+ trace 1)) 8)] (+ live-target other-target trace)))",
+      "expected": "17"
+    },
+    {
+      "id": "dynamic-compiled-declaration",
+      "source": "(do (def late-dynamic 1) (def set-dynamic (fn [] (def ^:dynamic late-dynamic 2))) (binding [late-dynamic 77] late-dynamic))",
+      "expected": "77"
     }
   ]
 }

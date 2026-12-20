@@ -22,14 +22,14 @@ fn repl(source: &str) -> std::process::Output {
 fn persistent_session_command_repl_keeps_effects_and_captured_functions() {
     let output = repl(concat!(
         "(def counter 0)\n",
-        "(def stamp (do (set! counter (+ counter 1)) counter))\n",
-        "(set! counter 9)\n",
+        "(def stamp (do (def counter (+ counter 1)) counter))\n",
+        "(do (def counter 9) counter)\n",
         "counter\n",
         "(do (def f (fn [] stamp)) (def old f) 0)\n",
         "(do (def f (fn [] 42)) 0)\n",
         "(old)\n",
         "(f)\n",
-        "(defonce stamp (do (set! counter 99) 99))\n",
+        "(defonce stamp (do (def counter 99) 99))\n",
         "counter\n",
     ));
     assert!(output.status.success(), "{output:?}");
@@ -69,7 +69,7 @@ fn persistent_session_command_repl_recovers_without_publishing_failed_definition
 fn persistent_session_command_repl_displays_utf16_and_binary64_without_reexecution() {
     let output = repl(concat!(
         "(def calls 0)\n",
-        "(do (set! calls (+ calls 1)) 1e21)\n",
+        "(do (def calls (+ calls 1)) 1e21)\n",
         "calls\n",
         "\"\\uD800😀\\n\\\"\\\\\"\n",
         "##NaN\n##Inf\n##-Inf\nfalse\ntrue\nnil\n",
@@ -84,18 +84,18 @@ fn persistent_session_command_repl_displays_utf16_and_binary64_without_reexecuti
 
 #[test]
 fn session_lifecycle_command_repl_reset_discards_bindings_and_allows_new_inputs() {
-    let output = repl("(def keep 17)\n:reset\nkeep\n(+ 20 22)\n:quit\n99\n");
+    let output = repl("(def before-reset 17)\n:reset\nbefore-reset\n(+ 20 22)\n:quit\n99\n");
     assert!(output.status.success(), "{output:?}");
-    assert_eq!(String::from_utf8(output.stdout).unwrap(), "#'user/keep\nnil\n42\n");
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), "#'user/before-reset\nnil\n42\n");
     let errors = String::from_utf8(output.stderr).unwrap();
     assert_eq!(errors.lines().count(), 1, "{errors}");
-    assert!(errors.contains("keep"), "{errors}");
+    assert!(errors.contains("before-reset"), "{errors}");
 }
 
 #[test]
 fn persistent_session_command_repl_reads_multiline_inputs_before_executing() {
     let output = repl(
-        "; comment only\n(def calls 0)\n(def answer\n  (do (set! calls (+ calls 1))\n      42))\ncalls\nanswer\n(throw\n  31)\n(+ 20 22)\n",
+        "; comment only\n(def calls 0)\n(def answer\n  (do (def calls (+ calls 1))\n      42))\ncalls\nanswer\n(throw\n  31)\n(+ 20 22)\n",
     );
     assert!(output.status.success(), "{output:?}");
     assert_eq!(

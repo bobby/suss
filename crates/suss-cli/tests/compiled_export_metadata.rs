@@ -36,7 +36,7 @@ fn compile(root: &Path, flags: &[&str]) -> std::process::Output {
 #[test]
 fn export_metadata_maps_freestanding_functions_and_preserves_live_effects() {
     let root = tempfile::tempdir().unwrap();
-    std::fs::write(root.path().join("app.sus"), "(ns app) (def seen 0) (def ^:export calculate (fn [x] (do (set! seen (+ seen 1)) (* x 2)))) (def ^{:export \"effects\"} observe (fn [] seen)) (def ^{:export false} ignored (fn [] 99)) (set! seen (+ seen 1))").unwrap();
+    std::fs::write(root.path().join("app.sus"), "(ns app) (def seen 0) (def ^:export calculate (fn [x] (do (def seen (+ seen 1)) (* x 2)))) (def ^{:export \"effects\"} observe (fn [] seen)) (def ^{:export false} ignored (fn [] 99)) (def seen (+ seen 1))").unwrap();
     std::fs::write(root.path().join("api.wit"), "package test:metadata@1.2.3; world api-world { export calculate: func(x: u32) -> u32; export effects: func() -> f64; }").unwrap();
     let output = compile(root.path(), &[]);
     assert!(

@@ -807,12 +807,6 @@ impl FunctionPlan<'_> {
                     .instruction(&LocalGet(arguments[0].0 as u32 + offset))
                     .instruction(&Call(index("keyword-intern")));
             }
-            Nominal::DirectLinkSet(slot) => {
-                function
-                    .instruction(&LocalGet(arguments[0].0 as u32 + offset))
-                    .instruction(&GlobalSet(links.slots[slot]))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels));
-            }
             Nominal::DirectLinkDefine(link) => {
                 function
                     .instruction(&LocalGet(arguments[0].0 as u32 + offset))
@@ -975,14 +969,23 @@ impl FunctionPlan<'_> {
                     .instruction(&Call(index("source-construct-from-plan")))
                     .instruction(&End);
             }
-            Nominal::CheckNumericCallee => {
+            Nominal::CheckCallee => {
                 let callee = arguments[0].0 as u32 + offset;
-                // Descriptors are never closures or callable objects.
-                // Reject them before arguments, without changing the
-                // call site's entry-cache-only convention (ADR-0004).
+                // A JVM checkcast permits nil, and an unbound Var supplies
+                // a callable marker. Both fail at invocation, after arguments.
+                // A wrong arity also fails there, so check only IFn membership.
                 let message: Vec<_> = "Not callable".encode_utf16().collect();
                 function.instruction(&LocalGet(callee))
-                    .instruction(&RefTestNonNull(HeapType::Concrete(runtime_abi::DESCRIPTOR)))
+                    .instruction(&RefTestNullable(HeapType::Concrete(runtime_abi::CLOSURE)))
+                    .instruction(&I32Eqz)
+                    .instruction(&If(BlockType::Empty))
+                    .instruction(&LocalGet(callee))
+                    .instruction(&runtime_abi::sentinel_in(runtime_abi::UNDEFINED, sentinels))
+                    .instruction(&RefEq)
+                    .instruction(&LocalGet(callee))
+                    .instruction(&Call(index("callable-marker-test")))
+                    .instruction(&I32Or)
+                    .instruction(&I32Eqz)
                     .instruction(&If(BlockType::Empty))
                     .instruction(&GlobalGet(context.not_callable_global.expect("collected error descriptor")))
                     .instruction(&GlobalGet(literals[&message]))
@@ -991,6 +994,7 @@ impl FunctionPlan<'_> {
                     .instruction(&I32Const(0)).instruction(&RefI31)
                     .instruction(&StructNew(runtime_abi::LANGUAGE_ERROR))
                     .instruction(&Throw(0)).instruction(&End)
+                    .instruction(&End)
                     .instruction(&LocalGet(callee));
             }
             Nominal::NumericClass(kind) => {
@@ -1209,6 +1213,7 @@ impl FunctionPlan<'_> {
             Nominal::Leaf(_)
             | Nominal::Class
             | Nominal::BindingDefined
+            | Nominal::BindingTrySet
             | Nominal::BindingGetter
             | Nominal::BindingSnapshot
             | Nominal::BindingRootSet
@@ -1226,8 +1231,7 @@ impl FunctionPlan<'_> {
             | Nominal::Dispatcher
             | Nominal::ObjectDescriptor
             | Nominal::MethodGet
-            | Nominal::Satisfies
-            | Nominal::NativeSatisfies => {
+            | Nominal::Satisfies | Nominal::ProtocolSatisfies | Nominal::NativeSatisfies => {
                 let named = matches!(operation, Nominal::NamedGet | Nominal::NamedSet);
                 // An unprivileged callable read (owner, name, keys,
                 // caller) runs the same guards on owner and name.
@@ -1269,6 +1273,7 @@ impl FunctionPlan<'_> {
                     Nominal::Leaf(leaf) => leaf.export(),
                     Nominal::Class => "class-value-new",
                     Nominal::BindingDefined => "binding-defined",
+                    Nominal::BindingTrySet => "binding-try-set",
                     Nominal::BindingGetter => "binding-getter",
                     Nominal::BindingSnapshot => "binding-snapshot",
                     Nominal::BindingRootSet => "binding-root-set",
@@ -1284,6 +1289,7 @@ impl FunctionPlan<'_> {
                     Nominal::Dispatcher => "protocol-dispatcher-new",
                     Nominal::ObjectDescriptor => "object-descriptor",
                     Nominal::MethodGet => "protocol-class-method-get",
+                    Nominal::ProtocolSatisfies => "protocol-satisfies",
                     Nominal::NativeSatisfies => "protocol-native-satisfies",
                     _ => "protocol-marker-satisfies",
                 })));

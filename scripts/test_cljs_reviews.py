@@ -60,9 +60,6 @@ class ReviewOverlayTests(unittest.TestCase):
                 validate(source, RECORDS)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
 
 class SuiteReferenceTests(unittest.TestCase):
     def test_reviews_cite_existing_suite_tests_and_assertions(self):
@@ -81,3 +78,217 @@ class SuiteReferenceTests(unittest.TestCase):
         self.assertIn('clojure.core-test.conj/test-conj', ids)
         self.assertIn('clojure.core-test.conj/test-conj#1', ids)
 
+
+
+class PublicEvidenceTests(unittest.TestCase):
+    def shape(self, kind, source):
+        from cljs_inventory import Scanner
+        from cljs_reviews import declaration_shape, printable
+        return printable(list(declaration_shape(kind, Scanner(source).all()[0], source)))
+
+    def test_overloads_variadics_and_visibility(self):
+        public, arities, members = self.shape(
+            'defn', '(defn ^:private f "doc" {:added "1"} ([x] x) ([x y & more] more))')
+        self.assertFalse(public)
+        self.assertEqual(arities, {'fixed': [1], 'variadic-min': 2})
+        self.assertEqual(members, {})
+
+    def test_protocol_and_type_members(self):
+        _, _, methods = self.shape('defprotocol', '(defprotocol P (-f [v] [v x] "doc"))')
+        self.assertEqual(methods['-f']['fixed'], [1, 2])
+        _, _, constructors = self.shape('deftype', '(deftype Foo [a ^:mutable b])')
+        self.assertEqual(constructors['->Foo']['fixed'], [2])
+
+    def test_moved_evidence_and_missing_test_names_fail(self):
+        from cljs_reviews import check_reference
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'tests.rs').write_text('fn example() {}')
+            check_reference('tests.rs::example', root)
+            for stale in ['missing.rs', 'tests.rs::old', '../outside.rs']:
+                with self.subTest(stale=stale), self.assertRaises(ValueError):
+                    check_reference(stale, root)
+
+
+class RuntimeExposureTests(unittest.TestCase):
+    def test_executed_export_cases_cover_the_public_runtime_inventory(self):
+        import json
+        from cljs_inventory import ROOT, Scanner, inventory_records
+        from cljs_reviews import keyword, public_report
+        source = (ROOT / 'docs/compatibility/reviews.edn').read_text()
+        entries = public_report(source, inventory_records())
+        expected = set()
+        for entry in entries:
+            if entry['phase'] == 'runtime' and entry['status'] != keyword('excluded'):
+                expected.add(entry['name'])
+                expected.update(entry['members'])
+
+        corpus = json.loads((ROOT / 'tests/oracle/core-import-cases.json').read_text())
+        observed = set()
+        for case in corpus['cases']:
+            if not case['id'].startswith('coverage-export-'):
+                continue
+            # Resolve every name in value position in the existing two-store
+            # corpus. Keep this check independent of the grouping and ordering.
+            (form,) = Scanner(case['source']).all()
+            length, array = form.children
+            self.assertEqual(length.text, 'alength')
+            self.assertEqual(array.children[0].text, 'array')
+            self.assertEqual(str(len(array.children) - 1), case['expected'])
+            observed.update(item.text for item in array.children[1:])
+        self.assertEqual(expected, observed)
+
+
+class LibraryReviewTests(unittest.TestCase):
+    def test_library_publics_and_executed_caller_arities(self):
+        import json
+        from cljs_inventory import ROOT, Scanner, bare
+        from cljs_reviews import printable, signature
+
+        inventory = ROOT / 'docs/compatibility/library-publics.edn'
+        cases = json.loads((ROOT / 'tests/oracle/expression-core-cases.json').read_text())
+        sources = {row['id']: row['source'] for row in cases['cases']}
+        expected = {}
+        for row in Scanner(inventory.read_text()).all():
+            library, name, args = row.children
+            key = (library.text, name.text)
+            self.assertNotIn(key, expected)
+            expected[key] = printable(signature(args.children))
+
+        actual = {}
+        for library, alias in [('string', 'string'), ('set', 'sets')]:
+            path = ROOT / f'crates/suss-compile/src/portable/stdlib/clojure-{library}.sus'
+            source = path.read_text()
+            for form in Scanner(source).all():
+                if form.children[0].text == 'ns':
+                    continue
+                kind, target, value = form.children
+                self.assertEqual(kind.text, 'def')
+                if ':private' in source[target.start:target.end]:
+                    continue
+                name = bare(target).text
+                self.assertEqual(value.children[0].text, 'fn')
+                methods = value.children[1:]
+                if methods[0].kind == 'atom':
+                    methods = methods[1:]
+                params = ([methods[0]] if methods[0].kind == 'vector'
+                          else [m.children[0] for m in methods])
+                self.assertNotIn((library, name), actual)
+                shape = printable(signature(params))
+                actual[library, name] = shape
+                pending = Scanner(sources[f'library-{library}-{name}']).all()
+                calls = set()
+                while pending:
+                    item = pending.pop()
+                    if item.kind == 'list' and item.children and item.children[0].text == f'{alias}/{name}':
+                        calls.add(len(item.children) - 1)
+                    pending.extend(item.children)
+                self.assertTrue(set(shape['fixed']) <= calls, name)
+                if shape['variadic-min'] is not None:
+                    self.assertGreater(max(calls), shape['variadic-min'], name)
+        self.assertEqual(expected, actual)
+
+
+class JvmPublics(unittest.TestCase):
+    def test_pinned_snapshot_and_exclusion_contract(self):
+        import json
+        from copy import deepcopy
+        from cljs_reviews import JVM_INVENTORY, jvm_report
+        source = json.loads(JVM_INVENTORY.read_text())
+        # Model the shared surface with both a declaration and a member.
+        reviewed = {name for group in source['groups'] for name in group['names']}
+        shared = sorted(set(source['public']) - reviewed)
+        rows = [dict(name=shared[0], members=dict.fromkeys(shared[1:]))]
+        self.assertEqual(reviewed, {row['name'] for row in jvm_report(rows, source)})
+        for problem in ['snapshot', 'missing', 'duplicate', 'alternative', 'rationale']:
+            bad = deepcopy(source)
+            if problem == 'snapshot':
+                bad['public'].pop()
+            elif problem == 'missing':
+                bad['groups'].pop()
+            elif problem == 'duplicate':
+                bad['groups'].append(bad['groups'][0])
+            else:
+                next(group for group in bad['groups'] if 'rationale' in group)[problem] = ''
+            with self.subTest(problem=problem), self.assertRaises(ValueError):
+                jvm_report(rows, bad)
+
+
+class PublicCoverage(unittest.TestCase):
+    def test_report_retains_both_phases_and_every_alternative(self):
+        from cljs_reviews import compatibility_page
+        rows = [dict(status='excluded', phase=phase, name=name, rationale='Requires a host',
+                     alternative='Use imports') for phase, name in
+                [('macro', 'shared'), ('runtime', 'shared'), ('runtime', 'other')]]
+        jvm = [dict(status='excluded', name='jvm-only', rationale='Requires Java',
+                    alternative='Use an adapter'),
+               dict(status='implemented', name='portable', behavior='Works in both phases')]
+        page = compatibility_page(rows, jvm, [])
+        self.assertEqual(page.count('`shared`'), 2)
+        self.assertEqual(page.count('Use imports'), 2)
+        for value in ['`other`', '`jvm-only`', 'Use an adapter', '`portable`', 'Works in both phases']:
+            self.assertIn(value, page)
+
+    def test_partial_and_unimplemented_public_rows_fail(self):
+        from cljs_reviews import public_status, keyword
+        for status in ('in-progress', 'unimplemented'):
+            with self.subTest(status=status), self.assertRaisesRegex(ValueError, 'not implemented'):
+                public_status({'status': keyword(status)}, IDENTITY)
+
+    def test_method_declarations_and_thread_steps_are_not_direct_calls(self):
+        from cljs_reviews import verify_call
+        for form in ('(-> 3 (* 5))', '(cond-> 3 true (* 5))', '(some->> 3 (* 5))'):
+            with self.assertRaises(ValueError):
+                verify_call(form, '*', '1', 'fixture')
+        declaration = '(reify P (-method [this x] (identity x)))'
+        with self.assertRaises(ValueError):
+            verify_call(declaration, '-method', '2', 'fixture')
+        verify_call(declaration, 'identity', '1', 'fixture')
+
+    def test_invoke_evidence_matches_receiver_and_arguments(self):
+        from cljs_reviews import verify_call
+        source = '(let [f (reify IFn (-invoke [this x] x) (-invoke [this] nil))] [(f 1) (f 1 2)])'
+        verify_call(source, '-invoke', '2', 'fixture')
+        for n in ('1', '3'):
+            with self.assertRaisesRegex(ValueError, 'no -invoke'):
+                verify_call(source, '-invoke', n, 'fixture')
+
+    def test_arity_references_reject_rust_helpers_and_unrelated_tests(self):
+        from cljs_reviews import verify_rust_test
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'case.rs').write_text('fn helper() {}\n#[test]\nfn check() { eval("(work)"); }\n')
+            verify_rust_test('work', '0', 'case.rs::check', root)
+            with self.assertRaisesRegex(ValueError, 'expected a named Rust test'):
+                verify_rust_test('work', '0', 'case.rs::helper', root)
+            with self.assertRaisesRegex(ValueError, 'no unrelated evidence'):
+                verify_rust_test('unrelated', '0', 'case.rs::check', root)
+
+    def test_arity_evidence_requires_a_real_case_and_matching_call(self):
+        from cljs_reviews import keyword, verify_arity_evidence
+        import json
+        from pathlib import Path
+        import tempfile
+
+        shape = {keyword('fixed'): [1], keyword('variadic-min'): 1}
+        row = dict(name='P', status=keyword('implemented'), arities=None, members={'f': shape})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cases = [{'id': 'one', 'source': "(f x) '(f x y) #_(f x y)"},
+                     {'id': 'more', 'source': '(clojure.core/f x y)'},
+                     {'id': 'error', 'source': '(f x y)', 'threw': 'error'}]
+            (root / 'cases.json').write_text(json.dumps(dict(cases=cases)))
+            one, more = 'cases.json#one', 'cases.json#more'
+            verify_arity_evidence([row], {'f': {'1': one, '1+': more}}, root)
+            for bad in ({'1': one}, {'1': one, '1+': one}, {'1': one, '1+': 'cases.json#missing'},
+                        {'1': one, '1+': 'cases.json#error'}, {'1': one, '1+': more, '2': more}):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    verify_arity_evidence([row], {'f': bad}, root)
+
+
+if __name__ == '__main__':
+    unittest.main()

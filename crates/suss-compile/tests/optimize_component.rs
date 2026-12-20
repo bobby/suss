@@ -50,6 +50,8 @@ fn invoke_add(bytes: &[u8], a: i64, b: i64) -> i64 {
 
 #[test]
 fn optimize_component_rejects_closed_world_and_non_components() {
+    let error = optimize_component(b"\0asm\x01\0\0\0", OptimizeConfig::default()).unwrap_err();
+    assert!(error.contains("Expected a WebAssembly component"), "{error}");
     let err = optimize_component(
         b"\0asm\x0d\0\x01\0",
         OptimizeConfig {

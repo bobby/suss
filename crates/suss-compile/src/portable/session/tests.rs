@@ -790,7 +790,7 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
         .eval("(def effects 0) (def join-effects 0) (def ^:dynamic *value* 1)")
         .unwrap();
     let resume = session.eval(
-        "(fn [c] (do (set! effects (+ effects 1)) (binding [*value* 7] (str (reify Object (toString [_] (set! join-effects (+ join-effects 1)) (loop [] (recur))))))))",
+        "(fn [c] (do (def effects (+ effects 1)) (binding [*value* 7] (str (reify Object (toString [_] (def join-effects (+ join-effects 1)) (loop [] (recur))))))))",
     ).unwrap();
     let runtime = session.runtime;
     let scheduler = session.scheduler;
@@ -944,7 +944,7 @@ fn session_lifecycle_reset_unknown_producer_preserves_store_and_retries_cleanup(
     ).unwrap();
     session.eval("(def effects 0)").unwrap();
     let make = session.eval_with_macros(
-        "(fn [dependency cleanup] (suss.async/future (try (suss.async/await* dependency) (finally (suss.async/await* cleanup) (set! effects (+ effects 1))))))",
+        "(fn [dependency cleanup] (suss.async/future (try (suss.async/await* dependency) (finally (suss.async/await* cleanup) (def effects (+ effects 1))))))",
         &mut macros,
     ).unwrap();
     let dependency = session.pending_future().unwrap();
@@ -1033,7 +1033,7 @@ fn session_lifecycle_reset_unknown_producer_preserves_store_and_retries_cleanup(
         &mut macros,
     ).unwrap();
     let make = session.eval_with_macros(
-        "(fn [dependency] (suss.async/future (suss.async/await* dependency) (set! user/effects (+ user/effects 1))))",
+        "(fn [dependency] (suss.async/future (suss.async/await* dependency) (alter-var-root #'user/effects inc)))",
         &mut macros,
     ).unwrap();
     let pending = session.pending_future().unwrap();
@@ -1073,7 +1073,7 @@ fn session_lifecycle_reset_host_hook_once_and_cleanup_catches_cancellation() {
     ).unwrap();
     session.eval("(def effects 0)").unwrap();
     let make = session.eval_with_macros(
-        "(fn [dependency cleanup gate] (suss.async/future (try (suss.async/await* dependency) (finally (try (suss.async/await* cleanup) (catch :default cancelled (set! effects (+ effects 10)))) (suss.async/await* gate) (set! effects (+ effects 1))))))",
+        "(fn [dependency cleanup gate] (suss.async/future (try (suss.async/await* dependency) (finally (try (suss.async/await* cleanup) (catch :default cancelled (def effects (+ effects 10)))) (suss.async/await* gate) (def effects (+ effects 1))))))",
         &mut macros,
     ).unwrap();
     let dependency = session.pending_future().unwrap();

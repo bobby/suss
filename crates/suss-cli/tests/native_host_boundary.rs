@@ -166,6 +166,9 @@ fn actual_aot_namespace_catalog_reports_the_missing_explicit_capability() {
     aot_missing_capability_report(
         "(ns eval-capability) (def report (fn [] (try (str (ns-interns *ns*)) (catch :default e (.-message e)))))",
         "Native namespace catalog capability is unavailable");
+    aot_missing_capability_report(
+        "(ns eval-capability) (def report (fn [] (try (resolve 'inc) (catch :default e (.-message e)))))",
+        "Native namespace catalog capability is unavailable");
 }
 
 #[test]
@@ -287,10 +290,12 @@ fn namespace_catalog_requires_the_registered_namespace_identity() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         let mut macros = CompiledMacros::new().unwrap();
         let forged = session.eval_privileged("(Namespace. (symbol \"suss.core\") (array))").unwrap();
-        let query = session.eval_with_macros("(fn [n] (ns-interns n))", &mut macros).unwrap();
-        let error = session.invoke(&query, &[&forged]).unwrap_err();
-        assert!(suss_compile::portable_repl::error_display(&mut session, &error)
-            .contains("registered canonical Namespace"));
+        for source in ["(fn [n] (ns-interns n))", "(fn [n] (ns-resolve n 'inc))"] {
+            let query = session.eval_with_macros(source, &mut macros).unwrap();
+            let error = session.invoke(&query, &[&forged]).unwrap_err();
+            assert!(suss_compile::portable_repl::error_display(&mut session, &error)
+                .contains("registered canonical Namespace"));
+        }
         let value = session.eval_with_macros("(let [n (:ns (meta #'identity))] (identical? n (the-ns (ns-name n))))", &mut macros).unwrap();
         let mut decoder = Decoder::capture(&mut session, 20_000).unwrap();
         assert_eq!(decoder.decode_session(&mut session, &value).unwrap(), Observation::Bool(true));

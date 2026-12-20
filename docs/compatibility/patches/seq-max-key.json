@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "9687aae5cd807272553a16a4fc1e07ac29900883d8e37457374515bacf6e6050",
+  "replacement": "(def ^{:doc \"Returns the x for which (k x), a number, is greatest.\n\n  If there are multiple such xs, the last one is returned.\" :arglists '([k x] [k x y] [k x y & more])} max-key\n  (fn ([k x] x)\n  ([k x y] (if (> (k x) (k y)) x y))\n  ([k x y & more]\n   (let [kx (k x) ky (k y) choose-x (> kx ky)]\n     (loop [v (if choose-x x y) kv (if choose-x kx ky) xs more]\n       (if xs\n         (let [w (first xs) kw (k w)]\n           (if (>= kw kv)\n             (recur w kw (next xs))\n             (recur v kv (next xs))))\n         v))))))",
+  "rationale": "Cache each key exactly once and choose the last equal maximum as in Clojure 1.12.6 core.clj max-key. Use explicit bindings for the initial winner."
+}

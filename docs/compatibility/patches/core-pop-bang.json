@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "d340180acedd309f71b26c199544d499053d46be010cc9c2a16bd1f0e97bf5f3",
+  "replacement": "(def pop!\n  \"Removes the last item from a transient vector. If\n  the collection is empty, throws an exception. Returns tcoll\"\n  (fn [tcoll] (-pop! tcoll)))",
+  "rationale": "Expand defn and retain the transient vector protocol call and lifecycle checks."
+}

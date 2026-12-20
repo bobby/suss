@@ -215,6 +215,17 @@ class Compare(unittest.TestCase):
     def setUp(self):
         self.reference = reference(oracle_assertion(1), oracle_assertion(2))
 
+    def test_each_difference_needs_one_decision_or_issue(self):
+        _, failures = suite.compare(self.reference, observed([suss_predicate(1)]))
+        self.assertEqual(suite.divergent_counts(failures), {'a.b-test/t': '1/2'})
+        group = dict(assertions=list(failures['assertions']), tests=[], namespaces=[],
+                     summary='Divergent paths', reference='https://github.com/bobby/suss/issues/794')
+        suite.verify_differences([group], failures)
+        for groups in ([], [group, group], [dict(group, reference='TODO')],
+                       [dict(group, tests=['stale'])], [dict(group, summary='')]):
+            with self.assertRaises(ValueError):
+                suite.verify_differences(groups, failures)
+
     def test_all_passing(self):
         counts, failures = suite.compare(self.reference, observed([suss_predicate(1), suss_predicate(2)]))
         self.assertEqual((counts['pass'], counts['guest-judged'], counts['fail']), (2, 0, 0))
@@ -236,6 +247,7 @@ class Compare(unittest.TestCase):
         failed = [{'namespace': 'a.b-test', 'status': 'failure', 'stage': 'compile', 'diagnostic': 'x'}]
         counts, failures = suite.compare(self.reference, observed([], namespaces=failed))
         self.assertEqual((counts['fail'], counts['not-executed'], counts['namespaces-failed']), (0, 2, 1))
+        self.assertEqual(suite.unexecuted_by_cause(self.reference, failures), {'a.b-test (compile)': 2})
         self.assertEqual(failures['assertions'], {})
         self.assertEqual(failures['namespaces'], {'a.b-test': {'stage': 'compile', 'diagnostic': 'x'}})
 
@@ -246,6 +258,7 @@ class Compare(unittest.TestCase):
         # record never passes; the unreached assertion names the test failure.
         self.assertEqual(failures['assertions'], {'a.b-test/t#1': 'count:1/2', 'a.b-test/t#2': 'test:trap'})
         self.assertEqual((counts['pass'], counts['fail'], counts['not-executed']), (0, 1, 1))
+        self.assertEqual(suite.unexecuted_by_cause(self.reference, failures), {'a.b-test/t (test:trap)': 1})
 
     def test_unexpected_assertions_and_skips_are_failures(self):
         skip = {'namespace': 'a.b-test', 'symbol': 'x', 'test': None, 'phase': 'load'}

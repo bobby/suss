@@ -82,7 +82,7 @@ fn native_macro_maps_preserve_collisions_deep_hash_paths_and_utf16_keys() {
 #[test]
 fn native_macro_maps_keep_custom_hash_coercion_and_array_map_hash_effects() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        session.eval("(def hash-effects 0) (deftype ReviewHashKey [id code] IHash (-hash [_] (do (set! hash-effects (+ hash-effects 1)) code)) IEquiv (-equiv [_ other] (if (instance? ReviewHashKey other) (== id (.-id other)) false)))").unwrap();
+        session.eval("(def hash-effects 0) (deftype ReviewHashKey [id code] IHash (-hash [_] (do (def hash-effects (+ hash-effects 1)) code)) IEquiv (-equiv [_ other] (if (instance? ReviewHashKey other) (== id (.-id other)) false)))").unwrap();
         let bridge = FormBridge::new(&mut session).unwrap();
         let lookup = session.eval("(fn [map key] (get map key))").unwrap();
         let mut entries = Vec::new();
@@ -326,7 +326,7 @@ fn native_macro_form_transport_is_bounded_data_and_adds_no_resident_code() {
             .eval("(def transport-effects 0) (fn [] transport-effects)")
             .unwrap();
         let before = session.stats();
-        let input = read_forms("^{:answer 7} ^{:answer (set! transport-effects 99) :doc \"data\"} (unresolved ^number x [1 2] {:a 3 :a 4})").unwrap().remove(0);
+        let input = read_forms("^{:answer 7} ^{:answer (def transport-effects 99) :doc \"data\"} (unresolved ^number x [1 2] {:a 3 :a 4})").unwrap().remove(0);
         for _ in 0..8 {
             let value = bridge.quote(&mut session, input.clone()).unwrap();
             session.collect().unwrap();

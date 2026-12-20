@@ -73,7 +73,7 @@ pub(crate) use named_sites::{
     SITE_OWNER, SITE_OWNER_EPOCH, SITE_OWNER_VALUE, SITE_SLOT,
 };
 
-pub const VERSION: u32 = 14;
+pub const VERSION: u32 = 15;
 // The language sentinels. Every i31 is a long (ADR-0003); nil is a null
 // eqref, and false, true and undefined are SENTINEL structs held in runtime
 // globals that fragments import. Code names a sentinel with these and builds

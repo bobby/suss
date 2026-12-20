@@ -76,6 +76,7 @@ pub fn compile_file_with_options(
             wit_world,
             source_paths,
             options,
+            false,
         )
     })()
     .map_err(|error| error.to_string())
@@ -169,7 +170,7 @@ pub(crate) fn compile_main_source_with_compile_fuel(
     let forms = read_script_forms(source).map_err(|error| error.to_string())?;
     portable::modules::validate_namespace_source(namespace, &forms, Phase::Runtime)
         .map_err(|error| error.to_string())?;
-    let fragments = prepare_inputs_with_command(
+    let mut fragments = prepare_inputs_with_command(
         &[SourceInput {
             source: source.to_owned(),
             path,
@@ -181,9 +182,24 @@ pub(crate) fn compile_main_source_with_compile_fuel(
         compile_fuel,
     )
     .map_err(|error| error.to_string())?;
+    // The ABI passes positional user arguments. A compiled Suss entry
+    // binds the same values for helpers that read *command-line-args*.
+    // Resolve -main through the prepared namespace, never by interpolating
+    // user input into source or evaluating its initializers a second time.
+    let mut env = fragments.last().expect("command includes core").environment.clone();
+    let mut entry = String::from("suss.internal.command");
+    while env.declared_namespaces(Phase::Runtime).any(|ns| ns == entry) {
+        entry.push('_');
+    }
+    env.enter_namespace(Phase::Runtime, &entry).map_err(|e| e.to_string())?;
+    env.refer(Phase::Runtime, "command-main", namespace, "-main")
+        .map_err(|e| e.to_string())?;
+    fragments.push(portable::prepare_fragment(
+        include_str!("command-entry.sus"), &env, Phase::Runtime,
+    ).map_err(|e| e.to_string())?);
     portable::command::component_with_exit(
         &fragments,
-        &Symbol::namespaced(namespace, "-main"),
+        &Symbol::namespaced(&entry, "run"),
         &Symbol::namespaced("wasi.cli", "exit-with-code"),
     )
     .map_err(|error| error.to_string())
@@ -277,6 +293,7 @@ fn compile_input_with_options(
         wit_world,
         source_paths,
         options,
+        false,
     )
 }
 
@@ -300,6 +317,7 @@ pub(crate) fn compile_inputs_typed(
             optimize: false,
             optimize_config: None,
         },
+        false,
     )
 }
 
@@ -309,12 +327,13 @@ pub(crate) fn compile_inputs_with_options(
     wit_world: Option<&str>,
     source_paths: &[PathBuf],
     options: &AotOptions,
+    wasi_imports: bool,
 ) -> CompileResult<Vec<u8>> {
     let (mut resolve, package) = wasi::application(wit_path)?;
     let world = resolve
         .select_world(&[package], wit_world)
         .map_err(|error| CompileError::Wit(format!("Failed to select WIT world: {error:#}")))?;
-    let options = wasi::bindings(&resolve, world, options)?;
+    let options = wasi::bindings(&resolve, world, options, wasi_imports)?;
     let options = options.as_ref();
     resource_contexts::select_import_identities(&mut resolve, world)?;
     resource_contexts::select_export_identities(&mut resolve, world);

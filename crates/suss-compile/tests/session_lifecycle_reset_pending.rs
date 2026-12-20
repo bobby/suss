@@ -20,7 +20,7 @@ fn session_lifecycle_reset_pending_retains_cleanup_and_cancels_host_request_once
     let dependency = session.pending_future_with_cancel(move || { observed.fetch_add(1, Ordering::SeqCst); }).unwrap();
     // Source completion is deliberately not a Session-owned host request.
     let cleanup = session.eval("(suss.internal.async/pending)").unwrap();
-    let make = session.eval("(fn [dependency cleanup] (suss.async/future* (try (suss.async/await* dependency) (finally (suss.async/await* cleanup) (set! effects (+ effects 1))))))").unwrap();
+    let make = session.eval("(fn [dependency cleanup] (suss.async/future* (try (suss.async/await* dependency) (finally (suss.async/await* cleanup) (def effects (+ effects 1))))))").unwrap();
     let task = session.invoke(&make, &[&dependency, &cleanup]).unwrap();
     assert!(session.run_async_turn().unwrap());
     assert!(matches!(session.reset(), Err(SessionError::ResetPending)));

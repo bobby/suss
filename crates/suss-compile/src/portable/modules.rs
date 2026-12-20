@@ -803,7 +803,7 @@ pub fn prepare_input_forms_with_origin<P: AsRef<Path>>(
         charge_header(&selected, &mut meter).map_err(InputDiagnostic::Compile)?;
         selected
     };
-    let header = source::input_header_with_macros(&forms, expander.supports_macro_imports())
+    let dependencies = source::input_dependencies(&forms, environment, phase, expander.supports_macro_imports())
         .map_err(InputDiagnostic::Compile)?;
     let paths = source_paths_metered(roots, expander).map_err(InputDiagnostic::Compile)?;
     expander.source_paths(&paths);
@@ -821,14 +821,12 @@ pub fn prepare_input_forms_with_origin<P: AsRef<Path>>(
             macro_imports: supports_macros,
             meter: &mut meter,
         };
-        if let Some((_, _, dependencies)) = header {
-            for (namespace, span) in dependencies {
-                let identity =
-                    ModuleIdentity::new(phase, &namespace).map_err(InputDiagnostic::Compile)?;
-                discovery
-                    .visit(identity, None, span)
-                    .map_err(InputDiagnostic::Dependency)?;
-            }
+        for (namespace, span) in dependencies {
+            let identity =
+                ModuleIdentity::new(phase, &namespace).map_err(InputDiagnostic::Compile)?;
+            discovery
+                .visit(identity, None, span)
+                .map_err(InputDiagnostic::Dependency)?;
         }
         discovery.snapshots
     };

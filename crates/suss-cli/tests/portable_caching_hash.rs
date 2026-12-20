@@ -197,7 +197,7 @@ fn canonical_nan_comparison_is_narrow_and_cache_storage_preserves_both_signs() {
     let mut signs = std::collections::BTreeSet::new();
     for source in ["##NaN", "(- ##NaN)"] {
         let before = session
-            .eval(&format!("(set! cache {source}) cache"))
+            .eval(&format!("(def cache {source}) cache"))
             .unwrap();
         let before_bits = read_bits(&mut session, &before);
         assert_eq!(before_bits & 0x7fffffffffffffff, 0x7ff8000000000000);

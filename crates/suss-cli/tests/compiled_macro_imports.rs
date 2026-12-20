@@ -10,7 +10,7 @@ fn namespace_session_compiled_macro_imports_execute_phase_dependencies_and_alias
     std::fs::create_dir(&sources).unwrap();
     std::fs::write(
         sources.join("helper.sus"),
-        "(ns helper) (def bias 2) (def bump (fn [x] (+ x bias)))",
+        "(ns helper) (def bias 2) (def set-bias (fn [n] (def bias n) bias)) (def bump (fn [x] (+ x bias)))",
     )
     .unwrap();
     std::fs::write(
@@ -28,6 +28,15 @@ fn namespace_session_compiled_macro_imports_execute_phase_dependencies_and_alias
             ":rename {add-two plus-two}])) ",
             "(def first (fn [] (t/add-two 40))) ",
             "(def second (fn [] (plus-two 40)))"
+        ),
+    )
+    .unwrap();
+    std::fs::write(
+        sources.join("consumer.sus"),
+        concat!(
+            "(ns consumer (:use [helper :only [bias]]) ",
+            "(:use-macros [tools :only [add-two] :rename {add-two plus}])) ",
+            "(def result (plus bias))"
         ),
     )
     .unwrap();
@@ -50,10 +59,12 @@ fn namespace_session_compiled_macro_imports_execute_phase_dependencies_and_alias
                 "(app/second)\n",
                 // Runtime helper has distinct cells from the loaded Macro helper.
                 ":load helper\n",
-                "(set! helper/bias 100)\n",
+                "(helper/set-bias 100)\n",
                 ":reload app\n",
                 "(app/first)\n",
-                "(app/second)\n"
+                "(app/second)\n",
+                ":load consumer\n",
+                "consumer/result\n"
             )
             .as_bytes(),
         )
@@ -63,7 +74,7 @@ fn namespace_session_compiled_macro_imports_execute_phase_dependencies_and_alias
     assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
-        "nil\n42\n42\nnil\n100\nnil\n42\n42\n"
+        "nil\n42\n42\nnil\n100\nnil\n42\n42\nnil\n102\n"
     );
 }
 
@@ -148,7 +159,7 @@ fn namespace_session_compiled_macro_source_definitions_resolve_core_and_execute_
                 concat!(
                     "(ns tools (:refer-clojure :exclude [defmacro]) (:require [cljs.core :as c])) ",
                     "(def count 0) ",
-                    "(set! count (+ count 1)) ",
+                    "(def count (+ count 1)) ",
                     "(c/defmacro answer [] (+ 41 count)) ",
                     "(def defmacro (fn [x] (+ x 1))) ",
                     "(def ordinary (defmacro 41))"

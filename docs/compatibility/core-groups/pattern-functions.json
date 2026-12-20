@@ -1,0 +1,27 @@
+[
+  {
+    "id": "runtime:regexp?:10316",
+    "source-sha256": "92781173a491eb02a77cb2cd209ea95e3fdafbea999bf147450439405bb85272",
+    "patch": "docs/compatibility/patches/pattern-regexp-predicate.json"
+  },
+  {
+    "id": "runtime:re-matches:10321",
+    "source-sha256": "75d4197bc8953da5273abe7e33aa913c2e1ecd63daf9693b7a12598d2b2cb756",
+    "patch": "docs/compatibility/patches/pattern-re-matches.json"
+  },
+  {
+    "id": "runtime:re-find:10334",
+    "source-sha256": "73f44074343627a1b76c2bf9d69fb4bf98b2c73bdca12f15866a03ff7fcf32ad",
+    "patch": "docs/compatibility/patches/pattern-re-find.json"
+  },
+  {
+    "id": "runtime:re-seq:10361",
+    "source-sha256": "d090b74e1bb09c3025f649f6e5821ccbbc53d465afb9df6f7ec2b090ff729864",
+    "patch": "docs/compatibility/patches/pattern-re-seq.json"
+  },
+  {
+    "id": "runtime:re-pattern:10368",
+    "source-sha256": "aaef4c1db367dfbf2a9f9f103d2eaaf6875c4b1792192a0860daee6b14b7c400",
+    "patch": "docs/compatibility/patches/pattern-re-pattern.json"
+  }
+]

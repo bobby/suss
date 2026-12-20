@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "aa39aa1b2b96ce98d60ec7b46dcd98f6c32abd4a7e6ea9dd9bde3ab5569d7d9e",
+  "cases-sha256": "1d40b1611024348b7840be4e3f3f4409c1033eb8f17569d9695c3223ffc30350",
   "cases": [
     {
       "id": "mutable-field-read",
@@ -162,7 +162,7 @@
     },
     {
       "id": "mutable-recur-physical-receiver",
-      "source": "(do (defprotocol RecurMutable (bump [this other n])) (deftype RecurCell [^:mutable x] MutableProbe (read-cell [this] x) RecurMutable (bump [this other n] (set! x (+ x 1)) (if (nil? n) x (recur other other nil)))) (def recur-cell (RecurCell. 1)) (def recur-other (RecurCell. 10)) (bump recur-cell recur-other 0))",
+      "source": "(do (defprotocol RecurMutable (bump [this other n])) (deftype RecurCell [^:mutable x] MutableProbe (read-cell [this] x) RecurMutable (bump [this other n] (set! x (+ x 1)) (if (nil? n) x (recur other nil)))) (def recur-cell (RecurCell. 1)) (def recur-other (RecurCell. 10)) (bump recur-cell recur-other 0))",
       "oracle": "suss",
       "why": "^:mutable is ClojureScript's mutable-field marker, which Suss keeps (design doc, user deftype fields): a type's methods, and closures created in them, read and set! its live ^:mutable fields. JVM Clojure ignores ^:mutable, so it rejects the set!; its markers are ^:unsynchronized-mutable and ^:volatile-mutable.",
       "expected": "3"

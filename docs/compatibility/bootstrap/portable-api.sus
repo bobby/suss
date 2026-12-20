@@ -1,0 +1,417 @@
+;; Copyright (c) Rich Hickey. All rights reserved.
+;; The use and distribution terms for this software are covered by the
+;; Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;; which can be found in the file epl-v10.html at the root of this distribution.
+;; By using this software in any fashion, you are agreeing to be bound by
+;; the terms of this license.
+;; You must not remove this notice, or any other, from this software.
+;; SPDX-License-Identifier: EPL-1.0
+;;
+;; Adapted from org.clojure/clojure 1.12.6, clojure/core.clj
+;; SHA-256 66952fe1b060c086804cdfd9e9863277a020fb0cfe27167e709ce75e955ed72c
+;; and cljs/core.cljs at c4295f303100bbf5afac449242d30bca1126f1a1.
+;; The import inventory records the upstream definitions and adaptations.
+
+;; Clojure memoize, update-keys and update-vals. Test for a map entry
+;; rather than the cached result so that false and nil are cache hits.
+(def memoize
+  (fn [f]
+    (let [mem (atom {})]
+      (fn [& args]
+        (if-let [entry (find @mem args)]
+          (val entry)
+          (let [ret (apply f args)]
+            (swap! mem assoc args ret)
+            ret))))))
+
+(def update-keys
+  (fn [m f]
+    (let [ret (persistent!
+                (reduce-kv (fn [acc k v] (assoc! acc (f k) v))
+                           (transient {}) m))]
+      (with-meta ret (meta m)))))
+
+(def update-vals
+  (fn [m f]
+    (with-meta
+      (persistent!
+        (reduce-kv (fn [acc k v] (assoc! acc k (f v)))
+                   (if (satisfies? IEditableCollection m)
+                     (transient m)
+                     (transient {}))
+                   m))
+      (meta m))))
+
+;; cljs.core protocol queries and multimethod accessors.
+(def cloneable? (fn [x] (satisfies? ICloneable x)))
+(def reduceable? (fn [x] (satisfies? IReduce x)))
+(def default-dispatch-val (fn [multifn] (-default-dispatch-val multifn)))
+(def dispatch-fn (fn [multifn] (-dispatch-fn multifn)))
+
+(def boolean? (fn [x] (suss.bootstrap/boolean? x)))
+(def infinite?
+  (fn [x]
+    (if (number? x)
+      (let [n (double x)] (or (== n ##Inf) (== n ##-Inf)))
+      (throw (suss.bootstrap/error "infinite? requires a number")))))
+
+(def unchecked-char
+  (fn [x] (if (char? x) x (char (bit-and (unchecked-long x) 65535)))))
+
+(def to-array-2d (fn [coll] (to-array (map to-array coll))))
+(def set-from-indexed-seq (fn [iseq] (into #{} iseq)))
+(def seq-to-map-for-destructuring
+  (fn [s]
+    (if (next s)
+      (.createAsIfByAssoc PersistentArrayMap (to-array s))
+      (if (seq s) (first s) (.-EMPTY PersistentArrayMap)))))
+
+;; Fisher-Yates over a fresh vector. Draw once per nontrivial prefix.
+(def shuffle
+  (fn [coll]
+    (when-not (and (coll? coll) (not (map? coll)))
+      (throw (suss.bootstrap/error "shuffle requires a collection other than a map")))
+    (loop [v (vec coll) i (dec (count v))]
+      (if (pos? i)
+        (let [j (rand-int (inc i))]
+          (recur (assoc v i (nth v j) j (nth v i)) (dec i)))
+        v))))
+
+(def ^:private parsing-err
+  (fn [x] (suss.bootstrap/error (str "Expected string, got " (if (nil? x) "nil" (type x))))))
+(def parse-boolean
+  (fn [s]
+    (if (string? s)
+      (case s "true" true "false" false nil)
+      (throw (parsing-err s)))))
+(def parse-uuid
+  (fn [s]
+    (if (string? s)
+      (try (uuid-read s) (catch :default _ nil))
+      (throw (parsing-err s)))))
+(def uuid (fn [s] (uuid-read s)))
+
+;; A version 4 UUID uses six independent random chunks. Keep the version
+;; and variant bits fixed even when the source returns all zeroes.
+(def ^:private uuid-random-word
+  (fn []
+    (suss.bootstrap/long-bit-or
+      (suss.bootstrap/long-bit-shift-left (rand-int 4194304) 42)
+      (suss.bootstrap/long-bit-or
+        (suss.bootstrap/long-bit-shift-left (rand-int 2097152) 21)
+        (rand-int 2097152)))))
+(def random-uuid
+  (fn []
+    (uuid-from-parts
+      (suss.bootstrap/long-bit-or 16384
+        (suss.bootstrap/long-bit-and -61441 (uuid-random-word)))
+      (suss.bootstrap/long-bit-or -9223372036854775808
+        (suss.bootstrap/long-bit-and 4611686018427387903 (uuid-random-word))))))
+
+(defprotocol Inst
+  (inst-ms* [inst]))
+(extend-type BootstrapDate
+  Inst
+  (inst-ms* [date] (long (.valueOf date))))
+(def inst? (fn [x] (satisfies? Inst x)))
+(def inst-ms (fn [x] (inst-ms* x)))
+
+(def test
+  (fn [v]
+    (if-let [f (:test (meta v))]
+      (do (f) :ok)
+      :no-test)))
+
+(def special-symbol?
+  (fn [x]
+    (and (symbol? x) (nil? (namespace x))
+         (contains? '#{if let* letfn* do fn* quote var def loop* recur throw try
+                       catch finally new set! . monitor-enter monitor-exit & case*
+                       deftype* reify* import*} x))))
+
+(def create-ns
+  (fn [sym]
+    (if (symbol? sym)
+      (intern-namespace sym)
+      (throw (suss.bootstrap/error "Expected a namespace symbol")))))
+(def ns-interns* (fn [sym] (ns-interns sym)))
+(def ns-publics
+  (fn [ns]
+    (reduce-kv (fn [result sym v]
+                 (if (:private (meta v)) result (assoc result sym v)))
+               {} (ns-interns ns))))
+
+;; The platform does not expose stack frames. Keep the outer phase and
+;; root data, and preserve the cause chain from outermost to innermost.
+(def ^:private cause-summary
+  (fn [t]
+    (let [message (ex-message t)
+          data (ex-data t)
+          base {:type (if (instance? ExceptionInfo t) 'suss.core/ExceptionInfo 'suss.core/Error)}
+          base (if message (assoc base :message message) base)]
+      (if data (assoc base :data data) base))))
+(def Throwable->map
+  (fn [t]
+    (let [phase (:clojure.error/phase (ex-data t))
+          via (loop [result [] cause t]
+                (if cause
+                  (recur (conj result (cause-summary cause)) (ex-cause cause))
+                  result))
+          root (peek via)
+          result {:via via :trace nil}
+          result (if (:message root) (assoc result :cause (:message root)) result)
+          result (if (:data root) (assoc result :data (:data root)) result)]
+      (if phase (assoc result :phase phase) result))))
+
+;; cljs.core's tap executor is an explicit platform hook. A pure component
+;; has no host event loop. Run inline unless the caller installs a scheduler.
+(def ^:dynamic *exec-tap-fn* (fn [run] (run) true))
+(def ^:private tapset (atom #{}))
+(def add-tap (fn [f] (swap! tapset conj f) nil))
+(def remove-tap (fn [f] (swap! tapset disj f) nil))
+(def tap>
+  (fn [x]
+    (*exec-tap-fn*
+      (fn []
+        (loop [taps (seq @tapset)]
+          (when taps
+            (try ((first taps) x) (catch :default _ nil))
+            (recur (next taps))))))))
+
+(def ^:dynamic *print-err-fn* nil)
+(def set-print-fn! (fn [f] (set! *print-fn* f)))
+(def set-print-err-fn! (fn [f] (set! *print-err-fn* f)))
+(def string-print (fn [x] (*print-fn* x) nil))
+
+;; Adapt the cljs.core array builder to fixed-length object arrays.
+(deftype ArrayList [^:mutable items]
+  Object
+  (add [_ x] (set! items (conj items x)) (count items))
+  (size [_] (count items))
+  (clear [_] (set! items []))
+  (isEmpty [_] (empty? items))
+  (toArray [_] (to-array items)))
+(def array-list (fn [] (ArrayList. [])))
+
+;; Double.parseDouble accepts signed hexadecimal significands with a
+;; mandatory binary exponent. Retain one guard bit past binary64 precision
+;; and remember any nonzero discarded bits to break ties correctly.
+(def ^:private scale-binary
+  (fn [mantissa exponent]
+    (loop [n (double mantissa) factor (if (neg? exponent) 0.5 2.0)
+           bits (if (neg? exponent) (- exponent) exponent)]
+      (if (zero? bits)
+        n
+        (recur (if (odd? bits) (* n factor) n)
+               (* factor factor) (quot bits 2))))))
+
+(def ^:private rounded-binary
+  (fn [n e sticky]
+    (cond
+      (or (zero? n) (< e -1132)) 0.0
+      (> e 1023) ##Inf
+      :else
+      (loop [n n e e guard false sticky sticky]
+        (if (or (>= n 9007199254740992) (< e -1074))
+          (recur (quot n 2) (inc e) (odd? n) (or sticky guard))
+          (scale-binary (if (and guard (or sticky (odd? n))) (inc n) n) e))))))
+
+(def ^:private binary-exponent
+  (fn [s from end]
+    (when (< from end)
+      (let [c (.charCodeAt s from)
+            start (if (or (== c 43) (== c 45)) (inc from) from)]
+        (when (< start end)
+          (loop [i start value 0]
+            (if (< i end)
+              (let [d (reader-digit (.charCodeAt s i))]
+                (when (< d 10)
+                  ;; Beyond any possible shift from this string's digits.
+                  (recur (inc i) (if (> value 10000000000) value (+ (* value 10) d)))))
+              (if (== c 45) (- value) value))))))))
+
+(def ^:private hex-double
+  (fn [s start end]
+    (loop [i start n 0 e 0 dotted false seen false sticky false]
+      (when (< i end)
+        (let [c (.charCodeAt s i) d (reader-digit c)]
+          (cond
+            (< d 16)
+            (let [drop-digit (>= n 9007199254740992)]
+              (recur (inc i) (if drop-digit n (+ (* n 16) d))
+                     (+ e (if dotted -4 0) (if drop-digit 4 0))
+                     dotted true (or sticky (and drop-digit (pos? d)))))
+            (and (== c 46) (not dotted))
+            (recur (inc i) n e true seen sticky)
+            (and seen (or (== c 80) (== c 112)))
+            (if-let [power (binary-exponent s (inc i) end)]
+              (rounded-binary n (+ e power) sticky) nil)))))))
+
+(def ^:private unsigned-double
+  (fn [s start end]
+    (let [text (subs s start end)]
+      (cond
+        (= text "NaN") ##NaN
+        (= text "Infinity") ##Inf
+        (< start end)
+        (let [suffix (.charCodeAt s (dec end))
+              limit (if (or (== suffix 68) (== suffix 100)
+                            (== suffix 70) (== suffix 102))
+                      (dec end) end)]
+          (when (< start limit)
+            (if (and (< (inc start) limit) (== (.charCodeAt s start) 48)
+                     (or (== (.charCodeAt s (inc start)) 88) (== (.charCodeAt s (inc start)) 120)))
+              (hex-double s (+ 2 start) limit)
+              ;; The private decimal conversion validates point and exponent.
+              ;; Reject non-ASCII padding and radix prefixes it also accepts.
+              (when (loop [i start]
+                      (if (< i limit)
+                        (let [c (.charCodeAt s i)]
+                          (and (or (<= 48 c 57) (== c 46) (== c 43) (== c 45)
+                                   (== c 69) (== c 101))
+                               (recur (inc i))))
+                        true))
+                (let [v (suss.bootstrap/f64-coerce (subs s start limit))]
+                  (when (== v v) v))))))))))
+
+(def parse-double
+  (fn [s]
+    (when-not (string? s) (throw (parsing-err s)))
+    (let [length (.-length s)
+          start (loop [i 0]
+                  (if (and (< i length) (<= (.charCodeAt s i) 32)) (recur (inc i)) i))
+          end (loop [i length]
+                (if (and (< start i) (<= (.charCodeAt s (dec i)) 32)) (recur (dec i)) i))]
+      (when (< start end)
+        (let [c (.charCodeAt s start)
+              first-digit (if (or (== c 43) (== c 45)) (inc start) start)]
+          (when (and (< first-digit end)
+                     (not (contains? #{43 45} (.charCodeAt s first-digit))))
+            (if-let [v (unsigned-double s first-digit end)]
+              (if (== c 45) (- v) v) nil)))))))
+
+;; The primitive array cast functions in clojure.core preserve nil and
+;; identity. Use the packed storage's existing JVM class names.
+(def ^:private array-cast
+  (fn [class x]
+    (if (or (nil? x) (and (suss.bootstrap/packed-array? x) (= class (class-name x))))
+      x
+      (throw (suss.bootstrap/error (str "Cannot cast value to " class))))))
+(def bytes (fn [x] (array-cast "[B" x)))
+(def shorts (fn [x] (array-cast "[S" x)))
+(def ints (fn [x] (array-cast "[I" x)))
+(def longs (fn [x] (array-cast "[J" x)))
+(def floats (fn [x] (array-cast "[F" x)))
+(def doubles (fn [x] (array-cast "[D" x)))
+(def booleans (fn [x] (array-cast "[Z" x)))
+(def chars (fn [x] (array-cast "[C" x)))
+
+;; The syntax-quote catalog can name an unbound symbol and can omit
+;; bootstrap Vars. Consult the live namespace table for actual bindings.
+(def ^:private core-ns-alias
+  (fn [ns] (if (or (= ns 'clojure.core) (= ns 'cljs.core)) 'suss.core ns)))
+(def ^:private qualified-var
+  (fn [sym]
+    (let [owner (find-ns (core-ns-alias (symbol (namespace sym))))]
+      (when owner (suss.bootstrap/namespace-var owner (name sym))))))
+(def ns-resolve
+  (fn
+    ([ns sym] (ns-resolve ns nil sym))
+    ([ns env sym]
+     (when-not (contains? env sym)
+       (run-pending-publication!)
+       (let [scope (the-ns (core-ns-alias ns))]
+         (if (namespace sym)
+           (qualified-var (binding [*ns* scope] (reader-resolve-symbol sym)))
+           (or (suss.bootstrap/namespace-var scope (name sym))
+               (if-let [target (get (namespace-slot scope ns-refers-slot) (name sym))]
+                 (qualified-var target)
+                 (when-not (name-list-contains? (namespace-slot scope ns-excluded-slot) (name sym))
+                   (let [v (suss.bootstrap/namespace-var (the-ns 'suss.core) (name sym))]
+                     (when-not (:private (meta v)) v)))))))))))
+(def resolve
+  (fn
+    ([sym] (ns-resolve *ns* sym))
+    ([env sym] (ns-resolve *ns* env sym))))
+
+;; cljs.core helpers. The truth predicate uses Clojure truth semantics,
+;; including for empty strings and zero.
+;; Reuse the raw UTF-16 hash without the Closure property cache.
+(def hash-string hash-string*)
+(def truth_ (fn [x] (boolean x)))
+(def missing-protocol
+  (fn [proto obj]
+    (suss.bootstrap/error
+      (str "No protocol method " proto " defined for type " (class-name obj) ": " obj))))
+
+;; Compiler.CHAR_MAP from Clojure 1.12.6 and the corresponding table in
+;; cljs/core.cljs lines 378–404. Use UTF-16 units and preserve symbols.
+;; Fixed tables also initialize in a bare session before internal mutable
+;; HAMT fields are accessible to the privileged bootstrap.
+(def CHAR_MAP
+  (array-map "-" "_" ":" "_COLON_" "+" "_PLUS_" ">" "_GT_" "<" "_LT_"
+   "=" "_EQ_" "~" "_TILDE_" "!" "_BANG_" "@" "_CIRCA_" "#" "_SHARP_"
+   "'" "_SINGLEQUOTE_" "\"" "_DOUBLEQUOTE_" "%" "_PERCENT_" "^" "_CARET_"
+   "&" "_AMPERSAND_" "*" "_STAR_" "|" "_BAR_" "{" "_LBRACE_"
+   "}" "_RBRACE_" "[" "_LBRACK_" "]" "_RBRACK_" "/" "_SLASH_"
+   "\\" "_BSLASH_" "?" "_QMARK_"))
+(def DEMUNGE_MAP
+  (apply array-map
+    (reduce-kv (fn [pairs c token] (cons token (cons c pairs)))
+      (list "$" "/") CHAR_MAP)))
+
+(def munge-str
+  (fn [s]
+    (let [buf (BootstrapPrinterStringBuffer. nil)]
+      (loop [i 0]
+        (if (< i (.-length s))
+          (let [c (subs s i (inc i))]
+            (.append buf (get CHAR_MAP c c))
+            (recur (inc i)))
+          (.toString buf))))))
+(def munge
+  (fn [x]
+    (let [text (munge-str (str x))]
+      (if (symbol? x) (symbol text) text))))
+
+;; Consume a complete escape before treating a bare underscore as a dash.
+;; This avoids depending on JavaScript RegExp.lastIndex.
+(def ^:private demunge-str
+  (fn [s]
+    (let [buf (BootstrapPrinterStringBuffer. nil) end (.-length s)]
+      (loop [i 0]
+        (if (< i end)
+          (let [c (subs s i (inc i))
+                stop (when (= c "_")
+                       (loop [j (inc i)]
+                         (when (and (< j end) (< j (+ i 14)))
+                           (if (== (.charCodeAt s j) 95) (inc j) (recur (inc j))))))
+                decoded (when stop (get DEMUNGE_MAP (subs s i stop)))]
+            (.append buf (or decoded (get DEMUNGE_MAP c c)))
+            (recur (if decoded stop (inc i))))
+          (.toString buf))))))
+(def demunge
+  (fn [x]
+    (let [s (str x)
+          text (if (= s "_DOT__DOT_") ".." (demunge-str s))]
+      (if (symbol? x) (symbol text) text))))
+
+;; Per-session REPL history. The host supplies only the just-evaluated
+;; Runtime value or thrown payload. Keep the objects rooted across inputs.
+(def ^:dynamic *1 nil)
+(def ^:dynamic *2 nil)
+(def ^:dynamic *3 nil)
+(def ^:dynamic *e nil)
+(def ^:private record-repl-value!
+  (fn [v]
+    (set! *3 *2)
+    (set! *2 *1)
+    (set! *1 v)
+    nil))
+(def ^:private record-repl-error! (fn [e] (set! *e e) nil))
+(def ^:dynamic *command-line-args* nil)
+
+;; Capture the nominal primitive before installing a first-class function.
+;; This also allows aliases and apply to use a runtime class descriptor.
+(def ^:private instance-predicate (fn [ty x] (instance? ty x)))
+(def instance? instance-predicate)

@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "4391de35e882fe3af9770b9eb5282a943a7be45c775f83f570fd6ba0897828d8",
+  "replacement": "(def ^{:doc \"Return a lazy sequence of all but the last n (default 1) items in coll\" :arglists '([s] [n s])} drop-last\n  (fn ([s] (drop-last 1 s))\n  ([n s] (map (fn [x _] x) s (drop n s)))))",
+  "rationale": "Expand the pinned definition to def and fn, retaining all arities and evaluation order."
+}

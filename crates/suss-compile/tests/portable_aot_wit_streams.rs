@@ -143,7 +143,10 @@ const SOURCE: &str = r#"(ns app (:require [suss.async] [suss.wit]) (:require-mac
         (throw "invalid writer")))))
 (defn units [n]
   (future
-    (let [oversize (try (suss.wit.stream/write "void" 17) false (catch :default e true))
+    (let [oversize (try (suss.wit.stream/write "void" 268435456)
+                     false
+                     (catch :default e
+                       (= (str e) "WIT stream write exceeds the maximum of 268435455 items")))
           abandoned (suss.wit.stream/write "void" 1)
           safe (protected (nth abandoned 1))
           alias (nth abandoned 0)
@@ -249,6 +252,56 @@ fn run(
         progress("native", observed, scope);
     }
     Ok(())
+}
+
+#[test]
+fn public_wit_stream_writes_multi_chunk_payloads_beyond_16_items() {
+    type Payload = (u64, String);
+    let (_, bytes) = typed_endpoints::variants(
+        "stream-multi-chunk",
+        SOURCE,
+        API,
+        &["collect", "make", "units"],
+        &[],
+    )
+    .into_iter()
+    .next()
+    .unwrap();
+    let component = Component::new(engine(), &bytes).unwrap();
+    let mut store = Store::new(engine(), ());
+    store.set_fuel(500_000_000).unwrap();
+    let linker = Linker::new(engine());
+    let sender = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+    let receiver = drive(linker.instantiate_async(&mut store, &component)).unwrap();
+    let make = sender
+        .get_typed_func::<(Vec<Payload>,), (StreamReader<Payload>,)>(&mut store, "make")
+        .unwrap();
+    let collect = receiver
+        .get_typed_func::<(StreamReader<Payload>, u32), (Vec<Payload>,)>(&mut store, "collect")
+        .unwrap();
+    let units = sender
+        .get_typed_func::<(u32,), ((u32, bool),)>(&mut store, "units")
+        .unwrap();
+
+    // 250 composite items (>16, >32 vector tail) read back in chunks of 16.
+    let values: Vec<Payload> = (0..250_u64).map(|i| (i * 3, format!("item-{i}"))).collect();
+    let (reader,) = drive(
+        store.run_concurrent(async |a| make.call_concurrent(a, (values.clone(),)).await),
+    )
+    .unwrap()
+    .unwrap();
+    let (received,) = drive(
+        store.run_concurrent(async |a| collect.call_concurrent(a, (reader, 16)).await),
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(received, values);
+
+    // 250 void items streamed across 125 chunks of 2 inside `units`.
+    let (outcome,) = drive(store.run_concurrent(async |a| units.call_concurrent(a, (250,)).await))
+        .unwrap()
+        .unwrap();
+    assert_eq!(outcome, (250, true));
 }
 
 #[path = "support/typed_stream_pending.rs"]

@@ -72,7 +72,7 @@ fn imported_identity_preserves_exact_values_and_object_identity_across_gc() {
         "\"\\uD800😀\"",
         "(fn [] 42)",
         "(Item. 7)",
-        "(ex-info \"saved\" 9)",
+        "(ExceptionInfo. \"saved\" 9 nil)",
     ] {
         let original = session.eval(source).unwrap();
         let root = session
@@ -170,7 +170,7 @@ fn imported_core_matches_jvm_clojure_in_both_phases() {
 #[test]
 fn core_expressions_match_jvm_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/expression-core-cases.json"), None, &mut session);
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/expression-core-cases.json"), Some(include_str!("../../../tests/oracle/preludes/expression-core.cljc")), &mut session);
     }
 }
 
@@ -203,7 +203,7 @@ fn imported_boolean_ports_use_cljs_truthiness_for_primitives_and_objects() {
         ("\"\\uD800😀\"", true),
         ("(fn [] 42)", true),
         ("(Item. 7)", true),
-        ("(ex-info \"m\" 7)", true),
+        ("(ExceptionInfo. \"m\" 7 nil)", true),
         ("(ex-data (new ExceptionInfo \"m\"))", false),
         ("(ExceptionInfo)", false),
         ("(ExceptionInfo. nil nil nil)", true),
@@ -294,19 +294,19 @@ fn imported_boolean_port_arguments_run_once_before_arity_errors() {
 fn imported_boolean_callee_is_captured_before_argument_rebinding_and_core_reload() {
     let mut session = loaded();
     session
-        .eval("(ns app (:require [cljs.core :as core])) (def old-not core/not) (def old-boolean core/boolean)")
+        .eval("(ns suss.core) (def replace-not (fn [v] (def not v))) (def replace-boolean (fn [v] (def boolean v))) (ns app (:require [cljs.core :as core])) (def old-not core/not) (def old-boolean core/boolean)")
         .unwrap();
     session.collect().unwrap();
     // The call's callee read precedes an argument which replaces that same cell.
     let value = session
-        .eval("(core/boolean (do (set! core/boolean (fn [x] false)) 0))")
+        .eval("(core/boolean (do (core/replace-boolean (fn [x] false)) 0))")
         .unwrap();
     assert!(boolean(&mut session, &value));
     let value = session.eval("(core/boolean 0)").unwrap();
     assert!(!boolean(&mut session, &value));
     let replacement = session.eval("core/boolean").unwrap();
     let value = session
-        .eval("(core/not (do (set! core/not (fn [x] false)) nil))")
+        .eval("(core/not (do (core/replace-not (fn [x] false)) nil))")
         .unwrap();
     assert!(boolean(&mut session, &value));
     let value = session.eval("(core/not nil)").unwrap();
@@ -341,7 +341,7 @@ fn imported_some_distinguishes_nil_from_false_and_survives_gc() {
         ("\"\"", true),
         ("\"\\uD800😀\"", true),
         ("(fn [] 42)", true),
-        ("(ex-info \"m\" 7)", true),
+        ("(ExceptionInfo. \"m\" 7 nil)", true),
         ("(ex-data (new ExceptionInfo \"m\"))", false),
     ] {
         let argument = session.eval(source).unwrap();
@@ -537,11 +537,14 @@ fn imported_inc_dec_reject_objects_and_recover() {
 fn imported_inc_dec_alias_calls_capture_callee_before_mutating_operand() {
     let mut session = loaded();
     session
-        .eval("(ns review (:require [cljs.core :as core]))")
+        .eval("(ns suss.core)
+               (def replace-inc (fn [v] (def inc v)))
+               (def replace-dec (fn [v] (def dec v)))
+               (ns review (:require [cljs.core :as core]))")
         .unwrap();
     for (name, expected) in [("inc", 3.0f64), ("dec", 1.0f64)] {
         let source = format!(
-            "(with-redefs [core/{name} core/{name}] ((if true core/{name} core/identity) (do (set! core/{name} (fn [x] 90)) 2)))"
+            "(with-redefs [core/{name} core/{name}] ((if true core/{name} core/identity) (do (core/replace-{name} (fn [x] 90)) 2)))"
         );
         let value = session.eval(&source).unwrap();
         assert_eq!(number(&mut session, &value), num(expected));

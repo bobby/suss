@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "77f4ac247c6bf2dd942b71ca98c67ed3e2629dcd74237d4df61fc208f44b11c8",
+  "cases-sha256": "f7cd7dea50e4e9c9fc7b14341a6d0c7bcc45024555e7f35cefbe9e21cd867010",
   "cases": [
     {
       "id": "source-adapter-initial-direct-marker",
@@ -236,7 +236,7 @@
     },
     {
       "id": "indexed-operand-order",
-      "source": "(do (def indexed-order 0) (cljs.core/-nth (do (set! indexed-order (+ (* indexed-order 10) 1)) indexed-arity-probe) (do (set! indexed-order (+ (* indexed-order 10) 2)) 2) (do (set! indexed-order (+ (* indexed-order 10) 3)) 40)) indexed-order)",
+      "source": "(do (def indexed-order 0) (cljs.core/-nth (do (def indexed-order (+ (* indexed-order 10) 1)) indexed-arity-probe) (do (def indexed-order (+ (* indexed-order 10) 2)) 2) (do (def indexed-order (+ (* indexed-order 10) 3)) 40)) indexed-order)",
       "oracle": "suss",
       "why": "Suss core implements its collection interfaces as the ClojureScript-derived protocols (cljs.core/ISeq, -first and so on); this probes those internals, which JVM Clojure has as Java interfaces instead.",
       "expected": "123"
@@ -432,7 +432,7 @@
     },
     {
       "id": "review-reduce-callee-capture",
-      "source": "(do (def review-reduce retained-reduce) (review-reduce operation-probe (do (set! review-reduce (fn [a b c] 999)) (fn [a b] (+ a b))) 30))",
+      "source": "(do (def review-reduce retained-reduce) (review-reduce operation-probe (do (def review-reduce (fn [a b c] 999)) (fn [a b] (+ a b))) 30))",
       "oracle": "suss",
       "why": "Suss core implements its collection interfaces as the ClojureScript-derived protocols (cljs.core/ISeq, -first and so on); this probes those internals, which JVM Clojure has as Java interfaces instead.",
       "expected": "34"

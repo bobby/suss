@@ -167,7 +167,7 @@ fn compiled_macro_maps_evaluate_ordered_entries_and_stop_on_throw() {
     // effects still run once each, key then value, in source order.
     let mut session = Session::new_macro().unwrap();
     session.eval("(def trace 0)").unwrap();
-    session.eval("(def result {(do (set! trace (+ (* trace 10) 1)) :a) (do (set! trace (+ (* trace 10) 2)) 11) (do (set! trace (+ (* trace 10) 3)) :b) (do (set! trace (+ (* trace 10) 4)) 12)})").unwrap();
+    session.eval("(def result {(do (def trace (+ (* trace 10) 1)) :a) (do (def trace (+ (* trace 10) 2)) 11) (do (def trace (+ (* trace 10) 3)) :b) (do (def trace (+ (* trace 10) 4)) 12)})").unwrap();
     let value = session
         .eval("(and (== trace 1234) (== (get result :a) 11) (== (get result :b) 12))")
         .unwrap();
@@ -177,10 +177,10 @@ fn compiled_macro_maps_evaluate_ordered_entries_and_stop_on_throw() {
                 == 4))
             .unwrap()
     );
-    session.eval("(set! trace 0)").unwrap();
+    session.eval("(def trace 0)").unwrap();
     assert!(
         session
-            .eval("{(do (set! trace 1) :a) (throw 19) (do (set! trace 3) :b) 12}")
+            .eval("{(do (def trace 1) :a) (throw 19) (do (def trace 3) :b) 12}")
             .is_err()
     );
     let value = session.eval("(== trace 1)").unwrap();

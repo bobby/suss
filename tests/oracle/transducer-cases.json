@@ -1,10 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "b8d47a2043c4cee5fa11273f07f22dd5255fee98725a8764f5f016b26c6767f5",
-  "known-failures": {
-    "sequence-transducer-demand": "#640"
-  },
+  "cases-sha256": "b088ea86e796809228f601bb6bc31097b0e3e79217092e0caa96746d2b38e141",
   "cases": [
     {
       "id": "sequence-nil",
@@ -165,6 +162,176 @@
       "id": "eduction-count-demand",
       "source": "(let [seen (atom []) ed (eduction (map (fn [x] (swap! seen conj x) x)) [1 2])] [(try (count ed) (catch :default e :threw)) @seen (count (seq ed)) @seen])",
       "expected": "[:threw [] 2 [1 2]]"
+    },
+    {
+      "id": "sequence-buffered-first-output",
+      "source": "(let [seen (atom []) xs (sequence (filter (fn [x] (swap! seen conj x) (even? x))) [1 3 2 4 5])] [@seen (first xs) @seen (vec xs) @seen])",
+      "expected": "[[1 3 2] 2 [1 3 2 4 5] [2 4] [1 3 2 4 5]]"
+    },
+    {
+      "id": "sequence-no-output",
+      "source": "(let [seen (atom []) xs (sequence (filter (fn [x] (swap! seen conj x) false)) [1 2])] [@seen (vec xs) @seen])",
+      "expected": "[[1 2] [] [1 2]]"
+    },
+    {
+      "id": "sequence-multi-demand",
+      "source": "(let [seen (atom []) xs (sequence (map (fn [x y] (swap! seen conj x) (+ x y))) [1 2 3] [4 5])] [@seen (vec xs) @seen])",
+      "expected": "[[1] [5 7] [1 2]]"
+    },
+    {
+      "id": "sequence-finite-from-infinite",
+      "source": "(let [seen (atom []) xs (sequence (comp (map (fn [x] (swap! seen conj x) x)) (take 3)) (range))] [@seen (vec xs) @seen])",
+      "expected": "[[0] [0 1 2] [0 1 2]]"
+    },
+    {
+      "id": "transduce-initial-completion",
+      "source": "(let [seen (atom []) f (fn ([] (swap! seen conj :init) 0) ([r] (swap! seen conj :done) (inc r)) ([r x] (swap! seen conj x) (reduced (+ x r))))] [(transduce (map inc) f []) @seen (transduce (map inc) f 1 [1 2]) @seen])",
+      "expected": "[1 [:init :done] 4 [:init :done 2 :done]]"
+    },
+    {
+      "id": "nested-heads",
+      "source": "[(ffirst [[1 2] [3 4]]) (nfirst [[1 2] [3 4]]) (fnext [:a :b]) (ffirst nil) (nfirst []) (fnext [nil])]",
+      "expected": "[1 (2) :b nil nil nil]"
+    },
+    {
+      "id": "next-and-chunk",
+      "source": "[(nthnext [1 2 3] 1.2) (nthnext (list :a :b) -1) (nthnext nil 0) (chunk-next (seq [1])) (vec (chunk-next (seq (vec (range 34)))))]",
+      "expected": "[(3) (:a :b) nil nil [32 33]]"
+    },
+    {
+      "id": "fixed-predicates",
+      "source": "[(any? nil) (any? false) (not-any? odd? [0 2]) (not-every? odd? [1 2]) (not-any? identity []) (not-every? identity [])]",
+      "expected": "[true true true true true false]"
+    },
+    {
+      "id": "indexed-effects",
+      "source": "(let [seen (atom []) xs (map-indexed (fn [i x] (swap! seen conj i) [i x]) [4 5 6])] [@seen (first xs) @seen (vec xs) (vec (map-indexed vector (list 4 5))) (into [] (map-indexed vector) (range 34))])",
+      "expected": "[[] [0 4] [0 1 2] [[0 4] [1 5] [2 6]] [[0 4] [1 5]] [[0 0] [1 1] [2 2] [3 3] [4 4] [5 5] [6 6] [7 7] [8 8] [9 9] [10 10] [11 11] [12 12] [13 13] [14 14] [15 15] [16 16] [17 17] [18 18] [19 19] [20 20] [21 21] [22 22] [23 23] [24 24] [25 25] [26 26] [27 27] [28 28] [29 29] [30 30] [31 31] [32 32] [33 33]]]"
+    },
+    {
+      "id": "keep-collection-and-transform",
+      "source": "[(vec (keep identity [false nil 0 1])) (into [] (keep identity) [false nil 0 1]) (vec (keep identity (list nil 1 nil 2))) (vec (keep-indexed (fn [i v] (when v i)) [true false true])) (into [] (keep-indexed (fn [i v] (when (odd? i) v))) (range 35))]",
+      "expected": "[[false 0 1] [false 0 1] [1 2] [0 2] [1 3 5 7 9 11 13 15 17 19 21 23 25 27 29 31 33]]"
+    },
+    {
+      "id": "every-pred-arities",
+      "source": "(mapv (fn [p] [(p) (p 1) (p 1 2) (p 1 2 3) (p 1 2 3 4)]) [(every-pred pos?) (every-pred number? pos?) (every-pred pos? odd? number?) (every-pred number? pos? odd? identity)])",
+      "expected": "[[true true true true true] [true true true true true] [true true false false false] [true true false false false]]"
+    },
+    {
+      "id": "some-fn-arities",
+      "source": "(mapv (fn [p] [(p) (p 1) (p 1 2) (p 1 2 3) (p 1 2 3 4)]) [(some-fn even?) (some-fn neg? even?) (some-fn neg? zero? even?) (some-fn neg? zero? even? pos?)])",
+      "expected": "[[nil false true true true] [nil false true true true] [nil false true true true] [nil true true true true]]"
+    },
+    {
+      "id": "predicate-order",
+      "source": "(let [seen (atom []) p (fn [n] (fn [x] (swap! seen conj [n x]) (< x 4)))] [((every-pred (p 1) (p 2) (p 3)) 1 2 3 4 5) @seen ((some-fn (p 4) (p 5)) 4 6 1) @seen])",
+      "expected": "[false [[1 1] [1 2] [1 3] [2 1] [2 2] [2 3] [3 1] [3 2] [3 3] [1 4]] true [[1 1] [1 2] [1 3] [2 1] [2 2] [2 3] [3 1] [3 2] [3 3] [1 4] [4 4] [4 6] [4 1]]]"
+    },
+    {
+      "id": "leading-trailing",
+      "source": "[(replicate 3 :x) (drop-last [1 2 3]) (drop-last 2 (range 5)) (take-last 3 (range 5)) (take-last 0 [1]) (split-at 2 [1 2 3 4]) (split-with pos? [1 2 0 3]) (splitv-at 2 [1 2 3 4])]",
+      "expected": "[(:x :x :x) (1 2) (0 1 2) (2 3 4) nil [(1 2) (3 4)] [(1 2) (0 3)] [[1 2] (3 4)]]"
+    },
+    {
+      "id": "repeated-demand",
+      "source": "(let [seen (atom 0) f (fn [] (swap! seen inc)) xs (repeatedly f)] [@seen (vec (take 4 xs)) @seen (vec (repeatedly 2 f)) @seen])",
+      "expected": "[0 [1 2 3 4] 4 [5 6] 6]"
+    },
+    {
+      "id": "filtered-vector",
+      "source": "[(filterv odd? (range 7)) (filterv identity [nil false 0 :v]) (filterv pos? [])]",
+      "expected": "[[1 3 5] [0 :v] []]"
+    },
+    {
+      "id": "distinct-values",
+      "source": "[(distinct? nil) (distinct? 1 1) (distinct? 1 2 3) (distinct? nil false 0 nil) (vec (distinct [nil false nil 2 false 2])) (into [] (distinct) [1 1 2 nil false nil])]",
+      "expected": "[true false true false [nil false 2] [1 2 nil false]]"
+    },
+    {
+      "id": "extreme-keys",
+      "source": "(let [seen (atom []) k (fn [x] (swap! seen conj (second x)) (first x))] [(max-key k [1 :a]) (max-key k [1 :a] [1 :b]) (max-key k [1 :a] [2 :b] [2 :c] [1 :d]) (min-key k [1 :a]) (min-key k [2 :b] [1 :a]) (min-key k [1 :a] [2 :b] [1 :c]) @seen])",
+      "expected": "[[1 :a] [1 :b] [2 :c] [1 :a] [1 :a] [1 :c] [:a :b :a :b :c :d :b :a :a :b :c]]"
+    },
+    {
+      "id": "partition-outputs",
+      "source": "[(vec (partition-all 2 (range 5))) (vec (partition-all 3 1 (range 5))) (into [] (partition-all 2) (range 5)) (into [] (partition-all 2) []) (into [] (comp (partition-all 2) (take 1)) (range))]",
+      "expected": "[[(0 1) (2 3) (4)] [(0 1 2) (1 2 3) (2 3 4) (3 4) (4)] [[0 1] [2 3] [4]] [] [[0 1]]]"
+    },
+    {
+      "id": "partition-vectors",
+      "source": "[(vec (partitionv 2 (range 5))) (vec (partitionv 2 1 (range 4))) (vec (partitionv 3 2 [:x :y] [1 2 3])) (vec (partitionv-all 2 [1 2 3])) (vec (partitionv-all 3 2 (range 6))) (into [] (partitionv-all 2) (range 5))]",
+      "expected": "[[[0 1] [2 3]] [[0 1] [1 2] [2 3]] [[1 2 3] [3 :x :y]] [[1 2] [3]] [[0 1 2] [2 3 4] [4 5]] [[0 1] [2 3] [4]]]"
+    },
+    {
+      "id": "partition-by-key",
+      "source": "[(mapv vec (partition-by odd? [1 3 2 4 7])) (into [] (partition-by identity) [nil nil false 0 0 false]) (into [] (partition-by odd?) []) (into [] (comp (partition-by odd?) (take 1)) [1 1 2 3])]",
+      "expected": "[[[1 3] [2 4] [7]] [[nil nil] [false] [0 0] [false]] [] [[1 1]]]"
+    },
+    {
+      "id": "frequencies-and-reductions",
+      "source": "[(frequencies [nil nil false 1 2 2]) (frequencies nil) (vec (reductions + [])) (vec (reductions + [1 2 3])) (vec (reductions + 10 [1 2 3])) (vec (reductions (fn [a b] (if (= b 3) (reduced a) (+ a b))) 0 (range)))]",
+      "expected": "[{nil 2, false 1, 1 1, 2 2} {} [0] [1 3 6] [10 11 13 16] [0 0 1 3 3]]"
+    },
+    {
+      "id": "halt-completion",
+      "source": "[(transduce (halt-when neg?) + [1 2 -1 3]) (transduce (halt-when neg? vector) + 4 [1 2 -1 3]) (transduce (halt-when neg?) + []) (transduce (halt-when neg?) + [1 2])]",
+      "expected": "[-1 [7 -1] 0 3]"
+    },
+    {
+      "id": "consecutive-duplicates",
+      "source": "[(vec (dedupe [nil nil false false nil 2 2])) (into [] (dedupe) [1 1 2 1 1]) (into [] (dedupe) [])]",
+      "expected": "[[nil false nil 2] [1 2 1] []]"
+    },
+    {
+      "id": "sample-boundaries",
+      "source": "[(into [] (random-sample 0) [1 2 3]) (vec (random-sample 1 [1 2 3]))]",
+      "expected": "[[] [1 2 3]]"
+    },
+    {
+      "id": "run-effects",
+      "source": "(let [seen (atom [])] [(run! (fn [x] (swap! seen conj x)) [1 2 3]) @seen (run! identity [])])",
+      "expected": "[nil [1 2 3] nil]"
+    },
+    {
+      "id": "trampoline-arity",
+      "source": "(let [f (fn f [n] (if (zero? n) :ok (fn [] (f (dec n)))))] [(trampoline (fn [] 3)) (trampoline f 1000)])",
+      "expected": "[3 :ok]"
+    },
+    {
+      "id": "iteration-next-key",
+      "source": "(let [seen (atom []) step (fn [k] (swap! seen conj k) (when (< k 4) k)) xs (iteration step :initk 0 :kf inc :vf (fn [v] (* v v)))] [@seen (vec (seq xs)) @seen (reduce + 0 xs) @seen])",
+      "expected": "[[] [0 1 4 9] [0 1 2 3 4] 14 [0 1 2 3 4 0 1 2 3 4]]"
+    },
+    {
+      "id": "iteration-early-stop",
+      "source": "(let [seen (atom []) xs (iteration (fn [x] (swap! seen conj x) (if (nil? x) false :end)) :kf (fn [x] (when (= x false) false)))] [(reduce (fn [r x] (reduced x)) nil xs) @seen (vec (seq xs)) @seen])",
+      "expected": "[false [nil] [false :end] [nil nil false]]"
+    },
+    {
+      "id": "nthnext-offset-demand",
+      "source": "(mapv (fn [xs] (try (nthnext xs nil) (catch :default e :threw))) [nil [] [1] () (list 1) \"hi\" (range 1)])",
+      "expected": "[nil :threw :threw nil :threw :threw :threw]"
+    },
+    {
+      "id": "rand-nth-bounds",
+      "source": "[(rand-nth nil) (rand-nth [:only]) (contains? #{:a :b} (rand-nth [:a :b])) (try (rand-nth 1) (catch :default e :threw))]",
+      "expected": "[nil :only true :threw]"
+    },
+    {
+      "id": "random-sample-bad-probability",
+      "source": "(try (seq (random-sample nil [1 2])) (catch :default e :threw))",
+      "expected": ":threw"
+    },
+    {
+      "id": "iteration-trailing-map",
+      "source": "[(vec (iteration identity :initk 4 {:kf (constantly nil)})) (vec (iteration identity :initk 4 {:initk 5 :kf (constantly nil)}))]",
+      "expected": "[[4] [5]]"
+    },
+    {
+      "id": "nthnext-checked-drop-count",
+      "source": "(let [xs [[1] (seq [1]) \"a\" (seq \"a\") (seq (object-array [1])) (list 1) (range 1) {:k 1} (seq {:k 1})]] (mapv (fn [n] (mapv (fn [s] (try (boolean (nthnext s n)) (catch :default e :threw))) xs)) [2147483648 2147483647.2 -2147483649]))",
+      "expected": "[[:threw :threw false :threw false false :threw :threw :threw] [:threw :threw false :threw false false :threw :threw :threw] [true true true true true true true true true]]"
     }
   ]
 }

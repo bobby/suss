@@ -105,7 +105,7 @@ fn generated_fragments(sources: &[&str]) -> Vec<u8> {
 }
 #[test]
 fn source_cancel_closes_polled_pending_io_before_component_return() {
-    let app = "(ns app) (def effects 0) (def run (fn [x] (suss.async/future* (let [read (host/increment 0) gate (host/increment 1)] (suss.async/await* gate) (suss.async/cancel! read) (try (suss.async/await* read) (catch :default error 42) (finally (set! effects (+ effects 1))))))))";
+    let app = "(ns app) (def effects 0) (def run (fn [x] (suss.async/future* (let [read (host/increment 0) gate (host/increment 1)] (suss.async/await* gate) (suss.async/cancel! read) (try (suss.async/await* read) (catch :default error 42) (finally (def effects (+ effects 1))))))))";
     let bytes = generated_fragments(&[include_str!("../src/portable/stdlib/async.sus"), app]);
     let mut config = Config::new();
     config

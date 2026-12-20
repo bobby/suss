@@ -159,8 +159,8 @@ fn first_public_defonce_replaces_private_reader_fallback_once() {
         session
             .eval("(ns cljs.core) (def reader-definition-effects 0)")
             .unwrap();
-        session.eval("(defonce sequence (do (set! reader-definition-effects (+ reader-definition-effects 1)) (fn [coll] (list 42))))").unwrap();
-        session.eval("(defonce sequence (do (set! reader-definition-effects (+ reader-definition-effects 1)) (fn [coll] (list 99))))").unwrap();
+        session.eval("(defonce sequence (do (def reader-definition-effects (+ reader-definition-effects 1)) (fn [coll] (list 42))))").unwrap();
+        session.eval("(defonce sequence (do (def reader-definition-effects (+ reader-definition-effects 1)) (fn [coll] (list 99))))").unwrap();
         session.eval("(ns user)").unwrap();
         let value = session
             .eval("[(first (make-quoted)) cljs.core/reader-definition-effects]")
@@ -195,9 +195,9 @@ fn reader_fallback_preserves_declared_and_failed_defonce_initialization() {
             bridge.read(&mut session, &fresh_quote, 0..1).unwrap().kind,
             Kind::Long(3)
         );
-        assert!(session.eval("(defonce sequence (do (set! reader-definition-effects (+ reader-definition-effects 1)) (throw 7)))").is_err());
-        session.eval("(defonce sequence (do (set! reader-definition-effects (+ reader-definition-effects 1)) (fn [coll] (list 42))))").unwrap();
-        session.eval("(defonce sequence (do (set! reader-definition-effects (+ reader-definition-effects 1)) (fn [coll] (list 99))))").unwrap();
+        assert!(session.eval("(defonce sequence (do (def reader-definition-effects (+ reader-definition-effects 1)) (throw 7)))").is_err());
+        session.eval("(defonce sequence (do (def reader-definition-effects (+ reader-definition-effects 1)) (fn [coll] (list 42))))").unwrap();
+        session.eval("(defonce sequence (do (def reader-definition-effects (+ reader-definition-effects 1)) (fn [coll] (list 99))))").unwrap();
         session.eval("(ns user)").unwrap();
         let value = session
             .eval("[(first (make-quoted)) cljs.core/reader-definition-effects]")
@@ -217,7 +217,7 @@ fn reader_callee_is_selected_before_unquote_redefines_its_live_binding() {
         session
             .eval("(ns cljs.core) (def sequence (fn [coll] (list 42))) (def reader-effects 0)")
             .unwrap();
-        let first = session.eval("(first `(~(do (set! reader-effects (+ reader-effects 1)) (def sequence (fn [coll] (list 99))) 1)))").unwrap();
+        let first = session.eval("(first `(~(do (def reader-effects (+ reader-effects 1)) (def sequence (fn [coll] (list 99))) 1)))").unwrap();
         let bridge = FormBridge::new(&mut session).unwrap();
         assert_eq!(
             bridge.read(&mut session, &first, 0..1).unwrap().kind,
@@ -241,7 +241,7 @@ fn bootstrapped_public_sequence_survives_reader_failures_defonce_and_reset() {
             .unwrap();
         assert!(session.eval("(do `(+ 1 2) missing-reader-name)").is_err());
         assert!(session.eval("(do `(+ 1 2) (throw 7))").is_err());
-        session.eval("(ns cljs.core) (def reader-definition-effects 0) (defonce sequence (do (set! reader-definition-effects (+ reader-definition-effects 1)) (fn [coll] (list 42))))").unwrap();
+        session.eval("(ns cljs.core) (def reader-definition-effects 0) (defonce sequence (do (def reader-definition-effects (+ reader-definition-effects 1)) (fn [coll] (list 42))))").unwrap();
         session.enter_namespace("user").unwrap();
         let value = session.eval("[(identical? saved-sequence cljs.core/sequence) cljs.core/reader-definition-effects (count `(+ 1 2)) (count (cljs.core/sequence (list 7 11)))]").unwrap();
         session.collect().unwrap();

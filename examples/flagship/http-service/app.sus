@@ -1,0 +1,56 @@
+(ns app
+  (:require [pricing-core]
+            [suss.async]
+            [suss.result :as result]
+            [request]
+            [response]
+            [fields])
+  (:require-macros [suss.async :refer [future]]))
+
+;; Suss strings are UTF-16 and iterating a string yields single-character strings
+;; rather than numeric chars, so `.charCodeAt` is used to convert ASCII bytes.
+(defn ascii-bytes [s]
+  (loop [i 0
+         n (count s)
+         out []]
+    (if (< i n)
+      (recur (inc i) n (conj out (.charCodeAt s i)))
+      out)))
+
+(defn no-trailers []
+  (let [none (result/ok nil)]
+    (first (suss.wit.future/write
+             "result<option<own<wasi:http/types@0.3.1#fields>>,wasi:http/types@0.3.1#error-code>"
+             none none))))
+
+(defn text-response [status body-str]
+  (let [[body _writer] (suss.wit.stream/write "u8" (ascii-bytes body-str))
+        [res sent] (response/new (fields/make) body (no-trailers))]
+    (suss.resource/close! sent)
+    (when-not (= status 200)
+      (result/unwrap! (response/set-status-code res status)))
+    (result/ok res)))
+
+(defn sample-quote-text []
+  (let [res (pricing-core/compute-quote
+              {:items [{:sku "WIDGET-A" :unit-price "19.99" :quantity 3}
+                       {:sku "CABLE-B" :unit-price "0.10" :quantity 2}]
+               :tier [:percent 10]
+               :coupon "WELCOME5"
+               :tax-rate "0.08"})]
+    (if (result/err? res)
+      "error\n"
+      (let [q (result/unwrap! res)]
+        (str "subtotal=" (:subtotal q) "\n"
+             "discount=" (:discount q) "\n"
+             "tax=" (:tax q) "\n"
+             "total=" (:total q) "\n")))))
+
+(defn handle [req]
+  (future
+    (let [path (request/get-path-with-query req)]
+      (suss.resource/close! req)
+      (cond
+        (= path "/health") (text-response 200 "ok\n")
+        (= path "/quote") (text-response 200 (sample-quote-text))
+        :else (text-response 404 "not found\n")))))

@@ -11,8 +11,10 @@ Clojure's primitive arrays are packed WasmGC arrays
 | `float-array` | `f32` | double | `unchecked-float` |
 | `long-array` | `i64` | long | `long` |
 | `double-array` | `f64` | double | `double` |
+| `boolean-array` | `i8` | boolean | requires a boolean |
+| `char-array` | `i16` | one-unit string | requires one UTF-16 unit |
 
-Elements are signed, as in Clojure. A packed array is a `PACKED` struct
+Numeric elements are signed. A packed array is a `PACKED` struct
 holding its storage and an identity UID ([ABI v3](abi-v3.md)), so `hash`,
 `identical?` and printing treat it as an object with an identity.
 
@@ -29,10 +31,14 @@ Each takes `size-or-seq`, or `size` and `init-val-or-seq`, as in Clojure:
   length out of range: 2147483647", the same resource bound as JS arrays
   ([arrays](arrays.md)), where the JVM runs out of memory.
 - A sequence makes an array of its elements; nil makes an empty one.
-- With a size, a number fills every element, and a sequence fills elements
+- With a size, a scalar of the element type fills the array. A sequence fills elements
   until it or the array ends; the rest stay zero.
 
-Elements from a sequence or a fill value are stored with the unchecked cast, as
+The zero values for boolean and character storage are false and U+0000.
+A one-argument `(char-array "ab")` copies two units. A two-argument
+`(char-array 3 "x")` fills three positions with the same unit.
+
+Numeric elements from a sequence or a fill value are stored with the unchecked cast, as
 Java's `Number.byteValue` and the like convert them: `(byte-array [200])` holds
 -56, `(int-array [3e10])` holds 2147483647 and `(float-array [1e300])` holds
 `##Inf`. A non-number throws, for example "unchecked-long requires a number
@@ -69,8 +75,8 @@ arrays.
 ## Types, strings and printing
 
 `type` gives one value per element type. Its name, for `str`, `class-name` and
-the printer, is the JVM's array class name: `[B`, `[S`, `[I`, `[F`, `[J` or
-`[D`, so `(str (type (long-array 1)))` is "class [J". Calling it throws. `str` is Java's
+the printer, is the JVM's array class name: `[B`, `[S`, `[I`, `[F`, `[J`,
+`[D`, `[Z` or `[C`, so `(str (type (long-array 1)))` is "class [J". Calling it throws. `str` is Java's
 `Object.toString` of an array, and `pr` is Clojure's `#object` form for one,
 whose class name prints as a string:
 
@@ -95,5 +101,11 @@ As elsewhere, the hash is Suss's identity hash, not the JVM's
   is: it prints as `#object[[J]` where Clojure 1.12 prints `long/1`, `fn?` is
   true of it, and `instance?` with it throws, as with other type values that
   have no Suss descriptor.
-- The `aset-int`-style setters, `amap`, `areduce`, `char-array`,
-  `boolean-array` and the `bytes`-style casts are not defined yet.
+- Use `aset` with the typed array in place of JVM overloads such as `aset-int`.
+
+## Array casts
+
+`bytes`, `shorts`, `ints`, `longs`, `floats`, `doubles`, `booleans` and `chars` check a packed
+array's class and return the original array. They also accept nil. A mismatch
+throws. Use a constructor such as `int-array` to convert values. An
+object array of booleans or characters fails the corresponding packed cast.

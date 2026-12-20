@@ -307,6 +307,20 @@ pub(super) fn binding_set(b: &mut Builder, lookup: u32) -> u32 {
         I32Const(!CELL_IMPORT_INITIALIZING), I32And, End,
         StructSet { struct_type_index: BINDING, field_index: 1 },
     ]);
+    // The slot lookup is shared with dynamic reads. Report a miss to the
+    // compiler without mutating the root or dereferencing the absent frame.
+    let mut update = import_initialization_guard(0, 1);
+    update.extend([
+        LocalGet(0), GlobalGet(CURRENT), Call(lookup), LocalSet(3), LocalSet(2),
+        LocalGet(3), I32Const(0), I32GeS, If(BlockType::Result(ValType::I32)),
+    ]);
+    array(&mut update, 2);
+    update.extend([
+        LocalGet(3), LocalGet(1), ArraySet(ARGS), I32Const(1),
+        Else, I32Const(0), End,
+    ]);
+    b.function_with_locals("binding-try-set", &[VALUE, VALUE], &[ValType::I32],
+        &[(1, VALUE), (1, ValType::I32)], &update);
     let set_in = b.function_with_locals(
         "binding-set-in",
         &[VALUE, VALUE, VALUE],
@@ -446,8 +460,12 @@ fn fork(b: &mut Builder, validate: u32) {
     // GC locals: source 0, cursor 1, source-frame array 2, cloned parent 3,
     // source entries 4, copied entries 5. Integers: depth 6, index 7, length 8.
     let mut body = vec![
-        GlobalGet(CURRENT),
-        LocalTee(0),
+        // Parameters are the source and the parent to attach below
+        // the oldest copied frame. The cursor reuses the parent slot.
+        LocalGet(1),
+        LocalTee(3),
+        Call(validate),
+        LocalGet(0),
         Call(validate),
         LocalGet(0),
         LocalSet(1),
@@ -494,8 +512,6 @@ fn fork(b: &mut Builder, validate: u32) {
         Br(0),
         End,
         End,
-        sentinel_value(NIL),
-        LocalSet(3),
         // Reverse the source-frame array: immutable parents must be constructed
         // outermost first. Every in-progress clone remains in a GC Wasm local.
         Block(BlockType::Empty),
@@ -529,12 +545,18 @@ fn fork(b: &mut Builder, validate: u32) {
     ]);
     array(&mut body, 5);
     body.extend([StructNew(FRAME), LocalSet(3), Br(0), End, End, LocalGet(3)]);
-    b.function_with_locals(
+    let copy = b.function_with_locals(
+        "dynamic-copy",
+        &[VALUE, VALUE],
+        &[VALUE],
+        &[(4, VALUE), (3, ValType::I32)],
+        &body,
+    );
+    b.function(
         "dynamic-fork",
         &[],
         &[VALUE],
-        &[(6, VALUE), (3, ValType::I32)],
-        &body,
+        &[GlobalGet(CURRENT), sentinel_value(NIL), Call(copy)],
     );
 }
 pub(super) fn functions(b: &mut Builder, binding_restore: u32, try_invoke: u32) -> Vec<u32> {

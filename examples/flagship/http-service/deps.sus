@@ -1,0 +1,9 @@
+{:src-paths ["." "../pricing"]
+ :worlds
+ {:app
+  {:namespace app
+   :wit "api.wit"
+   :wit-world "api"
+   :imports :wasi
+   :exports {"wasi:http/handler@0.3.1#handle" app/handle}
+   :output "service.wasm"}}}

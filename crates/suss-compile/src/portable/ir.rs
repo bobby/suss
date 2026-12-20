@@ -5,6 +5,7 @@ mod verify;
 pub mod liveness;
 mod escape;
 mod once;
+mod closures;
 mod aggregates;
 pub mod r#async;
 use super::{
@@ -205,14 +206,6 @@ pub struct GeneralClosureBody {
 }
 type SymbolicNumberSites = HashMap<u64, std::sync::Arc<()>>;
 
-/// A once fn body's clear sites over its clearable captures, by capture index.
-fn once_sites(body: &Hir, captures: &[BindingId], once: &super::hir::Once) -> HashMap<usize, Vec<usize>> {
-    let clearable = captures.iter().enumerate()
-        .filter(|(_, id)| !once.kept.contains(id))
-        .map(|(index, id)| (*id, index)).collect();
-    once::clear_sites(body, &clearable)
-}
-
 #[derive(Clone, Copy)]
 enum LiteralPool {
     NewFunction,
@@ -231,7 +224,8 @@ struct Lowerer<'a> {
     symbolic_number_sites: SymbolicNumberSites,
     targets: HashMap<LoopId, (usize, usize)>,
     /// In a once fn's body, the captures to clear after each HIR node (#660).
-    clear_sites: HashMap<usize, Vec<usize>>,
+    clear_sites: std::rc::Rc<once::Plan>,
+    shared_cells: HashMap<BindingId, ValueId>,
     meter: &'a mut dyn FnMut(u64) -> Result<(), Diagnostic>,
 }
 impl<'a> Lowerer<'a> {
@@ -254,7 +248,8 @@ impl<'a> Lowerer<'a> {
             closures: HashSet::new(),
             symbolic_number_sites: HashMap::new(),
             targets: HashMap::new(),
-            clear_sites: HashMap::new(),
+            clear_sites: Default::default(),
+            shared_cells: HashMap::new(),
             meter,
         };
         lowerer.function.blocks.push(Block {
@@ -381,74 +376,18 @@ impl<'a> Lowerer<'a> {
         let ty = value.ty();
         self.emit(Operation::Literal(value), ty, span)
     }
-    fn closure(
-        &mut self, hir: &Hir, parameters: &[super::hir::Parameter],
-        captures: &[BindingId], body: &Hir, once: Option<&super::hir::Once>, pool: LiteralPool,
-    ) -> Result<ValueId, Diagnostic> {
-        self.charge(captures.len().saturating_mul(2), &hir.span)?;
-        let mut captured = Vec::new();
-        let mut capture_types = Vec::new();
-        let mut inner_parameters = Vec::with_capacity(captures.len() + parameters.len());
-        for id in captures {
-            let value = self.recursive.get(id).map(|(group, _)| *group).or_else(|| self.bindings.get(id).copied()).ok_or_else(|| Diagnostic {
-                span: hir.span.clone(),
-                message: "Undefined HIR capture".into(),
-            })?;
-            // A capture a once fn clears may later be nil (#660).
-            let ty = if once.is_some_and(|once| !once.kept.contains(id)) { Type::Value }
-                else { self.function.values[value.0].ty };
-            captured.push(value);
-            capture_types.push(ty);
-            inner_parameters.push((*id, ty, hir.span.clone()));
-        }
-        for parameter in parameters {
-            inner_parameters.push((parameter.id, Type::Value, parameter.span.clone()));
-        }
-        let inherited = matches!(pool, LiteralPool::EnclosingFunction)
-            .then(|| std::mem::take(&mut self.symbolic_number_sites));
-        let mut inner = Lowerer::new(body.span.clone(), &mut *self.meter)?;
-        if let Some(sites) = inherited { inner.symbolic_number_sites = sites; }
-        if let Some(once) = once { inner.clear_sites = once_sites(body, captures, once); }
-        for (id, ty, span) in inner_parameters {
-            inner.parameter(id, ty, span)?;
-            if let Some((_, slot)) = self.recursive.get(&id) {
-                inner.recursive.insert(id, (inner.bindings[&id], *slot));
-            }
-        }
-        let (function, sites) = inner.finish_with_sites(body)?;
-        if matches!(pool, LiteralPool::EnclosingFunction) {
-            self.symbolic_number_sites = sites;
-        }
-        let display_name = self.display_name(hir)?;
-        let primitive = super::primitive::signature(parameters, body, &mut *self.meter)?;
-        self.emit(
-            Operation::MakeClosure {
-                body: Box::new(ClosureBody {
-                    display_name,
-                    arity_name: super::function_names::arity_name(hir),
-                    variadic: false,
-                    capture_types,
-                    arity: parameters.len(),
-                    primitive,
-                    function,
-                    once: once.is_some(),
-                }),
-                captures: captured,
-            },
-            Type::Closure(parameters.len()),
-            hir.span.clone(),
-        )
-    }
     fn expression(&mut self, hir: &Hir) -> Result<Option<ValueId>, Diagnostic> {
         self.expression_in(hir, LiteralPool::NewFunction)
     }
     fn expression_in(&mut self, hir: &Hir, pool: LiteralPool) -> Result<Option<ValueId>, Diagnostic> {
         self.charge(expression_preallocation_work(hir), &hir.span)?;
+        let site = hir as *const Hir as usize;
+        if let Some(indices) = self.clear_sites.before.get(&site).cloned() {
+            self.clear_captures(hir, indices)?;
+        }
         let value = stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || self.expression_inner(hir, pool))?;
-        if value.is_some() && let Some(indices) = self.clear_sites.get(&(hir as *const Hir as usize)).cloned() {
-            for index in indices {
-                self.emit(Operation::ClearCapture { index }, Type::Nil, hir.span.clone())?;
-            }
+        if value.is_some() && let Some(indices) = self.clear_sites.after.get(&site).cloned() {
+            self.clear_captures(hir, indices)?;
         }
         Ok(value)
     }
@@ -636,6 +575,7 @@ impl<'a> Lowerer<'a> {
             }
             Expression::Definition {
                 compiler_root,
+                bindable,
                 global,
                 result: var,
                 initializer,
@@ -653,6 +593,14 @@ impl<'a> Lowerer<'a> {
                         operation: super::hir::Bitwise::DeclareBinding,
                         arguments: vec![cell],
                     }, Type::Value, hir.span.clone())?;
+                }
+                if let Some(enabled) = bindable {
+                    let global = self.clone_global(global, &hir.span)?;
+                    let cell = self.emit(Operation::GlobalCell(global), Type::Value, hir.span.clone())?;
+                    let operation = if *enabled { super::hir::Bitwise::EnableBinding }
+                        else { super::hir::Bitwise::DisableBinding };
+                    self.emit(Operation::Bitwise { operation, arguments: vec![cell] },
+                        Type::Value, hir.span.clone())?;
                 }
                 if let Some(initializer) = initializer {
                     if *once {
@@ -739,11 +687,11 @@ impl<'a> Lowerer<'a> {
             Expression::Call { callee, arguments } => {
                 let mut primitive = super::primitive::call_shape(hir, callee, &mut *self.meter)?;
                 let mut operands = vec![operand!(callee)];
-                // JVM casts a Class callee to IFn before evaluating arguments.
+                // JVM casts the callee to IFn before evaluating arguments.
                 // Keep the original SSA callee so primitive/call-shape facts survive.
                 if !self.closures.contains(&operands[0]) {
                     self.emit(Operation::Nominal {
-                        operation: Nominal::CheckNumericCallee,
+                        operation: Nominal::CheckCallee,
                         arguments: vec![operands[0]],
                     }, Type::Value, callee.span.clone())?;
                 }
@@ -767,6 +715,7 @@ impl<'a> Lowerer<'a> {
                 once,
             } => {
                 self.charge(captures.len().saturating_mul(2), &hir.span)?;
+                let plan = closures::plan(methods.iter().map(|m| &m.body as &Hir), captures, once.as_ref());
                 let mut captured = Vec::new();
                 let mut capture_types = Vec::new();
                 for id in captures {
@@ -774,7 +723,7 @@ impl<'a> Lowerer<'a> {
                         span: hir.span.clone(),
                         message: "Undefined HIR capture".into(),
                     })?;
-                    captured.push(value);
+                    captured.push(self.capture_value(hir, *id, value, &plan)?);
                     // A capture a once fn clears may later be nil (#660).
                     capture_types.push(if once.as_ref().is_some_and(|once| !once.kept.contains(id)) { Type::Value }
                         else { self.function.values[value.0].ty });
@@ -797,7 +746,7 @@ impl<'a> Lowerer<'a> {
                     let mut inner =
                         Lowerer::new(method.body.span.clone(), &mut *self.meter)?;
                     inner.symbolic_number_sites = symbolic_number_sites;
-                    if let Some(once) = once { inner.clear_sites = once_sites(&method.body, captures, once); }
+                    inner.clear_sites = plan.clone();
                     for (id, ty) in captures.iter().zip(&capture_types) {
                         inner.parameter(*id, *ty, hir.span.clone())?;
                         if let Some((_, slot)) = self.recursive.get(id) {
@@ -813,6 +762,7 @@ impl<'a> Lowerer<'a> {
                     for parameter in &method.parameters {
                         inner.parameter(parameter.id, Type::Value, parameter.span.clone())?;
                     }
+                    inner.read_shared(hir)?;
                     let (function, sites) = inner.finish_with_sites(&method.body)?;
                     symbolic_number_sites = sites;
                     lowered.push(ClosureBody {
@@ -1552,7 +1502,7 @@ fn loop_safe(operation: &Operation) -> bool {
             }
             matches!(
                 operation,
-                N::IsMathContext | N::CheckNumericCallee | N::ScalarVectorGuard | N::ScalarMapEntryGuard | N::IsNumber | N::IsLongValue | N::PackedGet(_) | N::PackedSet(_)
+                N::IsMathContext | N::CheckCallee | N::ScalarVectorGuard | N::ScalarMapEntryGuard | N::IsNumber | N::IsLongValue | N::PackedGet(_) | N::PackedSet(_)
                     | N::ArrayMapGet | N::MapContains | N::MapGetOr | N::LongCast | N::DoubleCast | N::UncheckedLongCast
                     | N::NumCheck | N::BoxDoubleObject | N::IsString | N::IsBoolean | N::IsFastPathMiss | N::Identical | N::AllSmallIntegers | N::NumberHash
                     | N::IsObject | N::SameReference | N::IsDescriptor | N::IsClosure | N::Array

@@ -49,15 +49,18 @@ fn status(session: &mut Session, source: &str) -> bool {
 fn public_realized_inspects_lazy_values_without_forcing_in_both_phases_after_gc() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.eval("(def effects 0)").unwrap();
-        session.eval("(def pending (new cljs.core/LazySeq nil (fn [] (do (set! effects (+ effects 1)) (list 42))) nil nil))").unwrap();
+        session.eval("(def pending (new cljs.core/LazySeq nil (fn [] (do (def effects (+ effects 1)) (list 42))) nil nil))").unwrap();
+        for _ in 0..2 {
+            assert!(!status(&mut session, "(realized? pending)"));
+            assert_eq!(number(&mut session, "(if (realized? pending) 1 0)"), 0.0);
+            assert_eq!(number(&mut session, "effects"), 0.0);
+        }
         session
             .eval("(def decorated (with-meta pending {:marker 73}))")
             .unwrap();
-        for _ in 0..2 {
-            assert!(!status(&mut session, "(realized? decorated)"));
-            assert_eq!(number(&mut session, "(if (realized? decorated) 1 0)"), 0.0);
-            assert_eq!(number(&mut session, "effects"), 0.0);
-        }
+        assert!(status(&mut session, "(realized? pending)"));
+        assert!(status(&mut session, "(realized? decorated)"));
+        assert_eq!(number(&mut session, "effects"), 1.0);
         assert_eq!(number(&mut session, "(get (meta decorated) :marker)"), 73.0);
         assert_eq!(number(&mut session, "(first decorated)"), 42.0);
         for _ in 0..2 {
@@ -69,7 +72,7 @@ fn public_realized_inspects_lazy_values_without_forcing_in_both_phases_after_gc(
             assert_eq!(number(&mut session, "(first decorated)"), 42.0);
             assert_eq!(number(&mut session, "effects"), 1.0);
         }
-        session.eval("(def empty-pending (new cljs.core/LazySeq nil (fn [] (do (set! effects (+ effects 1)) nil)) nil nil))").unwrap();
+        session.eval("(def empty-pending (new cljs.core/LazySeq nil (fn [] (do (def effects (+ effects 1)) nil)) nil nil))").unwrap();
         assert_eq!(
             number(&mut session, "(if (realized? empty-pending) 1 0)"),
             0.0
@@ -121,7 +124,7 @@ fn realization_matches_jvm_clojure_in_both_phases() {
 #[test]
 fn public_realized_dispatches_to_user_defined_pending_values() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        session.eval("(def checks 0) (deftype PendingProbe [value] cljs.core/IPending (-realized? [this] (do (set! checks (+ checks 1)) value)))").unwrap();
+        session.eval("(def checks 0) (deftype PendingProbe [value] cljs.core/IPending (-realized? [this] (do (def checks (+ checks 1)) value)))").unwrap();
         assert_eq!(
             number(
                 &mut session,
@@ -223,7 +226,7 @@ fn pinned_jank_lazy_realization_block_executes_without_body_changes() {
     // Test-only assertion plumbing: evaluate each original assertion exactly
     // once, retain ordered success count, and fail at its original expression.
     macros.define("(defmacro testing [_label & body] `(do ~@body))").unwrap();
-    macros.define("(defmacro is [form] `(do (set! assertions (+ assertions 1)) (if ~form nil (throw \"pinned realization assertion failed\"))))").unwrap();
+    macros.define("(defmacro is [form] `(do (def assertions (+ assertions 1)) (if ~form nil (throw \"pinned realization assertion failed\"))))").unwrap();
     // Match the existing pinned-suite harness's execution allowance.
     macros.set_operation_fuel(200_000_000);
     let mut session = Session::new_repl().unwrap();

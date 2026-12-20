@@ -2,11 +2,7 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "a64375a34a77978eccd633537a6726a5bce5af846204acecc77e186cb35ce545",
-  "known-failures": {
-    "transient-pop-then-grow": "#643",
-    "post-persistent-pop": "#643",
-    "transient-pop-trie-boundary": "#643"
-  },
+  "known-failures": {},
   "cases": [
     {
       "id": "literal-count-0",

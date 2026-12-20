@@ -8,7 +8,7 @@ The implementation is `crates/suss-reader/src/edn.rs`.
 ## Data model
 
 `suss_reader::edn::Value` has nil, booleans, doubles, signed 64-bit longs,
-BigInt, BigInteger, Ratio, Decimal, strings, UUIDs, keywords, symbols, lists,
+BigInt, BigInteger, Ratio, Decimal, strings, UUIDs, instants, keywords, symbols, lists,
 vectors, maps, sets, tagged values, and metadata. Decimal holds an arbitrary-
 precision unscaled integer and signed 32-bit scale; it preserves trailing zeros.
 
@@ -25,7 +25,7 @@ precision unscaled integer and signed 32-bit scale; it preserves trailing zeros.
   - Metadata is ignored, as Clojure's `=` ignores it, however deeply it is
     nested.
   - Values are ordered by kind: nil, boolean, number, string, keyword, symbol,
-    list, vector, map, set, tagged, BigInt, Ratio, BigInteger, UUID, Decimal.
+    list, vector, map, set, tagged, BigInt, Ratio, BigInteger, UUID, Decimal, Instant.
     Within a kind they are ordered by content, with names compared as
     (namespace, name). Decimal order compares coefficient, then scale; this is
     deterministic storage order, not the runtime numeric comparison operation.
@@ -81,7 +81,7 @@ malformed text with the same message and span.
 - **Tags:**
   - a tag is read by its entry in `Options::readers`, if it has one;
   - otherwise built-in tags apply: `#queue` requires a vector, `#uuid` a UUID
-    string, and `#suss/biginteger` an exact decimal integer string;
+    string, `#inst` a timestamp string, and `#suss/biginteger` an exact decimal integer string;
   - otherwise `Options::default` applies, if set;
   - otherwise reading fails with Clojure's "No reader function for tag …".
 
@@ -109,7 +109,7 @@ malformed text with the same message and span.
 ### Differences from `clojure.edn`
 
 - `#queue` and `#suss/biginteger` are Suss additions matching the language
-  reader's built-in tags. `#inst` needs a caller-supplied reader.
+  reader's built-in tags. `#inst` stores signed UTC epoch milliseconds.
 - Namespaced maps (`#:ns{...}`) are not supported, as in the compiler's reader.
 - Duplicate numeric keys use reader identities in addition to structural
   order. Long/BigInt/BigInteger integers coalesce by value, and Decimal keys

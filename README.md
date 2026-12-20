@@ -1,78 +1,113 @@
 # Suss
 
-Suss is an experimental Clojure dialect compiling to WebAssembly, named after
-Julie and Gerald Jay Sussman. It targets **Clojure** semantics, porting
-ClojureScript's portable core, for WASI 0.3.1 commands, WIT libraries and browser
-ES modules.
+**Suss compiles Clojure to WebAssembly GC and WASI 0.3.1 components.**
+Write a library in Clojure, describe its API in WIT and call it from Rust or
+another Component Model host. The host grants capabilities such as filesystem
+access. The compiler, REPL and generated components run without a JVM.
 
-The native compiler targets Wasmtime. The
-[compiled REPL](docs/runtime/compiled-repl.md) keeps definitions across inputs.
-The [core subset](docs/compatibility/README.md) includes persistent collections
-and has known semantic gaps. See the [accepted specification](docs/design/suss-0.3.1.md)
-and [roadmap](ROADMAP.md) for the broader design. Current work lives in
-[GitHub milestones](https://github.com/bobby/suss/milestones).
+[Quickstart](https://bobby.github.io/suss/quickstart.html) · [Releases](https://github.com/bobby/suss/releases) · [Compatibility](https://bobby.github.io/suss/compatibility.html)
 
-## Run a WASI command
+## Why Suss?
 
-Build with `cargo build --locked -p suss-cli` and put `target/debug` on your
-path. In a fresh directory, save this as `src/app/core.sus`.
+- **Clojure semantics on WasmGC:** `nil`, truthiness, `try`/`catch`/`throw`, persistent collections, protocols, transducers, atoms, dynamic bindings, and Clojure 1.12's full numeric tower (`Long`, `Double`, `BigInt`, `Ratio`, `BigDecimal`).
+- **Native WIT interoperability:** WIT records lift to generated `defrecord`s, `option<T>` lifts to `nil` or a bare value (`suss.wit/present` for nested options), `result<T, E>` lifts to nominal `Ok`/`Err` (`suss.result/unwrap!`), plus typed resources, futures, and streams across canonical async boundaries (verified with Rust / Wasmtime).
+- **WASI 0.3.1 capabilities with least privilege:** Official WASI CLI, clocks, random, filesystem, sockets (`--dir`, `--env`, `--allow-loopback`), and HTTP service/middleware components (`--http`, `--next`).
+- **Measured performance.** On seven [whole-program benchmarks](https://bobby.github.io/suss/benchmarks.html), Suss on Wasmtime took 0.94× to 4.78× the time of JVM Clojure 1.12.6. These are historical measurements on one machine.
+
+## Quick Start
+
+### Install
+
+The Developer Preview targets Apple Silicon Macs and Linux on x86-64 and
+Arm64. Once the first [release](https://github.com/bobby/suss/releases) is
+published, install the standalone binary with the following commands.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
+suss doctor
+```
+
+To try the current source before publication, run these commands from a
+checkout with Rust 1.98 or later.
+
+```sh
+cargo build --release --locked -p suss-cli --bin suss
+export PATH="$PWD/target/release:$PATH"
+suss doctor
+```
+
+### Evaluate & REPL
+
+```sh
+suss -e '(+ 1 2 3)'
+# => 6
+
+suss -e '(= (+ 0.1M 0.2M) 0.3M)'
+# => true
+
+suss repl
+```
+
+### Compile & Run a WIT Component (No Rust Required)
+
+Create `math.wit`:
+
+```wit
+package demo:math;
+
+world api {
+  export add: func(a: s64, b: s64) -> s64;
+}
+```
+
+Create `math.sus`:
 
 ```clojure
-(ns app.core)
+(ns math)
 
-(defn -main [name]
-  (println "Hello" name))
+(defn ^:export add [a b]
+  (+ a b))
 ```
+
+Compile and invoke it with only the `suss` binary:
 
 ```sh
-suss doctor
-suss -m app.core Ada
-suss compile -m app.core -o app.wasm
-suss run app.wasm Ada
+suss compile math.sus -w math.wit --wit-world api -o math.wasm
+suss run math.wasm --invoke add 40 2
+# => 42
 ```
 
-Both invocations print `Hello Ada`. Normal completion succeeds. See
-[command arguments, status and output](docs/runtime/compiled-official-command.md)
-for explicit exit codes and [printing](docs/runtime/printing.md) for redirection.
+For a deeper multi-component walkthrough (persistent REPL + Rust-hosted WIT pricing library + WASI 0.3.1 HTTP service), see [`examples/flagship/`](examples/flagship/README.md).
 
-For a [WIT library](docs/runtime/compiled-aot-projects.md), use `suss check`
-in the project directory to validate the configured worlds and export mappings.
-The [clock example](examples/wasi/clock/) awaits a timer. The
-[WASI examples](examples/wasi/README.md) cover read-only files, loopback
-sockets and in-process HTTP. Host grants are explicit. The native reference
-host lacks the optional timezone interface. See the
-[WIT value conventions](docs/runtime/wit-values.md),
-[stream limits](docs/runtime/wit-streams.md) and
-[compiler memory limits](docs/runtime/compiler-memory.md).
+## Documentation & Resources
 
-## Development
+- **User Guide & Docsite:** [bobby.github.io/suss](https://bobby.github.io/suss/) (Quickstart, WIT Interop, WASI 0.3.1, CLI Reference, Benchmarks, Compatibility)
+- **Releases & Binaries:** [GitHub Releases](https://github.com/bobby/suss/releases)
+- **Flagship Demo:** [`examples/flagship/`](examples/flagship/README.md) (REPL, Rust-hosted WIT library, WASI 0.3.1 HTTP service)
+- **WASI Examples:** [`examples/wasi/`](examples/wasi/README.md) (clock, filesystem, sockets, HTTP service & middleware)
+- **Compatibility & Migration:** [Migration examples](docs/runtime/core-migration.md) · [Compatibility report commands](docs/compatibility/CORE-IMPORT.md#reproduce-the-compatibility-report) · [Known limitations](website/src/compatibility.md)
+- **Performance Benchmarks:** [`website/src/benchmarks.md`](website/src/benchmarks.md) (M15 results + WasmGC HAMT & call floor experiments)
+- **Roadmap & Status:** [Roadmap](ROADMAP.md) · [GitHub Milestones](https://github.com/bobby/suss/milestones) · [Specification](docs/design/suss-0.3.1.md)
 
-Initialize the pinned ClojureScript reference with `git submodule update --init
-clojurescript`. Rust edition 2024 is required; use the checked-in Cargo.lock.
+## Status
 
-```sh
-cargo run -p suss-cli -- -e '(+ 1 2 3)'
-cargo run -p suss-cli -- --help
-cargo test --workspace --locked -- --test-threads=2
-python3 scripts/cljs_inventory.py --check
-```
+Live milestone and issue state is tracked on [GitHub Milestones](https://github.com/bobby/suss/milestones):
 
-Integration tests run in suites. To run one module, use its name as a
-filter, for example `cargo test --locked -p suss-compile --test pipeline
-portable_pipeline:: -- --test-threads=2`. The `[[test]]` entries in each
-crate's Cargo.toml identify suite roots. Add new modules to a suite root.
-The shard tests check that each integration source belongs to one suite.
+- **Available today:** WasmGC compiler & runtime, persistent compiled REPL, persistent collections, Clojure 1.12 numeric tower, portable core & migration beta, generic WIT interop (sync & async, verified on Rust/Wasmtime), WASI 0.3.1 CLI/filesystem/sockets/clocks/random/HTTP components, and whole-component Binaryen `--optimize`.
+- **Upcoming:** Browser ES modules & DOM/Promise bridge ([M8](https://github.com/bobby/suss/milestone/9)), and CSP/`core.async` ([M9](https://github.com/bobby/suss/milestone/10)).
 
-The native CLI embeds Wasmtime. External `wasmtime` and `wasm-tools` are useful
-for artifact inspection. A JVM is not required to build or run Suss. Development-only
-oracles may use Java (JVM Clojure and the ClojureScript compiler) and Node.
+## Community
 
-The core compiler and Rust source use the repository license. The ClojureScript
-reference and any future imported forms retain their upstream EPL notices.
-Contributors and coding agents should read [AGENTS.md](AGENTS.md).
-[ADR-0006](docs/adr/0006-implementation-boundaries.md) explains how Suss,
-Rust and Wasm share a feature and when to obtain explicit owner approval
-before implementing an exception.
+- **Discussions & Q&A:** [GitHub Discussions](https://github.com/bobby/suss/discussions)
+- **Bug Reports:** [Open an issue](https://github.com/bobby/suss/issues/new/choose)
 
-The [bootstrap core import](docs/compatibility/CORE-IMPORT.md) packages its
-ClojureScript-derived source and byte-preserved EPL notices/licenses separately.
+## Developing Suss
+
+Suss is named after Julie and Gerald Jay Sussman.
+
+Interested in building Suss from source, running the JVM Clojure conformance oracle, or contributing to the compiler? See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md).
+
+## License
+
+The core compiler and Rust source are dual-licensed under [MIT](LICENSE-MIT) / [Apache-2.0](LICENSE-APACHE). The [bootstrap core import](docs/compatibility/CORE-IMPORT.md) packages its ClojureScript-derived source and byte-preserved EPL notices/licenses separately.

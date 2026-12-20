@@ -42,3 +42,20 @@ copied or selected, and no ABI/dependency/shipped JVM/Node requirement is added.
 
 Explicit `:require-macros` source imports now execute through the isolated Store;
 see [phase imports](compiled-macro-imports.md) for evidence and remaining scope.
+
+## Inspecting quoted forms
+
+`macroexpand-1` expands the outermost call once. `macroexpand` repeats that
+step until the head stops resolving to a macro. The operand must be quoted.
+Neither operation runs the body or walks nested expressions.
+
+```clojure
+(macroexpand-1 '(when a b))       ; (if a (do b))
+(macroexpand-1 '(if-let [a 1] a)) ; (clojure.core/if-let [a 1] a nil)
+(macroexpand '(cond a b))         ; (if a b (clojure.core/cond))
+```
+
+Generated core references use `clojure.core`. Generated locals and
+implementation details can differ between compilers. For example, the
+portable `doseq` expansion uses a single sequence loop. The JVM expansion
+also contains a path for chunked sequences.

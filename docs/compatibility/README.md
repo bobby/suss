@@ -1927,9 +1927,27 @@ notices and must have reproducible extraction/patch provenance.
 `python3 scripts/cljs_reviews.py` validates the pinned source and the strict EDN
 data overlay. It rejects stale source hashes, unknown/duplicate IDs, missing or
 unknown fields, invalid arities and unsupported schema versions. It parses data
-only. The initial empty overlay reports **0 reviewed, 1,065 unassessed**.
-A review is not an executing test result; `:tests` lists evidence references for
-reviewers to inspect. Full compatibility requires the separate executing suites.
+only. Run `python3 scripts/cljs_reviews.py --check-public` to require an
+assessment for every pinned declaration and check public visibility, callable
+arities and evidence paths. Use `--report` to emit JSON containing the upstream
+and caller signatures, protocol members, generated constructors, adaptations,
+exclusions, alternatives and evidence links. Read the declaration's rationale
+for differences such as the implicit form and environment in `defmacro`.
+
+A signature and a test reference establish what to run. The actual outcomes
+come from the named tests and the vendored suite.
+Every public declaration must be implemented or explicitly excluded.
+The [arity evidence](arity-evidence.json) associates each caller signature
+with a named Rust test or an executable corpus case. A variadic key such as
+`2+` requires a call with more than two arguments. Methods count their
+receiver. For protected types, the user-facing factory must reject access
+and the corresponding core constructor is exercised in trusted code.
+Private implementation reviews can remain in progress.
+
+The [compatibility report](../../website/src/core-compatibility.md)
+and [migration guide](../../website/src/core-migration.md) are generated
+with `python3 scripts/cljs_reviews.py --write-pages`. The public check
+also verifies both pages against their sources.
 
 Each `:reviews` entry is keyed by the exact generated declaration ID and contains:
 
@@ -2519,8 +2537,8 @@ Complete declaration schema, AST/inference and actual implicit &env remain open;
 no inventory declaration is reclassified as complete.
 
 Source callable preparation retains actual validated methods before runtime
-wrapping and duplicate-arity elimination, exposed as explicit backend graph
-facts. A focused executing regression checks metadata, signature order, aliases,
+wrapping and exposes them as explicit backend graph facts. Duplicate fixed
+arities are rejected during analysis. A focused executing regression checks metadata, signature order, aliases,
 shared identity and invocation in both Stores after GC. A separate development
 oracle records 32 pinned analyzer observations and 11 executed projections,
 showing why portable inferred tags must be independent of runtime storage types.
@@ -4145,3 +4163,21 @@ profiles verify. These genuine defaults supplement the separately qualified
 focused/fixed captures above; eleven unselected tests and complete workspace,
 independent-review and issue acceptance retain their own evidence. Bounded
 canonical/private observations do not measure whole heaps/RSS.
+
+## JVM core inventory
+
+The `jvm` array from `python3 scripts/cljs_reviews.py --report` covers every
+public name in Clojure 1.12.6 missing from the pinned ClojureScript public
+declarations, protocol members and constructors. The
+[review groups](jvm-core.json) give the supported behavior or an exclusion
+with a migration path. The public check rejects a changed snapshot, omissions,
+duplicates and incomplete exclusions. The same spelling on both platforms
+does not imply identical arities.
+
+Reproduce the snapshot with a local Clojure CLI. The sorted, newline-terminated
+names are the input to the SHA-256 check in `scripts/cljs_reviews.py`.
+
+```sh
+clojure -Srepro -Sdeps '{:deps {org.clojure/clojure {:mvn/version "1.12.6"}}}' -M \
+  -e "(doseq [n (sort (keys (ns-publics 'clojure.core)))] (println n))" | sha256sum
+```

@@ -77,11 +77,11 @@ fn main() {
         let source = temp.path().join("app.sus");
         let wit = temp.path().join("api.wit");
         let body = if future {
-            "(future (set! ticks (inc ticks)) (await (future (+ value ticks))))"
+            "(future (def ticks (inc ticks)) (await (future (+ value ticks))))"
         } else {
-            "(do (set! ticks (inc ticks)) (+ value ticks))"
+            "(do (def ticks (inc ticks)) (+ value ticks))"
         };
-        std::fs::write(&source,format!("(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]])) (def initialized 0) (def marker (do (set! initialized (inc initialized)) initialized)) (def ticks 0) (def ^:export run (fn [value] {body})) (def ^:export calls (fn [] ticks)) (def ^:export init-count (fn [] initialized))")).unwrap();
+        std::fs::write(&source,format!("(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]])) (def initialized 0) (def marker (do (def initialized (inc initialized)) initialized)) (def ticks 0) (def ^:export run (fn [value] {body})) (def ^:export calls (fn [] ticks)) (def ^:export init-count (fn [] initialized))")).unwrap();
         let functions =
             "run:async func(value:u64)->u64; calls:func()->u32; init-count:func()->u32;";
         std::fs::write(&wit,if interface{format!("package test:ordinary-optimized@1.0.0; interface service {{{functions}}} world api {{export public:service;}}")}

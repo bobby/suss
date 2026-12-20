@@ -87,7 +87,7 @@ fn identity_uid_errors_preserve_effects_and_compile_atomicity() {
         assert!(
             matches!(
                 session.eval(&format!(
-                    "(suss.bootstrap/identity-uid (do (set! identity-effects 19) {source}))"
+                    "(suss.bootstrap/identity-uid (do (def identity-effects 19) {source}))"
                 )),
                 Err(SessionError::Language(_))
             ),
@@ -162,15 +162,15 @@ fn explicit_ifn_receiver_preserves_operand_effects_and_unrelated_protocols() {
         .eval("(def invoke-effects 0) (def invoke-owner (with-meta (fn [target a] a) {:m false}))")
         .unwrap();
     let saved = eval_number(&mut session, "(suss.bootstrap/identity-uid invoke-owner)");
-    assert_eq!(eval_number(&mut session, "(-invoke (do (set! invoke-effects 1) invoke-owner) (do (set! invoke-effects (+ invoke-effects 10)) 17))"), 17);
+    assert_eq!(eval_number(&mut session, "(-invoke (do (def invoke-effects 1) invoke-owner) (do (def invoke-effects (+ invoke-effects 10)) 17))"), 17);
     assert_eq!(
         eval_number(&mut session, "invoke-effects"),
         11
     );
     assert_wrong_arity(&mut session, "(-invoke invoke-owner 17 19)");
-    session.eval("(set! invoke-effects 0)").unwrap();
+    session.eval("(def invoke-effects 0)").unwrap();
     assert!(matches!(
-        session.eval("(-invoke (throw 19) (do (set! invoke-effects 7) 17))"),
+        session.eval("(-invoke (throw 19) (do (def invoke-effects 7) 17))"),
         Err(suss_cli::portable_session::SessionError::Language(_))
     ));
     assert_eq!(

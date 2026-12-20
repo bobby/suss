@@ -37,6 +37,8 @@ mod interface_exports;
 mod list_schema;
 mod lists;
 pub mod optimize;
+#[cfg(suss_host)]
+pub use optimize::check_binaryen;
 mod parameters;
 mod provenance;
 mod random;

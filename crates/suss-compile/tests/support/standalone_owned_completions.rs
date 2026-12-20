@@ -30,14 +30,14 @@ world api {
 const SOURCE: &str = r#"(ns app (:require [suss.async]) (:require-macros [suss.async :refer [future await]]))
 (def held nil) (def current nil) (def completed 0)
 (defn run [owner]
- (set! held nil) (set! current nil)
+ (def held nil) (def current nil)
  (future (let [gate (suss.async/completion)]
-  (set! held gate) (await gate) (set! completed (inc completed)) owner)))
+  (def held gate) (await gate) (def completed (inc completed)) owner)))
 (defn direct [owner]
- (let [gate (suss.async/completion)] (set! held gate) (set! current owner) gate))
+ (let [gate (suss.async/completion)] (def held gate) (def current owner) gate))
 (defn signal [ignored]
  (if (= ignored 0)
-  (do (set! held nil) (set! current nil) false)
+  (do (def held nil) (def current nil) false)
   (if (= ignored 1) (not (nil? held))
    (if (nil? held) false
     (let [before completed done (suss.async/resolve! held current)]

@@ -10,10 +10,21 @@ distinction. This is a prerequisite for source seq/first/rest/next dispatch.
 
 The protocol operand is a syntactically resolved name. The value operand lowers
 once through explicit HIR/IR before the marker test; exceptions stop the test and
-finally cleanup executes normally. Existing descriptor-backed marker identity is
-reused. No runtime helper/global, recursive layout, ABI version, bootstrap runtime
-cell or shipped dependency is added. Macro/runtime namespace identities and
-protocol keys remain phase-isolated; this does not introduce compiled macros.
+finally cleanup executes normally. User protocols have separate compiler keys for the direct name and
+the current protocol value. Redeclaration replaces the value and method
+keys while preserving the direct name. Core protocols use a single stable
+marker. Macro and Runtime keys remain phase-isolated.
+
+`satisfies?` evaluates the protocol expression and receiver once, in that
+order. A saved protocol value continues to describe the original protocol.
+A newly declared protocol does not recognize the old instances unless
+extended to them. A saved positional type factory also keeps the descriptor
+it captured at definition time.
+
+In a protocol method on a type, record or reified object, `recur` replaces
+only the arguments after the receiver. The receiver and its fields stay
+available. A standalone `extend-type` implementation is an ordinary function
+whose recurrence arguments include the receiver.
 
 Lexical bindings and own runtime definitions hide the automatic macro. An
 explicit user runtime refer retains the pin's automatic unqualified implements?

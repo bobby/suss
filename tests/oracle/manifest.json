@@ -54,6 +54,7 @@
     },
     {
       "name": "collection-hash",
+      "prelude": "tests/oracle/preludes/collection-hash.cljc",
       "corpus": "tests/oracle/collection-hash-cases.json",
       "readers": [
         "crates/suss-cli/tests/portable_collection_hash.rs"
@@ -138,6 +139,7 @@
     },
     {
       "name": "expression-core",
+      "prelude": "tests/oracle/preludes/expression-core.cljc",
       "corpus": "tests/oracle/expression-core-cases.json",
       "readers": [
         "crates/suss-cli/tests/core_import.rs"

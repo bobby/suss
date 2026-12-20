@@ -115,7 +115,7 @@ fn local_analysis_does_not_repeat_initializers_or_invocations() {
         let value = session
             .eval_with_macros(
                 r#"(def effects 0)
-          (let [x (do (set! effects (+ effects 1)) false) copy x]
+          (let [x (do (def effects (+ effects 1)) false) copy x]
             [(observe-reference "let" copy) x effects])"#,
                 &mut macros,
             )
@@ -145,7 +145,7 @@ fn local_analysis_does_not_repeat_initializers_or_invocations() {
         let value = session
             .eval_with_macros(
                 r#"(def call-effects 0)
-          (let [f (fn [] (do (set! call-effects (+ call-effects 1)) 42))
+          (let [f (fn [] (do (def call-effects (+ call-effects 1)) 42))
                 copy (f)]
             [(observe-reference "invoke" copy) (observe-invocation copy) copy call-effects])"#,
                 &mut macros,

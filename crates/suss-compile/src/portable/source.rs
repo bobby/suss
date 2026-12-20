@@ -49,7 +49,7 @@ pub(crate) fn resolve_auto_keywords(
             | Kind::Bool(_)
             | Kind::Number(_)
             | Kind::Long(_)
-            | Kind::Uuid(_)
+            | Kind::Instant(_) | Kind::Uuid(_)
                 | Kind::Pattern(_)
                 | Kind::Exact(_)
             | Kind::String(_)
@@ -108,7 +108,7 @@ fn renames(form: &Form) -> Result<Vec<(&Form, &Form)>, Diagnostic> {
     }
     Ok(out)
 }
-fn requirement(spec: &Form, macro_import: bool) -> Result<Requirement<'_>, Diagnostic> {
+fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diagnostic> {
     // Prefixes are stored outermost first. The pinned reader merges outer
     // metadata over the already read inner metadata, so only the first effective
     // reload key is interpreted; shadowed values are not directives.
@@ -122,8 +122,9 @@ fn requirement(spec: &Form, macro_import: bool) -> Result<Requirement<'_>, Diagn
             None
         }
     });
+    let use_clause = matches!(clause, "use" | "use-macros");
     let reload = if let Some(value) = effective {
-        if !macro_import {
+        if !matches!(clause, "require-macros" | "use-macros") {
             return Err(error(
                 spec,
                 "Require reload metadata needs source loading and initialization policy, not yet integrated",
@@ -170,7 +171,7 @@ fn requirement(spec: &Form, macro_import: bool) -> Result<Requirement<'_>, Diagn
                 symbol(&pair[1])?;
                 alias = Some(&pair[1]);
             }
-            "refer" => {
+            "only" | "refer" if (key == "only") == use_clause => {
                 let mut names = std::collections::BTreeSet::new();
                 for name in sequence(&pair[1])? {
                     if !names.insert(symbol(name)?) {
@@ -182,6 +183,9 @@ fn requirement(spec: &Form, macro_import: bool) -> Result<Requirement<'_>, Diagn
             "rename" => renamed = renames(&pair[1])?,
             _ => return Err(error(&pair[0], "Require option is not supported")),
         }
+    }
+    if use_clause && !options.contains("only") {
+        return Err(error(spec, "Use requires an :only sequence"));
     }
     for (original, _) in &renamed {
         if !referred
@@ -274,6 +278,63 @@ pub(crate) fn starts_namespace(form: &Form) -> bool {
         if matches!(items.first().map(|head| &head.kind), Some(Kind::Symbol(name))
             if name.namespace.is_none() && name.name == "ns"))
 }
+/// Interactive forms share libspec parsing and dependency preparation with
+/// ns. A standalone require extends the existing scope without resetting it.
+pub(crate) fn starts_input(form: &Form) -> bool {
+    starts_namespace(form) || input_call(form).is_some()
+}
+
+fn input_call(form: &Form) -> Option<(&suss_reader::Symbol, &[Form])> {
+    let Kind::List(items) = &form.kind else { return None };
+    let (head, args) = items.split_first()?;
+    let Kind::Symbol(name) = &head.kind else { return None };
+    (matches!(name.name.as_str(), "require" | "in-ns")
+        && matches!(name.namespace.as_deref(), None | Some("clojure.core" | "suss.core" | "cljs.core")))
+        .then_some((name, args))
+}
+
+fn interactive_require<'a>(
+    form: &'a Form, env: &Environment, phase: Phase,
+) -> Result<Option<Vec<Requirement<'a>>>, Diagnostic> {
+    let Some((name, specs)) = input_call(form) else { return Ok(None) };
+    if !env.resolves_bootstrap_name(phase, name, "require")
+        || env.resolve_source_macro(phase, name).is_some()
+    {
+        return Ok(None);
+    }
+    if specs.is_empty() {
+        return Err(error(form, "require expects at least one quoted library"));
+    }
+    let mut requirements = Vec::new();
+    for spec in specs {
+        if let Kind::List(quoted) = &spec.kind
+            && let [head, value] = quoted.as_slice()
+            && symbol(head).ok() == Some("quote")
+        {
+            requirements.push(requirement(value, "require")?);
+        } else {
+            return Err(error(spec, "Interactive require expects a quoted namespace or libspec"));
+        }
+    }
+    Ok(Some(requirements))
+}
+
+pub(crate) fn input_dependencies(
+    forms: &[Form], env: &Environment, phase: Phase, macro_imports: bool,
+) -> Result<Vec<(String, std::ops::Range<usize>)>, Diagnostic> {
+    if let Some(first) = forms.first()
+        && let Some(requirements) = interactive_require(first, env, phase)?
+    {
+        return requirements.into_iter().map(|spec| {
+            let name = symbol(spec.namespace)?;
+            located(super::resolve::valid_namespace(name), spec.namespace)?;
+            Ok((name.to_owned(), spec.namespace.span.clone()))
+        }).collect();
+    }
+    Ok(input_header_with_macros(forms, macro_imports)?
+        .map_or_else(Vec::new, |(_, _, dependencies)| dependencies))
+}
+
 fn header_with_phases(form: &Form, macro_imports: bool) -> Result<Option<Header<'_>>, Diagnostic> {
     if !starts_namespace(form) {
         return Ok(None);
@@ -323,10 +384,10 @@ fn header_with_phases(form: &Form, macro_imports: bool) -> Result<Option<Header<
                 }
                 Clause::World(&items[1])
             }
-            "require" => Clause::Require(items[1..].iter().map(|spec| requirement(spec, false)).collect::<Result<_, _>>()?),
+            "require" | "use" => Clause::Require(items[1..].iter().map(|spec| requirement(spec, key)).collect::<Result<_, _>>()?),
             "refer-clojure" => Clause::Core(core_options(&items[1..], clause)?),
-            "require-macros" if macro_imports => Clause::Macros(items[1..].iter().map(|spec| requirement(spec, true)).collect::<Result<_, _>>()?),
-            "require-macros" => return Err(error(clause, "Source macro imports require an isolated compiled macro session, not yet integrated")),
+            "require-macros" | "use-macros" if macro_imports => Clause::Macros(items[1..].iter().map(|spec| requirement(spec, key)).collect::<Result<_, _>>()?),
+            "require-macros" | "use-macros" => return Err(error(clause, "Source macro imports require an isolated compiled macro session, not yet integrated")),
             _ => return Err(error(head, "Namespace clause is not supported")),
         });
     }
@@ -424,6 +485,30 @@ pub(crate) fn namespace(
     let Some(form) = forms.first_mut() else {
         return Ok(None);
     };
+    if let Some((name, args)) = input_call(form)
+        && env.resolves_bootstrap_name(phase, name, "in-ns")
+        && env.resolve_source_macro(phase, name).is_none()
+    {
+        let [Form { kind: Kind::List(quoted), .. }] = args else {
+            return Err(error(form, "in-ns expects a quoted namespace symbol"));
+        };
+        let [head, target] = quoted.as_slice() else {
+            return Err(error(form, "in-ns expects a quoted namespace symbol"));
+        };
+        if symbol(head)? != "quote" {
+            return Err(error(form, "in-ns expects a quoted namespace symbol"));
+        }
+        located(env.enter_namespace(phase, symbol(target)?), target)?;
+        form.kind = Kind::Symbol(suss_reader::Symbol::namespaced("suss.core", "*ns*"));
+        return Ok(None);
+    }
+    if let Some(requirements) = interactive_require(form, env, phase)? {
+        for spec in requirements {
+            apply_requirement(env, phase, &spec)?;
+        }
+        form.kind = Kind::Nil;
+        return Ok(None);
+    }
     let Some(header) = header_with_phases(form, expander.supports_macro_imports())? else {
         return Ok(None);
     };

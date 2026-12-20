@@ -1,23 +1,7 @@
 //! Install the ordinary compiled macros shared by sessions and AOT.
 use super::*;
 
-pub(super) const NAMES: [&str; 15] = [
-    "->>",
-    "assert",
-    "defmethod",
-    "defmulti",
-    "defn",
-    "defrecord",
-    "delay",
-    "doseq",
-    "lazy-seq",
-    "vswap!",
-    "when-let",
-    "if-some",
-    "when-some",
-    "with-precision",
-    "case",
-];
+pub(super) use crate::portable::macros::upstream::COMPILED_MACROS as NAMES;
 
 pub(super) fn install(macros: &mut MacroHost<'_>) -> Result<(), SessionError> {
     macros.enter_namespace("suss.core")?;
@@ -35,5 +19,17 @@ pub(super) fn install(macros: &mut MacroHost<'_>) -> Result<(), SessionError> {
     macros.define(crate::portable_core_macros::DEFMULTI)?;
     macros.define(crate::portable_core_macros::DEFMETHOD)?;
     macros.define(crate::portable_core_macros::ASSERT)?;
+    // Parse the licensed source as one file, retaining the original
+    // spans for diagnostics in each compiled transformer.
+    let source = include_str!("../upstream/collection.sus");
+    let origin = crate::portable::SourceOrigin::new(source, None);
+    let forms = read_forms(source).map_err(|error| SessionError::Compile(Diagnostic {
+        span: error.span,
+        message: error.message,
+    }))?;
+    for form in forms {
+        let span = form.span.clone();
+        macros.define_form_with_origin(form, span, Some(&origin))?;
+    }
     Ok(())
 }

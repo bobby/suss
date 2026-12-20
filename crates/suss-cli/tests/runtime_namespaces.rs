@@ -374,9 +374,10 @@ fn aot_namespace_frame_size_is_bounded_per_form() {
     let split_code_growth = large_code - small_code;
     let grouped_code_growth = grouped_large_code - grouped_small_code;
     eprintln!("code bytes: split {small_code}/{large_code}, grouped {grouped_small_code}/{grouped_large_code}; growth: split {split_code_growth}, grouped {grouped_code_growth}");
-    let frame_code = split_code_growth.checked_sub(grouped_code_growth)
-        .expect("grouped control grew more code than split forms") / 20;
-    eprintln!("code growth: split {split_code_growth}, grouped {grouped_code_growth}; extra bytes per split form: {frame_code}");
+    // Index widths can make either variant slightly larger. Bound the
+    // difference in both directions without assuming a positive overhead.
+    let frame_code = split_code_growth.abs_diff(grouped_code_growth) / 20;
+    eprintln!("code growth: split {split_code_growth}, grouped {grouped_code_growth}; absolute difference per form: {frame_code}");
     assert!(per_form <= 3_900, "AOT per-form size regressed: {per_form} bytes");
     // The same definitions in one top-level do pay for one frame. This
     // differential includes each split eval function and its loader call too.

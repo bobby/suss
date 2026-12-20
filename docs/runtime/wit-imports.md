@@ -143,3 +143,22 @@ The clock example selects the asynchronous adapter through its pending
 clock imports. In a synchronous-only world the automatic
 `wasi:random/random` provider still cannot be combined with explicit host
 mappings. The compiler reports that combination before running source code.
+
+## WASI projects
+
+Use `:imports :wasi` in a project world to derive its callable imports from
+the resolved WASI 0.3.1 interfaces. For example, the
+[flagship service](../../examples/flagship/http-service/deps.sus) includes
+`wasi:http/service@0.3.1` in its WIT world. Its bindings include the following.
+
+| WIT declaration | Suss var |
+| --- | --- |
+| `client.send` | `client/send` |
+| `fields` constructor | `fields/make` |
+| `response.new` static function | `response/new` |
+| `request.get-path-with-query` method | `request/get-path-with-query` |
+
+Functions use the interface namespace. Constructors, methods and statics use
+the resource namespace. WIT determines which calls suspend. Use an explicit
+import map for other packages, world-level functions, name collisions or
+custom names. The shorthand leaves exports and host permissions unchanged.

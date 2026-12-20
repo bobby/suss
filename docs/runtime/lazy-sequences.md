@@ -7,12 +7,12 @@ it. The Runtime and Macro phases exercise these behaviors separately.
 
 ## Metadata
 
-Suss can copy metadata from an unrealized lazy sequence without running its
-thunk. JVM Clojure 1.12.6 realizes the sequence when it installs different
-metadata. The [lazy sequence](../../tests/oracle/lazy-execution-cases.json)
-and [realization](../../tests/oracle/realization-cases.json) comparisons retain
-the JVM results, including the ordered effect counts. The difference is
-tracked in [#619](https://github.com/bobby/suss/issues/619).
+Installing different metadata with `with-meta` realizes a lazy sequence
+once. The original and the new wrapper share that result. An exception
+during realization propagates to the caller of `with-meta`. Querying
+`realized?` alone leaves the thunk pending. The [lazy sequence](../../tests/oracle/lazy-execution-cases.json)
+and [realization](../../tests/oracle/realization-cases.json) cases compare
+the ordered effects against JVM Clojure.
 
 ## Testing
 

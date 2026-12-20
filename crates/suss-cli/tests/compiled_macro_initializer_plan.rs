@@ -25,7 +25,7 @@ fn definition_initializer_plan_preserves_metadata_quote_barriers_and_source_valu
         let mut macros = CompiledMacros::new().unwrap();
         macros.define(OBSERVE).unwrap();
         macros.define(QUOTED).unwrap();
-        caller.eval("(def plan-effects 0) (def plan-effect-target (do (set! plan-effects (inc plan-effects)) 23)) (def ^{:doc \"plan fixture\"} plan-target ^{:inner 7} [17 {:a 1}]) (def plan-quoted '(unresolved-plan-name 19))").unwrap();
+        caller.eval("(def plan-effects 0) (def plan-effect-target (do (def plan-effects (inc plan-effects)) 23)) (def ^{:doc \"plan fixture\"} plan-target ^{:inner 7} [17 {:a 1}]) (def plan-quoted '(unresolved-plan-name 19))").unwrap();
         caller.collect().unwrap();
         let result = caller.eval_with_macros("[(inspect-initializer-plan plan-target) (inspect-quoted-initializer-plan)]", &mut macros).unwrap();
         caller.collect().unwrap();

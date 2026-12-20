@@ -2,11 +2,6 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "d6af136099947915cfc4f66cdbb96d0d4c3df8bfbd7b3e10902bc88f5c89dc16",
-  "known-failures": {
-    "demand-31": "#618",
-    "demand-32": "#618",
-    "with-meta-realizes": "#619"
-  },
   "cases": [
     {
       "id": "demand-31",

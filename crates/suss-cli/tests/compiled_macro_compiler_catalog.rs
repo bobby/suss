@@ -1,5 +1,4 @@
-//! Genuine compiler-catalog transport authoring gate. UNCOMPILED/UNEXECUTED.
-//! This exercises compiled source macros, not a host macro evaluator or reify.
+//! Compiler catalog transport through compiled source macros.
 use suss_test_support::compilation_fuel;
 use suss_cli::{
     portable_macro_data::FormBridge,
@@ -129,7 +128,7 @@ fn compiler_catalog_policy_is_opt_in_and_invalid_metadata_keeps_old_macro() {
 fn failed_macro_reload_keeps_published_policy_then_successful_reload_recovers() {
     let project = tempfile::tempdir().unwrap();
     let source = project.path().join("tools.sus");
-    std::fs::write(&source, "(ns tools) (defmacro ^{:suss/compiler-catalog true} policy [] (list 'quote (:current (:suss/compiler-catalog &env))))").unwrap();
+    std::fs::write(&source, "(ns tools) (defmacro ^{:suss/compiler-catalog true} policy [] (list 'quote (:current (:suss/compiler-catalog &env)))) (defmacro ^{:suss/compiler-catalog true} boom [] (throw (:current (:suss/compiler-catalog &env))))").unwrap();
     let mut session = Session::new_repl_with_options(SessionOptions {
         source_paths: vec![project.path().to_owned()],
         ..Default::default()
@@ -141,6 +140,11 @@ fn failed_macro_reload_keeps_published_policy_then_successful_reload_recovers() 
     session
         .eval_with_macros("(ns user (:require-macros [tools :as t]))", &mut macros)
         .unwrap();
+    let caught = session.eval_with_macros(
+        "(try (macroexpand '(t/boom)) (catch :default e (ex-message e)))", &mut macros,
+    ).unwrap();
+    assert!(matches!(&decode(&mut session, &caught).kind,
+        Kind::String(units) if String::from_utf16_lossy(units) == "Error expanding tools/boom"));
     let value = session.eval_with_macros("(t/policy)", &mut macros).unwrap();
     assert!(matches!(&decode(&mut session, &value).kind, Kind::Symbol(name) if name.name == "user"));
     // The replacement publishes a false policy before a later runtime failure.

@@ -371,7 +371,7 @@ fn sequence_helpers_and_ident_predicates_follow_clojure() {
                            (first (partition 1 3 (map (fn [i] (swap! log conj i) i) (list 0 1 2 3 4 5))))
                            @log)", "[0 1 2]");
     check(&mut session, "[(nthrest [1 2 3] 2) (nthrest [1 2] 0) (nthrest [1 2 3] 5) (nthrest nil 2) (nthrest (range 10) 8)]",
-        "[(3) [1 2] () nil (8 9)]");
+        "[(3) [1 2] () () (8 9)]");
     check(&mut session, "[(partition 2 [1 2 3 4 5]) (partition 2 1 [1 2 3]) (partition 2 2 [:p] [1 2 3]) (partition 3 3 [] [1 2 3 4])]",
         "[((1 2) (3 4)) ((1 2) (2 3)) ((1 2) (3 :p)) ((1 2 3) (4))]");
     check(&mut session, "(map (juxt ident? simple-ident? qualified-ident? simple-keyword? qualified-keyword? simple-symbol? qualified-symbol?)

@@ -70,7 +70,7 @@ fn native_terminal_publication_fuel_trap_keeps_producer_disarmed_and_wakes_waite
     for reject in [false, true] {
         let mut session = Session::new().unwrap();
         drop(session.eval("(def starts 0) (def finishes 0)").unwrap());
-        let spawn = session.eval("(fn [dependency] (suss.async/future* (set! starts (+ starts 1)) (try (suss.async/await* dependency) (catch :default error nil)) (set! finishes (+ finishes 1))))").unwrap();
+        let spawn = session.eval("(fn [dependency] (suss.async/future* (def starts (+ starts 1)) (try (suss.async/await* dependency) (catch :default error nil)) (def finishes (+ finishes 1))))").unwrap();
         let read_starts = session.eval("(fn [] starts)").unwrap();
         let read_finishes = session.eval("(fn [] finishes)").unwrap();
         let payload = session.eval("42").unwrap();

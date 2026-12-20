@@ -38,7 +38,7 @@ world api {
  export many:async func(wide:u64,label:string,values:list<option<u32>>)->tuple<u64,string,list<option<u32>>>;
 }"#;
 const SOURCE: &str = r#"(ns app (:require [host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(defonce initialized 0) (def marker (do (set! initialized (+ initialized 1)) initialized))
+(defonce initialized 0) (def marker (do (def initialized (+ initialized 1)) initialized))
 (defn invoke-shape [packet sequence tag]
  (future
   (if (== marker 1) nil (throw "initialization replay"))

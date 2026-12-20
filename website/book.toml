@@ -1,0 +1,16 @@
+[book]
+title = "Suss"
+authors = ["Bobby Calderwood"]
+description = "Idiomatic Clojure compiled to WebAssembly GC and the Component Model (WASI 0.3.1)"
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/bobby/suss"
+edit-url-template = "https://github.com/bobby/suss/edit/main/website/{path}"
+default-theme = "navy"
+preferred-dark-theme = "navy"

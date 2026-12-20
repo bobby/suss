@@ -529,7 +529,7 @@ const ARGUMENT_SOURCE: &str = r#"
 (defn parcel [owner] (wit/->Parcel owner (list 9007199254740993 "atomic-λ𝄞")))
 (defn check [kind]
  (future (let [a validation-a b validation-b p (parcel a) q (parcel b)]
-  (set! validation-trace "")
+  (def validation-trace "")
   (cond
    (== kind 0) (rejected (fn [] (host/nested [p (wit/->Parcel b (list 0 :bad))] 99 false)))
    (== kind 1) (rejected (fn [] (host/nested [p (parcel a)] 99 false)))
@@ -544,14 +544,14 @@ const ARGUMENT_SOURCE: &str = r#"
    (== kind 10) (rejected (fn [] (host/nested [p q] 99 :bad)))
    (== kind 11) (rejected (fn [] (host/nested [p q] -1 false)))
    (== kind 12) (let [bad (rejected (fn [] (host/nested
-      (do (set! validation-trace (str validation-trace "p")) [p q])
-      (do (set! validation-trace (str validation-trace "t")) -1)
-      (do (set! validation-trace (str validation-trace "f")) false))))]
+      (do (def validation-trace (str validation-trace "p")) [p q])
+      (do (def validation-trace (str validation-trace "t")) -1)
+      (do (def validation-trace (str validation-trace "f")) false))))]
      (and bad (= validation-trace "ptf")))
    (== kind 13) (let [bad (rejected (fn [] (host/nested
-      (do (set! validation-trace (str validation-trace "p")) [p q])
-      (do (set! validation-trace (str validation-trace "t")) (throw "source-later-error"))
-      (do (set! validation-trace (str validation-trace "f")) false))))]
+      (do (def validation-trace (str validation-trace "p")) [p q])
+      (do (def validation-trace (str validation-trace "t")) (throw "source-later-error"))
+      (do (def validation-trace (str validation-trace "f")) false))))]
      (and bad (= validation-trace "pt")))
    (== kind 14) true
    :else false))))

@@ -1,12 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "79b696d8d69c939d1e9540171a71d62a918fcf062d5846a2d1fce8a417f38d99",
-  "known-failures": {
-    "expression-core-06": "#672",
-    "expression-core-07": "#672",
-    "expression-core-08": "#672"
-  },
+  "cases-sha256": "7aff0a2bb5d0273c96921218047000ae0d0e9fa22f4e27c08d54fd175fa54148",
   "cases": [
     {
       "id": "expression-core-00",
@@ -287,6 +282,1041 @@
       "id": "str-16",
       "source": "(apply str [:key])",
       "expected": "\":key\""
+    },
+    {
+      "id": "subs-default-end",
+      "source": "(subs \"abc\" 1)",
+      "expected": "\"bc\""
+    },
+    {
+      "id": "subs-both-bounds",
+      "source": "(subs \"a\ud83d\ude00z\" 1 3)",
+      "expected": "\"\ud83d\ude00\""
+    },
+    {
+      "id": "subs-code-unit",
+      "source": "(subs \"a\ud83d\ude00z\" 2 3)",
+      "expected-utf16": [
+        34,
+        56832,
+        34
+      ]
+    },
+    {
+      "id": "subs-empty",
+      "source": "(subs \"abc\" 3 3)",
+      "expected": "\"\""
+    },
+    {
+      "id": "subs-narrow",
+      "source": "(subs \"abcd\" 1.5 3.9)",
+      "expected": "\"bc\""
+    },
+    {
+      "id": "subs-bounds",
+      "source": "(mapv (fn [[start end]] (try (subs \"abc\" start end) (catch :default e :threw))) [[-1 1] [2 1] [0 4] [0 4294967296]])",
+      "expected": "[:threw :threw :threw :threw]"
+    },
+    {
+      "id": "subs-types",
+      "source": "(mapv (fn [x] (try (subs x 0) (catch :default e :threw))) [nil 1 false []])",
+      "expected": "[:threw :threw :threw :threw]"
+    },
+    {
+      "id": "subs-captured",
+      "source": "(let [f subs trace (atom [])] [(f (do (swap! trace conj 1) \"xyz\") (do (swap! trace conj 2) 1) (do (swap! trace conj 3) 2)) @trace])",
+      "expected": "[\"y\" [1 2 3]]"
+    },
+    {
+      "id": "nan-number-kinds",
+      "source": "(mapv NaN? [0 1N 1M 1/2 0.0 ##Inf ##-Inf ##NaN])",
+      "expected": "[false false false false false false false true]"
+    },
+    {
+      "id": "nan-checked",
+      "source": "(mapv (fn [x] (try ((identity NaN?) x) (catch :default e :threw))) [nil false \"x\" {}])",
+      "expected": "[:threw :threw :threw :threw]"
+    },
+    {
+      "id": "public-macro-comment",
+      "source": "[(comment) (comment missing-variable (throw (ex-info \"discarded\" {})))]",
+      "expected": "[nil nil]"
+    },
+    {
+      "id": "public-macro-defn-private",
+      "source": "(do (defn- local-plus [x] (inc x)) [(local-plus 2) (:private (meta (var local-plus)))])",
+      "expected": "[3 true]"
+    },
+    {
+      "id": "public-macro-while",
+      "source": "(let [n (atom 0)] [(while (< @n 3) (swap! n inc)) @n])",
+      "expected": "[nil 3]"
+    },
+    {
+      "id": "public-macro-when-first",
+      "source": "[(when-first [x [false]] [x]) (when-first [[x y] [[1 2]]] (+ x y)) (when-first [x []] 1)]",
+      "expected": "[[false] 3 nil]"
+    },
+    {
+      "id": "public-macro-lazy-cat",
+      "source": "(let [calls (atom []) xs (lazy-cat (do (swap! calls conj 1) [1 2]) (do (swap! calls conj 2) [3]))] [@calls (first xs) @calls (vec xs) @calls])",
+      "expected": "[[] 1 [1] [1 2 3] [1 2]]"
+    },
+    {
+      "id": "public-macro-some-thread",
+      "source": "[(some-> nil inc) (some-> false not) (some-> 4 inc (+ 5)) (some->> [1 2] (map inc) (reduce +)) (some->> nil (map inc))]",
+      "expected": "[nil true 10 5 nil]"
+    },
+    {
+      "id": "public-macro-conditional-thread",
+      "source": "[(cond-> 5 true inc false dec) (cond->> [1 2] true (map inc) true (reduce +)) (cond-> :done) (cond->> false)]",
+      "expected": "[6 5 :done false]"
+    },
+    {
+      "id": "public-macro-condp",
+      "source": "[(condp = 1 1 :hit 2 :miss) (condp = 9 1 :hit :none) (condp get :x {:x 2} :>> inc 0) (try (condp = 1 2 3) (catch :default _ :missing))]",
+      "expected": "[:hit :none 3 :missing]"
+    },
+    {
+      "id": "public-macro-for",
+      "source": "[(vec (for [i [1 2 3] :when (odd? i) j (range i) :let [x (+ i j)] :while (< x 5)] [i j x])) (vec (for [[k v] (list [:a 1] [:b 2])] [v k]))]",
+      "expected": "[[[1 0 1] [3 0 3] [3 1 4]] [[1 :a] [2 :b]]]"
+    },
+    {
+      "id": "public-macro-for-chunk",
+      "source": "(let [calls (atom []) s (for [i (vec (range 40)) :when (even? i)] (do (swap! calls conj i) i))] [@calls (first s) @calls (count s)])",
+      "expected": "[[] 0 [0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30] 20]"
+    },
+    {
+      "id": "public-macro-amap",
+      "source": "(let [a (int-array [2 4 6]) b (amap a i copy (+ (aget copy i) i))] [(vec a) (vec b) (areduce b i sum 0 (+ sum (aget b i)))])",
+      "expected": "[[2 4 6] [2 5 8] 15]"
+    },
+    {
+      "id": "public-macro-doto",
+      "source": "(let [n (atom 0) result (doto n (swap! inc) (swap! + 3))] [(identical? n result) @n])",
+      "expected": "[true 4]"
+    },
+    {
+      "id": "public-macro-dot",
+      "source": "[(.. \"test\" length) (.. \"abc\" toUpperCase length) ((memfn length) \"abc\")]",
+      "expected": "[4 3 3]"
+    },
+    {
+      "id": "public-macro-extend-protocol",
+      "source": "(do (defprotocol PublicLabel (get-label [x])) (deftype FirstLabel []) (deftype OtherLabel []) (extend-protocol PublicLabel FirstLabel (get-label [_] :first) OtherLabel (get-label [_] :other)) [(get-label (FirstLabel.)) (get-label (OtherLabel.))])",
+      "expected": "[:first :other]"
+    },
+    {
+      "id": "public-macro-capture",
+      "source": "[(with-out-str) (with-out-str (print \"first\") (println :second) (prn [\"x\" 1])) (with-out-str (print \"outer\") (with-out-str (print \"inner\"))) (with-out-str (try (with-out-str (throw (ex-info \"x\" {}))) (catch :default e (print (ex-message e)))))]",
+      "expected": "[\"\" \"first:second\\n[\\\"x\\\" 1]\\n\" \"outer\" \"x\"]"
+    },
+    {
+      "id": "public-macro-numbers",
+      "oracle": "suss",
+      "source": "[(divide 2) (divide 8 2) (divide 8 2 2) (unsafe-bit-and 7 6) (unsafe-bit-and 7 6 5) (unchecked-min 2) (unchecked-min 2 3) (unchecked-min 2 1 0) (unchecked-max 2) (unchecked-max 2 3) (unchecked-max 1 3 5)]",
+      "why": "ClojureScript names expand to operations over the Suss numeric tower.",
+      "expected": "[1/2 4 2 6 4 2 2 0 2 3 5]"
+    },
+    {
+      "id": "public-macro-dotimes",
+      "source": "(let [seen (atom [])] [(dotimes [i (do (swap! seen conj :n) 3)] (swap! seen conj i)) (dotimes [i -1] (swap! seen conj i)) @seen])",
+      "expected": "[nil nil [:n 0 1 2]]"
+    },
+    {
+      "id": "quoted-transformer-throws",
+      "source": "[(try (macroexpand-1 '(when-let [x 1 y 2] x)) (catch :default e :caught)) (try (macroexpand '(when-let [x 1 y 2] x)) (catch :default e :caught)) (if false (macroexpand '(when-let [] x)) :unused) (macroexpand '(-> 1 inc))]",
+      "expected": "[:caught :caught :unused (inc 1)]"
+    },
+    {
+      "id": "public-macro-macroexpand",
+      "source": "[(macroexpand-1 '(->> 4 (+ 2))) (macroexpand '(->> 4 (+ 2))) (macroexpand '(let [x 1] x)) (macroexpand '(f (throw :never))) (macroexpand-1 '[:literal]) (macroexpand '(comment (throw :never)))]",
+      "expected": "[(+ 2 4) (+ 2 4) (let* [x 1] x) (f (throw :never)) [:literal] nil]"
+    },
+    {
+      "id": "migration-keyword-values",
+      "source": "(let [settings {:debug false}] [(get settings :debug true) (get settings :verbose true)])",
+      "expected": "[false true]"
+    },
+    {
+      "id": "migration-persistent-data",
+      "source": "(let [m {:a 1 :b 2}] [m (update-vals m inc)])",
+      "expected": "[{:a 1, :b 2} {:a 2, :b 3}]"
+    },
+    {
+      "id": "migration-numbers",
+      "source": "[(+ 9007199254740992 1) (/ 3 2) (= 2 2.0) (== 2 2.0)]",
+      "expected": "[9007199254740993 3/2 false true]"
+    },
+    {
+      "id": "migration-dynamic-scope",
+      "source": "(binding [*print-length* 2] (pr-str [1 2 3]))",
+      "expected": "\"[1 2 ...]\""
+    },
+    {
+      "id": "migration-duplicate-key",
+      "source": "(let [k :tag] (try {k 1 :tag 2} (catch :default e (ex-message e))))",
+      "expected": "\"Duplicate key: :tag\""
+    },
+    {
+      "id": "migration-explicit-update",
+      "source": "(let [k :tag] (assoc {k 1} :tag 2))",
+      "expected": "{:tag 2}"
+    },
+    {
+      "id": "migration-pipeline",
+      "source": "(->> [1 2 3 4] (filter odd?) (map inc) (into []))",
+      "expected": "[2 4]"
+    },
+    {
+      "id": "library-string-blank?",
+      "source": "[(string/blank? nil) (string/blank? \"\\u2007\") (string/blank? \"\\u2002\\t\")]",
+      "expected": "[true false true]"
+    },
+    {
+      "id": "library-string-capitalize",
+      "source": "(string/capitalize \"h\u00c9LLO\")",
+      "expected": "\"H\u00e9llo\""
+    },
+    {
+      "id": "library-string-ends-with?",
+      "source": "(string/ends-with? :ab \"b\")",
+      "expected": "true"
+    },
+    {
+      "id": "library-string-escape",
+      "source": "(string/escape \"a&b\" {\\& \"&amp;\"})",
+      "expected": "\"a&amp;b\""
+    },
+    {
+      "id": "library-string-includes?",
+      "source": "(string/includes? \"abc\" \"ab\")",
+      "expected": "true"
+    },
+    {
+      "id": "library-string-index-of",
+      "source": "[(string/index-of \"\ud83d\ude00a\" \"a\") (string/index-of \"ababa\" \"ba\" 2) (string/index-of \"\" \"\" 3)]",
+      "expected": "[2 3 0]"
+    },
+    {
+      "id": "library-string-join",
+      "source": "[(string/join [1 nil 2]) (string/join \"-\" [1 nil 2])]",
+      "expected": "[\"12\" \"1--2\"]"
+    },
+    {
+      "id": "library-string-last-index-of",
+      "source": "[(string/last-index-of \"aaba\" \\a) (string/last-index-of \"aaba\" \\a 2)]",
+      "expected": "[3 1]"
+    },
+    {
+      "id": "library-string-lower-case",
+      "source": "(string/lower-case \"\u00c1BC\u0130\")",
+      "expected": "\"\u00e1bci\u0307\""
+    },
+    {
+      "id": "library-string-re-quote-replacement",
+      "source": "(string/re-quote-replacement \"$1\\\\\")",
+      "expected": "\"\\\\$1\\\\\\\\\""
+    },
+    {
+      "id": "library-string-replace",
+      "source": "[(string/replace \"abc\" \"\" \"!\") (string/replace \"abc\" #\"(a)(b)\" \"$2$1\") (string/replace \"x1\" #\"\\d\" (constantly \"$2\"))]",
+      "expected": "[\"!a!b!c!\" \"bac\" \"x$2\"]"
+    },
+    {
+      "id": "library-string-replace-first",
+      "source": "[(string/replace-first \"abcabc\" \"ab\" \"$1\") (string/replace-first \"ab\" #\".\" string/upper-case)]",
+      "expected": "[\"$1cabc\" \"Ab\"]"
+    },
+    {
+      "id": "library-string-reverse",
+      "source": "(string/reverse \"A\ud83d\ude00B\")",
+      "expected": "\"B\ud83d\ude00A\""
+    },
+    {
+      "id": "library-string-split",
+      "source": "[(string/split \"a,b,,\" #\",\") (string/split \"a,b,,\" #\",\" -1) (string/split \"a,b,,\" #\",\" 2) (string/split \"abc\" #\"\") (string/split \"\" #\",\")]",
+      "expected": "[[\"a\" \"b\"] [\"a\" \"b\" \"\" \"\"] [\"a\" \"b,,\"] [\"a\" \"b\" \"c\"] [\"\"]]"
+    },
+    {
+      "id": "library-string-split-lines",
+      "source": "(string/split-lines \"a\\r\\nb\\n\\n\")",
+      "expected": "[\"a\" \"b\"]"
+    },
+    {
+      "id": "library-string-starts-with?",
+      "source": "(string/starts-with? 'abc \"ab\")",
+      "expected": "true"
+    },
+    {
+      "id": "library-string-trim",
+      "source": "(string/trim \"\\u2005x\\t\")",
+      "expected": "\"x\""
+    },
+    {
+      "id": "library-string-trim-newline",
+      "source": "(string/trim-newline \"a \\r\\n\")",
+      "expected": "\"a \""
+    },
+    {
+      "id": "library-string-triml",
+      "source": "(string/triml \" \\tx \")",
+      "expected": "\"x \""
+    },
+    {
+      "id": "library-string-trimr",
+      "source": "(string/trimr \" x\\t\")",
+      "expected": "\" x\""
+    },
+    {
+      "id": "library-string-upper-case",
+      "source": "(string/upper-case \"stra\u00dfe\")",
+      "expected": "\"STRASSE\""
+    },
+    {
+      "id": "library-set-difference",
+      "source": "[(= #{1} (sets/difference #{1})) (= #{1} (sets/difference #{1 2} #{2})) (= #{3} (sets/difference #{1 2 3} #{1} #{2}))]",
+      "expected": "[true true true]"
+    },
+    {
+      "id": "library-set-index",
+      "source": "(= {{:a 1} #{{:a 1 :b 2} {:a 1 :b 3}}} (sets/index #{{:a 1 :b 2} {:a 1 :b 3}} [:a]))",
+      "expected": "true"
+    },
+    {
+      "id": "library-set-intersection",
+      "source": "[(sets/intersection #{1}) (sets/intersection #{1 2} #{1}) (sets/intersection #{1 2} #{1 3} #{1})]",
+      "expected": "[#{1} #{1} #{1}]"
+    },
+    {
+      "id": "library-set-join",
+      "source": "[(= #{{:k 1 :x 2 :y 3}} (sets/join #{{:k 1 :x 2}} #{{:k 1 :y 3} {:k 2}})) (= #{{:id 1 :fk 1}} (sets/join #{{:id 1} {:id 2}} #{{:fk 1}} {:id :fk}))]",
+      "expected": "[true true]"
+    },
+    {
+      "id": "library-set-map-invert",
+      "source": "(= {2 :a 3 :b} (sets/map-invert {:a 2 :b 3}))",
+      "expected": "true"
+    },
+    {
+      "id": "library-set-project",
+      "source": "(sets/project #{{:k 1 :x 2} {:k 1 :x 3}} [:k])",
+      "expected": "#{{:k 1}}"
+    },
+    {
+      "id": "library-set-rename",
+      "source": "(sets/rename #{{:k 1}} {:k :id})",
+      "expected": "#{{:id 1}}"
+    },
+    {
+      "id": "library-set-rename-keys",
+      "source": "(= {:a 2 :b 1} (sets/rename-keys {:a 1 :b 2} {:a :b :b :a}))",
+      "expected": "true"
+    },
+    {
+      "id": "library-set-select",
+      "source": "(sets/select even? #{1 2 3})",
+      "expected": "#{2}"
+    },
+    {
+      "id": "library-set-subset?",
+      "source": "(sets/subset? #{nil false} #{nil false 1})",
+      "expected": "true"
+    },
+    {
+      "id": "library-set-superset?",
+      "source": "(sets/superset? #{1 2} #{1 3})",
+      "expected": "false"
+    },
+    {
+      "id": "library-set-union",
+      "source": "[(sets/union) (sets/union #{1}) (= #{1 2} (sets/union #{1} #{2})) (= #{1 2 3} (sets/union #{1} #{2} #{3}))]",
+      "expected": "[#{} #{1} true true]"
+    },
+    {
+      "id": "library-expand-control",
+      "source": "[(macroexpand-1 '(when a b)) (macroexpand '(when-not a b c)) (macroexpand-1 '(if-not x y)) (macroexpand '(if-not x y)) (macroexpand '(cond a b)) (macroexpand '(cond)) (macroexpand '(declare f g)) (macroexpand-1 '(as-> a x (+ x 1)))]",
+      "expected": "[(if a (do b)) (if a nil (do b c)) (clojure.core/if-not x y nil) (if (clojure.core/not x) y nil) (if a b (clojure.core/cond)) nil (do (def f) (def g)) (clojure.core/let [x a] (+ x 1))]"
+    },
+    {
+      "id": "library-expand-short-circuit",
+      "source": "(let [a (macroexpand-1 '(and a b)) o (macroexpand '(or a b)) t (first (second a)) u (first (second o))] [(first a) (second (second a)) (= (last a) (list 'if t '(clojure.core/and b) t)) (first o) (= (last o) (list 'if u u '(clojure.core/or b))) (macroexpand '(and)) (macroexpand '(or)) (macroexpand '(and (throw :unused)))])",
+      "expected": "[clojure.core/let a true let* true true nil (throw :unused)]"
+    },
+    {
+      "id": "library-expand-binding",
+      "source": "(let [f (macroexpand '(if-let [a 1] a)) t (first (second f))] [(macroexpand-1 '(if-let [a 1] a)) (first f) (= (last f) (list 'if t (list 'clojure.core/let ['a t] 'a) nil)) (macroexpand-1 '(fn [x] x))])",
+      "expected": "[(clojure.core/if-let [a 1] a nil) let* true (fn* ([x] x))]"
+    },
+    {
+      "id": "library-expand-library",
+      "source": "[(first (macroexpand-1 '(doseq [x xs] x))) (first (last (macroexpand-1 '(defn f [x] x)))) (macroexpand '(when a (throw :never))) (macroexpand-1 '(-> x cljs.core/identity))]",
+      "expected": "[clojure.core/loop clojure.core/fn (if a (do (throw :never))) (cljs.core/identity x)]"
+    },
+    {
+      "id": "library-string-bounds",
+      "source": "[(string/blank? false) (string/index-of \"abc\" \"a\" 4294967296) (string/last-index-of \"aa\" \"a\" 4294967296)]",
+      "expected": "[true 0 0]"
+    },
+    {
+      "id": "library-string-sigma",
+      "source": "(mapv string/lower-case [\"\u039f\u03a3\" \"\u03a3\" \"\u039f\u03a3\u039f\u03a3\" \"\u039f\u0301\u03a3\" \"\u039f\u0301\u03a3\u0301\u0391\" \"\u039f.\u03a3\" \"\u039f\u03a3 \u0392\"])",
+      "expected": "[\"\u03bf\u03c2\" \"\u03c3\" \"\u03bf\u03c3\u03bf\u03c2\" \"\u03bf\u0301\u03c2\" \"\u03bf\u0301\u03c3\u0301\u03b1\" \"\u03bf.\u03c2\" \"\u03bf\u03c2 \u03b2\"]"
+    },
+    {
+      "id": "library-expand-invalid-binding",
+      "source": "(try (macroexpand-1 '(if-let x 42)) (catch :default e :invalid-binding))",
+      "expected": ":invalid-binding"
+    },
+    {
+      "id": "library-expand-operand",
+      "source": "(let [symbols (filter symbol? (flatten (macroexpand-1 '(doseq [x xs] (cljs.core/seq x)))))] [(some #{'clojure.core/seq} symbols) (some #{'cljs.core/seq} symbols)])",
+      "expected": "[clojure.core/seq cljs.core/seq]"
+    },
+    {
+      "id": "library-expand-destructured",
+      "source": "(let [public? (fn [x] (not (some #{\"cljs.core\" \"suss.core\"} (map namespace (filter symbol? (flatten x))))))] [(public? (macroexpand-1 '(fn [{:keys [a]}] a))) (public? (macroexpand-1 '(let [[x] xs] x)))])",
+      "expected": "[true true]"
+    },
+    {
+      "id": "library-expand-constructors",
+      "source": "(mapv (fn [s] (not (contains? #{\"cljs.core\" \"suss.core\"} (namespace s)))) [(second (macroexpand-1 '(delay 42))) (second (macroexpand-1 '(lazy-seq [1])))])",
+      "expected": "[true true]"
+    },
+    {
+      "id": "library-inst-source",
+      "source": "[#inst \"2020-01-01T00:00:00Z\" (inst-ms #inst \"2010-11-12T13:14:15.666-05:00\") (inst? '#inst \"2020\") (inst? 0) #inst \"1969-12-31T23:59:59.9999Z\" #inst \"1582-10-10\"]",
+      "expected": "[#inst \"2020-01-01T00:00:00.000-00:00\" 1289585655666 true false #inst \"1969-12-31T23:59:59.999-00:00\" #inst \"1582-10-20T00:00:00.000-00:00\"]"
+    },
+    {
+      "id": "library-inst-identity",
+      "source": "(let [x #inst \"2020-01-01T00:00Z\" y #inst \"2019-12-31T19:00-05:00\"] [(= x y) (hash x) (get {x :utc} y) (compare x #inst \"2021\") (= x (identity #inst \"2020\"))])",
+      "expected": "[true 1583802735 :utc -1 true]"
+    },
+    {
+      "id": "library-inst-reader",
+      "source": "[(read-string \"#inst \\\"2000-02-29T12:59:60.123456Z\\\"\") (inst-ms (read-string \"#inst \\\"1970-01-01T05:30+05:30\\\"\")) (= (read-string (pr-str #inst \"2020\")) #inst \"2020-01\") (binding [*data-readers* {'inst (fn [x] [:override x])}] (read-string \"#inst \\\"test\\\"\"))]",
+      "expected": "[#inst \"2000-02-29T13:00:00.123-00:00\" 0 true [:override \"test\"]]"
+    },
+    {
+      "id": "library-inst-rejected",
+      "source": "(read-string \"#inst \\\"1900-02-29\\\"\")",
+      "threw": "java.lang.RuntimeException: failed: (<= 1 days (days-in-month months (leap-year? years)))"
+    },
+    {
+      "id": "library-inst-offset-invalid",
+      "source": "(read-string \"#inst \\\"2000-02-02T10:15:16+24:00\\\"\")",
+      "threw": "java.lang.RuntimeException: failed: (<= 0 offset-hours 23)"
+    },
+    {
+      "id": "library-bound-fn",
+      "source": "[(let [f (bound-fn [] *portable-binding*)] (binding [*portable-binding* 3] (f))) (let [f (binding [*portable-binding* 2] (bound-fn* (fn [n] (+ n *portable-binding*))))] (binding [*portable-binding* 8] [(f 1) (f 2) *portable-binding*]))]",
+      "expected": "[3 [3 4 8]]"
+    },
+    {
+      "id": "library-bound-fn-throw",
+      "source": "(let [f (binding [*portable-binding* 2] (bound-fn [] (throw (ex-info \"failure\" {}))))] (binding [*portable-binding* 3] (try (f) (catch :default e *portable-binding*))))",
+      "expected": "3"
+    },
+    {
+      "id": "library-var-get",
+      "source": "[(identical? (var-get (var +)) +) (bound? (var +)) (= (var +) (find-var 'clojure.core/+))]",
+      "expected": "[true true true]"
+    },
+    {
+      "id": "library-var-then-doseq",
+      "source": "(let [xs (atom [])] (doseq [n [1 2 3] :when (odd? n)] (swap! xs conj n)) @xs)",
+      "expected": "[1 3]"
+    },
+    {
+      "id": "library-var-then-expand",
+      "source": "(first (macroexpand-1 '(doseq [n [1 2]] n)))",
+      "expected": "clojure.core/loop"
+    },
+    {
+      "id": "library-intern",
+      "source": "(let [ns (create-ns 'test.runtime-intern) v (intern ns 'x 42)] [(var-get v) (identical? v (intern 'test.runtime-intern 'x)) (var-get (intern ns 'x 43))])",
+      "expected": "[42 true 43]"
+    },
+    {
+      "id": "library-boolean-array",
+      "source": "[(vec (boolean-array 2)) (vec (boolean-array 3 true)) (vec (boolean-array 3 [true false])) (let [a (boolean-array [true false])] [(aget a 1) (aset a 1 true) (vec (aclone (booleans a)))])]",
+      "expected": "[[false false] [true true true] [true false false] [false true [true true]]]"
+    },
+    {
+      "id": "library-boolean-store",
+      "source": "(let [a (boolean-array 1)] (try (aset a 0 1) (catch :default e (aget a 0))))",
+      "expected": "false"
+    },
+    {
+      "id": "library-char-array",
+      "source": "[(apply str (char-array \"foo\")) (apply str (char-array 3 \\x)) (let [a (char-array [\\a \\b])] (aset a 1 \\x) (apply str (chars a))) (bytes? (byte-array 0)) (bytes? (boolean-array 0))]",
+      "expected": "[\"foo\" \"xxx\" \"ax\" true false]"
+    },
+    {
+      "id": "library-re-matcher",
+      "source": "(let [m (re-matcher #\"(\\d+)(a)?\" \"12a 34\")] [(re-find m) (re-groups m) (nth m 1) (nth m 9 :missing) (re-find m) (re-find m)])",
+      "expected": "[[\"12a\" \"12\" \"a\"] [\"12a\" \"12\" \"a\"] \"12\" :missing [\"34\" \"34\" nil] nil]"
+    },
+    {
+      "id": "library-re-matcher-zero",
+      "source": "(let [m (re-matcher #\"\" \"ab\")] [(re-find m) (re-groups m) (re-find m) (re-find m) (re-find m)])",
+      "expected": "[\"\" \"\" \"\" \"\" nil]"
+    },
+    {
+      "id": "library-format",
+      "source": "[(format \"test\") (format \"%05.2f\" 3.14159) (format \"%+06d %04d %d\" 25 -2 0) (format \"%-5s|%B|%s|%c\" \"ab\" 0 nil \\a) (format \"%02X %o %% %n\" 12 10)]",
+      "expected": "[\"test\" \"03.14\" \"+00025 -002 0\" \"ab   |TRUE|null|a\" \"0C 12 % \\n\"]"
+    },
+    {
+      "id": "library-format-index",
+      "source": "[(format \"%2$s %1$s %<S %.3s\" \"alpha\" \"beta\") (format \"%.2f %.0f %.2f\" 1.005 -1.5 0.01M) (with-out-str (printf \"x=%03d\" 7))]",
+      "expected": "[\"beta alpha ALPHA alp\" \"1.01 -2 0.01\" \"x=007\"]"
+    },
+    {
+      "id": "library-format-error",
+      "source": "(format \"%d\" \"1\")",
+      "threw": "java.util.IllegalFormatConversionException: d != java.lang.String"
+    },
+    {
+      "id": "library-format-bad-flag",
+      "source": "(format \"%-03d\" 1)",
+      "threw": "java.util.IllegalFormatFlagsException: Flags = '-0'"
+    },
+    {
+      "id": "library-format-bad-index",
+      "source": "(format \"%<s\" 1)",
+      "threw": "java.util.MissingFormatArgumentException: Format specifier '%<s'"
+    },
+    {
+      "id": "library-inst-thread",
+      "source": "(-> #inst \"2020-01-01\" inst-ms)",
+      "expected": "1577836800000"
+    },
+    {
+      "id": "library-inst-edn",
+      "source": "[(clojure.edn/read-string \"#inst \\\"2020\\\"\") (clojure.edn/read-string {:readers {'inst identity}} \"#inst \\\"hello\\\"\")]",
+      "expected": "[#inst \"2020-01-01T00:00:00.000-00:00\" \"hello\"]"
+    },
+    {
+      "id": "library-promise",
+      "source": "(let [p (promise)] [(ifn? p) (realized? p) (deref p 0 :timeout) (identical? p (deliver p false)) (realized? p) (p 2) @p (deref p 5 :timeout)])",
+      "expected": "[true false :timeout true true nil false false]"
+    },
+    {
+      "id": "library-future",
+      "source": "(let [p (promise) f (binding [*portable-binding* 42] (future (deliver p (future-call (fn [] *portable-binding*))) nil))] [(future? f) (future? p) @@p @f (future-done? f) (future-cancel f) (future-cancelled? f)])",
+      "expected": "[true false 42 nil true false false]"
+    },
+    {
+      "id": "library-future-cancel",
+      "source": "(let [gate (promise) job (future @gate)] (try [(future-cancel job) (future-cancelled? job) (realized? job) (try @job (catch :default e :cancelled))] (finally (deliver gate nil))))",
+      "expected": "[true true true :cancelled]"
+    },
+    {
+      "id": "library-future-failure",
+      "source": "(let [n (atom 0) job (future (swap! n inc) (throw (ex-info \"broken\" {}))) check (fn [] (try @job (catch :default e :error)))] [(check) (check) @n (future-done? job)])",
+      "expected": "[:error :error 1 true]"
+    },
+    {
+      "id": "library-ref",
+      "source": "(let [a (ref 1) b (ref 2) seen (atom [])] (add-watch a :sum (fn [k r old new] (swap! seen conj [k old new @b]))) [(dosync (alter a + 2) (dosync (ref-set b 10)) (commute a inc) (ensure a)) @a @b @seen (try (ref-set a 99) (catch :default e :error))])",
+      "expected": "[4 4 10 [[:sum 1 4 10]] :error]"
+    },
+    {
+      "id": "library-ref-abort",
+      "source": "(let [a (ref 1) b (ref 2 :validator pos?)] [(try (dosync (alter a inc) (ref-set b 0)) (catch :default e :invalid)) @a @b (try (dosync (ref-set a 45) (throw (ex-info \"abort\" {}))) (catch :default e :rolled-back)) @a])",
+      "expected": "[:invalid 1 2 :rolled-back 1]"
+    },
+    {
+      "id": "library-ref-send",
+      "source": "(let [a (agent 0)] (try (dosync (send a + 10) (throw (ex-info \"abort\" {}))) (catch :default e nil)) (dosync (send a + 2)) (await a) @a)",
+      "expected": "2"
+    },
+    {
+      "id": "library-agent",
+      "source": "(let [a (agent []) events (atom [])] (add-watch a :key (fn [k r old new] (swap! events conj [old new]))) (binding [*portable-binding* 9] (send a (fn [xs] (conj xs [*portable-binding* (identical? *agent* a)])))) (await a) (await a) (remove-watch a :key) (send-off a conj 2) (await a) [@a (vec (take 2 @events)) (not-any? #(= @a (second %)) @events) (agent-error a) (error-mode a)])",
+      "expected": "[[[9 true] 2] [[[] [[9 true]]] [[[9 true]] [[9 true]]]] true nil :fail]"
+    },
+    {
+      "id": "library-agent-handler",
+      "source": "(let [errors (atom []) a (agent 0 :error-handler (fn [a e] (swap! errors conj (ex-data e))))] (send a (fn [x] (throw (ex-info \"broken\" {:x x})))) (send a inc) (await a) [(error-mode a) @a @errors])",
+      "expected": "[:continue 1 [{:x 0}]]"
+    },
+    {
+      "id": "library-var-watch",
+      "source": "(let [v (intern (create-ns 'test.watched) 'n 1) a (atom [])] (add-watch v :key (fn [k r old new] (swap! a conj [k old new @r]))) (alter-var-root v inc) (remove-watch v :key) (alter-var-root v inc) [@v @a])",
+      "expected": "[3 [[:key 1 2 2]]]"
+    },
+    {
+      "id": "library-assoc-unpaired",
+      "source": "[(try (apply assoc {} [:a 1 :b]) (catch :default e :odd)) (try (assoc [1] 0 1 1 2 2) (catch :default e :odd)) (assoc nil :a 1 :b nil)]",
+      "expected": "[:odd :odd {:a 1, :b nil}]"
+    },
+    {
+      "id": "library-contains-invalid",
+      "source": "[(contains? nil 1) (contains? \"ab\" 1.0) (contains? (int-array 1) 0) (try (contains? (int-array 0) nil) (catch :default e :bad-key)) (try (contains? \"a\" :k) (catch :default e :bad-key)) (try (contains? '(x) 0) (catch :default e :unsupported))]",
+      "expected": "[false true true :bad-key :bad-key :unsupported]"
+    },
+    {
+      "id": "library-nthrest-exhausted",
+      "source": "[(nthrest nil 3) (nthrest nil 0) (nthrest {} 1) (nthrest [1 2 3] 1.5) (try (nthrest nil nil) (catch :default e :invalid))]",
+      "expected": "[() nil () (3) :invalid]"
+    },
+    {
+      "id": "library-repeat-fractional",
+      "source": "[(vec (repeat 3.99 :a)) (vec (repeat 1/2 :x)) (vec (repeat 3.7M :y)) (vec (repeat ##NaN :n))]",
+      "expected": "[[:a :a :a] [] [:y :y :y] []]"
+    },
+    {
+      "id": "library-inst-epoch",
+      "source": "(let [d (clojure.edn/read-string \"#inst \\\"2010-01-01T01:01:01.001-01:01\\\"\")] [(.getTime d) (inst-ms d)])",
+      "expected": "[1262311321001 1262311321001]"
+    },
+    {
+      "id": "library-transaction-read-bound",
+      "source": "(let [r (ref 0) f (dosync (ref-set r 1) (bound-fn [] @r))] (dosync (ref-set r 2)) [(f) @r])",
+      "expected": "[2 2]"
+    },
+    {
+      "id": "library-transaction-write-bound",
+      "source": "(let [r (ref 0) f (dosync (bound-fn [] (alter r inc)))] [(dosync (f)) @r (try (f) (catch :default e :outside))])",
+      "expected": "[1 1 :outside]"
+    },
+    {
+      "id": "library-transaction-send-bound",
+      "source": "(let [a (agent 0) f (dosync (bound-fn [] (send a inc)))] (f) (await a) @a)",
+      "expected": "1"
+    },
+    {
+      "id": "library-transaction-pending",
+      "source": "(let [r (ref 0) f (future (dosync (alter r inc)))] [(try (dosync (alter r inc) @f) (catch :default e (ex-message e))) @r @f @r (dosync @f)])",
+      "oracle": "suss",
+      "expected": "[\"Cannot run pending work inside a transaction\" 0 1 1 1]",
+      "why": "Cooperative execution rejects a pending wait before another task can overwrite staged writes. An already completed value is readable."
+    },
+    {
+      "id": "library-commute-order",
+      "source": "(let [r (ref 1)] [(try (dosync (commute r inc) (alter r inc)) (catch :default e :error)) @r (dosync (alter r inc) (commute r inc) (commute r inc)) @r])",
+      "expected": "[:error 1 4 4]"
+    },
+    {
+      "id": "library-mutable-meta",
+      "source": "(let [r (ref 0 :meta {:a 2}) a (agent 0)] [(alter-meta! r assoc :b 4) (reset-meta! a {:c 3}) (meta r) (meta a)])",
+      "expected": "[{:a 2, :b 4} {:c 3} {:a 2, :b 4} {:c 3}]"
+    },
+    {
+      "id": "library-format-special",
+      "source": "(mapv #(format \"%+07.2f\" %) [nil ##NaN ##Inf ##-Inf])",
+      "expected": "[\"     nu\" \"    NaN\" \"+Infinity\" \"-Infinity\"]"
+    },
+    {
+      "id": "arity-factory-0",
+      "source": "[(instance? StringBufferWriter (->StringBufferWriter nil)) (try (->Symbol nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Var nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Reduced nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->IndexedSeqIterator nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->IndexedSeq nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->RSeq nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-1",
+      "source": "[(try (->MetaFn nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->List nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->EmptyList nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Cons nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Keyword nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (instance? LazySeq (->LazySeq nil nil nil nil)) (try (->ChunkBuffer nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-2",
+      "source": "[(try (->ArrayChunk nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ChunkedCons nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->StringIter nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ArrayIter nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->SeqIter nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Many nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Single nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-3",
+      "source": "[(try (->Empty) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->MultiIterator nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TransformerIterator nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Atom nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Volatile nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Cycle nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Repeat nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-4",
+      "source": "[(try (->Iterate nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->VectorNode nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->RangedIterator nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentVector nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ChunkedSeq nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Subvec nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TransientVector nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-5",
+      "source": "[(try (->PersistentQueueIter nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentQueueSeq nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentQueue nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->NeverEquiv) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (instance? RecordIter (->RecordIter nil nil nil nil nil)) (instance? MapEntry (->MapEntry nil nil nil)) (try (->PersistentArrayMapSeq nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-6",
+      "source": "[(try (->PersistentArrayMapIterator nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentArrayMap nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TransientArrayMap nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Box nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->NodeIterator nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->BitmapIndexedNode nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ArrayNodeIterator nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-7",
+      "source": "[(try (->ArrayNode nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->HashCollisionNode nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->NodeSeq nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ArrayNodeSeq nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->HashMapIter nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentHashMap nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TransientHashMap nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-8",
+      "source": "[(try (->PersistentTreeMapSeq nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->BlackNode nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->RedNode nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentTreeMap nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->KeySeq nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ValSeq nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->HashSetIter nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-9",
+      "source": "[(try (->PersistentHashSet nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TransientHashSet nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->PersistentTreeSet nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->ArrayList nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->IntegerRangeChunk nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->RangeIterator nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->IntegerRange nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-factory-10",
+      "source": "[(try (->Range nil nil nil nil nil nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (instance? Delay (->Delay (fn [] 42) nil nil)) (try (->Eduction nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (instance? MultiFn (->MultiFn \"arity\" identity :default (atom (make-hierarchy)) {} {} {} nil nil nil)) (try (->UUID nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->TaggedLiteral nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\"))) (try (->Namespace nil nil) false (catch :default e (= (ex-message e) \"Built-in type internals are private to suss.core\")))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "User factories construct public types and reject access to protected storage at the declared arity."
+    },
+    {
+      "id": "arity-predicates",
+      "source": "[(sequential? [1]) (boolean? false) (ident? :a) (simple-ident? 'x) (qualified-ident? :a/x) (simple-symbol? 'x) (qualified-symbol? 'a/x) (simple-keyword? :x) (qualified-keyword? :a/x) (special-symbol? 'if)]",
+      "expected": "[true true true true true true true true true true]"
+    },
+    {
+      "id": "arity-casts",
+      "source": "[(alength (bytes (byte-array 1))) (alength (shorts (short-array 2))) (alength (floats (float-array 3))) (alength (doubles (double-array 2 1.0))) (alength (longs (long-array 1)))]",
+      "expected": "[1 2 3 2 1]"
+    },
+    {
+      "id": "arity-variadic",
+      "source": "[(bit-and 7 6 3) (not= 1) (not= 1 1 2) (disj #{1}) (hash-set) (mapv + [1] [2] [3]) (mapv + [1] [2] [3] [4]) (dorun 2 (range 5)) (swap-vals! (atom 1) + 2 3) (persistent! (conj! (conj! (conj!)) 1)) (persistent! (disj! (transient #{1 2 3}) 1 2))]",
+      "expected": "[2 false true #{1} #{} [6] [10] nil [1 6] [1] #{3}]"
+    },
+    {
+      "id": "arity-control",
+      "source": "[(str ((memfn charAt i) \"abc\" 1)) (if-some [x false] x 2) (assert true \"pass\")]",
+      "expected": "[\"b\" false nil]"
+    },
+    {
+      "id": "arity-internal",
+      "source": "[(str_) (str_ 42) (str_ \"a\" 1) (truth_ 0) (mask 62 1) (bitpos 3 0)]",
+      "oracle": "suss",
+      "expected": "[\"\" \"42\" \"a1\" true 31 8]",
+      "why": "Test the internal string and HAMT macro implementations inside compiled core.",
+      "privileged": true
+    },
+    {
+      "id": "arity-runtime",
+      "source": "[(char? \"x\") (and (native-satisfies? ICounted nil) (zero? (count nil))) (pr-str* [1 2]) (integer? (hash-keyword :a)) (string? (type->str (type [1]))) (*exec-tap-fn* (fn [] nil))]",
+      "oracle": "suss",
+      "expected": "[true true \"[1 2]\" true true true]",
+      "why": "Suss extends ICounted to nil and exposes printer, character, keyword and tap helpers in compiled core."
+    },
+    {
+      "id": "arity-chunks",
+      "source": "(let [xs [1 2 3] a (array 1 2 3)] [(first (chunked-seq xs 0 0)) (first (chunked-seq xs a 0 1)) (first (chunked-seq xs a 0 2 {})) (count (array-chunk a 1)) (let [x [1 2 3] a (object-array 2 x)] (and (identical? x (aget a 0)) (identical? x (aget a 1)))) ((mk-bound-fn (sorted-set 1 2) < 2) 1)])",
+      "oracle": "suss",
+      "expected": "[1 2 3 2 true true]",
+      "why": "Suss supports the ClojureScript object-array fill arity and direct chunk and sorted-bound helpers."
+    },
+    {
+      "id": "arity-lookup",
+      "source": "(let [entry (first {:x 1}) v (transient [])] [(-lookup {} :x :missing) (-key entry) (-val entry) (-deref (atom 7)) (-persistent! (-conj! v 1)) (count (-drop-first (array-chunk (array 1 2)))) (empty? (-chunked-rest (seq [1])))])",
+      "oracle": "suss",
+      "expected": "[:missing :x 1 7 [1] 1 true]",
+      "why": "Suss exposes this portable ClojureScript helper without a JVM equivalent."
+    },
+    {
+      "id": "arity-multi",
+      "source": "(let [m (->MultiFn \"probe\" identity :default (atom (make-hierarchy)) {} {} {} nil nil nil)] (-add-method m :x identity) (-prefer-method m :x :y) (let [r [((-get-method m :x) 42) (count (-methods m)) (contains? (get (-prefers m) :x) :y) (-default-dispatch-val m) ((-dispatch-fn m) :x)]] (-remove-method m :x) (-reset m) [r (empty? (-methods m))]))",
+      "oracle": "suss",
+      "expected": "[[42 1 true :default :x] true]",
+      "why": "Suss exposes this portable ClojureScript helper without a JVM equivalent."
+    },
+    {
+      "id": "arity-print",
+      "source": "(let [buf (BootstrapPrinterStringBuffer. nil) w (StringBufferWriter. buf)] (-write w \"prefix \") (pr-seq-writer [1 2] w nil) (print-prefix-map \"#\" {:k 3} pr-writer w nil) [(boolean (print-meta? nil 1)) (.toString buf) (prn-str-with-opts [1] nil)])",
+      "oracle": "suss",
+      "expected": "[false \"prefix 1 2#{:k 3}\" \"1\\n\"]",
+      "why": "Write through the compiled core buffer and printer protocols.",
+      "privileged": true
+    },
+    {
+      "id": "arity-conj-extension",
+      "source": "(persistent! (conj! (transient []) 1 2 3))",
+      "oracle": "suss",
+      "expected": "[1 2 3]",
+      "why": "The Suss transient adapter retains the additional variadic arity of the pinned portable API."
+    },
+    {
+      "id": "arity-swap",
+      "source": "(let [x (reify ISwap (-swap! [_ f] (f 1)) (-swap! [_ f a] (f 1 a)) (-swap! [_ f a b] (f 1 a b)) (-swap! [_ f a b xs] (apply f 1 a b xs)))] [(-swap! x inc) (-swap! x + 2) (-swap! x + 2 3) (-swap! x + 2 3 [4])])",
+      "oracle": "suss",
+      "expected": "[2 3 6 10]",
+      "why": "Suss exposes this portable ClojureScript helper without a JVM equivalent."
+    },
+    {
+      "id": "arity-invoke-0",
+      "source": "(let [f (reify IFn (-invoke [this] 0) (-invoke [this x0] 1) (-invoke [this x0 x1] 2) (-invoke [this x0 x1 x2] 3) (-invoke [this x0 x1 x2 x3] 4) (-invoke [this x0 x1 x2 x3 x4] 5))] [(f) (f nil) (f nil nil) (f nil nil nil) (f nil nil nil nil) (f nil nil nil nil nil)])",
+      "oracle": "suss",
+      "expected": "[0 1 2 3 4 5]",
+      "why": "Call a nominal IFn through the receiver-inclusive signatures. Ordinary function syntax supplies the receiver implicitly."
+    },
+    {
+      "id": "arity-invoke-1",
+      "source": "(let [f (reify IFn (-invoke [this x0 x1 x2 x3 x4 x5] 6) (-invoke [this x0 x1 x2 x3 x4 x5 x6] 7) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7] 8) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8] 9) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9] 10) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10] 11))] [(f nil nil nil nil nil nil) (f nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil)])",
+      "oracle": "suss",
+      "expected": "[6 7 8 9 10 11]",
+      "why": "Call a nominal IFn through the receiver-inclusive signatures. Ordinary function syntax supplies the receiver implicitly."
+    },
+    {
+      "id": "arity-invoke-2",
+      "source": "(let [f (reify IFn (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11] 12) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12] 13) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13] 14) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14] 15) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15] 16) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16] 17))] [(f nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil)])",
+      "oracle": "suss",
+      "expected": "[12 13 14 15 16 17]",
+      "why": "Call a nominal IFn through the receiver-inclusive signatures. Ordinary function syntax supplies the receiver implicitly."
+    },
+    {
+      "id": "arity-invoke-3",
+      "source": "(let [f (reify IFn (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 x17] 18) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 x17 x18] 19) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 x17 x18 x19] 20) (-invoke [this x0 x1 x2 x3 x4 x5 x6 x7 x8 x9 x10 x11 x12 x13 x14 x15 x16 x17 x18 x19 x20] 21))] [(f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil) (f nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil nil)])",
+      "oracle": "suss",
+      "expected": "[18 19 20 21]",
+      "why": "Call a nominal IFn through the receiver-inclusive signatures. Ordinary function syntax supplies the receiver implicitly."
+    },
+    {
+      "id": "migration-libraries",
+      "source": "(string/join \", \" (sort (sets/union #{\"tea\" \"coffee\"} #{\"tea\" \"water\"})))",
+      "expected": "\"coffee, tea, water\""
+    },
+    {
+      "id": "migration-parse",
+      "source": "[(parse-long \"42\") (parse-long \"4x\") (parse-long \"9223372036854775808\")]",
+      "expected": "[42 nil nil]"
+    },
+    {
+      "id": "migration-clock",
+      "source": "(let [age-ms (fn [now created] (- (now) created))] (age-ms (constantly 1500) 1200))",
+      "expected": "300"
+    },
+    {
+      "id": "migration-root",
+      "source": "(let [within? (fn [x y radius] (<= (+ (* x x) (* y y)) (* radius radius)))] [(within? 3 4 5) (within? 3 4 4)])",
+      "expected": "[true false]"
+    },
+    {
+      "id": "migration-catch",
+      "source": "(try (throw (ex-info \"Zero divisor\" {:kind :zero-divisor})) (catch :default e (if (= :zero-divisor (:kind (ex-data e))) :undefined (throw e))))",
+      "expected": ":undefined"
+    },
+    {
+      "id": "migration-chars",
+      "source": "[(char? \"a\") (string? \\a) (= \\a \"a\") (pr-str \\a) (count \"\ud83d\ude00\")]",
+      "oracle": "suss",
+      "why": "The Suss design represents each character as a one-unit UTF-16 string.",
+      "expected": "[true true true \"\\\"a\\\"\" 2]"
+    },
+    {
+      "id": "migration-coverage-comprehensions",
+      "source": "[(vec (for [x [1 2]] (inc x))) (let [a (atom 0)] (dotimes [_ 3] (swap! a inc)) @a) (condp = 3 3 :yes :no) (some-> \"abcd\" (subs 1 3))]",
+      "expected": "[[2 3] 3 :yes \"bc\"]"
+    },
+    {
+      "id": "migration-coverage-sequences",
+      "source": "[(vec (sort-by count [\"aa\" \"b\"])) (vec (keep identity [nil 1])) (vec (distinct [1 1 2])) (frequencies [:a :a]) (nthnext [1 2] 1) (persistent! (pop! (transient [1 2])))]",
+      "expected": "[[\"b\" \"aa\"] [1] [1 2] {:a 2} (2) [1]]"
+    },
+    {
+      "id": "migration-coverage-text",
+      "source": "[(with-out-str (print \"ok\")) ((memoize inc) 1) (re-find #\"b+\" \"abbc\") (re-matches #\"b+\" \"bb\") (format \"%05.2f\" 3.14159)]",
+      "expected": "[\"ok\" 2 \"bb\" \"bb\" \"03.14\"]"
+    },
+    {
+      "id": "arity-storage-0",
+      "source": "[(instance? StringBufferWriter (StringBufferWriter. nil)) (instance? Symbol (Symbol. nil nil nil nil nil)) (instance? Var (Var. nil nil nil)) (instance? Reduced (Reduced. nil)) (instance? IndexedSeqIterator (IndexedSeqIterator. nil nil)) (instance? IndexedSeq (IndexedSeq. nil nil nil)) (instance? RSeq (RSeq. nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-1",
+      "source": "[(instance? MetaFn (MetaFn. nil nil)) (instance? List (List. nil nil nil nil nil)) (instance? EmptyList (EmptyList. nil)) (instance? Cons (Cons. nil nil nil nil)) (instance? Keyword (Keyword. nil nil nil nil)) (instance? LazySeq (LazySeq. nil nil nil nil)) (instance? ChunkBuffer (ChunkBuffer. nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-2",
+      "source": "[(instance? ArrayChunk (ArrayChunk. nil nil nil)) (instance? ChunkedCons (ChunkedCons. nil nil nil nil)) (instance? StringIter (StringIter. nil nil)) (instance? ArrayIter (ArrayIter. nil nil)) (instance? SeqIter (SeqIter. nil nil)) (instance? Many (Many. nil)) (instance? Single (Single. nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-3",
+      "source": "[(instance? Empty (Empty.)) (instance? MultiIterator (MultiIterator. nil)) (instance? TransformerIterator (TransformerIterator. nil nil nil nil nil nil)) (instance? Atom (Atom. nil nil nil nil)) (instance? Volatile (Volatile. nil)) (instance? Cycle (Cycle. nil nil nil nil nil)) (instance? Repeat (Repeat. nil nil nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-4",
+      "source": "[(instance? Iterate (Iterate. nil nil nil nil nil)) (instance? VectorNode (VectorNode. nil nil)) (instance? RangedIterator (RangedIterator. nil nil nil nil nil nil)) (instance? PersistentVector (PersistentVector. nil nil nil nil nil nil)) (instance? ChunkedSeq (ChunkedSeq. nil nil nil nil nil nil)) (instance? Subvec (Subvec. nil nil nil nil nil)) (instance? TransientVector (TransientVector. nil nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-5",
+      "source": "[(instance? PersistentQueueIter (PersistentQueueIter. nil nil)) (instance? PersistentQueueSeq (PersistentQueueSeq. nil nil nil nil)) (instance? PersistentQueue (PersistentQueue. nil nil nil nil nil)) (instance? NeverEquiv (NeverEquiv.)) (instance? RecordIter (RecordIter. nil nil nil nil nil)) (instance? MapEntry (MapEntry. nil nil nil)) (instance? PersistentArrayMapSeq (PersistentArrayMapSeq. nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-6",
+      "source": "[(instance? PersistentArrayMapIterator (PersistentArrayMapIterator. nil nil nil)) (instance? PersistentArrayMap (PersistentArrayMap. nil nil nil nil)) (instance? TransientArrayMap (TransientArrayMap. nil nil nil)) (instance? Box (Box. nil)) (instance? NodeIterator (NodeIterator. nil nil nil nil)) (instance? BitmapIndexedNode (BitmapIndexedNode. nil nil nil)) (instance? ArrayNodeIterator (ArrayNodeIterator. nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-7",
+      "source": "[(instance? ArrayNode (ArrayNode. nil nil nil)) (instance? HashCollisionNode (HashCollisionNode. nil nil nil nil)) (instance? NodeSeq (NodeSeq. nil nil nil nil nil)) (instance? ArrayNodeSeq (ArrayNodeSeq. nil nil nil nil nil)) (instance? HashMapIter (HashMapIter. nil nil nil)) (instance? PersistentHashMap (PersistentHashMap. nil nil nil nil nil nil)) (instance? TransientHashMap (TransientHashMap. nil nil nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-8",
+      "source": "[(instance? PersistentTreeMapSeq (PersistentTreeMapSeq. nil nil nil nil nil)) (instance? BlackNode (BlackNode. nil nil nil nil nil)) (instance? RedNode (RedNode. nil nil nil nil nil)) (instance? PersistentTreeMap (PersistentTreeMap. nil nil nil nil nil)) (instance? KeySeq (KeySeq. nil nil)) (instance? ValSeq (ValSeq. nil nil)) (instance? HashSetIter (HashSetIter. nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-9",
+      "source": "[(instance? PersistentHashSet (PersistentHashSet. nil nil nil)) (instance? TransientHashSet (TransientHashSet. nil)) (instance? PersistentTreeSet (PersistentTreeSet. nil nil nil)) (instance? ArrayList (ArrayList. nil)) (instance? IntegerRangeChunk (IntegerRangeChunk. nil nil nil)) (instance? RangeIterator (RangeIterator. nil nil nil)) (instance? IntegerRange (IntegerRange. nil nil nil nil nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "arity-storage-10",
+      "source": "[(instance? Range (Range. nil nil nil nil nil nil nil)) (instance? Delay (Delay. (fn [] 42) nil nil)) (instance? Eduction (Eduction. nil nil)) (instance? MultiFn (MultiFn. \"arity\" identity :default (atom (make-hierarchy)) {} {} {} nil nil nil)) (instance? UUID (UUID. nil nil)) (instance? TaggedLiteral (TaggedLiteral. nil nil)) (instance? Namespace (Namespace. nil nil))]",
+      "oracle": "suss",
+      "expected": "[true true true true true true true]",
+      "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
+      "privileged": true
+    },
+    {
+      "id": "caller-arithmetic",
+      "source": "[(* 5) (* 1 2 3) (bit-xor 1 2 3) (mod 9 2) (short 7) (byte 7) (long 7.0) (int? 7) (double 7) (float 7.0) (float? 7.0) (double? 7.0) (unchecked-double 7) (unchecked-float 7) (unchecked-long 7.0) (unchecked-int 7) (unchecked-short 7) (unchecked-byte 7) (unchecked-add 2 3) (unchecked-inc 2) (unchecked-dec 2) (unchecked-negate 2) (unchecked-multiply 2 3) (unchecked-subtract 2 3) (parse-long \"42\")]",
+      "expected": "[5 6 0 1 7 7 7 true 7.0 7.0 true true 7.0 7.0 7 7 7 7 5 3 1 -2 6 -1 42]"
+    },
+    {
+      "id": "caller-predicates",
+      "source": "[(assert true) (list? (list 1)) (map? {}) (seq? (seq [1])) (map-entry? (first {:a 1})) (keyword? :a) (seqable? [])]",
+      "expected": "[nil true true true true true true]"
+    },
+    {
+      "id": "caller-lazy",
+      "source": "[(take 3 (iterate inc 1)) (range 1 7 2) (repeat 3 :r) (take 1 (repeat :r)) (take 4 (cycle [1 2])) (nthrest [1 2 3] 2) (doall 1 [2]) (dorun [1]) ((complement even?) 3) (remove even? [1 2]) (drop-while even? [2 3]) (drop 2 [1 2 3]) (replace {:x 1} [:x])]",
+      "expected": "[(1 2 3) (1 3 5) (:r :r :r) (:r) (1 2 1 2) (3) [2] nil true (1) (3) (3) [1]]"
+    },
+    {
+      "id": "caller-transducers",
+      "source": "[(into [] (drop 1) [0 1]) (into [] (mapcat identity) [[1] [2]]) (into [] (remove odd?) [1 2]) (into [] (interpose 0) [1 2]) (into [] (take-nth 2) [1 2 3]) (take-nth 2 [1 2 3]) (into [] (replace {1 2}) [1])]",
+      "expected": "[[1] [1 2] [2] [1 0 2] [1 3] (1 3) [2]]"
+    },
+    {
+      "id": "caller-sequences",
+      "source": "[(interleave) (interleave [1]) (interleave [1] [2]) (interleave [1] [2] [3]) (interpose 0 [1 2]) (partition 2 1 [1 2 3]) (partition 2 2 [:x] [1 2 3]) (tree-seq vector? seq [1 2]) (apply + 1 2 [3])]",
+      "expected": "[() (1) (1 2) (1 2 3) (1 0 2) ((1 2) (2 3)) ((1 2) (3 :x)) ([1 2] 1 2) 6]"
+    },
+    {
+      "id": "caller-refs",
+      "source": "(let [x (atom 1) v (volatile! 1)] [(set-validator! x pos?) ((get-validator x) 1) (compare-and-set! x 1 3) (reset-vals! x 1) (swap! x + 1 2 3) (swap-vals! x inc) (swap-vals! x + 2) (swap-vals! x + 1 2 3) (volatile? v) (vreset! v 2) (vswap! v + 3)])",
+      "expected": "[nil true true [3 1] 7 [7 8] [8 10] [10 16] true 2 5]"
+    },
+    {
+      "id": "caller-collections",
+      "source": "(let [m (assoc-in {} [:a :b] 3)] [(get-in m [:a :b]) (get-in m [:c] 0) (dissoc m) (persistent! (dissoc! (assoc! (transient {}) :a 1 :b 2 :c 3) :a :b)) (vec (long-array 2 7)) (chunk-rest (seq [1 2])) (count (chunk-first (seq [1 2])))])",
+      "expected": "[3 0 {:a {:b 3}} {:c 3} [7 7] () 2]"
+    },
+    {
+      "id": "caller-printing",
+      "source": "[(with-out-str (pr :x) (newline) (flush)) (println-str \"a\") (prn-str :b) (print-str 42)]",
+      "expected": "[\":x\\n\" \"a\\n\" \":b\\n\" \"42\"]"
+    },
+    {
+      "id": "caller-random",
+      "source": "[(<= 0 (rand) 1) (<= 0 (rand 5) 5) (<= 0 (rand-int 7) 6)]",
+      "expected": "[true true true]"
+    },
+    {
+      "id": "caller-hierarchy",
+      "source": "(let [h (derive (make-hierarchy) :a/b :a/c)] [(ancestors h :a/b) (descendants h :a/c) (parents h :a/b) (isa? h :a/b :a/c) (isa? (underive h :a/b :a/c) :a/b :a/c)])",
+      "expected": "[#{:a/c} #{:a/b} #{:a/c} true false]"
+    },
+    {
+      "id": "caller-protocols",
+      "source": "(let [m (-assoc {} :x 2) t (-assoc! (transient {}) :x 2)] [(-contains-key? m :x) (-lookup m :x) (-dissoc m :x) (-name :a/b) (-realized? (delay 1)) (-reset! (reify IReset (-reset! [this x] x)) 4) (persistent! (-dissoc! t :x)) (persistent! (-assoc-n! (transient [1]) 0 3))])",
+      "oracle": "suss",
+      "expected": "[true 2 {} \"b\" false 4 {} [3]]",
+      "why": "Suss exposes the pinned ClojureScript protocol dispatchers for key lookup, mutation, names and pending values."
+    },
+    {
+      "id": "caller-arrays",
+      "source": "(let [a (into-array :long [1 2 3])] [(array? a) (array-seq a) (chunk-cons (array-chunk a 1 3) nil)])",
+      "oracle": "suss",
+      "expected": "[true (1 2 3) (2 3)]",
+      "why": "Use the portable type designator for typed arrays and the low-level chunk API."
+    },
+    {
+      "id": "caller-force",
+      "source": "(let [d (delay 1)] [(delay? d) (force d)])",
+      "expected": "[true 1]"
+    },
+    {
+      "id": "caller-tag",
+      "source": "(tagged-literal? (tagged-literal (quote sample) 42))",
+      "expected": "true"
+    },
+    {
+      "id": "caller-if-some",
+      "source": "(if-some [a 1] a)",
+      "expected": "1"
+    },
+    {
+      "id": "caller-when-some",
+      "source": "(when-some [a false] a)",
+      "expected": "false"
+    },
+    {
+      "id": "caller-doseq",
+      "source": "(doseq [x []] x)",
+      "expected": "nil"
     }
   ]
 }

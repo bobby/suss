@@ -1,0 +1,296 @@
+;; Blocking Clojure APIs on a single component thread. A wait can drive
+;; runnable work but cannot block the host or advance a wall clock. WIT
+;; tasks with suspension points use the separate suss.async APIs.
+(def ^:private runnable (volatile! (.-EMPTY PersistentQueue)))
+(def ^:dynamic *agent* nil)
+(def ^{:private true :dynamic true} *transaction* nil)
+(def ^{:private true :dynamic true} *pending-sends* nil)
+(def ^:private task-error (fn [s] (throw (suss.bootstrap/error s))))
+
+;; Capture only the dynamic overrides. Calling the function clones the
+;; captured entries over the caller, preserving unrelated bindings. A
+;; failed or reentrant call cannot mutate the stored snapshot. Transactions
+;; and delayed sends belong to the active call, even for an escaped closure.
+(def bound-fn*
+  (fn [f]
+    (let [snapshot (suss.bootstrap/dynamic-copy (suss.bootstrap/dynamic-save) nil)]
+      (fn [& args]
+        (let [parent (suss.bootstrap/dynamic-save)
+              child (suss.bootstrap/dynamic-copy snapshot parent)
+              tx *transaction* sends *pending-sends*]
+          (suss.bootstrap/dynamic-switch child)
+          (try (binding [*transaction* tx *pending-sends* sends] (apply f args))
+               (finally (suss.bootstrap/dynamic-switch parent))))))))
+
+(def ^:private capture-task
+  (fn [f]
+    (let [frame (suss.bootstrap/dynamic-copy (suss.bootstrap/dynamic-save) nil)]
+      (fn []
+        (let [parent (suss.bootstrap/dynamic-save)]
+          (suss.bootstrap/dynamic-switch frame)
+          (try
+            (binding [*transaction* nil *pending-sends* nil *agent* nil] (f))
+            (finally (suss.bootstrap/dynamic-switch parent))))))))
+
+(def ^:private enqueue
+  (fn [f] (vreset! runnable (conj @runnable f)) nil))
+(def ^:private run-next
+  (fn []
+    (let [action (peek @runnable)]
+      (when action
+        (vreset! runnable (pop @runnable))
+        (action)
+        true))))
+(def ^:private wait-for
+  (fn [pending timeout fallback]
+    (loop []
+      (cond (realized? pending) @pending
+            (and timeout (zero? timeout)) fallback
+            *transaction* (task-error "Cannot run pending work inside a transaction")
+            (run-next) (recur)
+            timeout fallback
+            :else (task-error "No runnable work can complete this deref")))))
+
+(deftype PortablePromise [^:mutable ready ^:mutable value]
+  IPending
+  (-realized? [_] ready)
+  IFn
+  (-invoke [this x]
+    (when-not ready
+      (set! value x)
+      (set! ready true)
+      this))
+  IDeref
+  (-deref [this] (if ready value (wait-for this nil nil)))
+  IDerefWithTimeout
+  (-deref-with-timeout [this timeout fallback] (wait-for this timeout fallback)))
+
+(def promise (fn [] (PortablePromise. false nil)))
+(def deliver (fn [p value] (p value)))
+
+(deftype PortableFuture [^:mutable status ^:mutable action ^:mutable value]
+  IPending
+  (-realized? [_] (not (or (= status :queued) (= status :running))))
+  IDeref
+  (-deref [this]
+    (cond (= status :done) value
+          (= status :failed) (throw value)
+          (= status :cancelled) (task-error "Future cancelled")
+          :else (wait-for this nil nil)))
+  IDerefWithTimeout
+  (-deref-with-timeout [this timeout fallback] (wait-for this timeout fallback)))
+
+(def future? (fn [x] (instance? PortableFuture x)))
+(def future-done? (fn [f] (realized? f)))
+(def future-cancelled? (fn [f] (= (.-status f) :cancelled)))
+(def future-cancel
+  (fn [f]
+    (if (= (.-status f) :queued)
+      (do (set! (.-action f) nil) (set! (.-status f) :cancelled) true)
+      false)))
+(def future-call
+  (fn [f]
+    (let [job (PortableFuture. :queued (capture-task f) nil)]
+      (enqueue
+        (fn []
+          (let [run (.-action job)]
+            (when run
+              (set! (.-action job) nil)
+              (set! (.-status job) :running)
+              (try
+                (set! (.-value job) (run))
+                (set! (.-status job) :done)
+                (catch :default reason
+                  (set! (.-value job) reason)
+                  (set! (.-status job) :failed)))))))
+      job)))
+
+;; Ref writes are private to the transaction. Validate the entire write set
+;; before changing any reference, then expose all new values before notifying.
+(def ^:private valid-state
+  (fn [validator x]
+    (when (and validator (not (validator x)))
+      (task-error "Invalid reference state"))
+    x))
+(def ^:private notify-change
+  (fn [target watches old new]
+    (reduce-kv (fn [_ key f] (f key target old new) nil) nil watches)))
+
+(deftype PortableRef [^:mutable state ^:mutable meta ^:mutable validator ^:mutable watches]
+  IDeref
+  (-deref [this] (cond (= :validating *transaction*) state
+                       *transaction* (get (deref (:writes *transaction*)) this state)
+                       :else state))
+  IMeta
+  (-meta [_] meta)
+  IHash
+  (-hash [this] (suss.bootstrap/identity-uid this))
+  IEquiv
+  (-equiv [this other] (identical? this other))
+  IWatchable
+  (-notify-watches [this old new] (notify-change this watches old new))
+  (-add-watch [this k f] (set! watches (assoc watches k f)) this)
+  (-remove-watch [this k] (set! watches (dissoc watches k)) this))
+
+(def ref
+  (fn [x & options]
+    (let [opts (apply hash-map options) validator (:validator opts)]
+      (PortableRef. (valid-state validator x) (:meta opts) validator {}))))
+(def ^:private check-transaction
+  (fn [r]
+    (when (= :validating *transaction*) (task-error "Cannot modify a ref during validation"))
+    (when-not (and *transaction* (instance? PortableRef r))
+      (task-error "Ref operation requires a Ref in a transaction"))))
+(def ensure (fn [r] (check-transaction r) @r))
+(def ref-set
+  (fn [r x]
+    (check-transaction r)
+    (when (contains? (deref (:commuted *transaction*)) r)
+      (task-error "Cannot set after commute"))
+    (let [writes (:writes *transaction*)]
+      (vreset! writes (assoc @writes r x)))
+    x))
+(def alter (fn [r f & args] (ref-set r (apply f (ensure r) args))))
+;; With a single writer there are no concurrent commits to replay.
+(def commute
+  (fn [r f & args]
+    (let [old (ensure r)
+          commuted (:commuted *transaction*)
+          writes (:writes *transaction*)]
+      (vreset! commuted (conj @commuted r))
+      (let [x (apply f old args)]
+        (vreset! writes (assoc @writes r x))
+        x))))
+(def ^:private flush-sends (fn [pending] (run! (fn [f] (f)) @pending)))
+(def --transaction
+  (fn [body]
+    (if *transaction*
+      (body)
+      (let [writes (volatile! {}) sends (volatile! [])
+            tx {:writes writes :commuted (volatile! #{})}
+            result (binding [*transaction* tx *pending-sends* sends] (body))
+            changes (binding [*transaction* :validating *pending-sends* sends]
+                      (mapv (fn [entry]
+                              (let [r (key entry)]
+                                [r @r (valid-state (.-validator r) (val entry))]))
+                            @writes))]
+        (run! (fn [[r old new]] (set! (.-state r) new)) changes)
+        (try
+          (run! (fn [[r old new]] (-notify-watches r old new)) changes)
+          (finally (flush-sends sends)))
+        result))))
+
+;; Each agent has a FIFO inbox. Only its head may run, including when an
+;; action pumps other tasks. A failed agent keeps its tail for restart.
+(deftype PortableAgent [^:mutable state ^:mutable meta ^:mutable validator ^:mutable watches
+                        ^:mutable inbox ^:mutable scheduled ^:mutable failure
+                        ^:mutable mode ^:mutable handler]
+  IDeref
+  (-deref [_] state)
+  IMeta
+  (-meta [_] meta)
+  IHash
+  (-hash [this] (suss.bootstrap/identity-uid this))
+  IEquiv
+  (-equiv [this other] (identical? this other))
+  IWatchable
+  (-notify-watches [this old new] (notify-change this watches old new))
+  (-add-watch [this k f] (set! watches (assoc watches k f)) this)
+  (-remove-watch [this k] (set! watches (dissoc watches k)) this))
+
+(def ^:private mutable-meta?
+  (fn [x] (or (instance? Atom x) (instance? PortableRef x) (instance? PortableAgent x))))
+
+;; Clojure reference metadata. reset-meta! replaces the entire metadata
+;; map. The binding cell retains identity independently of :name and :ns.
+(def reset-meta!
+  (fn [reference m]
+    (when-not (or (nil? m) (map? m))
+      (throw (suss.bootstrap/error "Metadata must be a map or nil")))
+    (cond
+      (mutable-meta? reference) (set! (.-meta reference) m)
+      (var? reference)
+      (do (set! (.-_meta reference) m)
+          (suss.bootstrap/binding-getter-macro-set! (.-val reference) (boolean (:macro m))))
+      :else (throw (suss.bootstrap/error "Expected a mutable reference")))
+    (meta reference)))
+
+(def alter-meta!
+  (fn [reference f & args]
+    (when-not (or (mutable-meta? reference) (var? reference))
+      (throw (suss.bootstrap/error "Expected a mutable reference")))
+    (reset-meta! reference (apply f (meta reference) args))))
+
+(def agent
+  (fn [x & options]
+    (let [opts (apply hash-map options) validator (:validator opts)
+          handler (:error-handler opts)
+          mode (:error-mode opts (if handler :continue :fail))]
+      (when-not (contains? #{:continue :fail} mode) (task-error "Invalid error mode"))
+      (PortableAgent. (valid-state validator x) (:meta opts) validator {}
+                      (.-EMPTY PersistentQueue) false nil mode handler))))
+(def agent-error (fn [a] (.-failure a)))
+(def error-handler (fn [a] (.-handler a)))
+(def error-mode (fn [a] (.-mode a)))
+(def set-error-handler! (fn [a handler] (set! (.-handler a) handler) nil))
+(def set-error-mode!
+  (fn [a mode]
+    (when-not (contains? #{:continue :fail} mode) (task-error "Invalid error mode"))
+    (set! (.-mode a) mode)
+    nil))
+
+(def ^:private schedule-agent
+  (fn schedule-agent [a]
+    (when (and (not (.-scheduled a)) (not (agent-error a)) (seq (.-inbox a)))
+      (set! (.-scheduled a) true)
+      (enqueue
+        (fn []
+          (let [action (peek (.-inbox a))]
+            (set! (.-inbox a) (pop (.-inbox a)))
+            (try
+              (action)
+              (catch :default reason
+                (when (error-handler a)
+                  (try ((error-handler a) a reason) (catch :default ignored nil)))
+                (when (= (error-mode a) :fail) (set! (.-failure a) reason))))
+            (set! (.-scheduled a) false)
+            (schedule-agent a)))))))
+(def send
+  (fn [a f & args]
+    (when (agent-error a) (task-error "Agent is failed"))
+    (let [action (capture-task
+                   (fn []
+                     (let [old @a sends (volatile! [])]
+                       (binding [*agent* a *pending-sends* sends]
+                         (let [new (valid-state (.-validator a) (apply f old args))]
+                           (set! (.-state a) new)
+                           (-notify-watches a old new)))
+                       (flush-sends sends))))
+          dispatch (fn []
+                     (set! (.-inbox a) (conj (.-inbox a) action))
+                     (schedule-agent a))]
+      (if *pending-sends*
+        (vreset! *pending-sends* (conj @*pending-sends* dispatch))
+        (dispatch))
+      a)))
+(def send-off send)
+(def restart-agent
+  (fn [a x & options]
+    (when-not (agent-error a) (task-error "Agent is not failed"))
+    (set! (.-state a) (valid-state (.-validator a) x))
+    (when (:clear-actions (apply hash-map options))
+      (set! (.-inbox a) (.-EMPTY PersistentQueue)))
+    (set! (.-failure a) nil)
+    (schedule-agent a)
+    x))
+(def await
+  (fn [& agents]
+    (when (or *agent* *transaction*) (task-error "Cannot await in an action or transaction"))
+    ;; A barrier action returns the unchanged state and still fires watches.
+    ;; Work submitted after this marker is outside this wait.
+    (let [markers (mapv (fn [a]
+                          (let [p (promise)]
+                            (send a (fn [x] (deliver p true) x))
+                            p))
+                        agents)]
+      (run! deref markers))))

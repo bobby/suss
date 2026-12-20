@@ -481,12 +481,12 @@ fn event6_retirement(grouped: bool, mixed: bool) {
           (let [label (str "λ\u0000𝄞:" mode)]
             (try
               (if (== mode 1) (await (host/increment 10 (str label "|body"))) nil)
-              (catch :default error (set! trace (+ trace 1000)))
+              (catch :default error (def trace (+ trace 1000)))
               (finally
-                (set! trace (+ trace 1))
+                (def trace (+ trace 1))
                 (let [reply (await (future (await (host/increment 20 label))))]
                   (await (host/increment 30 (str reply "|last"))))
-                (set! trace (+ trace 10))
+                (def trace (+ trace 10))
                 (if (== mode 3) (throw 77) nil)))))))"#,
     )
     .unwrap();
@@ -506,8 +506,8 @@ fn event6_retirement(grouped: bool, mixed: bool) {
         );
         std::fs::write(&wit, text).unwrap();
         let text = std::fs::read_to_string(&source).unwrap()
-            .replace("(set! trace (+ trace 1))", "(if (= (host/mark 0 label) (str label \"|mark0\")) nil (throw \"wrong sync-before\")) (set! trace (+ trace 1))")
-            .replace("(set! trace (+ trace 10))", "(if (= (host/mark 1 label) (str label \"|mark1\")) nil (throw \"wrong sync-after\")) (set! trace (+ trace 10))");
+            .replace("(def trace (+ trace 1))", "(if (= (host/mark 0 label) (str label \"|mark0\")) nil (throw \"wrong sync-before\")) (def trace (+ trace 1))")
+            .replace("(def trace (+ trace 10))", "(if (= (host/mark 1 label) (str label \"|mark1\")) nil (throw \"wrong sync-after\")) (def trace (+ trace 10))");
         assert!(text.contains("host/mark 0 label") && text.contains("host/mark 1 label"));
         std::fs::write(&source, text).unwrap();
     }

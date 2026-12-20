@@ -382,6 +382,10 @@ fn form_key_metered(form: &Form, charge: &mut impl FnMut(u64) -> Result<()>) -> 
                     append(&mut key, &value.to_le_bytes(), charge)?;
                 }
                 Kind::Pattern(_) => return Err(SessionError::Host(wasmtime::Error::msg("Pattern identity requires the graph-local interner"))),
+                Kind::Instant(value) => {
+                    append(&mut key, &[21], charge)?;
+                    append(&mut key, &value.0.to_le_bytes(), charge)?;
+                }
                 Kind::Uuid(value) => {
                     append(&mut key, &[18], charge)?;
                     append(&mut key, &value.most.to_le_bytes(), charge)?;

@@ -24,7 +24,7 @@ const WORLD: &str = r#"world api {
  export run-alt:async func(ticket:u32,mode:u32)->u32;
 }"#;
 const SOURCE: &str = r#"(ns app (:require [host] [sync] [rust.host] [suss.async]) (:require-macros [suss.async :refer [future await]]))
-(defonce initialized 0) (def marker (do (set! initialized (+ initialized 1)) initialized))
+(defonce initialized 0) (def marker (do (def initialized (+ initialized 1)) initialized))
 (def ^:dynamic *ticket* 0)
 (defn invoke-pair [ticket mode offset]
  (future (binding [*ticket* ticket]

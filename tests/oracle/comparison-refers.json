@@ -2,13 +2,6 @@
   "schema": 1,
   "clojure": "1.12.6",
   "cases-sha256": "916ff3045659b1aee49f22a88c0a70fa8ba4ec37eeea93bc4ebc2819a255beff",
-  "known-failures": {
-    "lt-referred": "#624",
-    "le-referred": "#624",
-    "gt-referred": "#624",
-    "ge-referred": "#624",
-    "eq-referred": "#624"
-  },
   "cases": [
     {
       "id": "lt-referred",
