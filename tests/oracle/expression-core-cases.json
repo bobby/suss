@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "d88b88e861fe4ccdc2a41b1320faa444470121e313fd5bacd1b7badfcf68592d",
+  "cases-sha256": "7aff0a2bb5d0273c96921218047000ae0d0e9fa22f4e27c08d54fd175fa54148",
   "cases": [
     {
       "id": "expression-core-00",
@@ -1046,9 +1046,9 @@
     },
     {
       "id": "arity-print",
-      "source": "(let [buf (BootstrapPrinterStringBuffer. nil) w (StringBufferWriter. buf)] (pr-seq-writer [1 2] w nil) (print-prefix-map \"#\" {:k 3} pr-writer w nil) [(boolean (print-meta? nil 1)) (.toString buf) (prn-str-with-opts [1] nil)])",
+      "source": "(let [buf (BootstrapPrinterStringBuffer. nil) w (StringBufferWriter. buf)] (-write w \"prefix \") (pr-seq-writer [1 2] w nil) (print-prefix-map \"#\" {:k 3} pr-writer w nil) [(boolean (print-meta? nil 1)) (.toString buf) (prn-str-with-opts [1] nil)])",
       "oracle": "suss",
-      "expected": "[false \"1 2#{:k 3}\" \"1\\n\"]",
+      "expected": "[false \"prefix 1 2#{:k 3}\" \"1\\n\"]",
       "why": "Write through the compiled core buffer and printer protocols.",
       "privileged": true
     },
@@ -1231,8 +1231,8 @@
     },
     {
       "id": "caller-arithmetic",
-      "source": "[(* 1 2 3) (bit-xor 1 2 3) (mod 9 2) (short 7) (byte 7) (long 7.0) (int? 7) (double 7) (float 7.0) (float? 7.0) (double? 7.0) (unchecked-double 7) (unchecked-float 7) (unchecked-long 7.0) (unchecked-int 7) (unchecked-short 7) (unchecked-byte 7) (unchecked-add 2 3) (unchecked-inc 2) (unchecked-dec 2) (unchecked-negate 2) (unchecked-multiply 2 3) (unchecked-subtract 2 3) (parse-long \"42\")]",
-      "expected": "[6 0 1 7 7 7 true 7.0 7.0 true true 7.0 7.0 7 7 7 7 5 3 1 -2 6 -1 42]"
+      "source": "[(* 5) (* 1 2 3) (bit-xor 1 2 3) (mod 9 2) (short 7) (byte 7) (long 7.0) (int? 7) (double 7) (float 7.0) (float? 7.0) (double? 7.0) (unchecked-double 7) (unchecked-float 7) (unchecked-long 7.0) (unchecked-int 7) (unchecked-short 7) (unchecked-byte 7) (unchecked-add 2 3) (unchecked-inc 2) (unchecked-dec 2) (unchecked-negate 2) (unchecked-multiply 2 3) (unchecked-subtract 2 3) (parse-long \"42\")]",
+      "expected": "[5 6 0 1 7 7 7 true 7.0 7.0 true true 7.0 7.0 7 7 7 7 5 3 1 -2 6 -1 42]"
     },
     {
       "id": "caller-predicates",
@@ -1281,9 +1281,9 @@
     },
     {
       "id": "caller-protocols",
-      "source": "(let [m (-assoc {} :x 2) t (-assoc! (transient {}) :x 2)] [(-contains-key? m :x) (-lookup m :x) (-name :a/b) (-realized? (delay 1)) (-reset! (reify IReset (-reset! [this x] x)) 4) (persistent! (-dissoc! t :x)) (persistent! (-assoc-n! (transient [1]) 0 3))])",
+      "source": "(let [m (-assoc {} :x 2) t (-assoc! (transient {}) :x 2)] [(-contains-key? m :x) (-lookup m :x) (-dissoc m :x) (-name :a/b) (-realized? (delay 1)) (-reset! (reify IReset (-reset! [this x] x)) 4) (persistent! (-dissoc! t :x)) (persistent! (-assoc-n! (transient [1]) 0 3))])",
       "oracle": "suss",
-      "expected": "[true 2 \"b\" false 4 {} [3]]",
+      "expected": "[true 2 {} \"b\" false 4 {} [3]]",
       "why": "Suss exposes the pinned ClojureScript protocol dispatchers for key lookup, mutation, names and pending values."
     },
     {

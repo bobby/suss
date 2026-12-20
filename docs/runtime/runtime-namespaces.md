@@ -38,8 +38,11 @@ equal only if identical.
 - **Refers values.** `ns-refers` maps names to qualified symbols. Native
   compiled sessions now intern real live-cell Vars for `var` and definition
   results; changing this namespace-map platform contract is separate work.
-- The runtime does not support `intern` or `remove-ns`.
-- **`in-ns`** is not a function. The REPL's `:in-ns` command switches namespaces.
+- `intern` installs a Var in a compiled session and optionally sets its
+  root. `remove-ns` is unavailable.
+- The REPL accepts the top-level form `(in-ns 'example)` and the command
+  `:in-ns example`. The form changes the namespace for subsequent input.
+  It cannot be passed as a first-class function.
 - **Printed identity hash.** The hash in a namespace's printed form is Suss's
   identity hash, not the JVM's.
 

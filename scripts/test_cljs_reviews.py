@@ -237,6 +237,16 @@ class PublicCoverage(unittest.TestCase):
             with self.subTest(status=status), self.assertRaisesRegex(ValueError, 'not implemented'):
                 public_status({'status': keyword(status)}, IDENTITY)
 
+    def test_method_declarations_and_thread_steps_are_not_direct_calls(self):
+        from cljs_reviews import verify_call
+        for form in ('(-> 3 (* 5))', '(cond-> 3 true (* 5))', '(some->> 3 (* 5))'):
+            with self.assertRaises(ValueError):
+                verify_call(form, '*', '1', 'fixture')
+        declaration = '(reify P (-method [this x] (identity x)))'
+        with self.assertRaises(ValueError):
+            verify_call(declaration, '-method', '2', 'fixture')
+        verify_call(declaration, 'identity', '1', 'fixture')
+
     def test_invoke_evidence_matches_receiver_and_arguments(self):
         from cljs_reviews import verify_call
         source = '(let [f (reify IFn (-invoke [this x] x) (-invoke [this] nil))] [(f 1) (f 1 2)])'

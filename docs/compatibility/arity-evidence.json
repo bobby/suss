@@ -1,7 +1,7 @@
 {
   "*": {
     "0": "tests/oracle/portable-cases.json#product-empty",
-    "1": "tests/oracle/murmur-hash-cases.json#thread-pairs",
+    "1": "tests/oracle/expression-core-cases.json#caller-arithmetic",
     "2": "tests/oracle/subvector-cases.json#reduce",
     "2+": "tests/oracle/expression-core-cases.json#caller-arithmetic"
   },
@@ -329,7 +329,7 @@
     "1": "tests/oracle/expression-core-cases.json#arity-multi"
   },
   "-dissoc": {
-    "2": "tests/oracle/map-printing-cases.json#map-lift-custom-cursor-order"
+    "2": "tests/oracle/expression-core-cases.json#caller-protocols"
   },
   "-dissoc!": {
     "2": "tests/oracle/expression-core-cases.json#caller-protocols"
@@ -494,7 +494,7 @@
     "2": "tests/oracle/core-interface-cases.json#with-meta"
   },
   "-write": {
-    "2": "tests/oracle/map-printing-cases.json#map-writer-namespace-and-limit-order"
+    "2": "tests/oracle/expression-core-cases.json#arity-print"
   },
   "..": {
     "2": "tests/oracle/expression-core-cases.json#public-macro-dot",
@@ -905,7 +905,7 @@
     "3": "tests/oracle/core-import-cases.json#coverage-timeout"
   },
   "derive": {
-    "2": "crates/suss-compile/tests/core_state.rs::derive_builds_clojure_hierarchies",
+    "2": "crates/suss-compile/tests/core_state.rs::the_global_hierarchy_backs_the_two_argument_forms",
     "3": "tests/oracle/expression-core-cases.json#caller-hierarchy"
   },
   "descendants": {

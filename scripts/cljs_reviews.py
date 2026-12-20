@@ -242,18 +242,25 @@ def public_status(review, identity):
         raise ValueError(f'public declaration is not implemented: {identity}')
 
 
-def caller_counts(form, name):
+def caller_counts(form, name, direct=True):
     """Read syntactic call sites. Evaluation remains the corpus runner's job."""
     if form.kind in ('discard', 'quote', 'syntax-quote'):
         return
+    parent = None
     if form.kind == 'list' and form.children:
         head = bare(form.children[0]).text
-        if head == 'quote':
+        parent = head.split('/')[-1] if head else None
+        if parent == 'quote':
             return
-        if head in (name, 'clojure.core/' + name, 'cljs.core/' + name, 'suss.core/' + name):
+        if direct and head in (name, 'clojure.core/' + name, 'cljs.core/' + name, 'suss.core/' + name):
             yield len(form.children) - 1
-    for child in form.children:
-        yield from caller_counts(child, name)
+    for i, child in enumerate(form.children):
+        # A threaded step receives an extra argument. Protocol implementations
+        # declare a method. Calls inside their argument forms and bodies count.
+        thread = (parent in ('->', '->>', 'some->', 'some->>') and i >= 2 or
+                  parent in ('cond->', 'cond->>') and i >= 3 and i % 2 == 1)
+        method = parent in ('reify', 'deftype', 'defrecord', 'defprotocol', 'extend-type', 'extend-protocol')
+        yield from caller_counts(child, name, not (thread or method))
 
 
 def invoke_counts(form):
