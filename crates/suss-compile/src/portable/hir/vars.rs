@@ -192,10 +192,19 @@ impl Analyzer<'_> {
         // cloning executable HIR would duplicate binding identities/effects.
         let metadata = self.fresh_binding(form, metadata);
         let metadata_value = self.local(form, metadata.id);
+        // A defonce can skip its entire initializer. Intern each nested
+        // def's Var before the guard, but leave root and metadata effects
+        // on the executed path. A skipped declaration then reads Unbound.
+        let intern = update && self.in_once_initializer;
+        let initial_metadata = if intern {
+            self.literal_form(form, Literal::Nil)
+        } else {
+            metadata_value.clone()
+        };
         let construction = self.var_core_call(
             form,
             "make-binding-var",
-            vec![getter, namespace, name, metadata_value.clone()],
+            vec![getter, namespace, name, initial_metadata],
         )?;
         let initialize = node(Expression::Definition {
             compiler_root: false,
@@ -209,7 +218,7 @@ impl Analyzer<'_> {
             once: true,
             linked: None,
         });
-        let read = node(Expression::Global(cell));
+        let read = node(Expression::Global(cell.clone()));
         let result = if update {
             // The canonical Var object stays stable while its getter observes
             // live root writes. Normalize and publish through that same object
@@ -236,7 +245,12 @@ impl Analyzer<'_> {
         } else {
             read
         };
-        let body = self.do_hir(form, vec![initialize, result]);
+        let body = if intern {
+            self.fragment_initializers.entry(cell).or_insert(initialize);
+            result
+        } else {
+            self.do_hir(form, vec![initialize, result])
+        };
         Ok(node(Expression::Let {
             bindings: vec![metadata],
             body: Box::new(body),

@@ -8,7 +8,7 @@
 | `:if` | `[:test :then :else]` | Original condition and both alternatives, including implicit nil |
 | `:let`, `:loop` | `[:bindings :body]` | Real declarations and once-analyzed initializers; synthetic analyzed `do` body |
 | `:recur` | `[:exprs]` | Original replacement operands before edge assignment |
-| `:fn` | `[:methods]` | Original methods before physical duplicate-arity elimination |
+| `:fn` | `[:methods]` | Original methods in declaration order |
 | `:fn-method` | `[:params :body]` | Real parameter records and analyzed synthetic `do` body |
 | `:throw` | `[:exception]` | Original exception operand |
 | `:try` | `[:body :catch]`, with optional `:finally` | Analyzed body, generated handler syntax and optional cleanup |
@@ -21,8 +21,7 @@ textual order. Unsupported destructuring remains a located error.
 Function method records retain exact explicit method forms, reader metadata,
 parameter declaration identities and variadic syntax before runtime normalization.
 The actual source body is captured before its compiler-owned recurrence wrapper;
-it is not recovered from that wrapper. Source methods include duplicate arities
-before runtime elimination. Metadata keeps separate wrapper and inner function
+it is not recovered from that wrapper. Duplicate fixed arities fail analysis. Metadata keeps separate wrapper and inner function
 edges. The follow-up evidence below covers selected method entry-environment fields,
 body markers and accepted recurrence facts. Method type annotations, complete
 environment schemas and broader inference policy remain open.

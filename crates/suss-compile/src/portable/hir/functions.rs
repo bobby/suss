@@ -211,11 +211,15 @@ impl Analyzer<'_> {
                 methods.push(method);
             }
         }
-        // The pinned compiler warns on duplicate fixed arities and executes the last body.
-        methods.reverse();
-        let mut arities = BTreeSet::new();
-        methods.retain(|method| arities.insert((method.parameters.len(), method.variadic)));
-        methods.reverse();
+        let mut fixed_arities = BTreeSet::new();
+        for method in methods.iter().filter(|method| !method.variadic) {
+            if !fixed_arities.insert(method.parameters.len()) {
+                return Err(fail(
+                    form.span.clone(),
+                    "Can't have 2 overloads with same arity",
+                ));
+            }
+        }
         let variadic: Vec<_> = methods.iter().filter(|method| method.variadic).collect();
         if variadic.len() > 1
             || variadic.first().is_some_and(|method| {

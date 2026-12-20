@@ -2,6 +2,26 @@
 use super::*;
 
 impl MacroHost<'_> {
+    fn fallback_expand(&mut self, form: &Form, context: ExpansionContext<'_>) -> Result<Option<Form>, Diagnostic> {
+        if self.fallback.is_none() { return Ok(None); }
+        let result = self.fallback_step(form.span.clone(), true, |host| host.expand(form, context));
+        if matches!(&result, Ok(Some(_))) { catalog(&self.catalog).source_expansions += 1; }
+        // Context entry and restoration run outside the transformer's
+        // own stage tracking. Fuel exhaustion there still belongs to this
+        // source invocation. Keep cancellation and guest payloads intact.
+        if result.is_err()
+            && let Some(error) = self.invocation_error.take_if(|error| {
+                matches!(error, SessionError::Trap(trap)
+                    if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel))
+            })
+        {
+            return Err(Diagnostic {
+                span: form.span.clone(),
+                message: format!("Compiled macro expansion failed during isolated invocation: {error}"),
+            });
+        }
+        result
+    }
     pub(super) fn expand_form(
         &mut self,
         form: &Form,
@@ -441,7 +461,7 @@ impl MacroHost<'_> {
                 };
                 trace_fuel(session, &target, "invoked")?;
                 stage = "expanded result transport".into();
-                let expanded = if let Some(owner) = native_owner {
+                let mut expanded = if let Some(owner) = native_owner {
                     let expanded =
                         session.read_native_evaluation(&self.bridge, &result, form.span.clone())?;
                     session.transport_expansion_constants(expanded, owner)?
@@ -449,6 +469,9 @@ impl MacroHost<'_> {
                     self.bridge.read(session, &result, form.span.clone())?
                 };
                 trace_fuel(session, &target, "decoded")?;
+                restore_written_positions(&caller_data, &mut expanded, |work| {
+                    session.charge_host_work(work)
+                })?;
                 crate::portable::expansion::record(
                     session,
                     &target.0,
@@ -492,4 +515,115 @@ impl MacroHost<'_> {
             }
         }
     }
+}
+
+// The macro bridge transports metadata as ordinary maps, without byte spans.
+// Only elide unchanged reader entries. Recover written spans before filtering the
+// reader's indexing keys. Use the reader's end coordinates so reordering or
+// copying two equal arguments does not transfer annotations between them.
+fn restore_written_positions(
+    input: &Form,
+    output: &mut Form,
+    mut charge: impl FnMut(u64) -> Result<(), SessionError>,
+) -> Result<(), SessionError> {
+    fn coordinate(metadata: &[Form], end: bool) -> Option<(i64, i64)> {
+        let mut line = None;
+        let mut column = None;
+        for prefix in metadata.iter().rev() {
+            if let Kind::Map(entries) = &prefix.kind {
+                for pair in entries.chunks_exact(2) {
+                    if let (Kind::Keyword(key), Kind::Long(value)) = (&pair[0].kind, &pair[1].kind)
+                    {
+                        if key.namespace.is_none() {
+                            match key.name.as_str() {
+                                "end-line" if end => line = Some(*value),
+                                "line" if !end => line = Some(*value),
+                                "column" if !end => column = Some(*value),
+                                "end-column" if end => column = Some(*value),
+                                _ => (),
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Some((line?, column?))
+    }
+    use crate::portable::hir::position_name;
+    // Track the winning prefix per key. None denotes explicit metadata.
+    // Remember the actual indexed value so a macro may replace a coordinate
+    // while retaining all other entries from the original metadata map.
+    let mut positions = std::collections::BTreeMap::new();
+    let mut starts = std::collections::BTreeMap::new();
+    let mut pending = vec![input];
+    while let Some(node) = pending.pop() {
+        charge(1 + node.metadata.len() as u64)?;
+        if let Some(coord) = coordinate(&node.metadata, true) {
+            if let Some(start) = coordinate(&node.metadata, false) {
+                starts
+                    .entry(start)
+                    .and_modify(|old| *old = None)
+                    .or_insert(Some(coord));
+            }
+            for prefix in node.metadata.iter().rev() {
+                if let Some(name) = position_name(prefix) {
+                    positions.insert((coord, name), (None, &prefix.span));
+                }
+                if let Kind::Map(entries) = &prefix.kind {
+                    charge(entries.len() as u64)?;
+                    for pair in entries.chunks_exact(2) {
+                        if let Some(name) = position_name(&pair[0]) {
+                            let indexed = (pair[0].span == prefix.span).then_some(&pair[1].kind);
+                            positions.insert((coord, name), (indexed, &pair[0].span));
+                        }
+                    }
+                }
+            }
+        }
+        if let Kind::List(items) | Kind::Vector(items) | Kind::Map(items) | Kind::Set(items) =
+            &node.kind
+        {
+            pending.extend(items);
+        }
+    }
+    let mut pending = vec![output];
+    while let Some(node) = pending.pop() {
+        charge(1 + node.metadata.len() as u64)?;
+        // If a macro moved the end, match by an unambiguous start.
+        let coord = coordinate(&node.metadata, true)
+            .filter(|end| positions.contains_key(&(*end, "end-line")))
+            .or_else(|| {
+                starts
+                    .get(&coordinate(&node.metadata, false)?)
+                    .copied()
+                    .flatten()
+            });
+        for prefix in &mut node.metadata {
+            if let Kind::Map(entries) = &mut prefix.kind {
+                charge(entries.len() as u64)?;
+                for pair in entries.chunks_exact_mut(2) {
+                    let Some(name) = position_name(&pair[0]) else {
+                        continue;
+                    };
+                    match coord.and_then(|coord| positions.get(&(coord, name))) {
+                        Some((Some(Kind::Long(old)), _)) if matches!(&pair[1].kind, Kind::Long(new) if new == old) => {
+                            ()
+                        }
+                        Some((Some(Kind::String(old)), _)) if matches!(&pair[1].kind, Kind::String(new) if new == old) => {
+                            ()
+                        }
+                        Some((None, span)) => pair[0].span = (*span).clone(),
+                        // A new or modified annotation was written at this call.
+                        _ => pair[0].span = prefix.span.start..prefix.span.start,
+                    }
+                }
+            }
+        }
+        if let Kind::List(items) | Kind::Vector(items) | Kind::Map(items) | Kind::Set(items) =
+            &mut node.kind
+        {
+            pending.extend(items);
+        }
+    }
+    Ok(())
 }

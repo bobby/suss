@@ -201,6 +201,18 @@ pub(super) fn callable(b: &mut Builder, generic_invoke: u32) {
     // protocol path did; without a key, `invoke` reports Clojure's
     // unbound-fn or not-callable error.
     let keys = CALLABLE_KEYS_GLOBAL;
+    // The marker lives in slot zero, separate from the signature keys.
+    // This works before the apply callbacks are installed, including in
+    // bare fragments that never bootstrap core.
+    b.function("callable-marker-test", &[VALUE], &[ValType::I32], &[
+        GlobalGet(keys), RefIsNull,
+        If(BlockType::Result(ValType::I32)), I32Const(0),
+        Else,
+        GlobalGet(keys), RefCastNonNull(HeapType::Concrete(ARGS)),
+        I32Const(0), ArrayGet(ARGS), LocalGet(0),
+        Call(b.names["protocol-marker-satisfies"]),
+        End,
+    ]);
     let mut body = vec![
         LocalGet(1),
         RefCastNonNull(HeapType::Concrete(ARGS)),

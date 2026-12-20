@@ -25,9 +25,8 @@ The helper uses the same rooted wrong-arity descriptor, language tag, message an
 nil data/cause as central invocation. Call-site exception annotations remain future
 integration, as for prior dynamic calls.
 
-Source duplicate fixed arities preserve the pinned compiler's last-body behavior;
-its warning is retained in the reference logs. Analyzer capture sets are recomputed
-from selected bodies after normalization. Public IR rejects duplicate method
+A function with duplicate fixed arities is rejected during analysis,
+including named functions and functions passed as values. Public IR rejects duplicate method
 arities, empty methods, malformed environment/self shape, changed capture facts
 and unbounded arity before emission. This normalization does not accept malformed
 public IR. Every generated function uses the exact shared Invoke recursive type;
@@ -55,3 +54,20 @@ core macros/import, general nominal/callable dispatch and production frontend
 migration. No upstream inventory declaration is marked implemented by this bounded
 compiler increment. Issue #9 and M2–M9 remain incomplete; issue #10's audited runtime
 foundation acceptance remains separate from full source signature/core coverage.
+
+## Once functions
+
+A `^:once fn*` clears an object capture at its last use on each path.
+A loop used as an expression reads its captures on entry. A loop in return
+position retains captures across iterations. The compiler uses settled loop
+types, so a recur that boxes a primitive local affects its capture lifetime.
+
+A return-position try or binding can exit before using a capture. The
+compiler shares the affected slots with its generated control regions.
+Creating the region alone leaves the capture available for a retry.
+The JVM cases in `tests/oracle/lazy-transformation-cases.json` exercise
+the throw, retry and subsequent cleared value.
+
+```sh
+cargo test --locked -p suss-cli --test cli_portable_lang -- portable_lazy_transformations:: portable_forward_declarations:: --test-threads=2
+```
