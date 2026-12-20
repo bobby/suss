@@ -8,6 +8,7 @@ Suss ships as a single native binary (`suss`) with an embedded Wasmtime runtime.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 ```
 
 Or download a versioned release archive and verify its SHA-256 checksum directly from [GitHub Releases](https://github.com/bobby/suss/releases).
@@ -32,8 +33,10 @@ suss doctor
 Unoptimized builds (`suss compile`) need no external tools. To enable whole-component merging and optimization (`suss compile --optimize`), install **Binaryen 133 or later**:
 
 - **macOS (Homebrew):** `brew install binaryen`
-- **Ubuntu / Debian:** `sudo apt install binaryen` (or download a release archive from [WebAssembly/binaryen](https://github.com/WebAssembly/binaryen/releases))
+- **Linux:** Download and extract the `x86_64-linux` or `aarch64-linux` archive from [Binaryen 133](https://github.com/WebAssembly/binaryen/releases/tag/version_133). Add its `bin` directory to `PATH` or use the custom path below.
 - **Custom path:** set `SUSS_WASM_OPT=/path/to/wasm-opt` (with `wasm-merge` in the same directory)
+
+Run `suss doctor` again to check the versions of both tools.
 
 ## Building from Source
 

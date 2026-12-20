@@ -162,11 +162,14 @@ fn doctor_links_every_stable_official_world_and_identifies_optional_timezone() {
     let root = tempfile::tempdir().unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_suss"))
         .current_dir(root.path())
+        .env("SUSS_WASM_OPT", root.path().join("wasm-opt"))
         .args(["--no-cache", "doctor"])
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
     let report = std::str::from_utf8(&output.stdout).unwrap();
+    assert!(report.contains("Optional Binaryen unavailable"), "{report}");
+    assert!(report.contains("export SUSS_WASM_OPT=") && report.contains("wasm-merge"), "{report}");
     for world in [
         "cli/command",
         "cli/imports",
