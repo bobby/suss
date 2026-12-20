@@ -74,7 +74,7 @@ For a deeper multi-component walkthrough (persistent REPL + Rust-hosted WIT pric
 
 ## Documentation & Resources
 
-- **User Guide (source):** [`website/`](website/src/index.md) (Quickstart, WIT Interop, WASI 0.3.1, CLI Reference, Benchmarks, Compatibility — GitHub Pages URL will be added once published)
+- **User Guide & Docsite:** [bobby.github.io/suss](https://bobby.github.io/suss/) (Quickstart, WIT Interop, WASI 0.3.1, CLI Reference, Benchmarks, Compatibility)
 - **Releases & Binaries:** [GitHub Releases](https://github.com/bobby/suss/releases)
 - **Flagship Demo:** [`examples/flagship/`](examples/flagship/README.md) (REPL, Rust-hosted WIT library, WASI 0.3.1 HTTP service)
 - **WASI Examples:** [`examples/wasi/`](examples/wasi/README.md) (clock, filesystem, sockets, HTTP service & middleware)
