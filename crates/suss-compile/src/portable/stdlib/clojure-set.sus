@@ -34,7 +34,7 @@
          (recur s2 s1)
          (reduce (fn [result item]
                      (if (contains? s2 item)
-           result
+                       result
                        (disj result item)))
            s1 s1)))
     ([s1 s2 & sets]

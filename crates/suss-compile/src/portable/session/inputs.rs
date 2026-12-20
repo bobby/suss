@@ -98,7 +98,7 @@ impl CompilationSnapshot {
         if !forms.iter().enumerate().any(|(i, form)| {
             matches!(form.kind, Kind::SplicingConditional(_))
                 || (i != 0
-                    && (portable::source::starts_namespace(form)
+                    && (portable::source::starts_input(form)
                         || matches!(form.kind, Kind::Conditional(_))))
         }) {
             return self
@@ -134,7 +134,7 @@ impl CompilationSnapshot {
             if let Some(first) = forms.next() {
                 chunk.push(first);
                 while let Some(next) =
-                    forms.next_if(|form| !portable::source::starts_namespace(form))
+                    forms.next_if(|form| !portable::source::starts_input(form))
                 {
                     chunk.push(next);
                 }

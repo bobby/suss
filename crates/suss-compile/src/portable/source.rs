@@ -278,6 +278,63 @@ pub(crate) fn starts_namespace(form: &Form) -> bool {
         if matches!(items.first().map(|head| &head.kind), Some(Kind::Symbol(name))
             if name.namespace.is_none() && name.name == "ns"))
 }
+/// Interactive forms share libspec parsing and dependency preparation with
+/// ns. A standalone require extends the existing scope without resetting it.
+pub(crate) fn starts_input(form: &Form) -> bool {
+    starts_namespace(form) || require_call(form).is_some()
+}
+
+fn require_call(form: &Form) -> Option<(&suss_reader::Symbol, &[Form])> {
+    let Kind::List(items) = &form.kind else { return None };
+    let (head, args) = items.split_first()?;
+    let Kind::Symbol(name) = &head.kind else { return None };
+    (name.name == "require"
+        && matches!(name.namespace.as_deref(), None | Some("clojure.core" | "suss.core" | "cljs.core")))
+        .then_some((name, args))
+}
+
+fn interactive_require<'a>(
+    form: &'a Form, env: &Environment, phase: Phase,
+) -> Result<Option<Vec<Requirement<'a>>>, Diagnostic> {
+    let Some((name, specs)) = require_call(form) else { return Ok(None) };
+    if !env.resolves_bootstrap_name(phase, name, "require")
+        || env.resolve_source_macro(phase, name).is_some()
+    {
+        return Ok(None);
+    }
+    if specs.is_empty() {
+        return Err(error(form, "require expects at least one quoted library"));
+    }
+    let mut requirements = Vec::new();
+    for spec in specs {
+        if let Kind::List(quoted) = &spec.kind
+            && let [head, value] = quoted.as_slice()
+            && symbol(head).ok() == Some("quote")
+        {
+            requirements.push(requirement(value, "require")?);
+        } else {
+            return Err(error(spec, "Interactive require expects a quoted namespace or libspec"));
+        }
+    }
+    Ok(Some(requirements))
+}
+
+pub(crate) fn input_dependencies(
+    forms: &[Form], env: &Environment, phase: Phase, macro_imports: bool,
+) -> Result<Vec<(String, std::ops::Range<usize>)>, Diagnostic> {
+    if let Some(first) = forms.first()
+        && let Some(requirements) = interactive_require(first, env, phase)?
+    {
+        return requirements.into_iter().map(|spec| {
+            let name = symbol(spec.namespace)?;
+            located(super::resolve::valid_namespace(name), spec.namespace)?;
+            Ok((name.to_owned(), spec.namespace.span.clone()))
+        }).collect();
+    }
+    Ok(input_header_with_macros(forms, macro_imports)?
+        .map_or_else(Vec::new, |(_, _, dependencies)| dependencies))
+}
+
 fn header_with_phases(form: &Form, macro_imports: bool) -> Result<Option<Header<'_>>, Diagnostic> {
     if !starts_namespace(form) {
         return Ok(None);
@@ -428,6 +485,13 @@ pub(crate) fn namespace(
     let Some(form) = forms.first_mut() else {
         return Ok(None);
     };
+    if let Some(requirements) = interactive_require(form, env, phase)? {
+        for spec in requirements {
+            apply_requirement(env, phase, &spec)?;
+        }
+        form.kind = Kind::Nil;
+        return Ok(None);
+    }
     let Some(header) = header_with_phases(form, expander.supports_macro_imports())? else {
         return Ok(None);
     };
