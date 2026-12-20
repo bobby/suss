@@ -8,7 +8,7 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "40975db259654b17bcad25fded0332c275565f4f48ee6a1bdcdef966647f415c",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "4bd7c4c089c410ed271bc52f9b3473c14c2e676aac3c024c90eedae8bf33bca2",
+  "recipe-sha256": "7d8c3efb2d616064c1c54f88959570750dd101d87a0ba3b4068344f6ed575107",
   "reviews-sha256": "034e0f3f3db91bc1ae217540c7de8ac8d4450c500db80c166892dfec7128b4e5",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
@@ -5478,8 +5478,8 @@
       "extracted": "extracted/0173.cljs",
       "extracted-sha256": "597a4d456442f7eb43a5db46be66ba81f67a4eed90dee2ef27b507da4f84ffc7",
       "patch": "docs/compatibility/patches/array-map-contains-predicate.json",
-      "patch-sha256": "353ccb691e54250821f4cee34e2bacd255dc094ef93a6047616631d47d90ecb2",
-      "adapted-form-sha256": "d28908e6be74ef93c2d17ceb976b8c967217d8bf95c7a08cffa7ca9d44d2d6e1",
+      "patch-sha256": "356a85f2dffd494155aaa0744169394b2fda4064a18e26b855fef2494c495300",
+      "adapted-form-sha256": "88092944c70f0ae4ed96ec7bbf322da8bc6a5087f00c9d0c1b7b2844d8743308",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -7717,8 +7717,8 @@
       "extracted": "extracted/0248.cljs",
       "extracted-sha256": "d495bee2deedee17d97b087b9d7fe49a2d3290df44a426208a233706e6f8bf48",
       "patch": "docs/compatibility/patches/hamt-assoc.json",
-      "patch-sha256": "e2f2bc0b34463f0850d342bfec4d6f1e1ddc82fe75d7240315f866e849aed468",
-      "adapted-form-sha256": "341815de6bacb2dc5090e60b9588775ee3f77d1ff8e8cf0622561b073eb7fc8b",
+      "patch-sha256": "2eace86bfc759d33395f22ebf7a29616323e4135f7eb206aa74f434ffe6d5c30",
+      "adapted-form-sha256": "d8f5c6f1236ea91c36e54df25579c1f64181671e32d8992fab48e6e48f3fe4fc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -13277,8 +13277,8 @@
       "extracted": "extracted/0426.cljs",
       "extracted-sha256": "727aa491a9ef108d141521aeaa0559d113d2b9aef5e37fcf9f360b04ae041230",
       "patch": "docs/compatibility/patches/range-repeat.json",
-      "patch-sha256": "891c6acb9751174ff9fca2eb69290d780bae4440f03771d24bc47c19c53c3488",
-      "adapted-form-sha256": "0088c9e749675e53c2bd0a0301b55ac9ac58467b56fcf920b9cf542f53d5767c",
+      "patch-sha256": "67eb7c4eea539302f483c19d23c99eaddce86c0f81a5219d2dd44a6744e27350",
+      "adapted-form-sha256": "96e5ff6d29e212c267b6c57d2a974e591a5aa3882541f093eca79911dd54985f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -14051,8 +14051,8 @@
       "extracted": "extracted/0452.cljs",
       "extracted-sha256": "62663d1343a269afaf52ae9dab4da1e6f6bd9d17bcc1748f0107d3abd009ada8",
       "patch": "docs/compatibility/patches/sequence-nthrest.json",
-      "patch-sha256": "def90b3ab49b7e06bbf768f649842e0d6c9e8a44a04951bf590adc9a00c0923a",
-      "adapted-form-sha256": "efdcf77123a7b555d2363edcb068201a7b6be2de307068e3a14c2ca49fe5f60a",
+      "patch-sha256": "33a711bc6ab000697a2a54353caa90b6c94958d857bf34a46cd4d66249e3ba02",
+      "adapted-form-sha256": "ce6492ece93f8ca2c1f8cc5cdff837bd48906a07743e96f04b6f6135b0689ec8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -17543,7 +17543,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "f15bc435eec0cdeb394e7cb6f2269a9e3c432334048b39a4ae9abe52e6075b0c"
+      "sha256": "cfafcfecd83f28d957614f0792229c42a28b58b5837accf5253051c48496c695"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
@@ -18155,6 +18155,6 @@
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
     "extracted/0564.cljs": "5713a69f40bf65acb1f9a5a9074a95ae5a75032911f2910b2aa2c77692eb550e",
     "extracted/0565.cljs": "7607c8a899af02821ea659d637afca288dee0bf3ca1453ee9ebd790a5fe952cf",
-    "suss/core.sus": "e5f15bfaf1ac79a57429c2ed95ef7a310af5f2f0dd7752ffbf9a9118ce86e925"
+    "suss/core.sus": "5617d2b45330f19f3c8cc64524f1244e1e281fb7b6a52cd12165f7cbaa225443"
   }
 }

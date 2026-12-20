@@ -176,7 +176,7 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "f15bc435eec0cdeb394e7cb6f2269a9e3c432334048b39a4ae9abe52e6075b0c"
+      "sha256": "cfafcfecd83f28d957614f0792229c42a28b58b5837accf5253051c48496c695"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",

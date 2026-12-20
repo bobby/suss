@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "95990abf5f8bb5ebab878f850ef28d914e261faeb836dd8c840e8064783c564e",
+  "cases-sha256": "935b6b3075379d2fce296e924b37458e7a5731246966d8c279d3754ffdc26d32",
   "cases": [
     {
       "id": "expression-core-00",
@@ -838,6 +838,31 @@
       "id": "library-var-watch",
       "source": "(let [v (intern (create-ns 'test.watched) 'n 1) a (atom [])] (add-watch v :key (fn [k r old new] (swap! a conj [k old new @r]))) (alter-var-root v inc) (remove-watch v :key) (alter-var-root v inc) [@v @a])",
       "expected": "[3 [[:key 1 2 2]]]"
+    },
+    {
+      "id": "library-assoc-unpaired",
+      "source": "[(try (apply assoc {} [:a 1 :b]) (catch :default e :odd)) (try (assoc [1] 0 1 1 2 2) (catch :default e :odd)) (assoc nil :a 1 :b nil)]",
+      "expected": "[:odd :odd {:a 1, :b nil}]"
+    },
+    {
+      "id": "library-contains-invalid",
+      "source": "[(contains? nil 1) (contains? \"ab\" 1.0) (contains? (int-array 1) 0) (try (contains? (int-array 0) nil) (catch :default e :bad-key)) (try (contains? \"a\" :k) (catch :default e :bad-key)) (try (contains? '(x) 0) (catch :default e :unsupported))]",
+      "expected": "[false true true :bad-key :bad-key :unsupported]"
+    },
+    {
+      "id": "library-nthrest-exhausted",
+      "source": "[(nthrest nil 3) (nthrest nil 0) (nthrest {} 1) (nthrest [1 2 3] 1.5) (try (nthrest nil nil) (catch :default e :invalid))]",
+      "expected": "[() nil () (3) :invalid]"
+    },
+    {
+      "id": "library-repeat-fractional",
+      "source": "[(vec (repeat 3.99 :a)) (vec (repeat 1/2 :x)) (vec (repeat 3.7M :y)) (vec (repeat ##NaN :n))]",
+      "expected": "[[:a :a :a] [] [:y :y :y] []]"
+    },
+    {
+      "id": "library-inst-epoch",
+      "source": "(let [d (clojure.edn/read-string \"#inst \\\"2010-01-01T01:01:01.001-01:01\\\"\")] [(.getTime d) (inst-ms d)])",
+      "expected": "[1262311321001 1262311321001]"
     }
   ]
 }

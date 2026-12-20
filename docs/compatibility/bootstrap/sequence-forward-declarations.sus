@@ -26,7 +26,8 @@
 
 (deftype BootstrapDate [milliseconds]
   Object
-  (valueOf [_] milliseconds))
+  (valueOf [_] milliseconds)
+  (getTime [_] (suss.bootstrap/cast milliseconds 0)))
 (def date-from-ms
   (fn [milliseconds]
     (BootstrapDate. (suss.bootstrap/f64-time-clip milliseconds))))

@@ -37,7 +37,8 @@
 
 (deftype BootstrapDate [milliseconds]
   Object
-  (valueOf [_] milliseconds))
+  (valueOf [_] milliseconds)
+  (getTime [_] (suss.bootstrap/cast milliseconds 0)))
 (def date-from-ms
   (fn [milliseconds]
     (BootstrapDate. (suss.bootstrap/f64-time-clip milliseconds))))
@@ -2681,11 +2682,18 @@
     (native-satisfies? IAssociative coll)
     (-contains-key? coll v)
 
-    (identical? (get coll v lookup-sentinel) lookup-sentinel)
-    false
+    (nil? coll) false
+
+    (or (string? coll) (array? coll) (suss.bootstrap/packed-array? coll))
+    (if (number? v)
+      (< -1 (suss.bootstrap/cast v 5) (count coll))
+      (throw (suss.bootstrap/error "contains? requires a numeric index")))
+
+    (or (implements? ILookup coll) (native-satisfies? ILookup coll))
+    (not (identical? (get coll v lookup-sentinel) lookup-sentinel))
 
     :else
-    true)))))
+    (throw (suss.bootstrap/error "contains? not supported on this type")))))))
 
 (def key
   (fn [map-entry]
@@ -4627,7 +4635,9 @@
   ([coll k v & kvs]
      (let [ret (assoc coll k v)]
        (if kvs
-         (recur ret (first kvs) (second kvs) (nnext kvs))
+         (if (next kvs)
+           (recur ret (first kvs) (second kvs) (nnext kvs))
+           (throw (suss.bootstrap/error "assoc expects even number of arguments after map/vector, found odd number")))
          ret)))))
 
 (def conj
@@ -8125,9 +8135,11 @@ reduces them without incurring seq initialization"
 
 (def ^{:doc "Returns a lazy (infinite!, or length n if supplied) sequence of xs." :arglists '([x] [n x])} repeat
   (fn ([x] (Repeat. nil -1 x nil nil))
-    ([n x] (if (pos? (if (suss.bootstrap/number? n) n (throw (suss.bootstrap/error "repeat requires number operands"))))
-             (Repeat. nil n x nil nil)
-             (.-EMPTY List)))))
+    ([n x]
+     (when-not (suss.bootstrap/number? n)
+       (throw (suss.bootstrap/error "repeat requires number operands")))
+     (let [size (suss.bootstrap/cast n 0)]
+       (if (pos? size) (Repeat. nil size x nil nil) (.-EMPTY List))))))
 
 (deftype IntegerRangeChunk [start step count]
   ICounted
@@ -8698,6 +8710,7 @@ reduces them without incurring seq initialization"
 (def nthrest
   "Returns the nth rest of coll, coll when n is 0."
   (fn [coll n]
+    (when-not (number? n) (throw (suss.bootstrap/error "nthrest requires a number")))
     (if (implements? IDrop coll)
       (if (pos? n)
         (or (-drop coll (suss.bootstrap/to-long (suss.bootstrap/f64-ceil n))) ())
@@ -8706,7 +8719,7 @@ reduces them without incurring seq initialization"
         (let [s (and (pos? n) (seq xs))]
           (if s
             (recur (dec n) (rest s))
-            xs))))))
+            (if (pos? n) () xs)))))))
 
 (def partition
   "Returns a lazy sequence of lists of n items each, at offsets step
