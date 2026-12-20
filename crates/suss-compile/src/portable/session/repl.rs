@@ -393,9 +393,11 @@ pub fn evaluate_script_compiled(
                 let _budget = runtime.operation_budget_scope()?;
                 if let Some(publication) = publication {
                     let mut environment = runtime.compilation_snapshot().environment;
-                    let mut meter = |work| runtime.charge_host_work(work).map_err(|error| crate::portable::Diagnostic { span: 0..source.len(), message: error.to_string() });
-                    if let Some(catalog) = &catalog { catalog.apply_catalog(&mut environment, &mut meter).map_err(SessionError::Compile)?; }
-                    publication.apply_runtime(&mut environment, &mut meter).map_err(SessionError::Compile)?;
+                    let mut meter = |work| runtime.charge_host_work(work);
+                    if let Some(catalog) = &catalog {
+                        catalog.apply_catalog(&mut environment, &mut meter)?;
+                    }
+                    publication.apply_runtime(&mut environment, &mut meter)?;
                     input.fragment.environment = environment;
                 }
                 runtime.eval_prepared_with_link(input, &mut linked, |runtime| {
@@ -421,7 +423,7 @@ pub fn evaluate_script_compiled(
     if let Some(catalog) = catalog.take() {
         let _budget = runtime.operation_budget_scope()?;
         let mut environment = runtime.compilation_snapshot().environment;
-        catalog.apply_catalog(&mut environment, &mut |work| runtime.charge_host_work(work).map_err(|error| crate::portable::Diagnostic { span: 0..source.len(), message: error.to_string() })).map_err(SessionError::Compile)?;
+        catalog.apply_catalog(&mut environment, &mut |work| runtime.charge_host_work(work))?;
         runtime.publish_source_catalog(environment);
     }
     Ok(result)

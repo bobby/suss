@@ -85,6 +85,8 @@ fn eval_reports_and_accepts_operation_limits() {
     let source = "(count (reduce conj [] (range 10000)))";
     for (args, expected) in [
         (vec!["-e", source], "Evaluation fuel exhausted (limit 10000000 per input); raise it with --fuel"),
+        (vec!["-e", "(def x 1)", "--fuel", "0", "--compile-fuel", "10000000"],
+         "Evaluation fuel exhausted (limit 0 per input); raise it with --fuel"),
         (vec!["-e", "(defmacro m [] 1)", "--compile-fuel", "3000"],
          "Compilation fuel exhausted (limit 3000 per input); raise it with --compile-fuel"),
     ] {

@@ -1,4 +1,6 @@
-# Native `suss -e` and file execution use the same portable compiler, shared
+# Native expression and file execution
+
+Native `suss -e` and file execution use the same portable compiler, shared
 runtime and isolated compiled macro session as the native REPL. Both default
 to 10,000,000 units of fuel per operation. For `-e`, put `--fuel N` before
 `-e` or after the expression to set both the evaluation and compilation limits.
