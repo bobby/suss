@@ -6,7 +6,7 @@
   "tool": "scripts/core_import.py",
   "tool-sha256": "f9469313d77c74af934bba4cdb2a29f7b87adc264d164a6630a27d30c24d4ae7",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
-  "review-validator-sha256": "70ed1f12c5921dcb8e4aa003217ae417b8f3e2ed16b741338862e5cd15612229",
+  "review-validator-sha256": "0e25b8ffe923b3091768dd52b32140243819c4993941696293d1a6c19010f65c",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "a15c190a499503a6e72a747721ce58f004bc4080bb3e1c6b219a0b6fe15e83f8",
   "reviews-sha256": "07cb0f2f2c8c6a7124dc6f5ab024f394aed4f6af05169c1c1cbeb2dd919ac548",

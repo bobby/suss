@@ -217,6 +217,20 @@ class JvmPublics(unittest.TestCase):
 
 
 class PublicCoverage(unittest.TestCase):
+    def test_report_retains_both_phases_and_every_alternative(self):
+        from cljs_reviews import compatibility_page
+        rows = [dict(status='excluded', phase=phase, name=name, rationale='Requires a host',
+                     alternative='Use imports') for phase, name in
+                [('macro', 'shared'), ('runtime', 'shared'), ('runtime', 'other')]]
+        jvm = [dict(status='excluded', name='jvm-only', rationale='Requires Java',
+                    alternative='Use an adapter'),
+               dict(status='implemented', name='portable', behavior='Works in both phases')]
+        page = compatibility_page(rows, jvm, [])
+        self.assertEqual(page.count('`shared`'), 2)
+        self.assertEqual(page.count('Use imports'), 2)
+        for value in ['`other`', '`jvm-only`', 'Use an adapter', '`portable`', 'Works in both phases']:
+            self.assertIn(value, page)
+
     def test_partial_and_unimplemented_public_rows_fail(self):
         from cljs_reviews import public_status, keyword
         for status in ('in-progress', 'unimplemented'):
@@ -230,6 +244,19 @@ class PublicCoverage(unittest.TestCase):
         for n in ('1', '3'):
             with self.assertRaisesRegex(ValueError, 'no -invoke'):
                 verify_call(source, '-invoke', n, 'fixture')
+
+    def test_arity_references_reject_rust_helpers_and_unrelated_tests(self):
+        from cljs_reviews import verify_rust_test
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'case.rs').write_text('fn helper() {}\n#[test]\nfn check() { eval("(work)"); }\n')
+            verify_rust_test('work', '0', 'case.rs::check', root)
+            with self.assertRaisesRegex(ValueError, 'expected a named Rust test'):
+                verify_rust_test('work', '0', 'case.rs::helper', root)
+            with self.assertRaisesRegex(ValueError, 'no unrelated evidence'):
+                verify_rust_test('unrelated', '0', 'case.rs::check', root)
 
     def test_arity_evidence_requires_a_real_case_and_matching_call(self):
         from cljs_reviews import keyword, verify_arity_evidence

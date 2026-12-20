@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "41b04bd457a8b40de8b14a8e2a3f152681b0ce9a7b2eb78deb6b265a4fa50b1f",
+  "cases-sha256": "d88b88e861fe4ccdc2a41b1320faa444470121e313fd5bacd1b7badfcf68592d",
   "cases": [
     {
       "id": "expression-core-00",
@@ -1228,6 +1228,95 @@
       "expected": "[true true true true true true true]",
       "why": "Construct built-in storage by descriptor in trusted core at the declared field count.",
       "privileged": true
+    },
+    {
+      "id": "caller-arithmetic",
+      "source": "[(* 1 2 3) (bit-xor 1 2 3) (mod 9 2) (short 7) (byte 7) (long 7.0) (int? 7) (double 7) (float 7.0) (float? 7.0) (double? 7.0) (unchecked-double 7) (unchecked-float 7) (unchecked-long 7.0) (unchecked-int 7) (unchecked-short 7) (unchecked-byte 7) (unchecked-add 2 3) (unchecked-inc 2) (unchecked-dec 2) (unchecked-negate 2) (unchecked-multiply 2 3) (unchecked-subtract 2 3) (parse-long \"42\")]",
+      "expected": "[6 0 1 7 7 7 true 7.0 7.0 true true 7.0 7.0 7 7 7 7 5 3 1 -2 6 -1 42]"
+    },
+    {
+      "id": "caller-predicates",
+      "source": "[(assert true) (list? (list 1)) (map? {}) (seq? (seq [1])) (map-entry? (first {:a 1})) (keyword? :a) (seqable? [])]",
+      "expected": "[nil true true true true true true]"
+    },
+    {
+      "id": "caller-lazy",
+      "source": "[(take 3 (iterate inc 1)) (range 1 7 2) (repeat 3 :r) (take 1 (repeat :r)) (take 4 (cycle [1 2])) (nthrest [1 2 3] 2) (doall 1 [2]) (dorun [1]) ((complement even?) 3) (remove even? [1 2]) (drop-while even? [2 3]) (drop 2 [1 2 3]) (replace {:x 1} [:x])]",
+      "expected": "[(1 2 3) (1 3 5) (:r :r :r) (:r) (1 2 1 2) (3) [2] nil true (1) (3) (3) [1]]"
+    },
+    {
+      "id": "caller-transducers",
+      "source": "[(into [] (drop 1) [0 1]) (into [] (mapcat identity) [[1] [2]]) (into [] (remove odd?) [1 2]) (into [] (interpose 0) [1 2]) (into [] (take-nth 2) [1 2 3]) (take-nth 2 [1 2 3]) (into [] (replace {1 2}) [1])]",
+      "expected": "[[1] [1 2] [2] [1 0 2] [1 3] (1 3) [2]]"
+    },
+    {
+      "id": "caller-sequences",
+      "source": "[(interleave) (interleave [1]) (interleave [1] [2]) (interleave [1] [2] [3]) (interpose 0 [1 2]) (partition 2 1 [1 2 3]) (partition 2 2 [:x] [1 2 3]) (tree-seq vector? seq [1 2]) (apply + 1 2 [3])]",
+      "expected": "[() (1) (1 2) (1 2 3) (1 0 2) ((1 2) (2 3)) ((1 2) (3 :x)) ([1 2] 1 2) 6]"
+    },
+    {
+      "id": "caller-refs",
+      "source": "(let [x (atom 1) v (volatile! 1)] [(set-validator! x pos?) ((get-validator x) 1) (compare-and-set! x 1 3) (reset-vals! x 1) (swap! x + 1 2 3) (swap-vals! x inc) (swap-vals! x + 2) (swap-vals! x + 1 2 3) (volatile? v) (vreset! v 2) (vswap! v + 3)])",
+      "expected": "[nil true true [3 1] 7 [7 8] [8 10] [10 16] true 2 5]"
+    },
+    {
+      "id": "caller-collections",
+      "source": "(let [m (assoc-in {} [:a :b] 3)] [(get-in m [:a :b]) (get-in m [:c] 0) (dissoc m) (persistent! (dissoc! (assoc! (transient {}) :a 1 :b 2 :c 3) :a :b)) (vec (long-array 2 7)) (chunk-rest (seq [1 2])) (count (chunk-first (seq [1 2])))])",
+      "expected": "[3 0 {:a {:b 3}} {:c 3} [7 7] () 2]"
+    },
+    {
+      "id": "caller-printing",
+      "source": "[(with-out-str (pr :x) (newline) (flush)) (println-str \"a\") (prn-str :b) (print-str 42)]",
+      "expected": "[\":x\\n\" \"a\\n\" \":b\\n\" \"42\"]"
+    },
+    {
+      "id": "caller-random",
+      "source": "[(<= 0 (rand) 1) (<= 0 (rand 5) 5) (<= 0 (rand-int 7) 6)]",
+      "expected": "[true true true]"
+    },
+    {
+      "id": "caller-hierarchy",
+      "source": "(let [h (derive (make-hierarchy) :a/b :a/c)] [(ancestors h :a/b) (descendants h :a/c) (parents h :a/b) (isa? h :a/b :a/c) (isa? (underive h :a/b :a/c) :a/b :a/c)])",
+      "expected": "[#{:a/c} #{:a/b} #{:a/c} true false]"
+    },
+    {
+      "id": "caller-protocols",
+      "source": "(let [m (-assoc {} :x 2) t (-assoc! (transient {}) :x 2)] [(-contains-key? m :x) (-lookup m :x) (-name :a/b) (-realized? (delay 1)) (-reset! (reify IReset (-reset! [this x] x)) 4) (persistent! (-dissoc! t :x)) (persistent! (-assoc-n! (transient [1]) 0 3))])",
+      "oracle": "suss",
+      "expected": "[true 2 \"b\" false 4 {} [3]]",
+      "why": "Suss exposes the pinned ClojureScript protocol dispatchers for key lookup, mutation, names and pending values."
+    },
+    {
+      "id": "caller-arrays",
+      "source": "(let [a (into-array :long [1 2 3])] [(array? a) (array-seq a) (chunk-cons (array-chunk a 1 3) nil)])",
+      "oracle": "suss",
+      "expected": "[true (1 2 3) (2 3)]",
+      "why": "Use the portable type designator for typed arrays and the low-level chunk API."
+    },
+    {
+      "id": "caller-force",
+      "source": "(let [d (delay 1)] [(delay? d) (force d)])",
+      "expected": "[true 1]"
+    },
+    {
+      "id": "caller-tag",
+      "source": "(tagged-literal? (tagged-literal (quote sample) 42))",
+      "expected": "true"
+    },
+    {
+      "id": "caller-if-some",
+      "source": "(if-some [a 1] a)",
+      "expected": "1"
+    },
+    {
+      "id": "caller-when-some",
+      "source": "(when-some [a false] a)",
+      "expected": "false"
+    },
+    {
+      "id": "caller-doseq",
+      "source": "(doseq [x []] x)",
+      "expected": "nil"
     }
   ]
 }
