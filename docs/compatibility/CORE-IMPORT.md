@@ -174,7 +174,11 @@ See [iteration evidence and limits](../runtime/sequence-iteration.md).
 ## Reproduce the compatibility report
 
 Run the commands from a checkout with the pinned submodule initialized.
-Keep generated reports outside the repository.
+The [published report](../../website/src/core-compatibility.md) lists the
+alternatives for host exclusions. Edit [behavior notes](core-behavior.md),
+the review data and the [migration guide](../runtime/core-migration.md).
+Regenerate the website pages with `python3 scripts/cljs_reviews.py --write-pages`.
+Keep the detailed JSON export outside the repository.
 
 ```sh
 python3 scripts/cljs_reviews.py --report > /tmp/suss-public.json
@@ -186,7 +190,9 @@ python3 scripts/core_import.py --check
 
 The JSON report joins the manual reviews to the pinned source. It includes
 the source range and digest, phase, classification, caller arities, adaptation
-path and test references. Look up a protocol or type to see its methods or
+path and test references. The `arity-evidence` field links each supported
+signature to a test. The `jvm` array covers additional Clojure 1.12.6 names.
+Look up a protocol or type to see its methods or
 generated factory under `members`. An exclusion records the host dependency
 and how to replace it. The generated [manifest](../../runtime/core-import/manifest.json)
 identifies the source and output hashes of imported forms and loader stages.

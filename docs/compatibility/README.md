@@ -1936,8 +1936,18 @@ for differences such as the implicit form and environment in `defmacro`.
 
 A signature and a test reference establish what to run. The actual outcomes
 come from the named tests and the vendored suite.
-An in-progress review may include a tested Suss API and unfinished upstream
-implementation details. Check its stated scope before relying on it.
+Every public declaration must be implemented or explicitly excluded.
+The [arity evidence](arity-evidence.json) associates each caller signature
+with a named Rust test or an executable corpus case. A variadic key such as
+`2+` requires a call with more than two arguments. Methods count their
+receiver. For protected types, the user-facing factory must reject access
+and the corresponding core constructor is exercised in trusted code.
+Private implementation reviews can remain in progress.
+
+The [compatibility report](../../website/src/core-compatibility.md)
+and [migration guide](../../website/src/core-migration.md) are generated
+with `python3 scripts/cljs_reviews.py --write-pages`. The public check
+also verifies both pages against their sources.
 
 Each `:reviews` entry is keyed by the exact generated declaration ID and contains:
 

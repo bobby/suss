@@ -6,10 +6,10 @@
   "tool": "scripts/core_import.py",
   "tool-sha256": "f9469313d77c74af934bba4cdb2a29f7b87adc264d164a6630a27d30c24d4ae7",
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
-  "review-validator-sha256": "40975db259654b17bcad25fded0332c275565f4f48ee6a1bdcdef966647f415c",
+  "review-validator-sha256": "7cdb71205660f4f8207a6013e13481913825e9db5b79df08f6ab4b31f8bdd9fc",
   "recipe": "docs/compatibility/core-import.json",
   "recipe-sha256": "a15c190a499503a6e72a747721ce58f004bc4080bb3e1c6b219a0b6fe15e83f8",
-  "reviews-sha256": "034e0f3f3db91bc1ae217540c7de8ac8d4450c500db80c166892dfec7128b4e5",
+  "reviews-sha256": "07cb0f2f2c8c6a7124dc6f5ab024f394aed4f6af05169c1c1cbeb2dd919ac548",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
     {
@@ -32,7 +32,7 @@
       "adapted-form-sha256": "7fa2aa4be69f3e64b67d14cefd126249e177bafdec7fc50e6afeb766a73b75d5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-cli/tests/core_import.rs",
@@ -60,7 +60,7 @@
       "adapted-form-sha256": "e35c5d47041acf90706ca458573f7bfb4679b18f80855f465dd4977d9a3209cc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:cond:159",
@@ -92,7 +92,7 @@
       "adapted-form-sha256": "8710a41c3db8610efc730dda7dceebd7d24061637299dc6aeb6106dc546eced1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:cond:159",
@@ -124,7 +124,7 @@
       "adapted-form-sha256": "5e9c699c64cc6b8f24320d4668681a9253c8941bc8a9000c4f5659e2e2c73673",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:nil?:923",
@@ -156,7 +156,7 @@
       "adapted-form-sha256": "187b926f9199095f8d044733046c4ca840e99afc8804470352029dfe5e541587",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:+:1084",
@@ -187,7 +187,7 @@
       "adapted-form-sha256": "1edb5e38902cede5f2fa49743d10d5f93a6a59ec8d16267bf3e81eeee12c974a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:-:1143",
@@ -218,7 +218,7 @@
       "adapted-form-sha256": "bd5647df0b14eb824f8859d66ac75f3b8ba1a7b03742908a85cbb8df1ee89a1a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -248,7 +248,7 @@
       "adapted-form-sha256": "71975c1a52326c8a4dca6392f54bce241501207e74fbc926338eeaecfa7b03b0",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -278,7 +278,7 @@
       "adapted-form-sha256": "c87f30b5c43f8b83064f1bc9f55ce559cff143cb7a0aed034d01542c055b6828",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -308,7 +308,7 @@
       "adapted-form-sha256": "d859caa3b42c3044cd83deffcc65783255d01e4df70bf29ff1edf50e7147d111",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -338,7 +338,7 @@
       "adapted-form-sha256": "82c66d215a92cd1303649660aeb16ddf15ede1cd2fbefa8d821648bc6da82ec8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -368,7 +368,7 @@
       "adapted-form-sha256": "660ab8b32ce4325b052e8aca87e601a9b560f6cb4a3fa60a23533fda2808aabd",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -398,7 +398,7 @@
       "adapted-form-sha256": "1aa5bf12a8efbcfbaa355ee10ce4f6014c7b5dfafe48b626a42e16c1bea60ddb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -428,7 +428,7 @@
       "adapted-form-sha256": "6cfe3852875871148bae804264bf6e6b4ee8633926fc5c21b994ddf2c2dcf19c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -458,7 +458,7 @@
       "adapted-form-sha256": "6e15b47b8228c88c91c4dc857bb95d56984663a9011fcc29940cd4209229ee2f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -488,7 +488,7 @@
       "adapted-form-sha256": "dc2222645eff6191e94621e8e3b97e15fd4af440299bb45317549fbbfa34db0d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -518,7 +518,7 @@
       "adapted-form-sha256": "aaaf6cd1facd291dfd67daca3ce832d3eb1ab208afa3dbade730183aff936cc2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -548,7 +548,7 @@
       "adapted-form-sha256": "34ebd535cd77954f9e52867a81e45d73d689ed69a23ff7c5acff253783ee94c3",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -578,7 +578,7 @@
       "adapted-form-sha256": "84667a2dd901b6a2f5d75518a34c3d7f30fb58fc0044a7414ca3a298fb6e3e1b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -608,7 +608,7 @@
       "adapted-form-sha256": "d399756d9c6dcc723dd4b062a85ae127f09f0f4a9e2f14a304f73475e82c4829",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -638,7 +638,7 @@
       "adapted-form-sha256": "0e2ceddeb51407ef720b7555233407e49ef4103c6d9eb2dbc77d9838bde7aa69",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -668,7 +668,7 @@
       "adapted-form-sha256": "3c27b5f35861117d58755c1b264c9e9d741ad04b1dd1a92bcc68c6fe70bbb211",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -698,7 +698,7 @@
       "adapted-form-sha256": "c4c0de3d872bfddda90f45551a683d6afe4ba99deafdc478ea7235faf89245f9",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -728,7 +728,7 @@
       "adapted-form-sha256": "66a501ee1c396921fa51782064c2e6f9e979b1416299ec29d225255fd7098d91",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -758,7 +758,7 @@
       "adapted-form-sha256": "bbdc3d32eda16461317de57b6cfc12767a345e3dca2e3dbe55e20b064d68fa31",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -788,7 +788,7 @@
       "adapted-form-sha256": "3042b2f3709feb84eff6b243b8ff67238f6fed190589428686c036161670b811",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -818,7 +818,7 @@
       "adapted-form-sha256": "f0c1b261ce1ebec680b9764dd8a9bd29317c6b9f5543981cae55b392d9da6dea",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041"
       ],
@@ -847,7 +847,7 @@
       "adapted-form-sha256": "206473591443bf1ea91d5496d0c057b593397ffabb4814b7332854e755974c00",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Fn:583",
         "suss.bootstrap/closure?",
@@ -879,7 +879,7 @@
       "adapted-form-sha256": "c552f75c90cf1097fdfe3aac991d60b7a33265725fcacd68dc584040745bb43a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "checked scalar ToInt32 conversion",
         "macro:defn:3364",
@@ -912,7 +912,7 @@
       "adapted-form-sha256": "69a93f1cdd630c8dc16bb40bb8bb7dbfd8193ee12ec2a62a703963a67fbf3f48",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "checked scalar ToInt32 conversion",
         "macro:defn:3364",
@@ -945,7 +945,7 @@
       "adapted-form-sha256": "0e3b2719a26b046aceb1e9781d4087a56767180221b6a12e9d91fffd9c7c6da7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:==:1184"
       ],
@@ -974,7 +974,7 @@
       "adapted-form-sha256": "5ca894a9fb1976c9671745b87ce91b04654c7f7eda2f42c17e5f5aa1f025bd34",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-cli/tests/portable_murmur_hash.rs",
@@ -1001,7 +1001,7 @@
       "adapted-form-sha256": "d659e74b9df9169ef1df17c08ea819bc66bdea62d8e72b1ccda7cc1f19635fbd",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:int:1239"
       ],
@@ -1030,7 +1030,7 @@
       "adapted-form-sha256": "ed00669e541a7c84e0efcd509588aef8e11a3024a0d8f304550b0877e4671787",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:int:1239"
       ],
@@ -1059,7 +1059,7 @@
       "adapted-form-sha256": "25df2f33db2b06f226b7460645eda5483f4bfa3466ddca3346244e9d22289d44",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:->:104",
         "runtime:int-rotate-left:947",
@@ -1092,7 +1092,7 @@
       "adapted-form-sha256": "1f65e7d275b71fed4715254a7bf80baa2a8a899ab610d1c669f2afb8055f2f94",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:->:104",
         "runtime:int-rotate-left:947",
@@ -1125,7 +1125,7 @@
       "adapted-form-sha256": "5fbd2985ffc5233ff25391980dc3b20339a4640558aa90ddd882f09aae5017fd",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:as->:477",
         "macro:int:1239",
@@ -1158,7 +1158,7 @@
       "adapted-form-sha256": "9a84c8d6bd4b2cad0f7cb23614fb93271e0ede55da27343ceb3b959edbfdd0ca",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:zero?:3081",
         "runtime:m3-mix-K1:971",
@@ -1190,7 +1190,7 @@
       "adapted-form-sha256": "40f360e4194099aff671da53554555ed9da9a04e29bd985eb5ad6daf8233eecc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:bit-xor:1243"
       ],
@@ -1219,7 +1219,7 @@
       "adapted-form-sha256": "5c08041ad3feb505d3e68710e5aa088d3a1c718c612744229877dddb91102e8b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:m3-seed:967",
         "runtime:m3-mix-K1:971",
@@ -1251,7 +1251,7 @@
       "adapted-form-sha256": "dc38f27d34ab104e08c2013bf70f593df4d31fa56eda76083dd70dbc9a67daf5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:>:1174"
       ],
@@ -1280,7 +1280,7 @@
       "adapted-form-sha256": "e5ccc53a7b1bd5442dfe354fa98e77cefcff20f4ddfd258c5f7b5e150c7405b3",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:m3-seed:967",
         "runtime:m3-mix-K1:971",
@@ -1314,7 +1314,7 @@
       "adapted-form-sha256": "bd21a288078e16b6088f2f7ff6397a4b71f6f52fe3db10321b0102f8bfd5c445",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:pos?:3077",
         "runtime:inc:1505",
@@ -1346,7 +1346,7 @@
       "adapted-form-sha256": "c3e7e8627bef21ee59bb155faa77fa0d0b9b7d9f3f2912351a9a231b3fc43b73",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:hash-long:993",
         "private scalar f64 normalization and big-endian word reads"
@@ -1376,7 +1376,7 @@
       "adapted-form-sha256": "496bfaf8fcf764650686965bcebb096812d8cb3a1d13b87d3997ed865175069c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "combine-hash-bits",
         "case-hash-code",
@@ -1407,7 +1407,7 @@
       "adapted-form-sha256": "fe672cdb199ee851650e4805624585d3780aafeae1aa9be45ef34ec1cc95e465",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1445,7 +1445,7 @@
       "adapted-form-sha256": "f4fc2b9a8af9bf46dde72e270e190e807cd380233c4bad7c47da71fa2125d4d2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1483,7 +1483,7 @@
       "adapted-form-sha256": "f8730a56baa13bf55dfa098a1060f18999320436e7115325a70d6bfbd5db01d1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1521,7 +1521,7 @@
       "adapted-form-sha256": "4550de62ee1f9d49ca5055a61016f26081b00a661e54ff72b85871d7b846f203",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1562,7 +1562,7 @@
       "adapted-form-sha256": "7bdb69256034cc71dbf29db81e2b5338b1bc105c1541d5723853263afb9ac00c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1603,7 +1603,7 @@
       "adapted-form-sha256": "fc2e2ba8d4167ea8e46cddcf3803569544a085c1b497e0cf737a4a76d3ff2fae",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1644,7 +1644,7 @@
       "adapted-form-sha256": "16991dc39d0941902edbcd5698426060aee041f56869d8749c77984346958537",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1685,7 +1685,7 @@
       "adapted-form-sha256": "178ea863c86828a07d08ec657fb36b26714e16891557dd15dd91f038378b248f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1726,7 +1726,7 @@
       "adapted-form-sha256": "fd62dd23949a280f06f358aaaaeeace7917e81f345ac828b002eb04ae893b56f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1764,7 +1764,7 @@
       "adapted-form-sha256": "4ca68bf70715cc64777d10f4a1d3ca79416fd1870aebee061efd825e23405c41",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1802,7 +1802,7 @@
       "adapted-form-sha256": "571116b1e449bab1654e728beba1559a8eef33f69b756c2c07b00a274059288f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1840,7 +1840,7 @@
       "adapted-form-sha256": "f6c33eaaffdd564696cb2d8f04e0e794e0a5301661640cdc45f8841a7a6f8488",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1878,7 +1878,7 @@
       "adapted-form-sha256": "603ef6f202d17c024cc24de7b4ac9e8a42ae691565b955d341ad252fa81c5fdd",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1916,7 +1916,7 @@
       "adapted-form-sha256": "4860b0624dd0ac76b80a20b096cbaf7a5750d0fc01c7cd9e78a8d3952c582314",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -1992,7 +1992,7 @@
       "adapted-form-sha256": "766674a625d30befe0fa0f244dc65444f517b0776d082858f7ca244e8d705d2d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISeq:650",
         "runtime:ISeqable:763",
@@ -2069,7 +2069,7 @@
       "adapted-form-sha256": "cad12ed18f660c2ab5bfe7f72ebabf5e395f23a19a3b8b019ebc19b20ab87ff3",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IndexedSeq:1653",
         "runtime:array-seq:1759",
@@ -2103,7 +2103,7 @@
       "adapted-form-sha256": "0aebe9213bb818d5167b70078becbadf2db5c9d6cc1a758c0de7af5755526bee",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:-equiv",
         "compiler-owned cljs.core/== strict identity",
@@ -2180,7 +2180,7 @@
       "adapted-form-sha256": "d3242dd4d16577be7c93e207212209f5f5b8b383f31ae7bf93fb274147438a34",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "protocol dispatch"
       ],
@@ -2210,7 +2210,7 @@
       "adapted-form-sha256": "22f0effef9bce10ddfc0908fe830839050d34db68d671e2c7bd6efb1d3018ccb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IDeref:720"
       ],
@@ -2240,7 +2240,7 @@
       "adapted-form-sha256": "896a221b0200b907812243d64dabe838b1897fbe75dc85a94c44010a7745800f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Reduced:1511"
       ],
@@ -2270,7 +2270,7 @@
       "adapted-form-sha256": "0392e01c2b53686c49ebd557a66a7ad3952a4fc17a27367a5aba4eb626a7cb0e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Reduced:1511",
         "macro:instance?:1025"
@@ -2301,7 +2301,7 @@
       "adapted-form-sha256": "1c9ffee9d24504536ee9f44c3afc9bc0f09d8ad52cf092790072ce7a2325834b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:reduced:1515",
         "runtime:reduced?:1520"
@@ -2332,7 +2332,7 @@
       "adapted-form-sha256": "c9741033b661003c23c81b39fe60e61904279f43e7b873bfc33fa04e7eb9077c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:reduced?:1520",
         "runtime:deref:1537"
@@ -2363,7 +2363,7 @@
       "adapted-form-sha256": "7172739956f639c1e43b9b7f864d8252aeb40af5bcd1056b7e34665385af8783",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IDeref:720"
       ],
@@ -2427,7 +2427,7 @@
       "adapted-form-sha256": "1bbf217cb51febae8c296071eb2d779ab344bb3f8134d70e57448004a2d822e1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IIterable:914"
       ],
@@ -2525,7 +2525,7 @@
       "adapted-form-sha256": "f70f189ba1b3001abd6d205be8153cc4bd587baf12b4fd15b6947554b6180cbb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IReduce:738",
         "runtime:iterable?:1259",
@@ -2560,7 +2560,7 @@
       "adapted-form-sha256": "cd236dcf5d3e278daa3de4a854d2384e9d2ae6eea1e5ecb8b203b40d7310ae9d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:alength",
         "runtime:aget",
@@ -2593,7 +2593,7 @@
       "adapted-form-sha256": "5cb704c40b45cd89d29a01eed8d8e48b13836f287e99c9ae0d653cd43250b846",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:equiv-sequential:3151",
         "runtime:seq-reduce:2582",
@@ -2628,7 +2628,7 @@
       "adapted-form-sha256": "a0ea9c85d7f334dcb74d6f6755ed65468434fe2d471e6e119a6013d5a9ee58a4",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IReversible:777",
         "macro:satisfies?"
@@ -2659,7 +2659,7 @@
       "adapted-form-sha256": "0774daa607634e2a3c7572e82b0f271ef6a8ea150ac3c1995efb67b1f5623b9c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IReversible:777"
       ],
@@ -2689,7 +2689,7 @@
       "adapted-form-sha256": "faecd06a7a56a2cea7c64ec078db38272057597b3508fb1c3cb83aa044feb08b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IIndexed:641"
       ],
@@ -2719,7 +2719,7 @@
       "adapted-form-sha256": "2d05d077da1439533b140f27bd521c841753167641a0fb3fe915c6871dd5432c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:neg?:1201"
       ],
@@ -2783,7 +2783,7 @@
       "adapted-form-sha256": "6a42ef3c72aaf3b2cdc565d5f7426eade763c0e098848ddbf408c46234d0ae09",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:linear-traversal-nth:1927",
         "macro:neg?:1201",
@@ -2885,7 +2885,7 @@
       "adapted-form-sha256": "229cbe05e42077c3010ce220532bce39cee20c8c7ac31328547e674001a7050c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IMeta:728",
         "runtime:IWithMeta:733",
@@ -2922,7 +2922,7 @@
       "adapted-form-sha256": "7538b969f3cb56dbe9d96b730cc1364e9a08d02a12cadc9779502f8a5af006b6",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IMeta:728",
         "runtime:IWithMeta:733",
@@ -2959,7 +2959,7 @@
       "adapted-form-sha256": "8f28a2abad934e6c07505124ee58ee314456620d20959cd14a0af784b38bd764",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:map?:2258",
         "runtime:IMeta:728",
@@ -2997,7 +2997,7 @@
       "adapted-form-sha256": "fe2666ce186b2cfabca728af3018e793f752971158569341744bb2a25173eee8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IMeta:728",
         "runtime:IWithMeta:733",
@@ -3034,7 +3034,7 @@
       "adapted-form-sha256": "13ff9ec609cf02d14032e656777bf5bfa170fdc9f81f30cd41b0bedaae668e51",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IHash:758",
         "runtime:hash-double:996",
@@ -3068,7 +3068,7 @@
       "adapted-form-sha256": "db6e1e3fcb29871ea867949b2f26d77653bb5928dc00ae26adb33d5d667fdb3f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:seq:1282",
         "runtime:first:1309",
@@ -3102,7 +3102,7 @@
       "adapted-form-sha256": "d97c5a46aa35e1f2e30281ed7b1996d007e3aea6e8a4a4cdbabd18f2d0b8772b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:seq:1282",
         "runtime:first:1309",
@@ -3166,7 +3166,7 @@
       "adapted-form-sha256": "2a8adf3c73a45552f9b9cf903b17a45d1565b5d0b792b5aa16aa0620bb8a3e33",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "source field layout edit/arr"
       ],
@@ -3474,7 +3474,7 @@
       "adapted-form-sha256": "129155e71344259109a0af4de48172ebb927e3074241b5c73462fd36b5bd5c08",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-cli/tests/portable_atoms.rs",
@@ -3501,7 +3501,7 @@
       "adapted-form-sha256": "40dbb461cedbaf792e0e4c79b299c531daa02747df96a9b3da1f5d67dcaaeacb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-cli/tests/portable_atoms.rs",
@@ -3528,7 +3528,7 @@
       "adapted-form-sha256": "c06bc375b34f2914b6aa3f6ccebef3b73d79af55a20e12df3ac2a941bdb71ed6",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-cli/tests/portable_atoms.rs",
@@ -3555,7 +3555,7 @@
       "adapted-form-sha256": "8aab7f29fc0d21246ad8f6845a07b1b3ff4ed2854d7e319fea569b22aa8935fc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-cli/tests/portable_atoms.rs",
@@ -3582,7 +3582,7 @@
       "adapted-form-sha256": "c02346e6ea4f47875fa0cdca709e77a0aa9accbaab297880904502ac8df0fd1f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "IDeref/IMeta/IEquiv/IHash",
         "shared object storage and identity-uid",
@@ -3615,7 +3615,7 @@
       "adapted-form-sha256": "27e8f88e56838b2118a25834dc5169578e0d1a1271722bd36c59bd2884e28af8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IWatchable:820",
         "assoc",
@@ -3647,7 +3647,7 @@
       "adapted-form-sha256": "141df5c9fbfc5923236bd57b2fc73e0e44afe5e5fc5147c3edf64728a2876ac6",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Atom:4613",
         "hash-map",
@@ -3678,7 +3678,7 @@
       "adapted-form-sha256": "3a80fd867761e86e321cc8700a2a61d5d08257603f8af9e1a88ea672669dbadc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Atom:4613",
         "runtime:IReset:898",
@@ -3709,7 +3709,7 @@
       "adapted-form-sha256": "0dee8f0c4eba4b675adcdc7384955ecb28344e37718dfe5095354305f4eb4e95",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Atom:4613",
         "runtime:IReset:898"
@@ -3739,7 +3739,7 @@
       "adapted-form-sha256": "ace87aa72572fe4c10247e46c61970fc79bcb519213599e37acaaa89a5ca8072",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Atom:4613",
         "runtime:ISwap:903",
@@ -3771,7 +3771,7 @@
       "adapted-form-sha256": "0761145cfbf4d35afed050dc25a93c18b6e1e1e67180e17ae8c4fe086259f182",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Atom:4613",
         "runtime:ISwap:903",
@@ -3803,7 +3803,7 @@
       "adapted-form-sha256": "8fcfcdc404062f66048ec91efccb37037fedfd4d359ecf10296218c2fb52086a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Atom:4613",
         "runtime:IReset:898"
@@ -3833,7 +3833,7 @@
       "adapted-form-sha256": "06f3c7be071226895ddcbc31ee9e7a9682d9493b5591825d9219655a055f064b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IDeref:720"
       ],
@@ -3862,7 +3862,7 @@
       "adapted-form-sha256": "42bec06cc5a0f3f6048861cf725739359b6e3cd3909b91b059f08823a146866d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-cli/tests/portable_atoms.rs",
@@ -3889,7 +3889,7 @@
       "adapted-form-sha256": "554a15b86df893524692c5e76f0f1906db7077de5ea3bbec537a0836df594c3f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IWatchable:820"
       ],
@@ -3918,7 +3918,7 @@
       "adapted-form-sha256": "4e8948672e6f024a82e392e6926bee08c2063828bc8e20b419f69696b2d3aa4c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IWatchable:820"
       ],
@@ -3947,7 +3947,7 @@
       "adapted-form-sha256": "3eb1afc8e98963a7441bc014e020fcced3288d3ca7e7cbf04bcc94f79595ffa3",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IVolatile:908",
         "runtime:IDeref:720"
@@ -3977,7 +3977,7 @@
       "adapted-form-sha256": "9f30fa98f9feae880c42caa7c2789dc42951a787b4cc6f79c61e07f78a84c01c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Volatile:4766"
       ],
@@ -4006,7 +4006,7 @@
       "adapted-form-sha256": "2958012d74ec08cffac638ee22e0f20372e06dd2aad1d7cf7d41e5839e377900",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Volatile:4766"
       ],
@@ -4035,7 +4035,7 @@
       "adapted-form-sha256": "1a9a2bb47d0ed6928cec0bc8bf6baa5ce8c2ba304d9d6b098b7a654d5d36966d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IVolatile:908"
       ],
@@ -4064,7 +4064,7 @@
       "adapted-form-sha256": "ea6bcd1574cbbf54bace6090418e2100ed319543fb2a35d5ffac92999bb42256",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4096,7 +4096,7 @@
       "adapted-form-sha256": "0e200947029ff81edafacb508d8c170c933e90678ae7dd1f95b5f8299972ff8c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4161,7 +4161,7 @@
       "adapted-form-sha256": "2f4c7f2a5d1abc5c2584351c913cd74056bb569b3c28f96bb8738d877ed60bb4",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4193,7 +4193,7 @@
       "adapted-form-sha256": "570d7b5554f6967031ba9945385d210acd0f023eb267e386ab5d1179283a19a0",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4225,7 +4225,7 @@
       "adapted-form-sha256": "913f043e0ef32980493963b62ddbac05abfbec891de173946c2c543110e1fa8c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4257,7 +4257,7 @@
       "adapted-form-sha256": "5e13e212288ed28e71a514f043744bb1b9b90e8e45db8ba291f30150ea70492e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4289,7 +4289,7 @@
       "adapted-form-sha256": "1f6b771fa078254ff1ae1b5f643872526d8976d5c808c5fc33aa88c1e2814255",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4321,7 +4321,7 @@
       "adapted-form-sha256": "0888d2e51df8d73bff9b49f634a4cffd71af64dadeb3d1bd1652e71a5e9b58a3",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4353,7 +4353,7 @@
       "adapted-form-sha256": "2a0651909953c1a996f8e3e2744cac193eedfde3d32dcf0481671817dbf73dec",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4385,7 +4385,7 @@
       "adapted-form-sha256": "7917e02245883f326d27c3b2d33906c1af2465b3296742f3e64721340478aab4",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4417,7 +4417,7 @@
       "adapted-form-sha256": "985862b2215a071abdb79e6f1cae3d6da72f16c3a679d0d6e9c36dbaa05677fb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:INamed:888",
         "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter",
@@ -4449,7 +4449,7 @@
       "adapted-form-sha256": "275ee54cd85042a469f25e31bf748dab6a706fc199209cb15f196dc869d7f240",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained nominal protocol dispatch"
       ],
@@ -4477,7 +4477,7 @@
       "adapted-form-sha256": "3f6870b2db2e5474e432dfe1cf2f84d158ac218c60d8231a35a3049d7add2714",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector source protocols, algorithms and nominal storage; declared pending helpers"
       ],
@@ -4505,7 +4505,7 @@
       "adapted-form-sha256": "c895c1930ab96a50b9bef061e299930168ac5901cefd417aaab752e67a23f123",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector source protocols, algorithms and nominal storage; declared pending helpers"
       ],
@@ -4533,7 +4533,7 @@
       "adapted-form-sha256": "11ba143537d3bff1a6301f2dc615f23821727698d0689a19fcc15629ee30b674",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector source protocols, algorithms and nominal storage; declared pending helpers"
       ],
@@ -4561,7 +4561,7 @@
       "adapted-form-sha256": "49b36177303c37298dc202935b553eb937fa21113e94edc3316c5bcd6b665288",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector source protocols, algorithms and nominal storage; declared pending helpers"
       ],
@@ -4589,7 +4589,7 @@
       "adapted-form-sha256": "224e74ae2594ed199e6d75284f2c50578243b4721ab906c4e1050ff88025857e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector source protocols, algorithms and nominal storage; declared pending helpers"
       ],
@@ -4617,7 +4617,7 @@
       "adapted-form-sha256": "0927a28062024772a4968c5708d8d87bf5030473fc84bb7bbd80ca5ac794ab1e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector source protocols, algorithms and nominal storage; declared pending helpers"
       ],
@@ -4757,7 +4757,7 @@
       "adapted-form-sha256": "5999100e5c119d3ea83a85d5b8ba63fde67dbbc8ecaaecc1f809bb2ec3bf73ce",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector source protocols, algorithms and nominal storage; declared pending helpers"
       ],
@@ -4785,7 +4785,7 @@
       "adapted-form-sha256": "82294ac8d8223d93b59ed6fda977920329af81731d4f9e2be2422c392f52594c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector source protocols, algorithms and nominal storage; declared pending helpers"
       ],
@@ -4841,7 +4841,7 @@
       "adapted-form-sha256": "2fa78f62cc7a8a5d12c2b9926c740ca6caebb080c89efacca20e0f2414c7b0f8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector source protocols, algorithms and nominal storage; declared pending helpers"
       ],
@@ -4871,7 +4871,7 @@
       "adapted-form-sha256": "8da0a1d06ad99fd6f778f1eb5ab53be6a50cb7a9927f286e29fa4c02fcbb4c5d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical VectorNode/PersistentVector and source arrays",
         "retained transient edit-token algorithms/protocols"
@@ -4900,7 +4900,7 @@
       "adapted-form-sha256": "4a125d21134326f4d165048296682b8e94d9b99fb5dc3ee7f6bf9170f1a05d60",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical VectorNode/PersistentVector and source arrays",
         "retained transient edit-token algorithms/protocols"
@@ -4929,7 +4929,7 @@
       "adapted-form-sha256": "1664c2f3b4eabe68c2ab11e4f0c05ec1d2e343421f489c3551a2fd3b944e704d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical VectorNode/PersistentVector and source arrays",
         "retained transient edit-token algorithms/protocols"
@@ -5161,7 +5161,7 @@
       "adapted-form-sha256": "1293ea0bcb6c4b19756667b88a22f18b4feee2cb7a2e0c34d664d055cfb2fc87",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical VectorNode/PersistentVector and source arrays",
         "retained transient edit-token algorithms/protocols"
@@ -5190,7 +5190,7 @@
       "adapted-form-sha256": "8cae5b7f5f7f84c97b4cb364e55e7fadd8c02844335495d74f1c6b3e76fd764b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical VectorNode/PersistentVector and source arrays",
         "retained transient edit-token algorithms/protocols"
@@ -5219,7 +5219,7 @@
       "adapted-form-sha256": "cf1a74c9c9cfa5ff048ace71d783cc12b24fffcb8bb33c3fa2f7be7e3dbed192",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical VectorNode/PersistentVector and source arrays",
         "retained transient edit-token algorithms/protocols"
@@ -5248,7 +5248,7 @@
       "adapted-form-sha256": "9b80c7508175c9dd40483a81ae82941a3fae1a4a341561a336dceaa95803ba54",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical VectorNode/PersistentVector and source arrays",
         "retained transient edit-token algorithms/protocols"
@@ -5277,7 +5277,7 @@
       "adapted-form-sha256": "ea524a99cbc3a2a63a20d9fde06cc2df85b561e45a933c5d641d44954b9a0200",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5306,7 +5306,7 @@
       "adapted-form-sha256": "ee9f827657e98068d4628e76fe98f82d279b46ef7745efac02ee529a826bb018",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5335,7 +5335,7 @@
       "adapted-form-sha256": "0e262ad0ffecf590908e084dc088254c3087d22bc6ad281cc6b24cb83e5c8aa4",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5364,7 +5364,7 @@
       "adapted-form-sha256": "79646f4123ce2ba5d2e8482008db6b7b7091b4428994b0f79b9e0dbd426d156b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5393,7 +5393,7 @@
       "adapted-form-sha256": "63c357fe6391b2db8e4a5b4d00521408bad5b8901fce3841c8a6a7081fc38b15",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5422,7 +5422,7 @@
       "adapted-form-sha256": "ce5d5a2b04c2d68029283b186930310cb9387eafb4a597c093405ce1e5678f6a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5451,7 +5451,7 @@
       "adapted-form-sha256": "c023af4b6f25fc29e39ef1ac0af699531d49151db57361d97a529ce0f8abc4d1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5482,7 +5482,7 @@
       "adapted-form-sha256": "88092944c70f0ae4ed96ec7bbf322da8bc6a5087f00c9d0c1b7b2844d8743308",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5511,7 +5511,7 @@
       "adapted-form-sha256": "3bd1d3d4071aaf21cef57429173a845a271f612253e46eee31d72ce5c77cc289",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5540,7 +5540,7 @@
       "adapted-form-sha256": "1156d450a5d9fa02cf9d4a4533c720ca37179491031bfccc169dfd9f82b53bb1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5743,7 +5743,7 @@
       "adapted-form-sha256": "263775aba8c6369725c17953c9ef6418f34de5d8b8ce96751abea701caf6dccb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5859,7 +5859,7 @@
       "adapted-form-sha256": "7b64873a430983fe03a5dafb2b84cfb1bc5812e5d0191e4cd59465c6db799538",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5889,7 +5889,7 @@
       "adapted-form-sha256": "5d79a061e5bbb32ae80ff7c7857fe9ea8fbcbe3615e77a99198910439f8ab234",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5918,7 +5918,7 @@
       "adapted-form-sha256": "dad31044823d406326d43b238f3490d6765f379740a406af39d2f25953f51e7c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5947,7 +5947,7 @@
       "adapted-form-sha256": "e7047fbd895332d8ec972d6c6071f5dfbc678ce703674f778ba9150e64b051e2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -5976,7 +5976,7 @@
       "adapted-form-sha256": "b5e84230489d81208723c799f92b5ad5d4fbc227fac6e49073fd123a3e46de54",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -6005,7 +6005,7 @@
       "adapted-form-sha256": "716f6f3b90d11ba7c3eeabd22dc32420a22a60647967ca40b305926098391ad8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -6035,7 +6035,7 @@
       "adapted-form-sha256": "927068810f1d8a0819dad5c53f7ba8e24e55b7ea1b7fa5a5f92a2e08ddc053ea",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "canonical sequence/vector/identifier protocols and array storage",
         "retained array-map/MapEntry algorithms; declared pending HAMT/ES6 dependencies"
@@ -6151,7 +6151,7 @@
       "adapted-form-sha256": "9fbb6fa1b28e4ac82306b82e0417e3369dcc1d070cdc97003560c62ba4928805",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector/sequence/protocol algorithms",
         "canonical source arrays; typed remainder and ES6/printing dependencies"
@@ -6180,7 +6180,7 @@
       "adapted-form-sha256": "550ec3c46000e3a23e175c5f01fd50264d436737f47baf4eec2c43c8e8420ed2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector/sequence/protocol algorithms",
         "canonical source arrays; typed remainder and ES6/printing dependencies"
@@ -6209,7 +6209,7 @@
       "adapted-form-sha256": "5fbc4536f7003e21ef83d0200c3dfb36a47d72c8aa2890795881d2cbe130c333",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector/sequence/protocol algorithms",
         "canonical source arrays; typed remainder and ES6/printing dependencies"
@@ -6238,7 +6238,7 @@
       "adapted-form-sha256": "081820b16737ea612813d4355faa7c747b7b4bb3aadc9d12241606e24254ef53",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector/sequence/protocol algorithms",
         "canonical source arrays; typed remainder and ES6/printing dependencies"
@@ -6267,7 +6267,7 @@
       "adapted-form-sha256": "8ed5593c472583c6d426a775f6dda280d2a1d968104916f15b4d6d8c2c5f724c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector/sequence/protocol algorithms",
         "canonical source arrays; typed remainder and ES6/printing dependencies"
@@ -6296,7 +6296,7 @@
       "adapted-form-sha256": "8924d405316e46eef13e70f364bab650ac4f4c243d8070f71a3e6d551ce85d36",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector/sequence/protocol algorithms",
         "canonical source arrays; typed remainder and ES6/printing dependencies"
@@ -6325,7 +6325,7 @@
       "adapted-form-sha256": "e4130fa5367256e663b8bbb381d4e07a5dcf38ee52be6ae0b266ffb27c2effd2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained vector/sequence/protocol algorithms",
         "canonical source arrays; typed remainder and ES6/printing dependencies"
@@ -6354,7 +6354,7 @@
       "adapted-form-sha256": "322926833d9616fa167def305c8e33f04cc05e79a7818a10349f1d9e3443854a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained seq/first/next/cons/count and INext"
       ],
@@ -6382,7 +6382,7 @@
       "adapted-form-sha256": "b0b2cc4851ae8f8a2907a4f14bf68d407e627cce95673ea24490199ffeb7e685",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained seq/first/next/cons/count and INext"
       ],
@@ -6410,7 +6410,7 @@
       "adapted-form-sha256": "e81e50ce84dcfa5274cd7ce2cb1a29446cee1131279e17a66ca1fc0794e37b5f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained seq/first/next/cons/count and INext"
       ],
@@ -6466,7 +6466,7 @@
       "adapted-form-sha256": "5bc88c846514d84dcd92c396f8713d369a480141261802d53ac411def2818a17",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "suss.bootstrap/apply-spread",
         "suss.bootstrap/apply-fixed"
@@ -6495,7 +6495,7 @@
       "adapted-form-sha256": "9aedbc443395aee3bb157f3fbeab91205c89ec8c5234f55ad2b671122b765bfb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained first/next and canonical phase protocols"
       ],
@@ -6524,7 +6524,7 @@
       "adapted-form-sha256": "1ac71b7440e63578320694926766d0162b25874aca9122ff048045c535a24d12",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained first/next and canonical phase protocols"
       ],
@@ -6553,7 +6553,7 @@
       "adapted-form-sha256": "679e0beb972288d5f926063de159148cbac230caba367720899a18743308c4a5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained first/next and canonical phase protocols"
       ],
@@ -6582,7 +6582,7 @@
       "adapted-form-sha256": "0713326ba81d7aa403b949152d26e85d7b70c9ee9af424ecc53cf456e9a4e687",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained IMap/ITransientMap/ITransientAssociative",
         "retained first/next/second/nnext and compiled variadic dispatch"
@@ -6612,7 +6612,7 @@
       "adapted-form-sha256": "b5722d7900a20de90e3f8d1f6bbad5c9f1c14c68177b4d18c968984bdfea70eb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained IMap/ITransientMap/ITransientAssociative",
         "retained first/next/second/nnext and compiled variadic dispatch"
@@ -6642,7 +6642,7 @@
       "adapted-form-sha256": "5b59967116cc9e77dbca35adbc9d2d7645dfda25aa1f4ecde70b20509ca4a15e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained IMap/ITransientMap/ITransientAssociative",
         "retained first/next/second/nnext and compiled variadic dispatch"
@@ -6672,7 +6672,7 @@
       "adapted-form-sha256": "37166a8f2b11d1f80d56519e5a27b9a8638091b42e61e471d9eed062ae0e9a92",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -6703,7 +6703,7 @@
       "adapted-form-sha256": "87711389e6bbfaa86f43470b0cce7f733364dc29d3987ad825d012e7c736f470",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -6734,7 +6734,7 @@
       "adapted-form-sha256": "df8fa56924ce7dfa643aacb4f35ab1f8594bd7197fb97cd110e9686c5518ffaa",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -6796,7 +6796,7 @@
       "adapted-form-sha256": "8006287b8628e8706edb4a6292f6d490042ee5e1cb0ac279509ee938002f0db5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -6857,7 +6857,7 @@
       "adapted-form-sha256": "25fd49e3534d867bdd4d66b1e08cf2fb5684c2e30ac5cac80aebe10fdcc3d2de",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "typed remainder and comparisons",
         "guarded binary64 floor/ceil number coercion"
@@ -6915,7 +6915,7 @@
       "adapted-form-sha256": "0f1d463ea226e4906c43bfcc862b998261a06b33dccc3b646d7b37895c4eca09",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -6977,7 +6977,7 @@
       "adapted-form-sha256": "153de2c4cf516fd43a72dd003bb7355dc2695d7381fa0ac8cd9a0d29174658e9",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7225,7 +7225,7 @@
       "adapted-form-sha256": "ba233ea7ac03e762860283c82ca71cb1ead5935c30047d27ff789950b2f2cc96",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7256,7 +7256,7 @@
       "adapted-form-sha256": "d56227b18443f032e9f23f78816e0fb843047d08a9659d34bbca58cd41f433eb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7318,7 +7318,7 @@
       "adapted-form-sha256": "9275bfcd7eb20b580da460f560e60dc2a83b694ac201644181ba9e3c3a68c4c8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7349,7 +7349,7 @@
       "adapted-form-sha256": "0831243a40c1076bc984b36f0b87cea8574fc149cca19935bdfd56e2c51e0dc9",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7411,7 +7411,7 @@
       "adapted-form-sha256": "246beb0c4e8151cb34ba1766fd956abd28bc34dd400c85b59f4f10507cbd055e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7473,7 +7473,7 @@
       "adapted-form-sha256": "988079f450d630fdfc0a15d229400edceb6399aa1b7be544e864fa06323bc7e1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7535,7 +7535,7 @@
       "adapted-form-sha256": "6df4a2664f25cb2d67bc184951822e30a33a5f69d2935c7cd208c7da9ce52c34",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7597,7 +7597,7 @@
       "adapted-form-sha256": "069be03796b07fb946641dc9549f732e7902da732a0925e9178af46c72c898f1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7628,7 +7628,7 @@
       "adapted-form-sha256": "9e28528b91fb80c25c8c827c5906920810243a65731bb8d54d50183776c0c03f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7660,7 +7660,7 @@
       "adapted-form-sha256": "a521289aef63e6e3094ba38e5c4c8e9c907c9753dc731b2387eeac0aac1dd625",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical map/sequence/transient protocols",
         "retained arrays/hash/equality and compiled Object methods",
@@ -7693,7 +7693,7 @@
       "adapted-form-sha256": "78ac8918be5ed45896062c8d41c78778af85d2cd9ab2913c61935da98e9c6513",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained not/apply/="
       ],
@@ -7721,7 +7721,7 @@
       "adapted-form-sha256": "d8f5c6f1236ea91c36e54df25579c1f64181671e32d8992fab48e6e48f3fe4fc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained IAssociative and -assoc",
         "retained first/second/nnext and array/hash map factories"
@@ -7750,7 +7750,7 @@
       "adapted-form-sha256": "7324b203ecd56d1c1119c7754e4da29ff97742e0504e398c8cb54daf0db2ddf1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical sequence/map/vector and transient protocols",
         "source reduce/conj/conj!/transduce and metadata"
@@ -7780,7 +7780,7 @@
       "adapted-form-sha256": "33f8cc2f6bec863b73271df41b75c8d73f72a8d29345977a1734842c4d700d92",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical sequence/map/vector and transient protocols",
         "source reduce/conj/conj!/transduce and metadata"
@@ -7810,7 +7810,7 @@
       "adapted-form-sha256": "a0f8acb4d1d86888a1ad14509a1e0ebc0ecacfdaf0fc42ebcea4fecb305be8e1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical sequence/map/vector and transient protocols",
         "source reduce/conj/conj!/transduce and metadata"
@@ -7840,7 +7840,7 @@
       "adapted-form-sha256": "fc214ee9f3f4fca4632116e9f28e3d51a2f540c2acceecf8d63f0e4ea7845e6d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -7870,7 +7870,7 @@
       "adapted-form-sha256": "ccae9ee350c3e7bbb71d98b0af1b5736d4f0a2cff9f9bf0a90e964175786d2e1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -7900,7 +7900,7 @@
       "adapted-form-sha256": "14c23f92f53ef1429618b287af6ccd72a8e313d45c284dfa5c96d9943759fa7d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -7930,7 +7930,7 @@
       "adapted-form-sha256": "900b4f7760f2218c19acf09da09102b29ed9182c338cbaf9cdd1fa108c254518",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -7960,7 +7960,7 @@
       "adapted-form-sha256": "fb845bc1b591bc4af4ba8d3c10793487ecf37644098262b5e48756a6542f122c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -7990,7 +7990,7 @@
       "adapted-form-sha256": "9faccd6aedfa32f48903fe7fadbfa72eaa764cbfb6b1503c9956f1df2342827d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -8020,7 +8020,7 @@
       "adapted-form-sha256": "7b87349493376599f19a91c68db38233b0a0f5009f8df745943ea136a38e0b07",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -8051,7 +8051,7 @@
       "adapted-form-sha256": "5f3d2b88ceb343ed24e5087e8763b2d64849fd7dcb3de835e1184abae8a8663a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -8081,7 +8081,7 @@
       "adapted-form-sha256": "79a1f4160df89006846882946e44efd83e4d003b720112e0f850c3ce5bf3a756",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -8111,7 +8111,7 @@
       "adapted-form-sha256": "6144d3ff7209e3091caf3fcc46ccfbd8266ee3b802b6d86e6fb10be2d6b85f7c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -8141,7 +8141,7 @@
       "adapted-form-sha256": "b850ae9f1ce50000832d21e1f20ea48a7a4ce3ca53e28b4a5a855288379d2d0a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -8171,7 +8171,7 @@
       "adapted-form-sha256": "5e17581e37737cc97eee64d110b3f512d79b34d7502ff5cb961e6fd610948be7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "retained canonical HAMT/map/sequence and transient protocols",
         "rooted native Error predicate; pending generic ES6 helpers"
@@ -8201,7 +8201,7 @@
       "adapted-form-sha256": "4d95f491cfb78df552974f49b5e9eb8c2ad2756816a0371844f9cc19ed794711",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "ISeq/INext/ISeqable/IPending/IMeta/IWithMeta",
         "List/cons/seq/first/rest/next",
@@ -8233,7 +8233,7 @@
       "adapted-form-sha256": "c82cc213ff35a391c6b4ff4c71b4827af25f03b40d4a8841e1b90866964b161b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "ISeq/INext/ISeqable/IPending/IMeta/IWithMeta",
         "List/cons/seq/first/rest/next",
@@ -8268,7 +8268,7 @@
       "adapted-form-sha256": "3c8eda64d3dd81f033add510b10560cb57da15e8637fb96d70c4619211f0b0c2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "LazySeq/List/Cons/ChunkedCons",
         "IChunk/IChunkedSeq/IChunkedNext",
@@ -8300,7 +8300,7 @@
       "adapted-form-sha256": "4cd67422b96f1506629d5e6d9d2e15d9106f70be6f89ae9f3650822729675845",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "LazySeq/List/Cons/ChunkedCons",
         "IChunk/IChunkedSeq/IChunkedNext",
@@ -8332,7 +8332,7 @@
       "adapted-form-sha256": "d04b050d61869a4fa574f5f6185750e57767822dca8850fa12d381ef9cf959eb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "LazySeq/List/Cons/ChunkedCons",
         "IChunk/IChunkedSeq/IChunkedNext",
@@ -8364,7 +8364,7 @@
       "adapted-form-sha256": "21ee802c701730cda4d39d98ded4efb8909a0b4a8bbd00fcc0de52f5147361fe",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "LazySeq/List/Cons/ChunkedCons",
         "IChunk/IChunkedSeq/IChunkedNext",
@@ -8396,7 +8396,7 @@
       "adapted-form-sha256": "5017afd1fb7696e9f062ac6d751d2e45f51cdd9a2f88d1efedd676b2a06a9fb2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "LazySeq/List/Cons/ChunkedCons",
         "IChunk/IChunkedSeq/IChunkedNext",
@@ -8428,7 +8428,7 @@
       "adapted-form-sha256": "6c8ab9b5421646a80a753ebe68d696112461dd70ccc1099efc362656403b356e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "LazySeq/List/Cons/ChunkedCons",
         "IChunk/IChunkedSeq/IChunkedNext",
@@ -8460,7 +8460,7 @@
       "adapted-form-sha256": "e612f5553e1906de6f36548c7897fa5b62fd24943282176afdaf8c4edacf7341",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "reduce",
         "source-array push method"
@@ -8490,7 +8490,7 @@
       "adapted-form-sha256": "f234eee9f64290676d5162ce8664a521d558f2e0039cb4bb4ff3d43546f25400",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "map-entry?/key/val",
         "vector?/with-meta",
@@ -8522,7 +8522,7 @@
       "adapted-form-sha256": "a72bbea7ec212af154c6fd4e9d33bee81389e78228380b57a00d63166e58b4e5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "seq/next/first",
         "PersistentHashMap.EMPTY",
@@ -8554,7 +8554,7 @@
       "adapted-form-sha256": "8396dff8eb6216b85d91bd41cd6ec93da6a704fd2a9f4f69688cf6ebbe01b78a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "IndexedSeq/zero?",
         "into-array",
@@ -8587,7 +8587,7 @@
       "adapted-form-sha256": "8ef7f26e3e7e9d66bd610a0f5047d8732984901d8fb64fade8812579857017f6",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "nil?",
         "ISeq/satisfies?"
@@ -8616,7 +8616,7 @@
       "adapted-form-sha256": "8964d4e6f28ae22ba18a2466918b39dcc7d010fbfbf51d1b3a0c6866332fa1c7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "PersistentVector",
         "IVector",
@@ -8682,7 +8682,7 @@
       "adapted-form-sha256": "7ac9863500cc07127982b8dbe8ba525868c6f94e5e4bdbe180812c4fbe215bb0",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "PersistentVector",
         "IVector",
@@ -8715,7 +8715,7 @@
       "adapted-form-sha256": "1758c6516d52c5c17f2cf562217986370409d23ecd53c7b78fb395b22008df5d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:js-mod:1220 numeric remainder expansion",
         "suss.bootstrap/f64-remainder",
@@ -8746,7 +8746,7 @@
       "adapted-form-sha256": "df2475b162f093ef3a03b416702efaa4ea80b7267550078bf27387a9040a2a15",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "private scalar coercion/comparison/negation"
       ],
@@ -8774,7 +8774,7 @@
       "adapted-form-sha256": "e91ff97e0fab693b50838193fe023381d6c5b736b354af93fde0cbebf96656cc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "suss.bootstrap/number?",
         "suss.bootstrap/double?",
@@ -8806,7 +8806,7 @@
       "adapted-form-sha256": "a486f49bba9bb810bb15c641b874db538ad64ff0306fe07ce99a38a53126ff14",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "number?",
         "private finite/floor/comparisons",
@@ -8836,7 +8836,7 @@
       "adapted-form-sha256": "05902ce115e1bfe5b25396e4f96c93dd0ac229ac7128a4067520d72558aea319",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "suss.bootstrap/max numeric Object overload",
         "reduce",
@@ -8867,7 +8867,7 @@
       "adapted-form-sha256": "195b46daac59fd15e39a988de263d112ca4105d0ec7e00d0aed4d243d016e764",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "suss.bootstrap/min numeric Object overload",
         "reduce",
@@ -8898,7 +8898,7 @@
       "adapted-form-sha256": "8b4bb632c2430ea71e4c76567faaab16a158ae83aab3ad3939fe723a5cf0a82f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "integer?",
         "zero?",
@@ -8930,7 +8930,7 @@
       "adapted-form-sha256": "a5fcca735a91db07b78b5ab7af76e7ab0ce309804f8a8039e96c9af57e602687",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "even?",
         "not"
@@ -8959,7 +8959,7 @@
       "adapted-form-sha256": "f392f15bd2de1710bcbe34c5d80568e6bca8b5d6a76dc0d8d5e051de389618ad",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "nil?",
         "IStack/-peek"
@@ -8988,7 +8988,7 @@
       "adapted-form-sha256": "ebab2cfee436bbbdca1559c99c1d03fb869a34ea01481cae50451130b0fba54c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "nil?",
         "IStack/-pop"
@@ -9048,7 +9048,7 @@
       "adapted-form-sha256": "0371454e16a5e13a2b420e66d50027f028f8d9534b5636f41159751de0f314b3",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "Object.isMacro/toString",
         "IDeref/IMeta/IWithMeta/IEquiv/IHash/Fn/IFn",
@@ -9079,7 +9079,7 @@
       "adapted-form-sha256": "f0596ba6dbff3860dfddf570185b2f71cf88945b62d5afe013fee1e2152c6771",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "Var nominal descriptor"
       ],
@@ -9107,7 +9107,7 @@
       "adapted-form-sha256": "f2add6631663227f56519693eda2f3cafa97d7c03a27bab991e4af0ed546c678",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "symbol?/string?/var?/keyword?",
         "Var/Symbol/str_",
@@ -9138,7 +9138,7 @@
       "adapted-form-sha256": "ba22278cdf258642a42f381052e468105ecd567bbb33c811d4da88e9786dc4d2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "-write (2 arguments)",
         "-flush (1 argument)"
@@ -9167,7 +9167,7 @@
       "adapted-form-sha256": "7cbc02e6deb39e2b90480e522c0b812350ffdd7e2a02cf7b39a14acf34c6ded0",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-cli/tests/printer_options.rs"
@@ -9193,7 +9193,7 @@
       "adapted-form-sha256": "564ca4ebe618bb3e8c380bb134fa5cd55b65306469dc0c9c4c9e22bfb2e50d51",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-compile/tests/compiled_printing.rs"
@@ -9219,7 +9219,7 @@
       "adapted-form-sha256": "6273282bc799a6ab34f00202b63382500c561fd75733fdfefd26467c5865009f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-compile/tests/compiled_printing.rs"
@@ -9245,7 +9245,7 @@
       "adapted-form-sha256": "ce416ca858b868615e63a98f3bfeae36569c4d09dea707f44ac29e44377c344e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-compile/tests/compiled_printing.rs",
@@ -9272,7 +9272,7 @@
       "adapted-form-sha256": "08d935a5cd887cf2da3d590db823b314700e7bc5369480f758fa772899eea109",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-compile/tests/compiled_printing.rs"
@@ -9298,7 +9298,7 @@
       "adapted-form-sha256": "1c9b8ee32617d9efd340f25828391d0dfa5d0486dea8a3be725ae0f0842aa2be",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-compile/tests/compiled_printing.rs"
@@ -9324,7 +9324,7 @@
       "adapted-form-sha256": "15f34288bd3b9560dd0d1f6ce0c566ec93b6a4991585223204b3602c7f7f8ea0",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-compile/tests/compiled_printing.rs"
@@ -9350,7 +9350,7 @@
       "adapted-form-sha256": "6ac032459def20b4f6153a15caa8eff4a916bfaa5d72c17be8aa53ad1a28499e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-compile/tests/compiled_printing.rs"
@@ -9496,7 +9496,7 @@
       "adapted-form-sha256": "bbd9e2893bb15ab2e424d735e9f490eba210c4c0a8cc238de8406f3b7b375443",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "IWriter/-write",
         "seq/first/next",
@@ -9526,7 +9526,7 @@
       "adapted-form-sha256": "6b161faeda8ef06cdf29e2567ddfc33b0780045d5d9156381603831ca57b7028",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "IWriter/-write/-flush",
         "buffer append method"
@@ -9615,7 +9615,7 @@
       "adapted-form-sha256": "a302b443b932cd7948a34d8884a1522bf17f4044a0d59b2bf740db5c5fb5dcdd",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "IWriter/-write",
         "pr-opts-len",
@@ -9648,7 +9648,7 @@
       "adapted-form-sha256": "f423f1ce015af38c751b3c86930a665c661027e4bf33726f1695d6feb7cbd279",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "pr-opts-meta",
         "boolean",
@@ -9679,7 +9679,7 @@
       "adapted-form-sha256": "17ef047b899d615a7b0a4a6c0236de9ba0f49ec7eda20d86c0abf5890db47ab4",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "pr-writer",
         "seq/first/next",
@@ -9710,7 +9710,7 @@
       "adapted-form-sha256": "c1e03a43a52b46c9e52468d330a18dab0624cfc4cecbf9762b3e4033eb4764a0",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "nil?/ICounted/-count/zero?/seq/not"
       ],
@@ -9769,7 +9769,7 @@
       "adapted-form-sha256": "b04cca38174c08ed9bdab4f9454a3a9093e6cad3e59347a10ffa5bcc782422f9",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "StringBufferWriter/BootstrapPrinterStringBuffer",
         "-pr-writer/-flush",
@@ -9829,7 +9829,7 @@
       "adapted-form-sha256": "6e0fc133a18e3a049f3145bdf2b9f8062e86c58b8117009a52c6b94527b8e30a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "empty?/str_/pr-sb-with-opts"
       ],
@@ -9857,7 +9857,7 @@
       "adapted-form-sha256": "392834e9811b2c524d89c39abf6fb3d5e26b3dcdf97090ba15b9b8ca882035fc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "pr-str-with-opts"
       ],
@@ -9885,7 +9885,7 @@
       "adapted-form-sha256": "992690ae3c073797bef3310d9bb6abe19976f2f6a2d515d41043838ccd717c6c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "empty?/str_/pr-sb-with-opts"
       ],
@@ -9913,7 +9913,7 @@
       "adapted-form-sha256": "7156af861d89261e1d8d463f7454d549eb6385068d988bbb66c4c2a312ea24de",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "prn-str-with-opts"
       ],
@@ -9941,7 +9941,7 @@
       "adapted-form-sha256": "a957a5c9958825c4ad7c4fb33f308e9a796bc40ce8e017a595995abe2a354391",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "binding/*print-readably*/pr-str-with-opts"
       ],
@@ -9969,7 +9969,7 @@
       "adapted-form-sha256": "80f960e8a5fd567ef6c9dc5118a42de3fe901345173c8e48e42e583775b7143e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "binding/*print-readably*/prn-str-with-opts"
       ],
@@ -10037,7 +10037,7 @@
       "adapted-form-sha256": "17464c7cd00380d89da743fd1ca1fd3c9149fa72f099957a7c3b33a4ed51679f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "Keyword/symbol?/keyword?/string?/symbol"
       ],
@@ -10065,7 +10065,7 @@
       "adapted-form-sha256": "447f73a951f6f6d9be455aeeca675caec9dc5d521753d297143e650269150ff6",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:keyword?:3502",
         "runtime:symbol?:1105",
@@ -10095,7 +10095,7 @@
       "adapted-form-sha256": "daf51e40fd86b18c84659d32d98e2912e0b6e7f8fa23556ce7037d76d38a5b12",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:keyword?:3502",
         "runtime:symbol?:1105",
@@ -10125,7 +10125,7 @@
       "adapted-form-sha256": "4f619bb84e08abe4547ca3b43e3051e3692e21bfccdc56d99d51bcdca1b392a7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:keyword?:3502",
         "runtime:symbol?:1105",
@@ -10155,7 +10155,7 @@
       "adapted-form-sha256": "f459e52a11c8783fdfd65274ab9513e4ff8100a7b8282acb0c0ae97360135adb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:keyword?:3502",
         "runtime:symbol?:1105",
@@ -10185,7 +10185,7 @@
       "adapted-form-sha256": "2bc9f0536f87512be520eaa5a50203d5d5ecbb6575a73a99440d53dc00c1cf73",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:keyword?:3502",
         "runtime:symbol?:1105",
@@ -10215,7 +10215,7 @@
       "adapted-form-sha256": "be67b99697b5e3f0b87a1893490ff79ee92ea7c21e99f9933daaf63e73a726d9",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:keyword?:3502",
         "runtime:symbol?:1105",
@@ -10245,7 +10245,7 @@
       "adapted-form-sha256": "b5339269d65d7c36258c3b9df2ce486f187854c3b6ca112f87757b16d13f0f6d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:keyword?:3502",
         "runtime:symbol?:1105",
@@ -10332,7 +10332,7 @@
       "adapted-form-sha256": "15af017597cb629018ca9bbbd563c023060c0ef3a08b353f6ccb0d3d5664f569",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "pr-sequential-writer/key/val/-write/str_"
       ],
@@ -10360,7 +10360,7 @@
       "adapted-form-sha256": "f5994f7a082631f70c45a9415654f423d93ec4ef53163c4640721c27aa8a9a00",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "map?/lift-ns/aget/print-prefix-map/str_"
       ],
@@ -10388,7 +10388,7 @@
       "adapted-form-sha256": "069f4dadec0aba0b0817b792363e02a1f5928393b47771ed8a8ed5cc32f112c5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:when-not:427",
@@ -10425,7 +10425,7 @@
       "adapted-form-sha256": "00c4fc0f2e4a9e2fa29d6175526c58a88f9729fee0981e3fdf1412c2e6bb8196",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:deftype",
         "ISeq/INext/IStack/ICollection/ICounted",
@@ -10457,7 +10457,7 @@
       "adapted-form-sha256": "9933bbf218ea9bb004f07714cf4c38ebd39295fa96cfcdb8973f698665d2d557",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:deftype",
         "ISeq/INext/IStack/ICollection/ICounted",
@@ -10489,7 +10489,7 @@
       "adapted-form-sha256": "682c84520bedbb6ab3cae27d4c3c64ff9a30e5e0a2c36358c38895026da2e074",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:deftype",
         "ISeq/INext/IStack/ICollection/ICounted",
@@ -10521,7 +10521,7 @@
       "adapted-form-sha256": "b1adb346e2c345fa7361c41f97c5dd3dffcd6716cd10e129c5b1dc31c67f8f4b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:ICloneable:614",
@@ -10552,7 +10552,7 @@
       "adapted-form-sha256": "9732565480a3f07d63e58182fc75cfeef66559dece662a96e45a28d5f4230531",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:if-not:359",
@@ -10585,7 +10585,7 @@
       "adapted-form-sha256": "52a8762b616d2eeb98bfd387ee1d7b881d25e886083606529937c0bfecef4a65",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ArrayChunk:3690",
         "macro:aset:1056",
@@ -10619,7 +10619,7 @@
       "adapted-form-sha256": "3fda363305f05804a80be8953add3fb9fccf472f8924d2bb24bf7e55d30c01c7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:ChunkBuffer:3673",
@@ -10651,7 +10651,7 @@
       "adapted-form-sha256": "ce257616fb3a23b6cfcb7e38e0263bd3ce5d101060d90d04862af80b71c46e16",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "live nominal Object method dispatch on ChunkBuffer"
@@ -10681,7 +10681,7 @@
       "adapted-form-sha256": "1e6873d35650951ff90931a2712487833700190d2122e2830741c9ae950aedd1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "live nominal Object method dispatch on ChunkBuffer"
@@ -10711,7 +10711,7 @@
       "adapted-form-sha256": "f1da4ad6b7f6519be2bed91a4e82c2bf37026c93c00c5533a665323e271add3c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:lazy-seq:2285",
@@ -10748,7 +10748,7 @@
       "adapted-form-sha256": "fda0e124f4dd7ceb3d8bf161abee02e1856ab2f1abf75e4e5303ccf93b5e2cad",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:lazy-seq:2285",
@@ -10786,7 +10786,7 @@
       "adapted-form-sha256": "a58beceeb829368c7048c904fecf169f526edff4289e82b4068c8d42564d0710",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:reduce:2628",
@@ -10821,7 +10821,7 @@
       "adapted-form-sha256": "b1e207d553f428b54033a078b2093aa2b18babcd27020f13607938b070b0c7d1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -10852,7 +10852,7 @@
       "adapted-form-sha256": "88f0015b03c6b1abe54df3846a812e146076e59cb95105c6fe39bd1d2678ed6f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defprotocol:2041",
         "shared ABI nominal protocol dispatch"
@@ -10883,7 +10883,7 @@
       "adapted-form-sha256": "25fb6c750b37779953f64a9ab68334758d05ab4a669f17ebfdfad4c445e44f84",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:when-not:427",
@@ -10916,7 +10916,7 @@
       "adapted-form-sha256": "343336b7eab90f119f15fd60e82acd7ef63168c70f8925119043e2034990920b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:seq:1282",
         "macro:defn",
@@ -10947,7 +10947,7 @@
       "adapted-form-sha256": "b86d1f61db9bcff72a2a15419e9f1afbd7a5004dcf43957af5faff013ba9ecfe",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:deftype",
         "runtime:nth",
@@ -10981,7 +10981,7 @@
       "adapted-form-sha256": "607f7ef8b1ad725c6733be1317566a2a902f2dcd8b1900ed5a0e25c8ad63f722",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:with-meta",
@@ -11013,7 +11013,7 @@
       "adapted-form-sha256": "a87e9ef258e42d91b7aa3edc8fb24f24662d373dcb65611aac773d95e7e2456d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:nil?:923",
@@ -11045,7 +11045,7 @@
       "adapted-form-sha256": "0f1235a9474cf12197344260dda5378bc7e0a40bd49c1c57084e60b6e4fa314d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:assoc",
@@ -11078,7 +11078,7 @@
       "adapted-form-sha256": "87ca14975a25421da23845a2a248d9fdfdd84df07a19da7b10645b55d6976e44",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:transient:3987",
@@ -11115,7 +11115,7 @@
       "adapted-form-sha256": "d48cb2b74f0b17c316e028b463b825237531b27ed18bf3f0c2a5e83fb49e1442",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:identity",
@@ -11152,7 +11152,7 @@
       "adapted-form-sha256": "a4199d7af7167ab9968260b7cd2b4dc121f01ff212ee4f90a616dc630a0fc325",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:apply",
@@ -11185,7 +11185,7 @@
       "adapted-form-sha256": "1069dccf012df056cf8de0cb4a464d6cf127bd06b85e1a4860469fab4e9745e7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:vector",
@@ -11219,7 +11219,7 @@
       "adapted-form-sha256": "6ee1aa548f4c53ad7df77dcf2cb16c092df393c3b088c72ff4c7eecba4d16f83",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:some",
@@ -11254,7 +11254,7 @@
       "adapted-form-sha256": "f27b620b5e3f2a63f901df24137c8ed2aeda0df8391dbb3351df45c1686ae39a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:some",
@@ -11294,7 +11294,7 @@
       "adapted-form-sha256": "04ce1271d471b597efbb7aefc08b82296840a94b86df4f2e8cd5ed7584c2daef",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:assoc",
@@ -11326,7 +11326,7 @@
       "adapted-form-sha256": "bf053a0313967fbb98e68b28520f061fd1519e0fe8099d97d0b80f2ecab74f41",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "seq",
         "first",
@@ -11362,7 +11362,7 @@
       "adapted-form-sha256": "54f872f41744defa4dd6afd235103a9cb17c63dab5056b398c24e38b144670fa",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:transient",
@@ -11398,7 +11398,7 @@
       "adapted-form-sha256": "15ca1cf088979f917d2d828a181aea62e3d982d17d583b324ecb985161ff4be9",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "tests/oracle/record-graph-runtime-cases.json",
@@ -11425,7 +11425,7 @@
       "adapted-form-sha256": "bdbbdfad5e6ba70019e94256a320f68906348098c8411f1422cb1a7d757a99da",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:gensym_counter",
@@ -11462,7 +11462,7 @@
       "adapted-form-sha256": "5a0d6b096c3b97a0cccd78e8119904641baef501830ad23a119db77ce6388dca",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "tests/oracle/core-import-cases.json"
@@ -11488,7 +11488,7 @@
       "adapted-form-sha256": "ec14c4a19bf8b52486050619caaf91aa4418b3485ca80aab448b499e0577a274",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:nil?:923",
@@ -11521,7 +11521,7 @@
       "adapted-form-sha256": "87f47a09b52ca605cc4d9584db97042167108f176cae9e0bc7576ae99eee1f0c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:LITE_MODE:56",
@@ -11557,7 +11557,7 @@
       "adapted-form-sha256": "8bb63582e43955aedc74ab526b925748a477b34c8fbc145079e171ca2b1d192a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:reversible?:3356",
@@ -11589,7 +11589,7 @@
       "adapted-form-sha256": "f336bb51fc5c32d5e08ac0410c64ba97075e4ea5a5642297d26e84c7851198c8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:IndexedSeq:1653",
@@ -11621,7 +11621,7 @@
       "adapted-form-sha256": "ec058943f50fefa54b0673d881a8db317f75acd1689b072a4ba61e19f7de9987",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:when-let:412",
@@ -11653,7 +11653,7 @@
       "adapted-form-sha256": "26956bc3c56aee285bc701b8a513e44155ee4ad9bdc47b4e1321ac0dce2c5a30",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:to-array:3819",
         "runtime:IndexedSeq:1653"
@@ -11684,7 +11684,7 @@
       "adapted-form-sha256": "38aed716a08e6d05c5fca7d5c90ff5be6af7c3b1988bc80f75901406615e0b0f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "IComparable",
         "-compare",
@@ -12052,7 +12052,7 @@
       "adapted-form-sha256": "503b6370db9effb96d27b6347d249981a8efd8adddb904943f7ddfc4f583ea38",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "BlackNode/RedNode complete mutually recursive source",
         "instance?/cond/and/if-not/../==/nil? macro paths",
@@ -12087,7 +12087,7 @@
       "adapted-form-sha256": "9670fc210212c24958b0e055f7de697e578ab9686eb3b92cc36ccc4d736ce70b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "BlackNode/RedNode complete mutually recursive source",
         "instance?/cond/and/if-not/../==/nil? macro paths",
@@ -12122,7 +12122,7 @@
       "adapted-form-sha256": "3f6fe7e0aa2f79d967b7eff1c1fdcbd73ca28de21012077d8ba12a6eb7407123",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12153,7 +12153,7 @@
       "adapted-form-sha256": "994cd7c31fd8c0edd204302a17449dcf82020216e65d0d4ad55f1be967c701f1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12184,7 +12184,7 @@
       "adapted-form-sha256": "fd4ebdc6bc195edeab2ea91a857b9cd9884135e4ad82192192b924eade50171f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12215,7 +12215,7 @@
       "adapted-form-sha256": "2dacda141e81c15789a4b8f645e51adcb8a5d7931e2959313bc0ddf25b8e5e83",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12246,7 +12246,7 @@
       "adapted-form-sha256": "becae35f43393961c3105af6169262861b1e01a93922ed821f60c7b95753deac",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12277,7 +12277,7 @@
       "adapted-form-sha256": "d4a8f1f0df49e896f365992b0ae2b1530fb652750ded40fab62c13aa5f42bda4",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12308,7 +12308,7 @@
       "adapted-form-sha256": "8966ce7684d5fa6b632be2bcbc1aa06ac82be2180db7251853d08696824d3ff8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12339,7 +12339,7 @@
       "adapted-form-sha256": "b33ec91c14cf80b4a30efe5dfc260818e34afd751ecbb6a2d8b0ab9fe443ff37",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12370,7 +12370,7 @@
       "adapted-form-sha256": "c63b43e6b1f3fc4ac5d96375446a57ac09c42562b25f6a71a0fb477588ee90da",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12401,7 +12401,7 @@
       "adapted-form-sha256": "466a0ca298098e21eb1dea59bc7334c379c76d251157d6664b32f007544f8072",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12463,7 +12463,7 @@
       "adapted-form-sha256": "03ddd9a3d9766e1ff60d88a4a60780f9a2b74cd80c286c439ca0c56c003393a9",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12649,7 +12649,7 @@
       "adapted-form-sha256": "b92e07ea6f511cbb979ad681a51d0187fec558025c036d054d25243e0de3b466",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12680,7 +12680,7 @@
       "adapted-form-sha256": "b7d5fbd92e99730d776c783a0340157c5b0bd1b190b24185ba5f74d3a68afcd5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12711,7 +12711,7 @@
       "adapted-form-sha256": "bef85e30f81e304475d9c6f4d399966d2507be557ba4c2ab1bc00f38a59efbe1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12742,7 +12742,7 @@
       "adapted-form-sha256": "f56802e21f53778110686d357ab5ccc701a330ee38b5a86ba9b4888ebd044c7d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12774,7 +12774,7 @@
       "adapted-form-sha256": "b77541ee206bf3b696a0b1ea726c4514644d98e2f31b3a723578ed76be9c76b0",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "seq",
         "next",
@@ -12810,7 +12810,7 @@
       "adapted-form-sha256": "25d675169d5ea2d506e8e161a3985345b386aca492963333c87aecc92a982870",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "seq",
         "next",
@@ -12847,7 +12847,7 @@
       "adapted-form-sha256": "64c4104f9a0fbc9b9a6321fb5c584a943eb6b2e50e19160ab1e6f1a63b157dd7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12878,7 +12878,7 @@
       "adapted-form-sha256": "2e735503eb0537b69b91e51ed04f2b4c4fcb6bf7d837aae293c81da8ff45154f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12909,7 +12909,7 @@
       "adapted-form-sha256": "0c4610e537957efa7148ffb664f849c4fce9393d3733e61a626294b5190ecf91",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12940,7 +12940,7 @@
       "adapted-form-sha256": "62a7d96a545c0776734b12978e726adfa3eab58bd4d65a76873d26d113f63ec7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -12971,7 +12971,7 @@
       "adapted-form-sha256": "02f2f81c48e7d56c35855a87ae7ead40e912f8bc0f582d9914792376eb61ed64",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -13002,7 +13002,7 @@
       "adapted-form-sha256": "e0fe304251b80dc41e4ee01a23f6c31f156d1eb9f61a76df32ab9ece62f300e9",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete sorted tree nodes/comparators",
         "whole cursors/iterators and protocol dispatch",
@@ -13033,7 +13033,7 @@
       "adapted-form-sha256": "2ecbe76638d6a2c466bec6cd41592d0889a6e48dcc31b811beceb377491e81cc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "ISeqable/satisfies?",
         "runtime:nil?",
@@ -13065,7 +13065,7 @@
       "adapted-form-sha256": "0b9b42e54842317ddfb30e11daaf6d2f3b22b968d6d02fb23df8cd53c9269e57",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:satisfies?:2253",
@@ -13095,7 +13095,7 @@
       "adapted-form-sha256": "033b6502e90edf48c0c84e7cbfc8aaddcd8e63c7b40698727647b0e57a7761d1",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "macro:satisfies?:2253",
@@ -13125,7 +13125,7 @@
       "adapted-form-sha256": "3539746717bab55960624e82a5f2aac4dbfeb2ab81d2d8baca2849d4f903f924",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "vector?",
         "integer?",
@@ -13161,7 +13161,7 @@
       "adapted-form-sha256": "d97b249349e39c0c87555809570f2960d19fd80bd45d7cac02a7d880837532ee",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:defn:3364",
         "runtime:str_:3106",
@@ -13191,7 +13191,7 @@
       "adapted-form-sha256": "5729eb6e257341d68cf59f1cb3c6010dfa5327ed3d0892de421953dbab7c9c10",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IPending:814",
         "runtime:List:3209"
@@ -13221,7 +13221,7 @@
       "adapted-form-sha256": "0b98e815f5eccc77a092d5ba88583bfb13e8565097f060eecf4b503d01bb07c9",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Cycle:5046"
       ],
@@ -13250,7 +13250,7 @@
       "adapted-form-sha256": "95cd7293814ed735d7793ba020128f60913f8d5d661ddc6b64cc8f5d7c83f921",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "IPending",
         "ISeq/INext/ICollection/IEmptyableCollection",
@@ -13281,7 +13281,7 @@
       "adapted-form-sha256": "96e5ff6d29e212c267b6c57d2a974e591a5aa3882541f093eca79911dd54985f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Repeat:5118",
         "runtime:pos?:298",
@@ -13311,7 +13311,7 @@
       "adapted-form-sha256": "694d1375064d3e94e19ab4607643afecb004f1843eb835a4e1c74efb7d142b54",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "ICounted/ISeq/IIndexed/IChunk",
         "suss.bootstrap/error"
@@ -13340,7 +13340,7 @@
       "adapted-form-sha256": "1340d3a765676685f48bc3267627b9a24f2ed59ec83fb58fb34777ef5a182f4a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "Object.hasNext/next",
         "runtime:pos?:298"
@@ -13398,7 +13398,7 @@
       "adapted-form-sha256": "15b9e9e3dcc1ea3f4302f12fc5784817c6a619e4030bcfb3da259acf0cf55488",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "ICloneable/IWithMeta/IMeta/ISeqable/ISeq/INext/IDrop/IChunkedSeq/IChunkedNext",
         "ICollection/IEmptyableCollection/ISequential/IEquiv/IHash/ICounted/IIndexed/IReduce",
@@ -13430,7 +13430,7 @@
       "adapted-form-sha256": "d300586e1128e421670d8dd795b92125ea4529ab99d9296734c7be5504cb9fdb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "ICloneable/IWithMeta/IMeta/ISeqable/ISeq/INext/IChunkedSeq/IChunkedNext",
         "ICollection/IEmptyableCollection/ISequential/IEquiv/IHash/IReduce",
@@ -13461,7 +13461,7 @@
       "adapted-form-sha256": "3ac938c5b11673530fcb84c5452d7a9da98b0aa9fea8951c409812b06bd0dc91",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Repeat:5118/runtime:repeat:5223",
         "runtime:IntegerRangeChunk:9858/runtime:RangeIterator:9879/runtime:range-count:9890/runtime:IntegerRange:9895/runtime:Range:10024",
@@ -13492,7 +13492,7 @@
       "adapted-form-sha256": "c9c11cefdb6e8512de30c444148f38397a1d81e2b4501b718936d6d3d3c840e7",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "IDrop/-drop",
         "runtime:seq",
@@ -13527,7 +13527,7 @@
       "adapted-form-sha256": "e6c8e739f61453fd5c4a956244affa1395f02ecd88fba3261098e411db391708",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:seq",
         "runtime:next",
@@ -13558,7 +13558,7 @@
       "adapted-form-sha256": "cce229449040acef44cdcb75cc9cf608fda7ba4fce9be03dd4bf04ad48b1c239",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:dorun"
       ],
@@ -13586,7 +13586,7 @@
       "adapted-form-sha256": "a7e91f28760e4448df36aeb33b381a2e63fd6e526c9bd2cdd7137076fba5cc1b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:quot",
         "runtime:fix",
@@ -13616,7 +13616,7 @@
       "adapted-form-sha256": "8cf477e04db027016689d4c544d2b2f19306ab8e408d5e5e0b77b4f58fc33214",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "drop",
         "runtime:seq",
@@ -13650,7 +13650,7 @@
       "adapted-form-sha256": "3f0c8946c4fd5165394b98ab9153d55ccfed02413e757c7838f215445ea2cd2d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "number?",
         "pos?",
@@ -13712,7 +13712,7 @@
       "adapted-form-sha256": "0d66568f7d23604456f6f136715471edcf53a92487b0fdf702a60a47183fc22f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "UNREALIZED-SEED",
         "IPending/IWithMeta/IMeta/ISeq/INext/ICollection/IEmptyableCollection/ISequential/ISeqable/IReduce",
@@ -13742,7 +13742,7 @@
       "adapted-form-sha256": "9c46239fc161a1c1786e03c2b7ca69eea332df6c430c82fa27f96a86f30a190c",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "Iterate"
       ],
@@ -13770,7 +13770,7 @@
       "adapted-form-sha256": "46b6c1e2ba05ccdf49dd4327e82e6ef96c246ea7f1c9f55298ccdf94de100e35",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "find/val/second",
         "map",
@@ -13801,7 +13801,7 @@
       "adapted-form-sha256": "8e77b54ffa59a2fb74bf80a4f728a75d1193c72ab45da7aabd55394022ddc61d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "not/apply"
       ],
@@ -13829,7 +13829,7 @@
       "adapted-form-sha256": "c00532fb2d83bc37dd6f3c62e649af911517950d5c4fea668c400009155ed456",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "filter/complement"
       ],
@@ -13885,7 +13885,7 @@
       "adapted-form-sha256": "27c6ff7fd4d28b085a675bad708d27257637db1e76b6b9cde16a791685ba1d72",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "preserving-reduced/reduce"
       ],
@@ -13913,7 +13913,7 @@
       "adapted-form-sha256": "8d325d86a1e755b082a4fbc6c5909eb6ddda99674f6ed4548e98406f89778cb3",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "comp/map/cat/apply/concat"
       ],
@@ -13941,7 +13941,7 @@
       "adapted-form-sha256": "c1f9898b282d194eb81a80ad443752cba377cc7615bb50911479e16042132cf5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:mapcat:5360"
       ],
@@ -13969,7 +13969,7 @@
       "adapted-form-sha256": "259aaac9d90cb2cf4cb5a95b30a24d51f05bca0df535a030fad71a27b964ebe5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:interleave:5308",
         "runtime:volatile!:4774"
@@ -13998,7 +13998,7 @@
       "adapted-form-sha256": "eb084d4c751d57bb0060a0499ca4bea9d7d973cb2bc00149d78d7c5fbc8acef2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:mapcat:5360"
       ],
@@ -14026,7 +14026,7 @@
       "adapted-form-sha256": "454a3de735b46454cf26ca3c014f99d906a59d61924dc6cfb4658d0118954e3b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:tree-seq:5407",
         "runtime:complement:4454"
@@ -14055,7 +14055,7 @@
       "adapted-form-sha256": "ce6492ece93f8ca2c1f8cc5cdff837bd48906a07743e96f04b6f6135b0689ec8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IDrop:919"
       ],
@@ -14083,7 +14083,7 @@
       "adapted-form-sha256": "ce297a5f7fc5ea7ba30778440dcbfa4ecb6bd0b21dceab9b5b90eed49b7346a2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:doall:10300",
         "runtime:nthrest:2019"
@@ -14112,7 +14112,7 @@
       "adapted-form-sha256": "57ef2271225ce1cf2eaf53536544535552d0ac73dd66e609694f75bb3d77b2cb",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "atom/deref/reset!",
         "seq/first/rest/LazySeq"
@@ -14141,7 +14141,7 @@
       "adapted-form-sha256": "15cce26e7c507c81224dda7763cc1257f861d60e9c4ae6b2d7a047daa24a34cc",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14173,7 +14173,7 @@
       "adapted-form-sha256": "5a5915a7116c81afa833cf58093f3a7aeb39fb35aee1b0ec2eba17437391b1d8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14205,7 +14205,7 @@
       "adapted-form-sha256": "e6fabd2c6792d6bddb7681c3b0be308f0d686fd784d728e8e104faaf3b856ea2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14269,7 +14269,7 @@
       "adapted-form-sha256": "088757ef03285881154021f8f40246c3d79defe1950e7bf0b8ce7eec6b54b456",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14301,7 +14301,7 @@
       "adapted-form-sha256": "63d46c4a2387f83a20c6204e7b1e739b8896aa3f710c284b984f2d292c71d6df",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14365,7 +14365,7 @@
       "adapted-form-sha256": "9c09dd9f89e2b965659bb6ac0533c0e13a99c6afb88e1c79e09c725f951991c2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14429,7 +14429,7 @@
       "adapted-form-sha256": "d2fd9e9929fa89ddd65dfc3d32bdd75cb1eb8e932748553dc32c7a53612a778e",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14461,7 +14461,7 @@
       "adapted-form-sha256": "677f8fa207f8349bcc88748bbf9bd237264cc8612ac4f834413ef780dcc3b5a5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14493,7 +14493,7 @@
       "adapted-form-sha256": "78022e46ebaea7b2a2fd78d10ff771222fa51ccc7c1fa9e32b2409138e9eabc0",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14525,7 +14525,7 @@
       "adapted-form-sha256": "8fd5cd37bf01ddfbdcb4bd1f3ecc9a453eebfeed32c30dd841f35fd6c22402d8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14557,7 +14557,7 @@
       "adapted-form-sha256": "8b6ea95db553f4ebb719937fb50e7b97e56e4529a602cb6c1ac08a034c1a33db",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete transducer buffer/iterator graph",
         "owned array shift and strict call/apply receiver binding",
@@ -14589,7 +14589,7 @@
       "adapted-form-sha256": "03e61a74b6d6906a489e57c744fbc23564e0225f25259b34cd261e59d597a4d8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "compiled closure capture",
         "variadic argument evaluation"
@@ -14620,7 +14620,7 @@
       "adapted-form-sha256": "6b987e832ba2e9f9e2d09a589e0a80e9a4b23812db079276a91fed3eddcf3d29",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete pinned non-coercing initialization",
         "make-array/into-array/seq/ordered aset",
@@ -14652,7 +14652,7 @@
       "adapted-form-sha256": "7288e7908b76027a11c242dc86b1f7dae93367a7a0df99288ae558aeec31c627",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "complete pinned non-coercing initialization",
         "make-array/into-array/seq/ordered aset",
@@ -14684,7 +14684,7 @@
       "adapted-form-sha256": "e35741e35fa7414f3802abbb3033546cb25ea175aabc6f7c81e5e317d3665a99",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IDeref:720",
         "runtime:IPending:814"
@@ -14714,7 +14714,7 @@
       "adapted-form-sha256": "ee7d78058ffbc72753a19afe51750445a3b4ea6856c0bbbae252b057bf3beaa3",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:Delay:10919"
       ],
@@ -14743,7 +14743,7 @@
       "adapted-form-sha256": "d5a9f49a089dcda13fd1e01db251d161ff64e6fe0f2d481968a7878ab14ef960",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:delay?:10937"
       ],
@@ -14772,7 +14772,7 @@
       "adapted-form-sha256": "c0cfc944a368d47bc7ef116aa0efc4be8172b35e7f509a6c47c4412f7e5b1f6a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IPending:814",
         "compiled IPending/-realized? dispatch"
@@ -14803,7 +14803,7 @@
       "adapted-form-sha256": "dd872b6f497f2a0848a6ba7c04b47c0fdc2ba7c1f228f21edd763e6db2d90396",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:deftype",
         "IEquiv/IHash/ILookup/IPrintWithWriter",
@@ -14833,7 +14833,7 @@
       "adapted-form-sha256": "39d3bab84cb9b27d006c16daac625d2de7f10fd324d4bbf749d6c15bae426915",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:TaggedLiteral:11893"
       ],
@@ -14861,7 +14861,7 @@
       "adapted-form-sha256": "d1fe894cf421e13bfdfb7230caa90c7aa1102e459b435edc630d5d4c12463dd4",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:TaggedLiteral:11893",
         "symbol?"
@@ -14890,7 +14890,7 @@
       "adapted-form-sha256": "d197079fa91a5ed6eb86ffcf89939fe1219fbc651e2bf8c7cb94a157390cdca6",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-compile/tests/core_state.rs"
@@ -15000,7 +15000,7 @@
       "adapted-form-sha256": "a170570ad6609853b04cd7282fdd80383005d1138df05a7af97e48fcc9bec9b5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:get-global-hierarchy:11265"
       ],
@@ -15028,7 +15028,7 @@
       "adapted-form-sha256": "fd6f6970f0e4670096a06a3bbd112e7028dbe04eb1d40777ca6043b83a2fcec5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:get-global-hierarchy:11265",
         "runtime:not-empty:4194"
@@ -15057,7 +15057,7 @@
       "adapted-form-sha256": "f7978d768f7af930a2b1ac3a381614f95006e43cf4797ad9ffb7ea8960fd6e89",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:get-global-hierarchy:11265",
         "runtime:not-empty:4194"
@@ -15086,7 +15086,7 @@
       "adapted-form-sha256": "71632a8d7fe2693cd71e3e5ad23ae439d21c88f1335d99dba97e491c361e6bb4",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:get-global-hierarchy:11265",
         "runtime:not-empty:4194"
@@ -15115,7 +15115,7 @@
       "adapted-form-sha256": "9c30112073ea3e64b99efb05324211540f286f3af4d8614d7c24faa512a37cb3",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:swap-global-hierarchy!:11270",
         "runtime:INamed:888",
@@ -15145,7 +15145,7 @@
       "adapted-form-sha256": "e892f48543317f62fad5032f24c38f7ba61c9306beb9a43a371bf5613dbfd806",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:derive:11351",
         "runtime:flatten:5422",
@@ -15176,7 +15176,7 @@
       "adapted-form-sha256": "b8d01df32f4a96966b38cbbef68e64fdbed78d2e578a7a2f05b1d49f59c58761",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "crates/suss-compile/tests/core_state.rs"
@@ -15317,7 +15317,7 @@
       "adapted-form-sha256": "9e7fc481c70d6f866db1eecf77f72123721c0582797672cc2c73d3b996a506dd",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:IMultiFn:11460",
         "runtime:IFn:586",
@@ -15350,7 +15350,7 @@
       "adapted-form-sha256": "d6efdc72af6b9641f205fd6949829c48da9d5f82b11ce046891f62089348ad9a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:MultiFn:11474"
       ],
@@ -15378,7 +15378,7 @@
       "adapted-form-sha256": "7e9854fcc1f79750e1f698b600463d5f557fe5d57ac6dd7e207f716f28a9f794",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:MultiFn:11474"
       ],
@@ -15406,7 +15406,7 @@
       "adapted-form-sha256": "3750e8b5cef8c6aa061226f40700ee070c10718b718b78b95598a4fee8f0be85",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:MultiFn:11474"
       ],
@@ -15434,7 +15434,7 @@
       "adapted-form-sha256": "88360f5313f5867d408c66a47577828f9e5fe262e0b9e3c5953931661587135d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:MultiFn:11474"
       ],
@@ -15462,7 +15462,7 @@
       "adapted-form-sha256": "d1ede77c84dd09f012525c8b59fee738331f57f366cd4272a056c37a72b1d76b",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:MultiFn:11474"
       ],
@@ -15490,7 +15490,7 @@
       "adapted-form-sha256": "68d99fadad2d2d53f7622db6747c1ba8e87b8bc4a958c7994dbc34c21561b938",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:MultiFn:11474"
       ],
@@ -15518,7 +15518,7 @@
       "adapted-form-sha256": "bc5134b6edfa573ea8932e5522922a0eb6ff5b580fe5f08d5ad4ad0f486da500",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:string?",
         "runtime:=="
@@ -15547,7 +15547,7 @@
       "adapted-form-sha256": "27caee5a16e14217ae56b683bfb3aed26e41f42394a2199351f7f4b4190bf77a",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "macro:nil?",
         "runtime:ICollection:630",
@@ -15577,7 +15577,7 @@
       "adapted-form-sha256": "ef5a6ca2a31596447ada74cfe3c318f086e92755a692aa65af765ada2f07c14d",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:ISorted",
         "macro:satisfies?"
@@ -15606,7 +15606,7 @@
       "adapted-form-sha256": "66b0999c59dc9093a56545aeb3485787f1b5365796eb33fe99604cb457ddcbc8",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "suss.bootstrap/long?",
         "runtime:pos?:3077"
@@ -15635,7 +15635,7 @@
       "adapted-form-sha256": "203d7839f89561ac0203c3bc1240ac80f79063deaed62c81b73bf852a7e72abf",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "suss.bootstrap/long?",
         "runtime:neg?:3086"
@@ -15664,7 +15664,7 @@
       "adapted-form-sha256": "e3aa9527ddbe85c5c206033c4bd37b1115c58a7b61293098dc8e7b7ff9cf03b5",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "suss.bootstrap/long?",
         "runtime:neg?:3086",
@@ -15694,7 +15694,7 @@
       "adapted-form-sha256": "949af82ce0e34ee9fad5db0e9c7333064d2412f36cec8bc383522a69fc624c88",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "compare-with",
         "runtime:compare",
@@ -15730,7 +15730,7 @@
       "adapted-form-sha256": "f4006762b46006d72ea89842bb4644a2c7ae06b99de67e022141fc3287dac143",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "suss.bootstrap/parse-decimal-long"
       ],
@@ -15758,7 +15758,7 @@
       "adapted-form-sha256": "df14f797414311525a4fa505f65c67e76006cb70f22e07826c583436dbfe12c9",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:get",
         "runtime:seq:1282",
@@ -15792,7 +15792,7 @@
       "adapted-form-sha256": "112959facfd4b3a311d0a2b1186438d255b45d8fd1775080948b20848366c9d2",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [
         "runtime:get",
         "runtime:assoc",
@@ -17506,7 +17506,7 @@
       "adapted-form-sha256": "20a60e28646cb25bbb570fb4d7ee3225a7d1ddcb85e6332d561ad065a9d5c455",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "tests/oracle/core-import-cases.json"
@@ -17532,7 +17532,7 @@
       "adapted-form-sha256": "d86a2addd52ebd7df3a885d93833c28ccab84792129e22d6ff935807a5c7f170",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":portable",
-      "review-status": ":in-progress",
+      "review-status": ":implemented",
       "dependencies": [],
       "semantic-tests": [
         "tests/oracle/core-import-cases.json",

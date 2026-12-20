@@ -6,6 +6,7 @@ Reads a strict EDN data subset. It does not execute forms or infer portability.
 import argparse
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,7 +25,6 @@ def keyword(name):
 def data(form):
     if form.kind == 'string':
         # EDN strings and JSON strings share these escapes; reject anything else.
-        import json
         return json.loads(form.text)
     if form.kind == 'atom':
         if form.text.startswith(':'):
@@ -82,7 +82,6 @@ SUITE_REFERENCE = ROOT / 'tests/oracle/clojure-test-suite-observations.json'
 
 def suite_identities(path=SUITE_REFERENCE):
     """Test and assertion IDs a review may cite as `clojure-test-suite:<id>`."""
-    import json
     reference = json.loads(path.read_text())
     return set(reference['tests']) | {entry['id'] for entry in reference['assertions']}
 
@@ -194,6 +193,9 @@ def declaration_shape(kind, form, source):
 # timeout deref, resolution environments and live namespaces. Keep the
 # pinned and caller signatures separately visible in the report.
 CALLER_ARITIES = {
+    # A variadic tail in the upstream definition diagnoses extra branches.
+    'macro:if-let:339': ([2, 3], None),
+    'macro:if-some:517': ([2, 3], None),
     'runtime:array:477': ([], 0),
     'runtime:create-ns:12173': ([1], None),
     'runtime:deref:1537': ([1, 3], None),
@@ -230,6 +232,125 @@ def check_reference(reference, root=ROOT):
         raise ValueError(f'missing test: {reference}')
 
 
+# Suss caches failed delays and the latest multimethod dispatch in fields.
+# Show both the public factory accepted here and the pinned upstream shape.
+FACTORY_ARITIES = {'runtime:Delay:10919': 3, 'runtime:MultiFn:11474': 10}
+
+
+def public_status(review, identity):
+    if review['status'] not in (keyword('implemented'), keyword('excluded')):
+        raise ValueError(f'public declaration is not implemented: {identity}')
+
+
+def caller_counts(form, name, direct=True):
+    """Read syntactic call sites. Evaluation remains the corpus runner's job."""
+    if form.kind in ('discard', 'quote', 'syntax-quote'):
+        return
+    parent = None
+    if form.kind == 'list' and form.children:
+        head = bare(form.children[0]).text
+        parent = head.split('/')[-1] if head else None
+        if parent == 'quote':
+            return
+        if direct and head in (name, 'clojure.core/' + name, 'cljs.core/' + name, 'suss.core/' + name):
+            yield len(form.children) - 1
+    for i, child in enumerate(form.children):
+        # A threaded step receives an extra argument. Protocol implementations
+        # declare a method. Calls inside their argument forms and bodies count.
+        thread = (parent in ('->', '->>', 'some->', 'some->>') and i >= 2 or
+                  parent in ('cond->', 'cond->>') and i >= 3 and i % 2 == 1)
+        method = parent in ('reify', 'deftype', 'defrecord', 'defprotocol', 'extend-type', 'extend-protocol')
+        yield from caller_counts(child, name, not (thread or method))
+
+
+def invoke_counts(form):
+    """An IFn method takes its receiver implicitly at the call site."""
+    if form.kind != 'list' or len(form.children) < 3 or form.children[0].text != 'let':
+        return
+    bindings = form.children[1].children
+    for symbol, value in zip(bindings[::2], bindings[1::2]):
+        if value.kind != 'list' or [x.text for x in value.children[:2]] != ['reify', 'IFn']:
+            continue
+        signatures = {len(m.children[1].children) for m in value.children[2:]
+                      if len(m.children) >= 2 and m.children[0].text == '-invoke'
+                      and m.children[1].kind == 'vector'}
+        for body in form.children[2:]:
+            for count in caller_counts(body, symbol.text):
+                if count + 1 in signatures:
+                    yield count + 1
+
+
+def verify_call(source, name, key, reference):
+    forms = Scanner(source).all()
+    if name == '-invoke':
+        counts = [n for f in forms for n in invoke_counts(f)]
+    else:
+        counts = [n for f in forms for n in caller_counts(f, name)]
+    if key.endswith('+'):
+        matches = any(n > int(key[:-1]) for n in counts)
+    else:
+        matches = int(key) in counts
+    if not matches:
+        raise ValueError(f'no {name}/{key} call in {reference}')
+
+
+def verify_rust_test(name, key, reference, root):
+    check_reference(reference, root)
+    path, test = reference.split('::')
+    source = (root / path).read_text()
+    function = re.search(rf'(?m)^#\[test\]\s*fn {re.escape(test)}\(\) \{{', source)
+    if not function:
+        raise ValueError(f'expected a named Rust test: {reference}')
+    body = source[function.end():].split('\n}')[0]
+    # The compiler integrates dt->et when lowering types and records.
+    target = {'3': 'deftype', '4': 'defrecord'}[key] if name == 'dt->et' else name
+    if target not in body:
+        raise ValueError(f'no {target} evidence in {reference}')
+
+
+def verify_arity_evidence(rows, evidence, root=ROOT):
+    """Join caller arities to concrete cases or Rust test functions."""
+    corpus_cases = {}
+    expected = set()
+    for row in rows:
+        if row['status'] == keyword('excluded'):
+            continue
+        tests = {}
+        for name, arities in [(row['name'], row['arities']), *row['members'].items()]:
+            if not arities:
+                continue
+            keys = [str(n) for n in arities[keyword('fixed')]]
+            minimum = arities[keyword('variadic-min')]
+            if minimum is not None:
+                keys.append(f'{minimum}+')
+            tests[name] = {}
+            for key in keys:
+                expected.add((name, key))
+                reference = evidence.get(name, {}).get(key)
+                if not isinstance(reference, str) or not reference:
+                    raise ValueError(f'missing arity evidence: {name}/{key}')
+                path, marker, case = reference.partition('#')
+                if marker:
+                    if path not in corpus_cases:
+                        check_reference(path, root)
+                        cases = json.loads((root / path).read_text())['cases']
+                        corpus_cases[path] = {c['id']: c['source'] for c in cases if 'threw' not in c}
+                    if case not in corpus_cases[path]:
+                        raise ValueError(f'missing successful corpus case: {reference}')
+                    # destructure is integrated into the compiler's binder.
+                    if name != 'destructure':
+                        verify_call(corpus_cases[path][case], name, key, reference)
+                elif '.rs::' in reference:
+                    verify_rust_test(name, key, reference, root)
+                else:
+                    raise ValueError(f'expected a case or a named test: {reference}')
+                tests[name][key] = reference
+        row['arity-evidence'] = tests
+    extra = {(name, key) for name, keys in evidence.items() for key in keys} - expected
+    if extra:
+        raise ValueError(f'unused arity evidence: {sorted(extra)}')
+
+
 def public_report(source, records):
     """Check evidence links and declaration shapes, without claiming tests ran."""
     reviews = data(Scanner(source).all()[0])[keyword('reviews')]
@@ -251,6 +372,11 @@ def public_report(source, records):
             raise ValueError(f'visibility differs from source: {identity}')
         if not public:
             continue
+        public_status(review, identity)
+        upstream_members = members
+        if identity in FACTORY_ARITIES:
+            factory = '->' + record['name']
+            members = {factory: {keyword('fixed'): [FACTORY_ARITIES[identity]], keyword('variadic-min'): None}}
         expected = arities
         if identity in CALLER_ARITIES:
             fixed, minimum = CALLER_ARITIES[identity]
@@ -258,13 +384,15 @@ def public_report(source, records):
         if expected and expected != review['arities']:
             raise ValueError(f'caller arities differ from review: {identity}')
         if review['status'] != keyword('excluded'):
-            if not review['tests'] or review['status'] == keyword('unimplemented'):
+            if not review['tests']:
                 raise ValueError(f'public declaration lacks evidence: {identity}')
             for reference in review['tests']:
                 check_reference(reference)
             if review['adaptation-path']:
                 check_reference(review['adaptation-path'])
-        rows.append(dict(record, **review, upstream=arities, members=members))
+        rows.append(dict(record, **review, upstream=arities, members=members,
+                         **{'upstream-members': upstream_members}))
+    verify_arity_evidence(rows, json.loads((ROOT / 'docs/compatibility/arity-evidence.json').read_text()))
     return rows
 
 
@@ -308,17 +436,110 @@ def printable(value):
     return value.name[1:] if isinstance(value, Keyword) else value
 
 
+BLOB = 'https://github.com/bobby/suss/blob/main/'
+COMPATIBILITY = ROOT / 'docs/compatibility'
+PAGE_HEADER = '<!-- Generated by scripts/cljs_reviews.py --write-pages -->\n\n'
+
+
+def names_table(rows, fields):
+    """Group declarations with the same explanation and retain the phase."""
+    groups = {}
+    for row in rows:
+        key = tuple(row[field] for field in fields)
+        groups.setdefault(key, []).append(row['name'])
+    yield '| Names | ' + ' | '.join(field.capitalize() for field in fields) + ' |'
+    yield '| --- |' + ' --- |' * len(fields)
+    for key, names in sorted(groups.items(), key=lambda item: min(item[1])):
+        names = ', '.join(f'`{name}`' for name in sorted(names))
+        cells = [v.replace('|', r'\|').replace('\n', ' ').replace('*', r'\*') for v in key]
+        yield '| ' + ' | '.join([names, *cells]) + ' |'
+    yield ''
+
+
+def compatibility_page(rows, jvm, differences):
+    excluded = [row for row in rows if row['status'] == 'excluded']
+    evidence = {(name, key) for row in rows for name, calls in row.get('arity-evidence', {}).items()
+                for key in calls}
+    lines = [(COMPATIBILITY / 'core-behavior.md').read_text().rstrip(), '',
+             '## Library functions', '']
+    libraries = {}
+    for entry in Scanner((COMPATIBILITY / 'library-publics.edn').read_text()).all():
+        lib, name, _ = entry.children
+        libraries.setdefault(lib.text, []).append(name.text)
+    for lib, names in sorted(libraries.items()):
+        lines.extend([f'### `clojure.{lib}`', '', ', '.join(f'`{n}`' for n in sorted(names)), ''])
+    lines.extend(['## Scope of the core inventory', '',
+                  f'The [pinned ClojureScript source](https://github.com/clojure/clojurescript/tree/{PIN}) '
+                  f'contributes {len(rows)} public declarations. {len(excluded)} upstream declarations '
+                  f'are excluded. The [arity index]({BLOB}docs/compatibility/arity-evidence.json) '
+                  f'links {len(evidence)} distinct name and arity combinations to corpus cases or named tests. '
+                  'It includes protocol methods and protected constructor checks. A covered arity can '
+                  'still differ on particular inputs.', '',
+                  'An exclusion applies to the specified source declaration. For example, Suss '
+                  'provides its own dynamic `*ns*` and namespace objects. Check the alternative '
+                  'before removing a call.', ''])
+    for phase in sorted({row['phase'] for row in excluded}):
+        phase_rows = [row for row in excluded if row['phase'] == phase]
+        lines.extend([f'### {phase.capitalize()} exclusions ({len(phase_rows)})', '',
+                      *names_table(phase_rows, ('rationale', 'alternative'))])
+    lines.extend(['## Additional Clojure 1.12.6 names', '',
+                  f'The public JVM namespace contributes {len(jvm)} more names after accounting '
+                  'for the declarations, protocol methods and constructors above.', ''])
+    for status, label, fields in [('implemented', 'Adaptations', ('behavior',)),
+                                  ('excluded', 'Exclusions', ('rationale', 'alternative'))]:
+        selected = [row for row in jvm if row['status'] == status]
+        lines.extend([f'### {label} ({len(selected)})', '', *names_table(selected, fields)])
+    lines.extend(['## Vendored suite differences', '',
+                  f'The [reviewed list]({BLOB}docs/compatibility/suite-differences.json) '
+                  'links individual assertions and failed namespace loads to the following '
+                  'decisions and open questions. A matching baseline includes these failures.', ''])
+    for group in differences:
+        link = group['reference']
+        if link.startswith('docs/'):
+            reference = f'[Design decision]({BLOB}{link})'
+        else:
+            reference = f'[Issue #{link.split("/")[-1]}]({link})'
+        lines.extend([f'- {group["summary"]} {reference}', ''])
+    return PAGE_HEADER + '\n'.join(lines)
+
+
+def migration_page():
+    guide = ROOT / 'docs/runtime/core-migration.md'
+
+    def resolve_link(match):
+        path, fragment, anchor = match[1].partition('#')
+        target = (guide.parent / path).resolve().relative_to(ROOT)
+        return f']({BLOB}{target.as_posix()}{fragment}{anchor})'
+
+    return PAGE_HEADER + re.sub(r'\]\((?!https?://|#)([^)]+)\)', resolve_link, guide.read_text())
+
+
+def check_pages(rows, jvm, write):
+    differences = json.loads((COMPATIBILITY / 'suite-differences.json').read_text())
+    pages = {'core-compatibility.md': compatibility_page(printable(rows), jvm, differences),
+             'core-migration.md': migration_page()}
+    for filename, content in pages.items():
+        target = ROOT / 'website/src' / filename
+        if write:
+            target.write_text(content)
+        elif not target.is_file() or target.read_text() != content:
+            raise ValueError(f'{filename} is stale. Run python3 scripts/cljs_reviews.py --write-pages')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reviews', type=Path, default=ROOT / 'docs/compatibility/reviews.edn')
     parser.add_argument('--check-public', action='store_true', help='verify all public evidence links and arities')
     parser.add_argument('--report', action='store_true', help='emit the checked public inventory as JSON')
+    parser.add_argument('--write-pages', action='store_true', help='regenerate the two compatibility pages')
     args = parser.parse_args()
     source, records = args.reviews.read_text(), inventory_records()
     reviewed, unassessed = validate(source, records)
-    if args.check_public or args.report:
+    if args.check_public or args.report or args.write_pages:
         rows = public_report(source, records)
         jvm = jvm_report(rows, json.loads(JVM_INVENTORY.read_text()))
+        if args.check_public or args.write_pages:
+            check_pages(rows, jvm, args.write_pages)
         if args.report:
             print(json.dumps(printable(dict(pin=PIN, public=rows, jvm=jvm)), ensure_ascii=False, indent=2))
             return

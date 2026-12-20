@@ -103,6 +103,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # The foundation job checks the same inputs on code changes.
+      - name: Verify compatibility pages and examples on documentation changes
+        if: needs.changes.outputs.code != 'true'
+        run: |
+          git submodule update --init --depth 1 -- clojurescript
+          python3 scripts/cljs_reviews.py --check-public
+          python3 scripts/test_oracle.py MigrationExamples
       # Raw captures and archives belong in PR or issue comments, or CI
       # artifacts, not in history (#595).
       - name: Reject archives, logs and large added files

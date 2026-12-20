@@ -1,30 +1,61 @@
-# Compatibility & Known Limitations
+# Compatibility and known limitations
 
-Suss targets **Clojure 1.12 semantics** using JVM Clojure 1.12.6 and the vendored [jank-lang/clojure-test-suite](https://github.com/jank-lang/clojure-test-suite) as the behavior oracle—with host-side, lossless value decoding (never trusting self-hosted `clojure.test` verdicts).
+Start with the [migration guide](core-migration.md) for changes to source
+code. Use the [compatibility report](core-compatibility.md) to look up a
+specific exclusion, adaptation or remaining difference.
 
-## Language & Platform Choices
+Suss follows Clojure semantics with a portable WebAssembly runtime. The test
+suite compares results with Clojure 1.12.6 and the vendored
+[jank Clojure test suite](https://github.com/jank-lang/clojure-test-suite).
+The compatibility report distinguishes passing assertions from known failures
+and assertions that could not run.
 
-- **Numbers:** Full Clojure 1.12 numeric tower—`Long` (64-bit), `Double` (binary64), `BigInt` (`N`), `Ratio` (`1/3`), and `BigDecimal` (`M`) with overflow checking, `+'`/`-'`/`*'`, contagion, exact `=` vs. `==`, and 64-bit bitwise operations. Narrow JVM boxed classes (`Byte`, `Short`, `Integer`, `Float`) do not exist as separate value types; narrow types exist as packed WasmGC arrays (`byte-array`, `int-array`, `float-array`, etc.) and at the WIT boundary.
-- **Strings:** UTF-16 code units (matching ClojureScript and Java `String` indexing semantics).
-- **Reader conditionals:** Suss selects `:suss` and `:default` branches in source order. It claims neither `:clj` nor `:cljs`.
-- **No Java or JS interop:** `java.*` classes, `js/` globals, npm, and Closure interop are not part of Suss's compatibility contract. Host capabilities are expressed through typed WIT worlds.
-- **Namespaces:** `suss.core` is canonical; `cljs.core` aliases the same bindings. `.sus`, `.cljs`, and `.cljc` files are accepted.
+## Try portable core functions
 
-## Current Core Coverage & Roadmap
+Run these examples in order in `suss repl`. The website verifier runs the
+same forms against the CLI.
 
-Live milestone and issue state is maintained on [GitHub Milestones](https://github.com/bobby/suss/milestones) and [ROADMAP.md](https://github.com/bobby/suss/blob/main/ROADMAP.md).
+```clojure
+(ns user (:require [clojure.string :as string] [clojure.set :as sets]))
+;; => nil
+```
 
-Core library coverage is **not yet complete** on `main` while [M7 (Portable compatibility beta)](https://github.com/bobby/suss/milestone/8) is in progress. Notable missing forms and namespaces today include:
+```clojure
+(string/join ", " (sort (sets/union #{"tea" "coffee"} #{"tea" "water"})))
+;; => "coffee, tea, water"
+```
 
-- **Core macros & functions:** `for`, `dotimes`, `condp`, `some->`, `time`, `with-out-str`, `subs`, `sort-by`, `keep`, `distinct`, `frequencies`, `memoize`, `format`, `re-find`, `re-matches`, `nthnext`, `pop!`.
-- **Standard library namespaces:** `clojure.string` and `clojure.set`.
+```clojure
+[(vec (for [x [1 2]] (inc x))) (let [a (atom 0)] (dotimes [_ 3] (swap! a inc)) @a) (condp = 3 3 :yes :no) (some-> "abcd" (subs 1 3))]
+;; => [[2 3] 3 :yes "bc"]
+```
 
-See the [M7 milestone](https://github.com/bobby/suss/milestone/8) for the full, live list of open compatibility issues.
+```clojure
+[(vec (sort-by count ["aa" "b"])) (vec (keep identity [nil 1])) (vec (distinct [1 1 2])) (frequencies [:a :a]) (nthnext [1 2] 1) (persistent! (pop! (transient [1 2])))]
+;; => [["b" "aa"] [1] [1 2] {:a 2} (2) [1]]
+```
 
-- **Available today:** WasmGC compiler & runtime, persistent compiled REPL, persistent collections, Clojure 1.12 numeric tower, generic WIT interoperability (records, options, results, variants, resources, futures, streams), WASI 0.3.1 CLI/filesystem/sockets/clocks/random/HTTP components, and whole-component Binaryen `--optimize`.
-- **Portable compatibility beta ([M7](https://github.com/bobby/suss/milestone/8)):** Completing the missing `clojure.core` functions/macros, `clojure.string`/`clojure.set`, and conformance edge cases against JVM Clojure 1.12.6.
-- **Browser beta ([M8](https://github.com/bobby/suss/milestone/9)):** Distributable ES modules, typed DOM/fetch/Promise bridge, and cross-browser semantics corpus.
-- **CSP extension ([M9](https://github.com/bobby/suss/milestone/10)):** `core.async`-style channels, buffers, and `go` state machines built on futures & streams.
+```clojure
+[(with-out-str (print "ok")) ((memoize inc) 1) (re-find #"b+" "abbc") (re-matches #"b+" "bb") (format "%05.2f" 3.14159)]
+;; => ["ok" 2 "bb" "bb" "03.14"]
+```
+
+## Two excluded macros
+
+The portable runtime cannot assume access to a monotonic clock, output or
+object monitors. These forms currently produce unresolved-name diagnostics.
+See the [migration guide](core-migration.md#measure-time-and-protect-shared-state)
+for alternatives.
+
+```clojure
+(time (+ 1 2))
+;; unresolved time
+```
+
+```clojure
+(locking [] 1)
+;; unresolved locking
+```
 
 ## Current Limitations
 

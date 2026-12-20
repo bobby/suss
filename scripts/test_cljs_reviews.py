@@ -216,5 +216,79 @@ class JvmPublics(unittest.TestCase):
                 jvm_report(rows, bad)
 
 
+class PublicCoverage(unittest.TestCase):
+    def test_report_retains_both_phases_and_every_alternative(self):
+        from cljs_reviews import compatibility_page
+        rows = [dict(status='excluded', phase=phase, name=name, rationale='Requires a host',
+                     alternative='Use imports') for phase, name in
+                [('macro', 'shared'), ('runtime', 'shared'), ('runtime', 'other')]]
+        jvm = [dict(status='excluded', name='jvm-only', rationale='Requires Java',
+                    alternative='Use an adapter'),
+               dict(status='implemented', name='portable', behavior='Works in both phases')]
+        page = compatibility_page(rows, jvm, [])
+        self.assertEqual(page.count('`shared`'), 2)
+        self.assertEqual(page.count('Use imports'), 2)
+        for value in ['`other`', '`jvm-only`', 'Use an adapter', '`portable`', 'Works in both phases']:
+            self.assertIn(value, page)
+
+    def test_partial_and_unimplemented_public_rows_fail(self):
+        from cljs_reviews import public_status, keyword
+        for status in ('in-progress', 'unimplemented'):
+            with self.subTest(status=status), self.assertRaisesRegex(ValueError, 'not implemented'):
+                public_status({'status': keyword(status)}, IDENTITY)
+
+    def test_method_declarations_and_thread_steps_are_not_direct_calls(self):
+        from cljs_reviews import verify_call
+        for form in ('(-> 3 (* 5))', '(cond-> 3 true (* 5))', '(some->> 3 (* 5))'):
+            with self.assertRaises(ValueError):
+                verify_call(form, '*', '1', 'fixture')
+        declaration = '(reify P (-method [this x] (identity x)))'
+        with self.assertRaises(ValueError):
+            verify_call(declaration, '-method', '2', 'fixture')
+        verify_call(declaration, 'identity', '1', 'fixture')
+
+    def test_invoke_evidence_matches_receiver_and_arguments(self):
+        from cljs_reviews import verify_call
+        source = '(let [f (reify IFn (-invoke [this x] x) (-invoke [this] nil))] [(f 1) (f 1 2)])'
+        verify_call(source, '-invoke', '2', 'fixture')
+        for n in ('1', '3'):
+            with self.assertRaisesRegex(ValueError, 'no -invoke'):
+                verify_call(source, '-invoke', n, 'fixture')
+
+    def test_arity_references_reject_rust_helpers_and_unrelated_tests(self):
+        from cljs_reviews import verify_rust_test
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / 'case.rs').write_text('fn helper() {}\n#[test]\nfn check() { eval("(work)"); }\n')
+            verify_rust_test('work', '0', 'case.rs::check', root)
+            with self.assertRaisesRegex(ValueError, 'expected a named Rust test'):
+                verify_rust_test('work', '0', 'case.rs::helper', root)
+            with self.assertRaisesRegex(ValueError, 'no unrelated evidence'):
+                verify_rust_test('unrelated', '0', 'case.rs::check', root)
+
+    def test_arity_evidence_requires_a_real_case_and_matching_call(self):
+        from cljs_reviews import keyword, verify_arity_evidence
+        import json
+        from pathlib import Path
+        import tempfile
+
+        shape = {keyword('fixed'): [1], keyword('variadic-min'): 1}
+        row = dict(name='P', status=keyword('implemented'), arities=None, members={'f': shape})
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cases = [{'id': 'one', 'source': "(f x) '(f x y) #_(f x y)"},
+                     {'id': 'more', 'source': '(clojure.core/f x y)'},
+                     {'id': 'error', 'source': '(f x y)', 'threw': 'error'}]
+            (root / 'cases.json').write_text(json.dumps(dict(cases=cases)))
+            one, more = 'cases.json#one', 'cases.json#more'
+            verify_arity_evidence([row], {'f': {'1': one, '1+': more}}, root)
+            for bad in ({'1': one}, {'1': one, '1+': one}, {'1': one, '1+': 'cases.json#missing'},
+                        {'1': one, '1+': 'cases.json#error'}, {'1': one, '1+': more, '2': more}):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    verify_arity_evidence([row], {'f': bad}, root)
+
+
 if __name__ == '__main__':
     unittest.main()

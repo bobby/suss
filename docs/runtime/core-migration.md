@@ -1,9 +1,99 @@
 # Moving portable Clojure and ClojureScript code to Suss
 
-Start the compiled prompt with `suss repl`. Each example below is a complete
-form. The result after `;; =>` is recorded by the pinned JVM Clojure oracle.
-The [expression corpus](../../tests/oracle/expression-core-cases.json) runs
-these same examples in the Runtime and Macro stores.
+Run the examples in `suss repl`. The [expression corpus](../../tests/oracle/expression-core-cases.json)
+executes them in Runtime and Macro. Expected values come from Clojure 1.12.6
+except for the character example, which checks the Suss string model.
+
+## Load libraries
+
+For a file, put `(:require [clojure.string :as string] [clojure.set :as sets])`
+inside the leading `ns` declaration. In the REPL or at the top of `suss -e`,
+evaluate `(require '[clojure.string :as string] '[clojure.set :as sets])`
+before the next example. Keep library names literal. A dependency computed
+from user input cannot be loaded this way. Refer to the
+[namespace guide](runtime-namespaces.md) for phase-specific imports.
+
+```clojure
+(string/join ", " (sort (sets/union #{"tea" "coffee"} #{"tea" "water"})))
+;; => "coffee, tea, water"
+```
+
+## Port character operations
+
+A Suss character literal reads as a one-unit UTF-16 string. It passes
+`string?`, and a one-unit string passes `char?`. The printer quotes the
+string. JVM Clojure would print the character as `\a`. A supplementary
+character such as 😀 spans two indices. Avoid splitting its surrogate pair
+when slicing strings.
+
+```clojure
+[(char? "a") (string? \a) (= \a "a") (pr-str \a) (count "😀")]
+;; => [true true true "\"a\"" 2]
+```
+
+## Replace JVM interop
+
+Use `parse-long` for decimal strings in place of `Long/parseLong`. Check
+for nil on invalid input and overflow.
+
+```clojure
+[(parse-long "42") (parse-long "4x") (parse-long "9223372036854775808")]
+;; => [42 nil nil]
+```
+
+For code that uses `Math/sqrt` only to test distance against a nonnegative
+radius, compare squared values. Keep inputs within the numeric range of the
+chosen operations. If the actual square root is required, pass in a function
+backed by a math library or a typed host import.
+
+```clojure
+(let [within? (fn [x y radius] (<= (+ (* x x) (* y y)) (* radius radius)))] [(within? 3 4 5) (within? 3 4 4)])
+;; => [true false]
+```
+
+Replace `System/currentTimeMillis` with an injected clock returning Unix
+milliseconds. The example fixes the reading so it runs deterministically.
+Use a monotonic clock for elapsed durations.
+
+```clojure
+(let [age-ms (fn [now created] (- (now) created))] (age-ms (constantly 1500) 1200))
+;; => 300
+```
+
+JVM exception classes such as `ArithmeticException` cannot be used as catch
+filters. Signal expected domain failures with `ex-info`. Catch `:default`,
+inspect `ex-data` and rethrow unrelated failures.
+
+```clojure
+(try (throw (ex-info "Zero divisor" {:kind :zero-divisor})) (catch :default e (if (= :zero-divisor (:kind (ex-data e))) :undefined (throw e))))
+;; => :undefined
+```
+
+## Check core idioms
+
+Comprehensions, side effects, conditional dispatch and threading preserve
+source order. Use `some->` when nil should stop the chain.
+
+```clojure
+[(vec (for [x [1 2]] (inc x))) (let [a (atom 0)] (dotimes [_ 3] (swap! a inc)) @a) (condp = 3 3 :yes :no) (some-> "abcd" (subs 1 3))]
+;; => [[2 3] 3 :yes "bc"]
+```
+
+Realize lazy results at the boundary. Convert a transient back to a
+persistent collection before sharing its result.
+
+```clojure
+[(vec (sort-by count ["aa" "b"])) (vec (keep identity [nil 1])) (vec (distinct [1 1 2])) (frequencies [:a :a]) (nthnext [1 2] 1) (persistent! (pop! (transient [1 2])))]
+;; => [["b" "aa"] [1] [1 2] {:a 2} (2) [1]]
+```
+
+Use `with-out-str` to capture printed output. Regular expressions use the
+portable pattern engine. See the formatting limits below.
+
+```clojure
+[(with-out-str (print "ok")) ((memoize inc) 1) (re-find #"b+" "abbc") (re-matches #"b+" "bb") (format "%05.2f" 3.14159)]
+;; => ["ok" 2 "bb" "bb" "03.14"]
+```
 
 ## Preserve false and missing values
 

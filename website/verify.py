@@ -161,13 +161,46 @@ def check_quickstart_and_wit_snippets(suss_bin: str) -> list[str]:
     return errors
 
 
+def check_compatibility(suss_bin: str) -> list[str]:
+    """Run the published examples in order, including failed name lookups."""
+    forms, expected, unresolved = [], [], []
+    for lang, body in extract_fences(SRC / "compatibility.md"):
+        if lang != "clojure":
+            continue
+        source, _, result = body.strip().rpartition("\n")
+        if not source:
+            return ["Compatibility example lacks a source form"]
+        if result.startswith(";; => "):
+            expected.append(result.removeprefix(";; => "))
+        elif result.startswith(";; unresolved "):
+            unresolved.append(result.removeprefix(";; unresolved "))
+        else:
+            return [f"Missing compatibility expectation for {source}"]
+        forms.append(source)
+    if not expected or not unresolved:
+        return ["Compatibility page must exercise working and excluded forms"]
+    proc = subprocess.run([suss_bin, "repl"], input="\n".join(forms) + "\n",
+                          capture_output=True, text=True)
+    diagnostics = []
+    for line in proc.stderr.splitlines():
+        match = re.fullmatch(r"Error: Unresolved Runtime name (\S+) at bytes \d+\.\.\d+", line)
+        if not match:
+            return [f"Unexpected compatibility error: {line}"]
+        diagnostics.append(match.group(1))
+    if proc.returncode or proc.stdout.splitlines() != expected or diagnostics != unresolved:
+        return [f"Compatibility REPL exited {proc.returncode}, expected {expected!r} and "
+                f"unresolved {unresolved!r}, saw {proc.stdout!r} and {proc.stderr!r}"]
+    return []
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suss", help="Path to suss binary to execute quickstart and WIT snippets")
+    parser.add_argument("--suss", help="Path to suss binary to execute quickstart, compatibility and WIT snippets")
     args = parser.parse_args()
 
     errors = check_summary_and_links()
     if args.suss:
+        errors.extend(check_compatibility(args.suss))
         errors.extend(check_quickstart_and_wit_snippets(args.suss))
 
     if errors:
