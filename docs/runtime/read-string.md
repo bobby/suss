@@ -32,8 +32,9 @@ Code forms read as Clojure's reader reads them:
   root, `suss.core`.
 - `#(...)` expands as the compiler expands it, to `(fn* [p1__N# ...] ...)`.
 - `#js {...}` reads as the compiler reads it, as a `js-obj` call.
-- Tags use `*data-readers*`, then the built-in `#queue`, then
-  `*default-data-reader-fn*`; otherwise reading fails with "No reader function
+- Tags use `*data-readers*`, then the built-in readers for `#queue`,
+  `#uuid`, `#inst` and `#suss/biginteger`, then `*default-data-reader-fn*`.
+  Otherwise reading fails with "No reader function
   for tag ...". Tags in unselected conditional branches, and every tag with
   `:read-cond :preserve`, read as `tagged-literal` values.
 - A tag whose name contains a dot is a record literal. `#user.R{:a 1}` builds
@@ -46,11 +47,13 @@ Code forms read as Clojure's reader reads them:
 
 ## `suss.edn/read-string`
 
+The `clojure.edn` namespace exposes the same function as `clojure.edn/read-string`.
+
 `(suss.edn/read-string s)` reads one value and returns nil for nil or empty
 input. `(suss.edn/read-string opts s)` takes `clojure.edn`'s options:
 
 - `:eof`: without it, input with no value fails;
-- `:readers`: a map from tag symbols to functions, tried before `#queue`;
+- `:readers`: a map from tag symbols to functions, tried before the built-in readers.
 - `:default`: a function of the tag and the value, for any other tag.
 
 It reads data only. Quote, syntax quote, unquote and deref sugar, `#()`, `#'`,

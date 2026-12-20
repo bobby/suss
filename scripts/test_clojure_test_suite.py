@@ -215,6 +215,17 @@ class Compare(unittest.TestCase):
     def setUp(self):
         self.reference = reference(oracle_assertion(1), oracle_assertion(2))
 
+    def test_each_difference_needs_one_decision_or_issue(self):
+        _, failures = suite.compare(self.reference, observed([suss_predicate(1)]))
+        self.assertEqual(suite.divergent_counts(failures), {'a.b-test/t': '1/2'})
+        group = dict(assertions=list(failures['assertions']), tests=[], namespaces=[],
+                     summary='Divergent paths', reference='https://github.com/bobby/suss/issues/794')
+        suite.verify_differences([group], failures)
+        for groups in ([], [group, group], [dict(group, reference='TODO')],
+                       [dict(group, tests=['stale'])], [dict(group, summary='')]):
+            with self.assertRaises(ValueError):
+                suite.verify_differences(groups, failures)
+
     def test_all_passing(self):
         counts, failures = suite.compare(self.reference, observed([suss_predicate(1), suss_predicate(2)]))
         self.assertEqual((counts['pass'], counts['guest-judged'], counts['fail']), (2, 0, 0))

@@ -540,6 +540,44 @@ def unexecuted_by_cause(reference, failures):
     return dict(sorted(causes.items()))
 
 
+def divergent_counts(failures):
+    """Report short or extra runs once per test, separately from failed loads."""
+    return {identity.rsplit('#', 1)[0]: reason.removeprefix('count:')
+            for identity, reason in failures['assertions'].items() if reason.startswith('count:')}
+
+
+DIFFERENCES = ROOT / 'docs/compatibility/suite-differences.json'
+
+
+def verify_differences(groups, failures):
+    """Require a unique design decision or follow-up for each reviewed failure."""
+    remaining = {key: set(failures[key]) for key in ('assertions', 'namespaces', 'tests')}
+    if failures['skip-mismatches']:
+        raise ValueError('resolve mismatched skips before reviewing the baseline')
+    for group in groups:
+        if set(group) != {'summary', 'reference', *remaining} or not group['summary'].strip():
+            raise ValueError('invalid suite difference')
+        link = group['reference']
+        if not re.fullmatch(r'https://github.com/bobby/suss/issues/[1-9][0-9]*', link):
+            if not re.fullmatch(r'docs/(?:design|adr)/[\w.-]+\.md(?:#[\w-]+)?', link) or not (
+                    ROOT / link.split('#')[0]).is_file():
+                raise ValueError(f'expected a local decision or an issue URL: {link}')
+        if not any(group[key] for key in remaining):
+            raise ValueError(f'empty difference group: {link}')
+        for key, unassigned in remaining.items():
+            for name in group[key]:
+                if name not in unassigned:
+                    raise ValueError(f'unknown or duplicate {key} entry: {name}')
+                unassigned.remove(name)
+    for key, unassigned in remaining.items():
+        if unassigned:
+            raise ValueError(f'unaccounted {key}: {sorted(unassigned)}')
+
+
+def check_differences(failures):
+    verify_differences(json.loads(DIFFERENCES.read_text(), object_pairs_hook=unique), failures)
+
+
 def reference_text(reference):
     """One assertion per line: compact, with per-assertion diffs."""
     head = {key: value for key, value in reference.items() if key != 'assertions'}
@@ -581,6 +619,8 @@ def main():
         print('legacy overlap:', json.loads(text)['summary'])
         return
     if args.command in ('check', 'lock'):
+        if args.command == 'check' and args.suite == 'suite':
+            check_differences(json.loads(suite['baseline'].read_text(), object_pairs_hook=unique))
         print(f"clojure-test-suite lock: {len(lock['files'])} files at {COMMIT[:12]}; "
               f"{verify_interop()} classified js/ references")
         return
@@ -608,11 +648,15 @@ def main():
         raise ValueError('unexecuted assertion count does not match the identified causes')
     for cause, count in causes.items():
         print(f'  {count} unexecuted assertions in {cause}')
+    for test, ratio in sorted(divergent_counts(failures).items()):
+        print(f'  {test} emitted {ratio} assertions (observed/expected, ordinals unreliable)')
     text = json.dumps(failures, indent=1, ensure_ascii=True) + '\n'
     if args.write:
         suite['baseline'].write_text(text)
         return
     baseline = json.loads(suite['baseline'].read_text(), object_pairs_hook=unique)
+    if args.suite == 'suite':
+        check_differences(baseline)
     if baseline != failures:
         for key in ('namespaces', 'tests', 'assertions'):
             for identity in sorted(set(baseline[key]) | set(failures[key])):
