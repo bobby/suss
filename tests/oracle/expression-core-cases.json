@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "87a98e22f0d13210bc9ffc7da491fecdf24300e651f4c14221caf409e3b33c83",
+  "cases-sha256": "025ccdebd7e66991caab66cc18e83b7480dd5c128ce2cce5d214744b8e03c40c",
   "cases": [
     {
       "id": "expression-core-00",
@@ -633,6 +633,26 @@
       "id": "library-set-union",
       "source": "[(sets/union) (sets/union #{1}) (= #{1 2} (sets/union #{1} #{2})) (= #{1 2 3} (sets/union #{1} #{2} #{3}))]",
       "expected": "[#{} #{1} true true]"
+    },
+    {
+      "id": "library-expand-control",
+      "source": "[(macroexpand-1 '(when a b)) (macroexpand '(when-not a b c)) (macroexpand-1 '(if-not x y)) (macroexpand '(if-not x y)) (macroexpand '(cond a b)) (macroexpand '(cond)) (macroexpand '(declare f g)) (macroexpand-1 '(as-> a x (+ x 1)))]",
+      "expected": "[(if a (do b)) (if a nil (do b c)) (clojure.core/if-not x y nil) (if (clojure.core/not x) y nil) (if a b (clojure.core/cond)) nil (do (def f) (def g)) (clojure.core/let [x a] (+ x 1))]"
+    },
+    {
+      "id": "library-expand-short-circuit",
+      "source": "(let [a (macroexpand-1 '(and a b)) o (macroexpand '(or a b)) t (first (second a)) u (first (second o))] [(first a) (second (second a)) (= (last a) (list 'if t '(clojure.core/and b) t)) (first o) (= (last o) (list 'if u u '(clojure.core/or b))) (macroexpand '(and)) (macroexpand '(or)) (macroexpand '(and (throw :unused)))])",
+      "expected": "[clojure.core/let a true let* true true nil (throw :unused)]"
+    },
+    {
+      "id": "library-expand-binding",
+      "source": "(let [f (macroexpand '(if-let [a 1] a)) t (first (second f))] [(macroexpand-1 '(if-let [a 1] a)) (first f) (= (last f) (list 'if t (list 'clojure.core/let ['a t] 'a) nil)) (macroexpand-1 '(fn [x] x))])",
+      "expected": "[(clojure.core/if-let [a 1] a nil) let* true (fn* ([x] x))]"
+    },
+    {
+      "id": "library-expand-library",
+      "source": "[(first (macroexpand-1 '(doseq [x xs] x))) (first (last (macroexpand-1 '(defn f [x] x)))) (macroexpand '(when a (throw :never))) (macroexpand-1 '(-> x cljs.core/identity))]",
+      "expected": "[clojure.core/loop clojure.core/fn (if a (do (throw :never))) (cljs.core/identity x)]"
     }
   ]
 }
