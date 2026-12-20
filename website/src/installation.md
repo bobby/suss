@@ -46,5 +46,6 @@ Building from source requires Rust edition 2024 (Rust 1.98+):
 git clone https://github.com/bobby/suss.git
 cd suss
 cargo build --release --locked -p suss-cli --bin suss
-./target/release/suss --version
+export PATH="$PWD/target/release:$PATH"
+suss --version
 ```

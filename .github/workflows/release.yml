@@ -116,7 +116,7 @@ jobs:
             ${{ steps.pkg.outputs.archive }}.sha256
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -133,6 +133,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/* \
+          gh release create "$TAG" --verify-tag dist/* \
             --title "Suss $TAG" \
             --generate-notes

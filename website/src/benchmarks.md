@@ -8,16 +8,24 @@ Hardware, engine version and workload all affect the ratios.
 
 ## Architecture Behind the Numbers
 
-1. **Clojure's numeric tower on WasmGC ([ADR-0003](https://github.com/bobby/suss/blob/main/docs/adr/0003-clojure-numeric-tower.md)):**
-   Small 64-bit longs (−2³⁰ to 2³⁰−1) live unallocated in `i31ref` (with sentinels `nil`/`false`/`true`/`undefined` outside `i31`), larger longs and doubles are boxed `i64`/`f64` structs, and locals stay unboxed `i64`/`f64` wherever the compiler proves their type. Wasmtime runs with `Collector::Copying` and a 64 MiB initial GC heap (`SUSS_GC_INITIAL_MIB` overrides).
-2. **Typed per-arity calling convention ([ADR-0004](https://github.com/bobby/suss/blob/main/docs/adr/0004-calling-convention.md)):**
-   Replaced the universal `(env, args-array)` dispatcher with a shared `$closure` supertype and an immutable `$code` struct carrying typed entries `e0`..`e8` plus `spread`, called via `call_ref`. Wrong-arity entries point straight to shared `arity-error-k` helpers—shrinking call sites from 280–490 bytes to ~30 bytes and eliminating argument array allocation on every call.
-3. **Direct linking & inline fast paths:**
-   Shipped core and AOT user code direct-link static function entries (9 instructions per call on Wasmtime). Dynamic var reads check binding frames only for dynamic cells; keywords are interned so keyword `=` is pointer identity (**2.23 ns**); `nil?`, `identical?`, `=`, `hash` for `i31` longs, and monomorphic protocol/named-read/object-method sites use cached fast paths.
-4. **Whole-component Binaryen optimization ([ADR-0005](https://github.com/bobby/suss/blob/main/docs/adr/0005-binaryen.md)):**
-   `suss compile --optimize` merges runtime, bindings, fragments, and adapter via `wasm-merge` and optimizes with `wasm-opt -O3` (Binaryen ≥ 133), reducing shipped component size by ~29% and startup latency.
-5. **Clean layer boundaries ([ADR-0006](https://github.com/bobby/suss/blob/main/docs/adr/0006-implementation-boundaries.md)):**
-   Observable language policy lives in Suss; analysis, lowering, and WIT generation live in Rust; handwritten Wasm is restricted to narrow machine primitives and guarded fast paths.
+1. [Numeric tower](https://github.com/bobby/suss/blob/main/docs/adr/0003-clojure-numeric-tower.md).
+   Longs from −2³⁰ to 2³⁰−1 fit in an `i31ref`. Larger longs and doubles
+   use boxed values. When the compiler proves a local's type, it can keep
+   the number in an `i64` or `f64` local.
+2. [Calling convention](https://github.com/bobby/suss/blob/main/docs/adr/0004-calling-convention.md).
+   A closure has typed entries for zero through eight arguments. A fixed-arity
+   call in that range can pass the arguments directly. Larger calls build an
+   argument array and use the `spread` entry.
+3. Direct linking. Where a function is known at compile time, the compiler
+   can call its entry directly. For dynamic calls, monomorphic call sites can
+   reuse a cached protocol or method lookup.
+4. [Binaryen](https://github.com/bobby/suss/blob/main/docs/adr/0005-binaryen.md).
+   For supported WIT exports, `suss compile --optimize` merges the component's
+   core modules with `wasm-merge` and runs `wasm-opt -O3`. The comparison
+   below uses the default compilation path. It does not require Binaryen.
+5. [Implementation boundaries](https://github.com/bobby/suss/blob/main/docs/adr/0006-implementation-boundaries.md).
+   Suss defines language behavior. Rust handles analysis, lowering and WIT
+   bindings. Direct Wasm emission covers low-level primitives and ABI glue.
 
 ## M15 Final Whole-Program Benchmarks vs. JVM Clojure 1.12.6
 
@@ -38,14 +46,16 @@ The comparison measures execution, excluding source compilation.
 | Whole-Program Benchmark | Suss / JVM Ratio | Gate (≤ 5.0× JVM) |
 | --- | ---: | --- |
 | `fib` | **0.94×** | Pass (faster than JVM) |
-| `string-build` | **2.36×** | Pass (61 KB/run; 55.5× less allocation vs. M15-15) |
+| `string-build` | **2.36×** | Pass (about 61 KB allocated per run) |
 | `into-map` | **3.93×** | Pass |
 | `into-vector` | **4.06×** | Pass |
 | `transduce` | **4.29×** | Pass |
 | `word-frequencies` | **4.35×** | Pass |
 | `lazy-pipeline` | **4.78×** | Pass |
 
-Cumulative M15 gains over the M15-02 baseline: **9.8×–83.6× fewer user-space instructions** across the seven programs; keyword `=` at **2.23 ns**; vector `nth` at **27.13 ns**.
+The same run measured keyword equality at 2.2 ns in Suss and 5.35 ns on
+the JVM. Vector `nth` took 27.1 ns and 6.54 ns respectively. The relative
+cost depends on which operations dominate a workload.
 
 ## Platform Floor Experiments (WasmGC on Wasmtime)
 
@@ -60,7 +70,10 @@ iterations, best of five, with the copying collector and a 64 MiB initial
 heap on macOS 26.5. Other sessions were active and run times varied by up
 to 50%. Treat the ratios as approximate.
 
-A hand-written WasmGC persistent hash map (`PersistentHashMap` bitmap-indexed trie with `Murmur3.hashLong`) on Apple M3 Pro, Wasmtime 49.0.1 vs. JVM Clojure 1.12.6 (Java 21.0.2), 1,024 keys:
+The map is a hand-written WasmGC bitmap-indexed trie with 1,024 keys.
+The table shows the three repeated Wasmtime 49.0.1 runs at the end of the
+recording, after subtracting the control loop. The JVM column uses Clojure
+1.12.6 on Java 21.0.2, also less control. Both ran on an Apple M3 Pro.
 
 | Operation | JVM Clojure | WasmGC Floor (direct) | WasmGC Floor (`call_ref`) |
 | --- | ---: | ---: | ---: |
