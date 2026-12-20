@@ -16,6 +16,7 @@ use suss_reader::{Keyword, Symbol};
 
 mod checked;
 mod control;
+mod inspection;
 struct Expansion {
     context: &'static str,
     next: usize,
@@ -302,7 +303,7 @@ impl Expansion {
         if has_rest {
             bindings.extend([
                 sequence.clone(),
-                call(pattern, "cljs.core/seq", vec![vector.clone()]),
+                call(pattern, "clojure.core/seq", vec![vector.clone()]),
             ]);
         }
         let mut index = 0;
@@ -337,15 +338,15 @@ impl Expansion {
                 // next runs before nested extraction, exactly as pinned pvec.
                 bindings.extend([
                     first.clone(),
-                    call(item, "cljs.core/first", vec![sequence.clone()]),
+                    call(item, "clojure.core/first", vec![sequence.clone()]),
                     sequence.clone(),
-                    call(item, "cljs.core/next", vec![sequence.clone()]),
+                    call(item, "clojure.core/next", vec![sequence.clone()]),
                 ]);
                 first.clone()
             } else {
                 call(
                     item,
-                    "cljs.core/nth",
+                    "clojure.core/nth",
                     vec![
                         vector.clone(),
                         make(item, Kind::Long(index as i64)),
@@ -390,7 +391,7 @@ impl Expansion {
             map.clone(),
             value,
             map.clone(),
-            call(pattern, "cljs.core/--destructure-map", vec![map.clone()]),
+            call(pattern, "clojure.core/--destructure-map", vec![map.clone()]),
         ]);
         let defaults = items
             .chunks_exact(2)
@@ -494,7 +495,7 @@ impl Expansion {
                 // get's third argument is eager, even when the key exists.
                 arguments.push(default);
             }
-            self.bind(bindings, &local, call(&target, "cljs.core/--binding-get", arguments))?;
+            self.bind(bindings, &local, call(&target, "clojure.core/--binding-get", arguments))?;
         }
         Ok(())
     }

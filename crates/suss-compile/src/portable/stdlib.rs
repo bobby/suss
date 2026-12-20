@@ -27,6 +27,14 @@ pub(super) fn source(namespace: &str, phase: Phase) -> Option<(&'static str, &'s
             "<suss-stdlib>/suss/edn.sus",
             include_str!("stdlib/edn.sus"),
         )),
+        ("clojure.set", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/set.sus",
+            include_str!("stdlib/clojure-set.sus"),
+        )),
+        ("clojure.string", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/string.sus",
+            include_str!("stdlib/clojure-string.sus"),
+        )),
         ("clojure.edn", Phase::Runtime | Phase::Macro) => Some((
             "<suss-stdlib>/clojure/edn.sus",
             include_str!("stdlib/clojure-edn.sus"),

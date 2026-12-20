@@ -1,46 +1,7 @@
 //! Install the ordinary compiled macros shared by sessions and AOT.
 use super::*;
 
-pub(super) const NAMES: [&str; 38] = [
-    "->>",
-    "assert",
-    "defmethod",
-    "defmulti",
-    "defn",
-    "defrecord",
-    "delay",
-    "doseq",
-    "lazy-seq",
-    "vswap!",
-    "when-let",
-    "if-some",
-    "when-some",
-    "with-precision",
-    "case",
-    "comment",
-    "defn-",
-    "while",
-    "when-first",
-    "lazy-cat",
-    "some->",
-    "some->>",
-    "cond->",
-    "cond->>",
-    "condp",
-    "for",
-    "amap",
-    "areduce",
-    "doto",
-    "..",
-    "memfn",
-    "extend-protocol",
-    "with-out-str",
-    "dotimes",
-    "divide",
-    "unsafe-bit-and",
-    "unchecked-max",
-    "unchecked-min",
-];
+pub(super) use crate::portable::macros::upstream::COMPILED_MACROS as NAMES;
 
 pub(super) fn install(macros: &mut MacroHost<'_>) -> Result<(), SessionError> {
     macros.enter_namespace("suss.core")?;

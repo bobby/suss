@@ -139,6 +139,7 @@
     },
     {
       "name": "expression-core",
+      "prelude": "tests/oracle/preludes/expression-core.cljc",
       "corpus": "tests/oracle/expression-core-cases.json",
       "readers": [
         "crates/suss-cli/tests/core_import.rs"

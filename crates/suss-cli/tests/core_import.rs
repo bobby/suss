@@ -170,7 +170,7 @@ fn imported_core_matches_jvm_clojure_in_both_phases() {
 #[test]
 fn core_expressions_match_jvm_clojure_in_both_phases() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
-        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/expression-core-cases.json"), None, &mut session);
+        jvm_oracle::assert_matches_jvm(include_str!("../../../tests/oracle/expression-core-cases.json"), Some(include_str!("../../../tests/oracle/preludes/expression-core.cljc")), &mut session);
     }
 }
 

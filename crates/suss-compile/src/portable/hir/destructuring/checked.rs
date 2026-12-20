@@ -186,7 +186,7 @@ impl Expansion {
         let map = self.fresh(pattern, "map");
         out.extend([
             map.clone(),
-            call(pattern, "suss.core/--destructure-map", vec![value]),
+            call(pattern, "clojure.core/--destructure-map", vec![value]),
         ]);
         if let Some(alias) = directive(items, "as") {
             out.extend([alias.clone(), map.clone()]);
@@ -256,18 +256,18 @@ impl Expansion {
             }
             let mut target = target.unwrap_or_else(|| self.fresh(pattern, "unused"));
             let v = if required && missing.is_none() {
-                call(pattern, "suss.core/--binding-req!", args)
+                call(pattern, "clojure.core/--binding-req!", args)
             } else if let Some(m) = missing.filter(|_| required) {
                 let value = self.fresh(pattern, "value");
                 let absent = self.fresh(pattern, "absent");
                 args.push(sentinel.clone());
                 out.extend([
                     value.clone(),
-                    call(pattern, "suss.core/--binding-get", args),
+                    call(pattern, "clojure.core/--binding-get", args),
                     absent.clone(),
                     call(
                         pattern,
-                        "suss.core/identical?",
+                        "clojure.core/identical?",
                         vec![value.clone(), sentinel.clone()],
                     ),
                     m.clone(),
@@ -278,7 +278,7 @@ impl Expansion {
                             absent.clone(),
                             call(
                                 pattern,
-                                "suss.core/assoc",
+                                "clojure.core/assoc",
                                 vec![m.clone(), k.clone(), nil.clone()],
                             ),
                             m.clone(),
@@ -287,7 +287,7 @@ impl Expansion {
                 ]);
                 call(pattern, "if", vec![absent, nil.clone(), value])
             } else {
-                call(pattern, "suss.core/--binding-get", args)
+                call(pattern, "clojure.core/--binding-get", args)
             };
             if let Kind::Map(sub) = &mut target.kind {
                 for d in OUTPUTS {
@@ -335,7 +335,7 @@ impl Expansion {
                 );
                 out.extend([
                     name.clone(),
-                    call(pattern, &format!("suss.core/--binding-{d}"), args),
+                    call(pattern, &format!("clojure.core/--binding-{d}"), args),
                 ]);
             }
         }
@@ -375,7 +375,7 @@ impl Analyzer<'_> {
             2 => outputs.pop().unwrap(),
             _ => call(
                 pattern,
-                "suss.core/some-vals",
+                "clojure.core/some-vals",
                 vec![make(pattern, Kind::Map(outputs))],
             ),
         };

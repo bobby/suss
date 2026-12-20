@@ -60,9 +60,6 @@ class ReviewOverlayTests(unittest.TestCase):
                 validate(source, RECORDS)
 
 
-if __name__ == '__main__':
-    unittest.main()
-
 
 class SuiteReferenceTests(unittest.TestCase):
     def test_reviews_cite_existing_suite_tests_and_assertions(self):
@@ -142,3 +139,57 @@ class RuntimeExposureTests(unittest.TestCase):
             self.assertEqual(str(len(array.children) - 1), case['expected'])
             observed.update(item.text for item in array.children[1:])
         self.assertEqual(expected, observed)
+
+
+class LibraryReviewTests(unittest.TestCase):
+    def test_library_publics_and_executed_caller_arities(self):
+        import json
+        from cljs_inventory import ROOT, Scanner, bare
+        from cljs_reviews import printable, signature
+
+        inventory = ROOT / 'docs/compatibility/library-publics.edn'
+        cases = json.loads((ROOT / 'tests/oracle/expression-core-cases.json').read_text())
+        sources = {row['id']: row['source'] for row in cases['cases']}
+        expected = {}
+        for row in Scanner(inventory.read_text()).all():
+            library, name, args = row.children
+            key = (library.text, name.text)
+            self.assertNotIn(key, expected)
+            expected[key] = printable(signature(args.children))
+
+        actual = {}
+        for library, alias in [('string', 'string'), ('set', 'sets')]:
+            path = ROOT / f'crates/suss-compile/src/portable/stdlib/clojure-{library}.sus'
+            source = path.read_text()
+            for form in Scanner(source).all():
+                if form.children[0].text == 'ns':
+                    continue
+                kind, target, value = form.children
+                self.assertEqual(kind.text, 'def')
+                if ':private' in source[target.start:target.end]:
+                    continue
+                name = bare(target).text
+                self.assertEqual(value.children[0].text, 'fn')
+                methods = value.children[1:]
+                if methods[0].kind == 'atom':
+                    methods = methods[1:]
+                params = ([methods[0]] if methods[0].kind == 'vector'
+                          else [m.children[0] for m in methods])
+                self.assertNotIn((library, name), actual)
+                shape = printable(signature(params))
+                actual[library, name] = shape
+                pending = Scanner(sources[f'library-{library}-{name}']).all()
+                calls = set()
+                while pending:
+                    item = pending.pop()
+                    if item.kind == 'list' and item.children and item.children[0].text == f'{alias}/{name}':
+                        calls.add(len(item.children) - 1)
+                    pending.extend(item.children)
+                self.assertTrue(set(shape['fixed']) <= calls, name)
+                if shape['variadic-min'] is not None:
+                    self.assertGreater(max(calls), shape['variadic-min'], name)
+        self.assertEqual(expected, actual)
+
+
+if __name__ == '__main__':
+    unittest.main()

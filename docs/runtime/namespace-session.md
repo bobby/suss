@@ -7,6 +7,29 @@ reevaluated. Load/reload preserves the caller's namespace and aliases; `:in-ns`
 changes scope without claiming that a file has been loaded. Source roots use the
 existing Session options (the command default is `src`).
 
+In `suss repl` and `suss -e`, a top-level `require` loads a quoted namespace
+or libspec and returns nil. It adds aliases and referrals to the current
+namespace. Earlier aliases survive, and another require reuses the initialized
+module. The same libspec options work in an `ns` declaration and here.
+
+```clojure
+(require '[clojure.string :as string])
+(require '[clojure.set :refer [union]])
+(string/join ", " (sort (union #{1 3} #{2})))  ; "1, 2, 3"
+```
+
+Both libraries ship as Suss source for the Runtime and Macro phases.
+The [public signatures](../compatibility/library-publics.edn) correspond to
+the [JVM cases](../../tests/oracle/expression-core-cases.json). String offsets
+are UTF-16 units. Character literals are one-unit strings, so a literal string
+replacement can mix characters and strings. Pattern replacements accept
+numbered groups and functions over matches, using the Suss regex engine.
+
+Interactive imports are resolved during compilation. Use quoted literal
+specifications at top level and the reload commands above for changed source.
+Computed library names and calls from inside functions are unsupported.
+Use `:require` in the namespace declaration of a source module.
+
 A successful top-level `ns` in an interactive submission provides that namespace
 to subsequent `:require` clauses in the same session and phase. No backing file
 is necessary. Inline declarations do not increment the loaded module count.

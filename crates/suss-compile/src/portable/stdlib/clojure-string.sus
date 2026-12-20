@@ -1,0 +1,160 @@
+;; Suss implementation of the clojure.string API (Clojure 1.12.6).
+;; Character offsets and search bounds are UTF-16 code units.
+(ns clojure.string)
+
+(def ^:private text
+  (fn [x]
+    (if (nil? x) (throw (ex-info "Expected non-nil input" {})) (str x))))
+
+(def ^:private checked
+  (fn [x]
+    (if (string? x) x (throw (ex-info "Expected a string" {:value x})))))
+
+(def join
+  (fn join
+    ([coll] (join "" coll))
+    ([separator coll]
+     (if (seq coll)
+       (reduce (fn [s x] (str s separator x)) (str (first coll)) (next coll))
+       ""))))
+
+(def reverse
+  (fn [s]
+    (loop [i (count (checked s)) result ""]
+      (if (zero? i)
+        result
+        (let [pair? (and (> i 1)
+                         (<= 56320 (.charCodeAt s (dec i)) 57343)
+                         (<= 55296 (.charCodeAt s (- i 2)) 56319))
+              start (- i (if pair? 2 1))]
+          (recur start (str result (subs s start i))))))))
+
+(def upper-case (fn [s] (.toUpperCase (text s))))
+(def lower-case (fn [s] (--string-lower (text s))))
+(def capitalize
+  (fn [s]
+    (let [s (text s)]
+      (if (empty? s) s (str (upper-case (subs s 0 1)) (lower-case (subs s 1)))))))
+
+;; Character.isWhitespace excludes non-breaking spaces, including U+2007.
+(def ^:private whitespace?
+  (fn [ch]
+    (let [c (.charCodeAt ch 0)]
+      (or (<= 9 c 13) (<= 28 c 32) (= c 5760)
+          (and (<= 8192 c 8202) (not= c 8199))
+          (= c 8232) (= c 8233) (= c 8287) (= c 12288)))))
+
+(def blank? (fn [s] (or (not s) (every? whitespace? (checked s)))))
+(def triml
+  (fn [s]
+    (let [n (count (checked s))]
+      (loop [i 0]
+        (if (and (< i n) (whitespace? (nth s i))) (recur (inc i)) (subs s i))))))
+(def ^:private trim-end
+  (fn [s pred]
+    (loop [i (count (checked s))]
+      (if (and (pos? i) (pred (nth s (dec i)))) (recur (dec i)) (subs s 0 i)))))
+(def trimr (fn [s] (trim-end s whitespace?)))
+(def trim (fn [s] (triml (trimr s))))
+(def trim-newline (fn [s] (trim-end s #{"\r" "\n"})))
+
+(def starts-with?
+  (fn [s prefix]
+    (let [s (text s) n (count (checked prefix))]
+      (and (<= n (count s)) (= prefix (subs s 0 n))))))
+(def ends-with?
+  (fn [s suffix]
+    (let [s (text s) i (- (count s) (count (checked suffix)))]
+      (and (>= i 0) (= suffix (subs s i))))))
+
+(def ^:private search
+  (fn [s value start backwards?]
+    (let [s (text s) n (count s) width (count (checked value)) last-start (- n width)
+          start (unchecked-int start)]
+      (loop [i (if backwards? (min start last-start)
+                   (if (zero? width) (min n (max 0 start)) (max 0 start)))]
+        (when (<= 0 i last-start)
+          (if (= value (subs s i (+ i width))) i
+              (recur (if backwards? (dec i) (inc i)))))))))
+(def index-of
+  (fn ([s value] (search s value 0 false))
+      ([s value start] (search s value start false))))
+(def last-index-of
+  (fn ([s value] (search s value 2147483647 true))
+      ([s value start] (search s value start true))))
+(def includes? (fn [s part] (some? (index-of s part))))
+
+(def escape
+  (fn [s cmap]
+    (reduce (fn [out ch] (str out (or (cmap ch) ch))) "" (checked s))))
+(def re-quote-replacement
+  (fn [s] (escape s {"$" "\\$" "\\" "\\\\"})))
+
+;; A group number consumes as many digits as still designate a valid group.
+(def ^:private group-number
+  (fn [groups replacement start]
+    (loop [i start number 0]
+      (let [digit (if (< i (count replacement)) (- (.charCodeAt replacement i) 48) -1)
+            candidate (+ (* 10 number) digit)]
+        (if (and (<= 0 digit 9) (< candidate (count groups)))
+          (recur (inc i) candidate)
+          (if (= start i)
+            (throw (ex-info "Invalid replacement group" {:offset i}))
+            [i number]))))))
+
+(def ^:private expand-replacement
+  (fn [match replacement]
+    (let [groups (if (vector? match) match [match])]
+      (loop [i 0 out ""]
+        (if (< i (count replacement))
+          (let [c (nth replacement i)]
+            (cond
+              (= c "\\") (recur (+ i 2) (str out (nth replacement (inc i))))
+              (= c "$") (let [[end group] (group-number groups replacement (inc i))]
+                          (recur end (str out (nth groups group))))
+              :else (recur (inc i) (str out c))))
+          out)))))
+
+(def ^:private substitute
+  (fn [s match replacement first-only?]
+    (let [s (text s)
+          literal? (string? match)
+          scan (if literal?
+                 (do (checked replacement)
+                     (fn [start _]
+                       (when (<= start (count s))
+                         (when-let [i (index-of s match start)]
+                           [match i (+ i (count match))]))))
+                 (--pattern-scanner match s))]
+      (loop [start 0 previous 0 out ""]
+        (if-let [[value i end] (scan start previous)]
+          (let [part (cond
+                       literal? replacement
+                       (string? replacement) (expand-replacement value replacement)
+                       :else (checked (replacement value)))
+                result (str out (subs s previous i) part)]
+            (if first-only?
+              (str result (subs s end))
+              (recur (if (= i end) (inc end) end) end result)))
+          (str out (subs s previous)))))))
+(def replace (fn [s match replacement] (substitute s match replacement false)))
+(def replace-first (fn [s match replacement] (substitute s match replacement true)))
+
+(def split
+  (fn split
+    ([s pattern] (split s pattern 0))
+    ([s pattern limit]
+     (let [scan (--pattern-scanner pattern s)]
+       (loop [start 0 previous 0 parts []]
+         (if-let [[_ i end] (when (not= (inc (count parts)) limit) (scan start previous))]
+           ;; A zero-width match at the beginning creates no leading element.
+           (if (zero? end)
+             (recur 1 0 parts)
+             (recur (if (= i end) (inc end) end) end (conj parts (subs s previous i))))
+           (if (empty? parts)
+             [s]
+             (loop [result (conj parts (subs s previous))]
+               (if (and (zero? limit) (= "" (peek result)))
+                 (recur (pop result))
+                 result)))))))))
+(def split-lines (fn [s] (split s #"\r?\n")))

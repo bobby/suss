@@ -325,3 +325,38 @@ fn memory_admission_guest_heap_exhaustion_preserves_earlier_values() {
             .any(|line| line == "73")
     );
 }
+
+#[test]
+fn interactive_require_extends_the_current_namespace() {
+    let project = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(project.path().join("src/app")).unwrap();
+    std::fs::write(
+        project.path().join("src/app/util.sus"),
+        "(ns app.util) (defonce calls 0) (def calls (inc calls)) (def value 17)",
+    ).unwrap();
+    let source = concat!(
+        "(ns client)\n",
+        "(require '[app.util :as u])\n",
+        "(require 'app.util '[app.util :refer [value] :rename {value v}])\n",
+        "[u/calls u/value v ::u/x ::x]\n",
+    );
+    let mut repl = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .arg("repl")
+        .current_dir(project.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn().unwrap();
+    repl.stdin.take().unwrap().write_all(source.as_bytes()).unwrap();
+    let repl = repl.wait_with_output().unwrap();
+    let eval = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .args(["-e", source])
+        .current_dir(project.path())
+        .output().unwrap();
+    for output in [&repl, &eval] {
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+        assert!(String::from_utf8_lossy(&output.stdout)
+            .ends_with("[1 17 17 :app.util/x :client/x]\n"), "{output:?}");
+    }
+}

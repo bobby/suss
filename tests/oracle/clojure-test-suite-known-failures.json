@@ -38,10 +38,6 @@
    "stage": "namespace",
    "diagnostic": "clojure.core-test.intern (Some(\"<root>/clojure/core_test/intern.cljc\")): Unresolved Runtime name intern at bytes 230..946"
   },
-  "clojure.core-test.nnext": {
-   "stage": "namespace",
-   "diagnostic": "clojure.set (Some(\"<root>/clojure/core_test/nnext.cljc\")): No source for namespace clojure.set at bytes 52..63"
-  },
   "clojure.core-test.nth": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.nth (Some(\"<root>/clojure/core_test/nth.cljc\")): Unresolved Runtime name re-matcher at bytes 239..5588"
@@ -58,10 +54,6 @@
    "stage": "namespace",
    "diagnostic": "clojure.core-test.rand-int (Some(\"<root>/clojure/core_test/rand_int.cljc\")): Unresolved Runtime name p/when-var-exists at bytes 174..191"
   },
-  "clojure.core-test.random-uuid": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/core_test/random_uuid.cljc\")): No source for namespace clojure.string at bytes 103..117"
-  },
   "clojure.core-test.realized-qmark": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.realized-qmark (Some(\"<root>/clojure/core_test/realized_qmark.cljc\")): Unresolved Runtime name promise at bytes 406..3747"
@@ -77,46 +69,6 @@
   "clojure.core-test.taps": {
    "stage": "namespace",
    "diagnostic": "clojure.core-test.taps (Some(\"<root>/clojure/core_test/taps.cljc\")): Unresolved Runtime name clojure.lang.IPending at bytes 222..3465"
-  },
-  "clojure.string-test.blank-qmark": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/blank_qmark.cljc\")): No source for namespace clojure.string at bytes 47..61"
-  },
-  "clojure.string-test.capitalize": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/capitalize.cljc\")): No source for namespace clojure.string at bytes 46..60"
-  },
-  "clojure.string-test.ends-with-qmark": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/ends_with_qmark.cljc\")): No source for namespace clojure.string at bytes 51..65"
-  },
-  "clojure.string-test.escape": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/escape.cljc\")): No source for namespace clojure.string at bytes 42..56"
-  },
-  "clojure.string-test.lower-case": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/lower_case.cljc\")): No source for namespace clojure.string at bytes 46..60"
-  },
-  "clojure.string-test.replace": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/replace.cljc\")): No source for namespace clojure.string at bytes 896..910"
-  },
-  "clojure.string-test.reverse": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/reverse.cljc\")): No source for namespace clojure.string at bytes 43..57"
-  },
-  "clojure.string-test.split-lines": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/split_lines.cljc\")): No source for namespace clojure.string at bytes 47..61"
-  },
-  "clojure.string-test.starts-with-qmark": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/starts_with_qmark.cljc\")): No source for namespace clojure.string at bytes 53..67"
-  },
-  "clojure.string-test.upper-case": {
-   "stage": "namespace",
-   "diagnostic": "clojure.string (Some(\"<root>/clojure/string_test/upper_case.cljc\")): No source for namespace clojure.string at bytes 46..60"
   }
  },
  "tests": {},
@@ -273,7 +225,13 @@
   "clojure.edn-test.read-string/test-read-string#267": "kind:error",
   "clojure.edn-test.read-string/test-read-string#69": "observation:value",
   "clojure.edn-test.read-string/test-read-string#95": "kind:error",
-  "clojure.edn-test.read-string/test-read-string#96": "kind:error"
+  "clojure.edn-test.read-string/test-read-string#96": "kind:error",
+  "clojure.string-test.blank-qmark/test-blank?#11": "verdict:fail",
+  "clojure.string-test.escape/test-escape#5": "kind:error",
+  "clojure.string-test.replace/test-replace#38": "verdict:fail",
+  "clojure.string-test.replace/test-replace#39": "verdict:fail",
+  "clojure.string-test.replace/test-replace#40": "verdict:fail",
+  "clojure.string-test.split-lines/test-split-lines#14": "verdict:fail"
  },
  "skip-mismatches": []
 }

@@ -339,3 +339,43 @@
     (if (instance? Pattern s) s
       (pattern-from-source s (nth (rx-parse s) 3)))))
 (def ^:private rx-pattern? (fn [x] (instance? Pattern x)))
+
+;; Shared with clojure.string. Keep the compiled pattern private and preserve
+;; offsets into the original input across zero-width matches and anchors.
+(def --pattern-scanner
+  (fn [pattern s]
+    (let [program (rx-program pattern s)]
+      (fn [start previous] (rx-find program s start previous false)))))
+
+;; Final sigma depends on the nearest cased letter in the same word.
+;; Walk over combining marks, digits and internal word punctuation.
+(def ^:private string-cased-neighbor?
+  (fn [s pos direction]
+    (loop [i (+ pos direction)]
+      (let [u (rx-unit s i)
+            j (if (and (neg? direction) (<= 56320 u 57343)
+                       (<= 55296 (rx-unit s (dec i)) 56319)) (dec i) i)
+            c (rx-scalar s j)]
+        (cond
+          (neg? c) false
+          (or (not= c (rx-upper 64 c)) (not= c (rx-lower 64 c))) true
+          (or (<= 768 c 879) (rx-digit? c) (contains? #{39 45 46 95 8217} c))
+          (recur (+ i direction))
+          :else false)))))
+
+(def --string-lower
+  (fn [s]
+    (loop [i 0 result ""]
+      (if (< i (count s))
+        (let [c (rx-scalar s i) low (rx-lower 64 c)
+              text (cond
+                     (and (= c 931) (string-cased-neighbor? s i -1)
+                          (not (string-cased-neighbor? s i 1))) "ς"
+                     (= c 304) "i\u0307"
+                     (= c low) (subs s i (+ i (rx-width c)))
+                     (< low 65536) (suss.bootstrap/string-from-unit low)
+                     :else (let [x (- low 65536)]
+                             (str (suss.bootstrap/string-from-unit (+ 55296 (quot x 1024)))
+                                  (suss.bootstrap/string-from-unit (+ 56320 (rem x 1024))))))]
+          (recur (+ i (rx-width c)) (str result text)))
+        result))))
