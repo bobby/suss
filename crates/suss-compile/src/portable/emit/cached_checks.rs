@@ -4,10 +4,46 @@ use super::*;
 
 use Instruction::*;
 
+/// The values that are a protocol method lookup's result, or nil, on every
+/// path to them: the callees of protocol method calls. A block parameter
+/// qualifies when every jump to its block passes such a value.
+pub(super) fn method_callees(function: &IrFunction) -> std::collections::HashSet<ir::ValueId> {
+    let mut found = std::collections::HashSet::new();
+    let mut nil = std::collections::HashSet::new();
+    for inst in function.blocks.iter().flat_map(|block| &block.instructions) {
+        match &inst.operation {
+            Operation::Nominal { operation: Nominal::MethodGet | Nominal::NativeMethodGet, .. } => { found.insert(inst.result); }
+            Operation::Literal(Literal::Nil) => { nil.insert(inst.result); }
+            _ => {}
+        }
+    }
+    if found.is_empty() { return found; }
+    // Each parameter's incoming values. The entry block's have none.
+    let mut incoming = std::collections::HashMap::<ir::ValueId, Vec<ir::ValueId>>::new();
+    for block in &function.blocks {
+        if let Terminator::Jump { target, arguments } = &block.terminator {
+            for (parameter, argument) in function.blocks[*target].parameters.iter().zip(arguments) {
+                incoming.entry(*parameter).or_default().push(*argument);
+            }
+        }
+    }
+    // Assume every joined value qualifies, then drop those a path refutes.
+    found.extend(incoming.keys().copied());
+    loop {
+        let refuted = incoming.iter()
+            .filter(|(parameter, values)| found.contains(*parameter)
+                && values.iter().any(|value| !found.contains(value) && !nil.contains(value)))
+            .map(|(parameter, _)| *parameter)
+            .collect::<Vec<_>>();
+        if refuted.is_empty() { return found; }
+        for parameter in refuted { found.remove(&parameter); }
+    }
+}
+
 impl FunctionPlan<'_> {
     pub(super) fn callee_check(&self, function: &mut Function, inst: &ir::Instruction, callee: ir::ValueId) {
         let Self { context, ir, offset, .. } = *self;
-        let Context { links, literals, callee_sites, sentinels, .. } = *context;
+        let Context { links, literals, callee_sites, wide_call_sites, sentinels, .. } = *context;
         let index = |name: &str| context.index(name);
         let operand = callee.0 as u32;
         let callee = operand + offset;
@@ -26,6 +62,10 @@ impl FunctionPlan<'_> {
             function.instruction(&RefTestNonNull(HeapType::Concrete(links.link_type)));
         } else if let Some(&site) = callee_sites.get(&(ir as *const IrFunction as usize, inst.result.0 as u32)) {
             function.instruction(&GlobalGet(site)).instruction(&RefEq);
+            if wide_call_sites.contains(&site) {
+                function.instruction(&LocalGet(callee)).instruction(&GlobalGet(site + 2)).instruction(&RefEq)
+                    .instruction(&I32Or);
+            }
         } else {
             function.instruction(&Drop).instruction(&I32Const(0));
         }

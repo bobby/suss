@@ -5,7 +5,7 @@ use Instruction::*;
 impl FunctionPlan<'_> {
     pub(super) fn closures(&self, function: &mut Function, inst: &ir::Instruction, block: &ir::Block, data: &mut LiteralData) -> Result<(), Diagnostic> {
         let Self { context, ir, entry, locals, offset, scratch, callee, known, linked, resumable, .. } = *self;
-        let Context { layout, links, call_sites, literals, .. } = *context;
+        let Context { layout, links, call_sites, wide_call_sites, literals, .. } = *context;
         let fail = |message: &str| Diagnostic { span: ir.span.clone(), message: message.into() };
         let index = |name: &str| context.index(name);
         let sentinels = context.sentinels;
@@ -99,24 +99,59 @@ impl FunctionPlan<'_> {
                     // fallback that calls the runtime's `call-k`.
                     let k = arguments.len() as u32;
                     let site = call_sites[&(ir as *const IrFunction as usize, inst.result.0 as u32)];
-                    function
-                        .instruction(&GlobalGet(site))
-                        .instruction(&LocalGet(callee_local))
-                        .instruction(&RefEq)
-                        .instruction(&I32Eqz)
-                        .instruction(&If(BlockType::Empty))
-                        .instruction(&LocalGet(callee_local))
-                        .instruction(&Call(index(runtime_abi::CALL_ENTRY_EXPORTS[k as usize])))
-                        .instruction(&GlobalSet(site + 1))
-                        .instruction(&LocalGet(callee_local))
-                        .instruction(&GlobalSet(site))
-                        .instruction(&End)
-                        .instruction(&LocalGet(callee_local));
-                    for value in arguments {
-                        function.instruction(&LocalGet(value.0 as u32 + offset));
+                    if wide_call_sites.contains(&site) {
+                        // A protocol method's site: a miss keeps the newer
+                        // callee as the older (#801).
+                        let entry = BlockType::Result(ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::CALL + k) }));
+                        function.instruction(&LocalGet(callee_local));
+                        for value in arguments {
+                            function.instruction(&LocalGet(value.0 as u32 + offset));
+                        }
+                        function
+                            .instruction(&GlobalGet(site))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&RefEq)
+                            .instruction(&If(entry))
+                            .instruction(&GlobalGet(site + 1))
+                            .instruction(&Else)
+                            .instruction(&GlobalGet(site + 2))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&RefEq)
+                            .instruction(&If(entry))
+                            .instruction(&GlobalGet(site + 3))
+                            .instruction(&Else)
+                            .instruction(&GlobalGet(site))
+                            .instruction(&GlobalSet(site + 2))
+                            .instruction(&GlobalGet(site + 1))
+                            .instruction(&GlobalSet(site + 3))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&Call(index(runtime_abi::CALL_ENTRY_EXPORTS[k as usize])))
+                            .instruction(&GlobalSet(site + 1))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&GlobalSet(site))
+                            .instruction(&GlobalGet(site + 1))
+                            .instruction(&End)
+                            .instruction(&End);
+                    } else {
+                        function
+                            .instruction(&GlobalGet(site))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&RefEq)
+                            .instruction(&I32Eqz)
+                            .instruction(&If(BlockType::Empty))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&Call(index(runtime_abi::CALL_ENTRY_EXPORTS[k as usize])))
+                            .instruction(&GlobalSet(site + 1))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&GlobalSet(site))
+                            .instruction(&End)
+                            .instruction(&LocalGet(callee_local));
+                        for value in arguments {
+                            function.instruction(&LocalGet(value.0 as u32 + offset));
+                        }
+                        function.instruction(&GlobalGet(site + 1));
                     }
                     function
-                        .instruction(&GlobalGet(site + 1))
                         .instruction(&if tail { ReturnCallRef(runtime_abi::CALL + k) } else { CallRef(runtime_abi::CALL + k) })
                         .instruction(&LocalSet(inst.result.0 as u32 + offset));
                 } else {
