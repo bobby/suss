@@ -132,7 +132,8 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             }
         }
     }
-    // `instance?` tests keep their last source class and its descriptor (#801).
+    // `instance?` tests keep their last source class, its descriptor and the
+    // last object descriptor refused for it (#801).
     let mut instance_site_list = vec![];
     for function in std::iter::once(ir).chain(bodies.iter().map(|body| &body.function))
         .chain(futures.iter().map(|body| &body.continuation.function))
@@ -513,9 +514,9 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         .collect::<std::collections::HashMap<_, _>>();
     let first_instance_site = first_construct_site + 2 * construct_site_list.len() as u32;
     let instance_sites = instance_site_list.iter().enumerate()
-        .map(|(index, site)| (*site, first_instance_site + 2 * index as u32))
+        .map(|(index, site)| (*site, first_instance_site + 3 * index as u32))
         .collect::<std::collections::HashMap<_, _>>();
-    let first_native_site = first_instance_site + 2 * instance_site_list.len() as u32;
+    let first_native_site = first_instance_site + 3 * instance_site_list.len() as u32;
     let first_object_call_site = first_native_site + 4 * native_site_list.len() as u32;
     let object_call_sites = object_call_site_list.iter().enumerate()
         .map(|(index, (site, _))| (*site, first_object_call_site + 3 * index as u32))
@@ -698,7 +699,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             &ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }),
         );
     }
-    for _ in 0..2 * construct_site_list.len() + 2 * instance_site_list.len() {
+    for _ in 0..2 * construct_site_list.len() + 3 * instance_site_list.len() {
         code_globals.global(
             GlobalType { val_type: VALUE, mutable: true, shared: false },
             &ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }),
