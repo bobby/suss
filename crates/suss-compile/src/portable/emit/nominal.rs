@@ -8,7 +8,7 @@ impl FunctionPlan<'_> {
         let Self { context, ir, locals, offset, field_index_local, method_local, long_locals,
             storage_locals, object_local, view_of, fields_of, descriptors_of, metadata_result_used, .. } = *self;
         let Context { links, field_sites, length_sites, method_sites, construct_sites,
-            native_sites, object_call_sites, keyword_caches, literals, epoch_global, callee_sites, instance_sites, .. } = *context;
+            native_sites, object_call_sites, keyword_caches, literals, epoch_global, .. } = *context;
         let sentinels = context.sentinels;
         let index = |name: &str| context.index(name);
         match operation {
@@ -969,113 +969,11 @@ impl FunctionPlan<'_> {
                     .instruction(&Call(index("source-construct-from-plan")))
                     .instruction(&End);
             }
-            Nominal::CheckCallee => {
-                let callee = arguments[0].0 as u32 + offset;
-                // A JVM checkcast permits nil, and an unbound Var supplies
-                // a callable marker. Both fail at invocation, after arguments.
-                // A wrong arity also fails there, so check only IFn membership.
-                //
-                // What is callable stays callable, so a check passes any
-                // callee its call's site holds (#801): the site kept it
-                // after an earlier check passed it. A var's linked
-                // definition is known by its final closure type. Anything
-                // else, and so every rejection, takes the full test.
-                let message: Vec<_> = "Not callable".encode_utf16().collect();
-                function.instruction(&LocalGet(callee));
-                if self.linked.contains_key(&(arguments[0].0 as u32)) {
-                    function.instruction(&RefTestNonNull(HeapType::Concrete(links.link_type)));
-                } else if let Some(&site) = callee_sites.get(&(ir as *const IrFunction as usize, inst.result.0 as u32)) {
-                    function.instruction(&GlobalGet(site)).instruction(&RefEq);
-                } else {
-                    function.instruction(&Drop).instruction(&I32Const(0));
-                }
-                function
-                    .instruction(&I32Eqz)
-                    .instruction(&If(BlockType::Empty))
-                    .instruction(&LocalGet(callee))
-                    .instruction(&RefTestNullable(HeapType::Concrete(runtime_abi::CLOSURE)))
-                    .instruction(&If(BlockType::Empty))
-                    .instruction(&Else)
-                    .instruction(&LocalGet(callee))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::UNDEFINED, sentinels))
-                    .instruction(&RefEq)
-                    .instruction(&LocalGet(callee))
-                    .instruction(&Call(index("callable-marker-test")))
-                    .instruction(&I32Or)
-                    .instruction(&I32Eqz)
-                    .instruction(&If(BlockType::Empty))
-                    .instruction(&GlobalGet(context.not_callable_global.expect("collected error descriptor")))
-                    .instruction(&GlobalGet(literals[&message]))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels))
-                    .instruction(&I32Const(0)).instruction(&RefI31)
-                    .instruction(&StructNew(runtime_abi::LANGUAGE_ERROR))
-                    .instruction(&Call(index("throw-value"))).instruction(&Unreachable).instruction(&End)
-                    .instruction(&End)
-                    .instruction(&End)
-                    .instruction(&LocalGet(callee));
-            }
+            Nominal::CheckCallee => self.callee_check(function, inst, arguments[0]),
             Nominal::NumericClass(kind) => {
                 function.instruction(&I32Const(i32::from(*kind))).instruction(&Call(index("numeric-class-value")));
             }
-            Nominal::Instance => {
-                // The site keeps the last source class it tested against
-                // and that class's descriptor (#801), as construction
-                // sites do. A constructor's descriptor never changes, and
-                // only an object or error carries one, so for that class a
-                // small integer is answered inline, an object by its own
-                // descriptor, and any other value by the runtime's
-                // descriptor comparison alone. nil is no class, and a
-                // numeric class or a rejected operand is never stored:
-                // those take the complete test, which decides and throws
-                // as before.
-                let site = instance_sites[&(ir as *const IrFunction as usize, inst.result.0 as u32)];
-                let (class, value) = (arguments[0].0 as u32 + offset, arguments[1].0 as u32 + offset);
-                function
-                    .instruction(&LocalGet(class))
-                    .instruction(&GlobalGet(site))
-                    .instruction(&RefEq)
-                    .instruction(&LocalGet(class))
-                    .instruction(&RefIsNull)
-                    .instruction(&I32Eqz)
-                    .instruction(&I32And)
-                    .instruction(&If(BlockType::Result(ValType::I32)))
-                    .instruction(&LocalGet(value))
-                    .instruction(&RefTestNonNull(HeapType::Abstract { shared: false, ty: AbstractHeapType::I31 }))
-                    .instruction(&If(BlockType::Result(ValType::I32)))
-                    .instruction(&I32Const(0))
-                    .instruction(&Else)
-                    .instruction(&LocalGet(value))
-                    .instruction(&RefTestNonNull(HeapType::Concrete(runtime_abi::OBJECT)))
-                    .instruction(&If(BlockType::Result(ValType::I32)))
-                    .instruction(&LocalGet(value))
-                    .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::OBJECT)))
-                    .instruction(&StructGet { struct_type_index: runtime_abi::OBJECT, field_index: 0 })
-                    .instruction(&GlobalGet(site + 1))
-                    .instruction(&RefEq)
-                    .instruction(&Else)
-                    .instruction(&GlobalGet(site + 1))
-                    .instruction(&LocalGet(value))
-                    .instruction(&Call(index("object-instance")))
-                    .instruction(&End)
-                    .instruction(&End)
-                    .instruction(&Else)
-                    .instruction(&LocalGet(class))
-                    .instruction(&LocalGet(value))
-                    .instruction(&Call(index("instance-site-test")))
-                    .instruction(&LocalGet(class))
-                    .instruction(&Call(index("numeric-class-index")))
-                    .instruction(&I32Const(0))
-                    .instruction(&I32LtS)
-                    .instruction(&If(BlockType::Empty))
-                    .instruction(&LocalGet(class))
-                    .instruction(&Call(index("constructor-descriptor")))
-                    .instruction(&GlobalSet(site + 1))
-                    .instruction(&LocalGet(class))
-                    .instruction(&GlobalSet(site))
-                    .instruction(&End)
-                    .instruction(&End);
-            }
+            Nominal::Instance => self.instance_site(function, inst, arguments[0], arguments[1]),
             Nominal::InlineMarker => {
                 function
                     .instruction(&LocalGet(arguments[0].0 as u32 + offset))
