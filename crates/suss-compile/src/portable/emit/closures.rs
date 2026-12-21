@@ -137,25 +137,19 @@ impl FunctionPlan<'_> {
             }
             Operation::MakeClosure { body, captures } => {
                 let definition = layout.single(body);
-                emit_closure(function, definition, captures.iter().zip(&definition.capture_reprs).map(|(value, repr)| if *repr == unboxed::Repr::Boxed { value.0 as u32 + offset } else { locals.raw(*value) }));
-                function.instruction(&LocalSet(inst.result.0 as u32 + offset));
                 if let Some(name) = &body.display_name {
                     emit_utf16_literal(function, data, literals, name, scratch, &ir.span)?;
-                    function.instruction(&LocalGet(inst.result.0 as u32 + offset))
-                        .instruction(&LocalGet(scratch))
-                        .instruction(&Call(index("closure-source-name-initialize")));
                 }
+                emit_closure(function, definition, body.display_name.as_ref().map(|_| scratch), captures.iter().zip(&definition.capture_reprs).map(|(value, repr)| if *repr == unboxed::Repr::Boxed { value.0 as u32 + offset } else { locals.raw(*value) }));
+                function.instruction(&LocalSet(inst.result.0 as u32 + offset));
             }
             Operation::MakeGeneralClosure { body, captures } => {
                 let definition = layout.general(body);
-                emit_closure(function, definition, captures.iter().zip(&definition.capture_reprs).map(|(value, repr)| if *repr == unboxed::Repr::Boxed { value.0 as u32 + offset } else { locals.raw(*value) }));
-                function.instruction(&LocalSet(inst.result.0 as u32 + offset));
                 if let Some(name) = &body.display_name {
                     emit_utf16_literal(function, data, literals, name, scratch, &ir.span)?;
-                    function.instruction(&LocalGet(inst.result.0 as u32 + offset))
-                        .instruction(&LocalGet(scratch))
-                        .instruction(&Call(index("closure-source-name-initialize")));
                 }
+                emit_closure(function, definition, body.display_name.as_ref().map(|_| scratch), captures.iter().zip(&definition.capture_reprs).map(|(value, repr)| if *repr == unboxed::Repr::Boxed { value.0 as u32 + offset } else { locals.raw(*value) }));
+                function.instruction(&LocalSet(inst.result.0 as u32 + offset));
             }
             Operation::ClearCapture { index } => {
                 let (Entry::Method(body) | Entry::Primitive(body)) = entry else {

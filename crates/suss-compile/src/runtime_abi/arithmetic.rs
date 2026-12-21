@@ -40,7 +40,7 @@ pub(super) fn functions(b: &mut Builder, primitives: [u32; 7]) -> Vec<u32> {
                 sentinel_value(NIL),
                 I32Const(0), RefI31, // Identity UID, unassigned.
                 StructNew(8),
-                Throw(0),
+                Call(THROW_FUNCTION), Unreachable,
             ]);
         }
         body.extend([

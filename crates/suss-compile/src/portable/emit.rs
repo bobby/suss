@@ -274,7 +274,7 @@ struct Context<'a> {
     /// Cached construction and scalar guard sites: their first global (#378).
     construct_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     native_sites: &'a std::collections::HashMap<(usize, u32), u32>,
-    /// Callee checks outside direct links: the global of their last admitted callee (#801).
+    /// Callee checks outside direct links: the first global of the call site they guard (#801).
     callee_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     /// `instance?` sites: the global of their last source class, then its descriptor (#801).
     instance_sites: &'a std::collections::HashMap<(usize, u32), u32>,
@@ -430,11 +430,13 @@ impl Layout {
 }
 /// `[] -> [ref $closure]`: a new closure of `definition` over the captures
 /// in `captures`, with no properties and an unassigned UID.
-fn emit_closure(function: &mut Function, definition: &Definition, captures: impl Iterator<Item = u32>) {
+/// `name` is the local holding the closure's display name, which its property
+/// storage takes over on first use (`closure-property-fields`).
+fn emit_closure(function: &mut Function, definition: &Definition, name: Option<u32>, captures: impl Iterator<Item = u32>) {
     use Instruction::*;
     function
         .instruction(&GlobalGet(definition.global))
-        .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, 0))
+        .instruction(&name.map_or(runtime_abi::sentinel_in(runtime_abi::NIL, 0), LocalGet))
         .instruction(&I32Const(0))
         .instruction(&RefI31);
     for capture in captures {

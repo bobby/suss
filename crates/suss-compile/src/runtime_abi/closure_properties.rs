@@ -55,14 +55,15 @@ pub(super) fn functions(b: &mut Builder) -> u32 {
     let environment = b.function("closure-environment", &[VALUE], &[VALUE], &body);
 
     // A closure's property storage, `[keyed properties, named table, display name]`,
-    // created in its `properties` field on first use (ADR-0004).
+    // created in its `properties` field on first use (ADR-0004). Until then
+    // the field holds nil or the display name a source function was made
+    // with (#801), so making a closure allocates nothing for its name.
     let mut body = vec![];
     guard(&mut body, 0, CLOSURE);
     field(&mut body, 0, CLOSURE, CLOSURE_PROPERTIES);
-    body.extend([LocalTee(1), RefIsNull, If(BlockType::Empty)]);
+    body.extend([LocalTee(1), RefTestNonNull(HeapType::Concrete(ARGS)), I32Eqz, If(BlockType::Empty)]);
     nil(&mut body);
-    body.extend([I32Const(0), ArrayNewDefault(ARGS)]);
-    nil(&mut body);
+    body.extend([I32Const(0), ArrayNewDefault(ARGS), LocalGet(1)]);
     body.extend([
         ArrayNewFixed {
             array_type_index: ARGS,

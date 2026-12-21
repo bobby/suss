@@ -132,25 +132,14 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             }
         }
     }
-    // Callee checks keep their last admitted closure and `instance?` tests
-    // their last source class and its descriptor (#801). A direct link's
-    // check tests the link's closure type and needs no global.
-    let mut callee_site_list = vec![];
+    // `instance?` tests keep their last source class and its descriptor (#801).
     let mut instance_site_list = vec![];
     for function in std::iter::once(ir).chain(bodies.iter().map(|body| &body.function))
         .chain(futures.iter().map(|body| &body.continuation.function))
     {
-        let linked = function.blocks.iter().flat_map(|block| &block.instructions)
-            .filter(|inst| matches!(&inst.operation, Operation::Nominal { operation: Nominal::DirectLinkRead(_), .. }))
-            .map(|inst| inst.result)
-            .collect::<std::collections::HashSet<_>>();
         for inst in function.blocks.iter().flat_map(|block| &block.instructions) {
-            match &inst.operation {
-                Operation::Nominal { operation: Nominal::CheckCallee, arguments } if !linked.contains(&arguments[0]) =>
-                    callee_site_list.push((function as *const IrFunction as usize, inst.result.0 as u32)),
-                Operation::Nominal { operation: Nominal::Instance, .. } =>
-                    instance_site_list.push((function as *const IrFunction as usize, inst.result.0 as u32)),
-                _ => {}
+            if let Operation::Nominal { operation: Nominal::Instance, .. } = &inst.operation {
+                instance_site_list.push((function as *const IrFunction as usize, inst.result.0 as u32));
             }
         }
     }
@@ -171,7 +160,13 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     // without wasmtime's out-of-line function-reference read from a struct.
     // Callees the function makes or direct-links call their entries
     // statically.
+    //
+    // A callee check reads the cache of the call it guards (#801). Each call
+    // lowers to its check, its arguments, then the call, so the open check on
+    // the same callee nearest before a call is that call's. A check may be
+    // paired with any site: whatever a site holds has passed a check.
     let mut call_site_list = vec![];
+    let mut callee_pair_list = vec![];
     let mut primitive_site_list = vec![];
     for function in std::iter::once(ir).chain(bodies.iter().map(|body| &body.function))
         .chain(futures.iter().map(|body| &body.continuation.function))
@@ -182,11 +177,18 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
                 | Operation::Nominal { operation: Nominal::DirectLinkRead(_), .. }))
             .map(|inst| inst.result)
             .collect::<std::collections::HashSet<_>>();
+        let mut open_checks = std::collections::HashMap::<_, Vec<u32>>::new();
         for inst in function.blocks.iter().flat_map(|block| &block.instructions) {
+            if let Operation::Nominal { operation: Nominal::CheckCallee, arguments } = &inst.operation {
+                open_checks.entry(arguments[0]).or_default().push(inst.result.0 as u32);
+            }
             if let Operation::Call { operands, primitive } = &inst.operation
                 && operands.len() - 1 <= runtime_abi::MAX_FIXED as usize
                 && !static_callees.contains(&operands[0])
             {
+                if let Some(check) = open_checks.get_mut(&operands[0]).and_then(Vec::pop) {
+                    callee_pair_list.push(((function as *const IrFunction as usize, check), (function as *const IrFunction as usize, inst.result.0 as u32)));
+                }
                 call_site_list.push(((function as *const IrFunction as usize, inst.result.0 as u32), operands.len() as u32 - 1));
                 if let Some(shape) = primitive && shape.fixed(operands.len() - 1).is_some() {
                     primitive_site_list.push(((function as *const IrFunction as usize, inst.result.0 as u32), shape, operands.len() - 1));
@@ -448,6 +450,8 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let call_sites = call_site_list.iter().enumerate()
         .map(|(index, (site, _))| (*site, first_call_site + 2 * index as u32))
         .collect::<std::collections::HashMap<_, _>>();
+    let callee_sites = callee_pair_list.iter().map(|(check, call)| (*check, call_sites[call]))
+        .collect::<std::collections::HashMap<_, _>>();
     let first_keyword_cache = first_call_site + 2 * call_site_list.len() as u32;
     let keyword_caches = keyword_cache_list.iter().enumerate()
         .map(|(index, cache)| (*cache, first_keyword_cache + index as u32))
@@ -494,11 +498,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let construct_sites = construct_site_list.iter().enumerate()
         .map(|(index, site)| (*site, first_construct_site + 2 * index as u32))
         .collect::<std::collections::HashMap<_, _>>();
-    let first_callee_site = first_construct_site + 2 * construct_site_list.len() as u32;
-    let callee_sites = callee_site_list.iter().enumerate()
-        .map(|(index, site)| (*site, first_callee_site + index as u32))
-        .collect::<std::collections::HashMap<_, _>>();
-    let first_instance_site = first_callee_site + callee_site_list.len() as u32;
+    let first_instance_site = first_construct_site + 2 * construct_site_list.len() as u32;
     let instance_sites = instance_site_list.iter().enumerate()
         .map(|(index, site)| (*site, first_instance_site + 2 * index as u32))
         .collect::<std::collections::HashMap<_, _>>();
@@ -685,7 +685,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             &ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }),
         );
     }
-    for _ in 0..2 * construct_site_list.len() + callee_site_list.len() + 2 * instance_site_list.len() {
+    for _ in 0..2 * construct_site_list.len() + 2 * instance_site_list.len() {
         code_globals.global(
             GlobalType { val_type: VALUE, mutable: true, shared: false },
             &ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }),

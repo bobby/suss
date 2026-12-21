@@ -53,7 +53,7 @@ pub(super) fn universal(b: &mut Builder) -> Universal {
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
         End,
     ]);
     for (local, kind, descriptor, message) in [
@@ -79,7 +79,7 @@ pub(super) fn universal(b: &mut Builder) -> Universal {
             I32Const(0), // Identity UID, unassigned.
             RefI31,
             StructNew(8),
-            Throw(0),
+            Call(THROW_FUNCTION), Unreachable,
             End,
         ]);
     }
@@ -165,7 +165,7 @@ pub(super) fn universal(b: &mut Builder) -> Universal {
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
     ]);
     b.function("arity-error", &[], &[VALUE], &arity_error);
     let generic_invoke = b.function("invoke", &[VALUE, VALUE], &[VALUE], &invoke);
@@ -213,10 +213,6 @@ pub(super) fn callable(b: &mut Builder, generic_invoke: u32) {
         Call(b.names["protocol-marker-satisfies"]),
         End,
     ]);
-    // Wasmtime compiles a `throw` as a call that preserves no register, so a
-    // function holding one saves every callee-saved register on each entry
-    // (#801). Compiled code calls this instead, which costs only the throw.
-    b.function("throw-value", &[VALUE], &[], &[LocalGet(0), Throw(0)]);
     let mut body = vec![
         LocalGet(1),
         RefCastNonNull(HeapType::Concrete(ARGS)),
@@ -611,7 +607,7 @@ fn arity_throw(b: &mut Builder) -> u32 {
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
     ]);
     b.function_with_locals(
         "arity-throw",

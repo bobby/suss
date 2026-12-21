@@ -94,7 +94,7 @@ fn throw_with_value(b: &Builder, prefix: &str, local: u32) -> Vec<Instruction<'s
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
     ]);
     code
 }
@@ -617,7 +617,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
             array_type_index: STRING,
             array_size: message.len() as u32,
         },
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
         End,
         LocalGet(0),
         Call(b.names["binding-get"]),
