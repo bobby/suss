@@ -1,0 +1,42 @@
+;; Original Suss CSP protocols for M9-01 (#36), following Clojure core.async contracts.
+(ns suss.core.async.impl.protocols)
+
+(def MAX-QUEUE-SIZE 1024)
+
+(defprotocol ReadPort
+  (take! [port fn1-handler]
+    "Dereferenceable val if taken, nil if take was enqueued"))
+
+(defprotocol WritePort
+  (put! [port val fn1-handler]
+    "Dereferenceable boolean (false if already closed) if handled, nil if put was enqueued.
+    Must throw on nil val."))
+
+(defprotocol Channel
+  (close! [chan])
+  (closed? [chan]))
+
+(defprotocol Buffer
+  (full? [b] "Returns true if buffer cannot accept put")
+  (remove! [b] "Remove and return next item from buffer, called under chan mutex")
+  (add!* [b itm] "If room, add item to the buffer, returns b, called under chan mutex")
+  (close-buf! [b] "Called on chan closed under chan mutex, return ignored"))
+
+(defprotocol UnblockingBuffer
+  "Marker protocol for buffers that never block puts.")
+
+(defprotocol Handler
+  (active? [h] "Returns true if handler has not yet been committed or cancelled")
+  (commit [h] "Commit to handler; returns callback function (fn [val] ...)"))
+
+(deftype Box [val])
+
+(def ->Box (fn [val] (Box. val)))
+
+(def box-val (fn [b] (.-val b)))
+
+(def add!
+  (fn add!
+    ([b] b)
+    ([b itm]
+     (add!* b itm))))

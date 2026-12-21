@@ -39,6 +39,26 @@ pub(super) fn source(namespace: &str, phase: Phase) -> Option<(&'static str, &'s
             "<suss-stdlib>/clojure/edn.sus",
             include_str!("stdlib/clojure-edn.sus"),
         )),
+        ("suss.core.async.impl.protocols", Phase::Runtime) => Some((
+            "<suss-stdlib>/suss/core/async/impl/protocols.sus",
+            include_str!("stdlib/core-async-protocols.sus"),
+        )),
+        ("suss.core.async.impl.buffers", Phase::Runtime) => Some((
+            "<suss-stdlib>/suss/core/async/impl/buffers.sus",
+            include_str!("stdlib/core-async-buffers.sus"),
+        )),
+        ("suss.core.async.impl.channels", Phase::Runtime) => Some((
+            "<suss-stdlib>/suss/core/async/impl/channels.sus",
+            include_str!("stdlib/core-async-channels.sus"),
+        )),
+        ("suss.core.async", Phase::Runtime) => Some((
+            "<suss-stdlib>/suss/core/async.sus",
+            include_str!("stdlib/core-async.sus"),
+        )),
+        ("suss.core.async", Phase::Macro) => Some((
+            "<suss-stdlib>/suss/core/async-macros.sus",
+            include_str!("stdlib/core-async-macros.sus"),
+        )),
         _ => None,
     }
 }
