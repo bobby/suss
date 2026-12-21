@@ -150,7 +150,7 @@ impl FunctionPlan<'_> {
             Nominal::Satisfies if method_sites.contains_key(&(ir as *const IrFunction as usize, inst.result.0 as u32)) => {
                 // Inline cache (#361): a user object's marker test
                 // depends only on its descriptor and the protocol
-                // epoch, so a site keeps two descriptors and
+                // epoch, so a site keeps a few descriptors and
                 // answers. Other values take the runtime's test.
                 let cache = method_sites[&(ir as *const IrFunction as usize, inst.result.0 as u32)];
                 let (marker, object) = (arguments[0].0 as u32 + offset, arguments[1].0 as u32 + offset);

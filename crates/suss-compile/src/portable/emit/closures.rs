@@ -100,38 +100,35 @@ impl FunctionPlan<'_> {
                     let k = arguments.len() as u32;
                     let site = call_sites[&(ir as *const IrFunction as usize, inst.result.0 as u32)];
                     if wide_call_sites.contains(&site) {
-                        // A protocol method's site: a miss keeps the newer
-                        // callee as the older (#801).
+                        // A protocol method's site: a miss moves each
+                        // callee one way down and drops the last (#801).
                         let entry = BlockType::Result(ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::CALL + k) }));
                         function.instruction(&LocalGet(callee_local));
                         for value in arguments {
                             function.instruction(&LocalGet(value.0 as u32 + offset));
                         }
+                        for way in (0..PROTOCOL_SITE_WAYS).map(|way| site + 2 * way) {
+                            function
+                                .instruction(&GlobalGet(way))
+                                .instruction(&LocalGet(callee_local))
+                                .instruction(&RefEq)
+                                .instruction(&If(entry))
+                                .instruction(&GlobalGet(way + 1))
+                                .instruction(&Else);
+                        }
+                        for global in (0..2 * (PROTOCOL_SITE_WAYS - 1)).rev() {
+                            function.instruction(&GlobalGet(site + global)).instruction(&GlobalSet(site + 2 + global));
+                        }
                         function
-                            .instruction(&GlobalGet(site))
-                            .instruction(&LocalGet(callee_local))
-                            .instruction(&RefEq)
-                            .instruction(&If(entry))
-                            .instruction(&GlobalGet(site + 1))
-                            .instruction(&Else)
-                            .instruction(&GlobalGet(site + 2))
-                            .instruction(&LocalGet(callee_local))
-                            .instruction(&RefEq)
-                            .instruction(&If(entry))
-                            .instruction(&GlobalGet(site + 3))
-                            .instruction(&Else)
-                            .instruction(&GlobalGet(site))
-                            .instruction(&GlobalSet(site + 2))
-                            .instruction(&GlobalGet(site + 1))
-                            .instruction(&GlobalSet(site + 3))
                             .instruction(&LocalGet(callee_local))
                             .instruction(&Call(index(runtime_abi::CALL_ENTRY_EXPORTS[k as usize])))
                             .instruction(&GlobalSet(site + 1))
                             .instruction(&LocalGet(callee_local))
                             .instruction(&GlobalSet(site))
-                            .instruction(&GlobalGet(site + 1))
-                            .instruction(&End)
-                            .instruction(&End);
+                            .instruction(&GlobalGet(site + 1));
+                        for _ in 0..PROTOCOL_SITE_WAYS {
+                            function.instruction(&End);
+                        }
                     } else {
                         function
                             .instruction(&GlobalGet(site))

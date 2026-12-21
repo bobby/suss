@@ -47,9 +47,12 @@ fn object_method_call_name(n: usize) -> &'static str {
 /// Globals per cached named-read site: its immutable `NAMED_SITE` struct (#378).
 const FIELD_SITE_GLOBALS: u32 = 1;
 
-// Two descriptors at a protocol site cover the LazySeq/ChunkedCons pair
-// used by chunked pipelines without changing the monomorphic hit path.
-const METHOD_SITE_GLOBALS: u32 = 6;
+// A protocol site keeps a few descriptors without changing the monomorphic
+// hit path. Two covered a chunked pipeline's LazySeq/ChunkedCons pair, but
+// `seq` meets a vector's ChunkedSeq there as well, and three types at a
+// two-way site miss on every call (#801).
+const PROTOCOL_SITE_WAYS: u32 = 4;
+const METHOD_SITE_GLOBALS: u32 = 3 * PROTOCOL_SITE_WAYS;
 
 fn protocol_site_lookup(
     function: &mut Function,
@@ -59,7 +62,7 @@ fn protocol_site_lookup(
     lookup: &[Instruction<'_>],
 ) {
     use Instruction::*;
-    for way in [cache, cache + 3] {
+    for way in (0..PROTOCOL_SITE_WAYS).map(|way| cache + 3 * way) {
         for instruction in descriptor {
             function.instruction(instruction);
         }
@@ -72,13 +75,13 @@ fn protocol_site_lookup(
         }
     }
     // Evaluate the lookup before changing the cache. Its result stays on
-    // the stack while the previous first entry moves to the second way.
+    // the stack while each entry moves one way down, dropping the last.
     for instruction in lookup {
         function.instruction(instruction);
     }
-    for field in 0..3 {
-        function.instruction(&GlobalGet(cache + field));
-        function.instruction(&GlobalSet(cache + 3 + field));
+    for global in (0..3 * (PROTOCOL_SITE_WAYS - 1)).rev() {
+        function.instruction(&GlobalGet(cache + global));
+        function.instruction(&GlobalSet(cache + 3 + global));
     }
     function.instruction(&GlobalSet(cache + 1));
     for instruction in descriptor {
@@ -86,9 +89,12 @@ fn protocol_site_lookup(
     }
     for instruction in [
         GlobalSet(cache), GlobalGet(epoch), GlobalSet(cache + 2),
-        GlobalGet(cache + 1), End, End,
+        GlobalGet(cache + 1),
     ] {
         function.instruction(&instruction);
+    }
+    for _ in 0..PROTOCOL_SITE_WAYS {
+        function.instruction(&End);
     }
 }
 
