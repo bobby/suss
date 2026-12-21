@@ -49,7 +49,7 @@ impl Analyzer<'_> {
             args
         };
         let outer_scope_count = self.function_scopes.len();
-        let suspendable = std::mem::replace(&mut self.suspendable, false);
+        let suspension = self.suspension.take();
         // A WIT export's numeric parameters are primitive (#385): its method
         // of that arity takes the hints; nested fns never see them.
         let outer_hints = self.pending_param_hints.take();
@@ -75,7 +75,7 @@ impl Analyzer<'_> {
         }
         self.pending_return_hint = outer_return_hint;
         self.pending_param_hints = outer_hints;
-        self.suspendable = suspendable;
+        self.suspension = suspension;
         if result.is_ok() {
             let name = self.function_scopes.get(outer_scope_count).cloned();
             if let Some(callable) = self.source_callables.last_mut().and_then(Option::as_mut) {
@@ -377,7 +377,7 @@ impl Analyzer<'_> {
         } else {
             args
         };
-        let suspendable = std::mem::replace(&mut self.suspendable, false);
+        let suspension = self.suspension.take();
         let result = self.fixed_function_fields_inner(
             form,
             args,
@@ -388,7 +388,7 @@ impl Analyzer<'_> {
             rest_parameter,
             receiver_type,
         );
-        self.suspendable = suspendable;
+        self.suspension = suspension;
         result
     }
     pub(super) fn fixed_function_fields_inner(

@@ -1,0 +1,784 @@
+;; Original Suss CSP public API for M9-01..M9-04 (#36-#39).
+(ns suss.core.async
+  (:refer-clojure :exclude [map into reduce merge])
+  (:require-macros [suss.core.async :refer [<! >! alts!]])
+  (:require [suss.async]
+            [suss.core.async.impl.wit-stream :as ws]
+            [suss.core.async.impl.wit-future :as wf]
+            [suss.core.async.impl.protocols :as impl]
+            [suss.core.async.impl.buffers :as buffers]
+            [suss.core.async.impl.channels :as channels]))
+
+(def buffer (fn [n] (buffers/fixed-buffer n)))
+(def dropping-buffer (fn [n] (buffers/dropping-buffer n)))
+(def sliding-buffer (fn [n] (buffers/sliding-buffer n)))
+(def promise-buffer (fn [] (buffers/promise-buffer)))
+(def unblocking-buffer? (fn [buff] (satisfies? impl/UnblockingBuffer buff)))
+
+(def chan
+  (fn chan
+    ([] (chan nil))
+    ([buf-or-n] (chan buf-or-n nil))
+    ([buf-or-n xform] (chan buf-or-n xform nil))
+    ([buf-or-n xform ex-handler]
+     (let* [buf (if (number? buf-or-n)
+                  (if (== buf-or-n 0) nil (buffer buf-or-n))
+                  buf-or-n)]
+       (channels/chan buf xform ex-handler)))))
+
+(def promise-chan
+  (fn promise-chan
+    ([] (promise-chan nil))
+    ([xform] (promise-chan xform nil))
+    ([xform ex-handler] (channels/chan (promise-buffer) xform ex-handler))))
+
+(def close! (fn [port] (impl/close! port)))
+(def closed? (fn [port] (impl/closed? port)))
+
+(def ^:private cell
+  (fn [v] (let* [a (make-array 1)] (aset a 0 v) a)))
+
+;; Transfers commit synchronously. Scheduling is a property of the callback,
+;; never of the transfer itself. Completion settlement only wakes continuations.
+(deftype ^:private Handler [flag queue? completion deliver]
+  impl/Handler
+  (active? [_]
+    (if (aget flag 0)
+      (if completion (== (suss.internal.async/status completion) 0) true)
+      false))
+  (blockable? [_] queue?)
+  (commit [_] (aset flag 0 false) deliver))
+
+(def ^:private deferred
+  (fn [f] (fn [v] (channels/dispatch-run (fn [] (f v))))))
+
+(def ^:private callback-handler
+  (fn [f] (Handler. (cell true) true nil (deferred f))))
+
+(def ^:private nop (fn [_] nil))
+
+(def take!
+  (fn take!
+    ([port f] (take! port f true))
+    ([port f on-caller?]
+     (let* [ret (impl/take! port (callback-handler f))]
+       (if ret ((if on-caller? f (deferred f)) (impl/box-val ret)) nil)
+       nil))))
+
+(def put!
+  (fn put!
+    ([port val] (put! port val nop true))
+    ([port val f] (put! port val f true))
+    ([port val f on-caller?]
+     (let* [ret (impl/put! port val (callback-handler f))]
+       (if ret
+         (let* [ok (impl/box-val ret)]
+           ((if on-caller? f (deferred f)) ok)
+           ok)
+         true)))))
+
+(def ^:private probe (fn [] (Handler. (cell true) false nil nop)))
+
+(def poll!
+  (fn [port]
+    (let* [ret (impl/take! port (probe))]
+      (if ret (impl/box-val ret) nil))))
+
+(def offer!
+  (fn [port val]
+    (let* [ret (impl/put! port val (probe))]
+      (if ret (impl/box-val ret) nil))))
+
+;; Deterministic xorshift32 PRNG for fair, reproducible alts selection inside
+;; deterministic WASI sandboxes (requires no ambient entropy capability).
+(def ^:private selection-rng (cell 2463534242))
+
+(def ^:private next-rand-int
+  (fn [bound]
+    (let* [x (aget selection-rng 0)
+           x (bit-xor x (bit-and (bit-shift-left x 13) 4294967295))
+           x (bit-xor x (unsigned-bit-shift-right x 17))
+           x (bit-xor x (bit-and (bit-shift-left x 5) 4294967295))
+           x (if (== x 0) 2463534242 x)]
+      (aset selection-rng 0 x)
+      (rem x bound))))
+
+(def ^:private selection-indices
+  (fn [n priority?]
+    (let* [arr (make-array n)]
+      (loop* [i 0]
+        (if (< i n)
+          (do (aset arr i i) (recur (+ i 1)))
+          nil))
+      (if priority?
+        arr
+        (do
+          (loop* [i (- n 1)]
+            (if (> i 0)
+              (let* [j (next-rand-int (+ i 1))
+                     tmp (aget arr i)]
+                (aset arr i (aget arr j))
+                (aset arr j tmp)
+                (recur (- i 1)))
+              nil))
+          arr)))))
+
+;; Check every operation before the first one can commit. An unbuffered
+;; channel must not rendezvous with another arm of this same selection.
+(def ^:private check-ports
+  (fn [ports]
+    (if (empty? ports) (throw (ex-info "alts! requires at least one operation" {})) nil)
+    (loop* [i 0 reads #{} writes #{}]
+      (if (< i (count ports))
+        (let* [op (nth ports i)
+               put? (vector? op)
+               ch (if put? (first op) op)]
+          (when (and put? (or (not= 2 (count op)) (nil? (second op))))
+            (throw (ex-info "alts! expects [port non-nil-value]" {:index i})))
+          (when-not (if put? (satisfies? impl/WritePort ch) (satisfies? impl/ReadPort ch))
+            (throw (ex-info "alts! requires a compatible port" {:index i})))
+          (when (contains? (if put? reads writes) ch)
+            (throw (ex-info "alts! cannot put and take on the same channel" {:index i})))
+          (recur (+ i 1) (if put? reads (conj reads ch)) (if put? (conj writes ch) writes)))
+        nil))))
+
+(def ^:private select!
+  (fn [deliver completion ports opts]
+    (let* [ops (vec ports)
+           _ (check-ports ops)
+           n (count ops)
+           idxs (selection-indices n (:priority opts))
+           flag (cell true)]
+      (try
+        (loop* [i 0]
+          (if (< i n)
+            (let* [op (nth ops (aget idxs i))
+                   put? (vector? op)
+                   port (if put? (nth op 0) op)
+                   h (Handler. flag true completion (fn [v] (deliver [v port])))
+                   ret (if put?
+                         (impl/put! port (nth op 1) h)
+                         (impl/take! port h))]
+              (if ret
+                (impl/->Box [(impl/box-val ret) port])
+                (recur (+ i 1))))
+            (if (contains? opts :default)
+              (do (aset flag 0 false) (impl/->Box [(:default opts) :default]))
+              nil)))
+        (catch :default ex
+          ;; Queue overflow or a failing port must disarm prior registrations.
+          (aset flag 0 false)
+          (throw ex))))))
+
+(def do-alts
+  (fn [fret ports opts] (select! (deferred fret) nil ports opts)))
+
+(def ^:private take-with
+  (fn [port settle]
+    (let* [c (suss.async/completion)
+           deliver (fn [v] (settle c v))
+           ret (impl/take! port (Handler. (cell true) true c deliver))]
+      (if ret (deliver (impl/box-val ret)) nil)
+      c)))
+
+(def take-completion! (fn [port] (take-with port suss.async/resolve!)))
+
+(def put-completion!
+  (fn [port val]
+    (let* [c (suss.async/completion)
+           deliver (fn [v] (suss.async/resolve! c v))
+           ret (impl/put! port val (Handler. (cell true) true c deliver))]
+      (if ret (deliver (impl/box-val ret)) nil)
+      c)))
+
+(def alts-completion!
+  (fn alts-completion!
+    ([ports] (alts-completion! ports {}))
+    ([ports opts]
+     (let* [c (suss.async/completion)
+            deliver (fn [pair] (suss.async/resolve! c pair))
+            ret (select! deliver c ports opts)]
+       (if ret (deliver (impl/box-val ret)) nil)
+       c))))
+
+;; ---------------------------------------------------------------------------
+;; M9-03 (#38): Explicit backpressured adapters between CSP channels and
+;; suss.async / component futures, streams, and deterministic WASI clocks.
+;; ---------------------------------------------------------------------------
+
+(def ^:private cancel-pending
+  (fn [pending]
+    (let* [op (aget pending 0)]
+      (when (and op (== 0 (suss.internal.async/status op)))
+        (suss.async/cancel! op)))))
+
+(def future->chan
+  (fn future->chan
+    ([fut] (future->chan fut nil))
+    ([fut opts]
+     (let* [raw? (:raw opts)
+            native? (suss.internal.async/future? fut)
+            ch (promise-chan)
+            pending (cell (if native? fut nil))]
+       (when (and (not native?) (nil? wf/read-value))
+         (throw (ex-info "Expected a future or a WIT future reader" {})))
+       (impl/on-close! ch pending (fn [] (cancel-pending pending)))
+       (suss.async/future*
+         (try
+           ;; Canonical payloads must be claimed by the task that starts the read.
+           (if (closed? ch)
+             (if native? nil (wf/dispose fut))
+             (let* [op (if native? fut (wf/read-value fut))
+                    _ (aset pending 0 op)
+                    v (suss.async/await* op)]
+               (if raw?
+                 (if (nil? v) nil (put! ch v))
+                 (put! ch [:ok v]))))
+           (catch :default ex
+             (let* [op (aget pending 0)]
+               (when-not (or raw? (and op (== (suss.internal.async/status op) 3)))
+                 (put! ch [:err ex]))))
+           (finally (close! ch))))
+       ch))))
+
+(def ^:private settle-result
+  (fn [c v]
+    (cond
+      (nil? v) (suss.async/reject! c (ex-info "Channel closed without result" {}))
+      (and (vector? v) (== (count v) 2) (= (first v) :ok)) (suss.async/resolve! c (second v))
+      (and (vector? v) (== (count v) 2) (= (first v) :err)) (suss.async/reject! c (second v))
+      :else (suss.async/resolve! c v))))
+
+(def chan->future
+  (fn chan->future
+    ([ch] (take-completion! ch))
+    ([ch opts] (if (:unwrap-result opts) (take-with ch settle-result) (take-completion! ch)))))
+
+(def ^:private check-chunk
+  (fn [size limit]
+    (when-not (and (integer? size) (<= 1 size limit))
+      (throw (ex-info "Invalid stream chunk size" {:chunk-size size :limit limit})))))
+
+(def stream-reader->chan
+  (fn stream-reader->chan
+    ([reader ch] (stream-reader->chan reader ch 1 nil))
+    ([reader ch chunk-size] (stream-reader->chan reader ch chunk-size nil))
+    ([reader ch chunk-size ex-handler]
+     (let* [native? (== 1 (suss.internal.async/stream-kind reader))
+            owner (cell reader)
+            pending (cell nil)]
+       (check-chunk chunk-size (if native? 256 16))
+       (if native?
+         (suss.internal.async/stream-read-limit reader chunk-size)
+         (when (nil? ws/read-items)
+           (throw (ex-info "Expected a stream reader" {}))))
+       (suss.async/future*
+         (try
+           ;; Wake the pump even while the upstream producer is idle or the
+           ;; destination is full. Keep at most one read or put outstanding.
+           (impl/on-close! ch pending (fn [] (cancel-pending pending)))
+           (loop* []
+             (let* [current (aget owner 0)]
+               (when (and current (not (closed? ch)))
+                 (let* [op (if native?
+                             (suss.async/read-chunk current chunk-size)
+                             (ws/read-items current chunk-size))
+                        ;; Canonical reads consume the endpoint. Only a returned
+                        ;; continuation belongs to this task after the await.
+                        _ (if native? nil (aset owner 0 nil))
+                        _ (aset pending 0 op)
+                        result (suss.async/await* op)
+                        eof? (and native? (suss.async/stream-eof? result))
+                        items (if native? result (first result))
+                        ;; Canonical streams without a payload return a count.
+                        units? (and (not native?) (integer? items))
+                        size (if eof? 0 (if units? items (count items)))]
+                   (when-not native?
+                     (let* [more (second result)]
+                       (aset owner 0 (if (= :some (first more)) (second more) nil))))
+                   (when-not eof?
+                     (loop* [i 0]
+                       (when (and (< i size) (not (closed? ch)))
+                         (let* [item (if units? :suss.core.async/unit (nth items i))]
+                           (when (nil? item)
+                             (throw (ex-info "A stream nil cannot be delivered on a channel" {:index i})))
+                           (let* [put (put-completion! ch item)]
+                             (aset pending 0 put)
+                             (when (suss.async/await* put) (recur (+ i 1)))))))
+                     (recur))))))
+           (catch :default ex
+             (when-not (closed? ch)
+               (if ex-handler
+                 (let* [replacement (ex-handler ex)]
+                   (when (some? replacement)
+                     (let* [put (put-completion! ch replacement)]
+                       (aset pending 0 put)
+                       (suss.async/await* put))))
+                 (throw ex))))
+           (finally
+             (impl/unlisten! ch pending)
+             (try
+               (cancel-pending pending)
+               (finally
+                 (try
+                   (let* [left (aget owner 0)]
+                     (when left (if native? (suss.async/close! left) (ws/dispose left))))
+                   (finally (close! ch))))))))))))
+
+(def chan->stream-writer
+  (fn chan->stream-writer
+    ([ch writer] (chan->stream-writer ch writer 1))
+    ([ch writer chunk-size]
+     ;; Validate against the actual endpoint before consuming any input.
+     (check-chunk chunk-size 256)
+     (suss.internal.async/stream-write-limit writer chunk-size)
+     (suss.async/future*
+       (try
+         (loop* []
+           (let* [op (take-completion! ch)
+                  first-val (try (suss.async/await* op)
+                              (finally (suss.async/cancel! op)))]
+             (when (some? first-val)
+               (let* [batch (loop* [acc [first-val]]
+                              (if (< (count acc) chunk-size)
+                                (let* [v (poll! ch)]
+                                  (if (nil? v) acc (recur (conj acc v))))
+                                acc))
+                      write (suss.async/write-chunk writer batch)]
+                 (try (suss.async/await* write)
+                      (finally (suss.async/cancel! write)))
+                 (recur)))))
+         (catch :default ex
+           (close! ch)
+           (throw ex))
+         (finally (suss.async/close! writer)))))))
+
+(def ^:dynamic *clock-wait-for* nil)
+
+(def timeout
+  (fn timeout
+    ([ms]
+     (if *clock-wait-for*
+       (timeout ms *clock-wait-for*)
+       (throw (ex-info
+                "timeout requires a WASI monotonic-clock wait-for capability (pass wait-for-fn or bind *clock-wait-for*)"
+                {:ms ms}))))
+    ([ms wait-for-fn]
+     (if (< ms 0)
+       (throw (ex-info "timeout duration must be non-negative" {:ms ms}))
+       nil)
+     (let* [ch (chan)
+            ns (* ms 1000000)
+            wait-fut (wait-for-fn ns)]
+       (impl/on-close! ch wait-fut (fn [] (suss.async/cancel! wait-fut)))
+       (suss.async/future*
+         (try
+           (suss.async/await* wait-fut)
+           (finally
+             (close! ch))))
+       ch))))
+
+;; ---------------------------------------------------------------------------
+;; M9-04 (#39): Standard core.async combinators
+;; ---------------------------------------------------------------------------
+
+(def onto-chan!
+  (fn onto-chan!
+    ([ch coll] (onto-chan! ch coll true))
+    ([ch coll close?]
+     (let* [done (chan)]
+       (suss.async/go*
+         (try
+           (loop* [s (seq coll)]
+             (if s
+               (let* [ok (>! ch (first s))]
+                 (if ok (recur (next s)) nil))
+               nil))
+           (finally
+             (if close? (close! ch) nil)
+             (close! done))))
+       done))))
+
+(def to-chan!
+  (fn [coll]
+    (let* [n (min 100 (bounded-count 100 coll))
+           ch (chan n)]
+      (if (> n 0) (onto-chan! ch coll true) (close! ch))
+      ch)))
+
+(def pipe
+  (fn pipe
+    ([from to] (pipe from to true))
+    ([from to close?]
+     (suss.async/go*
+       (try
+         (loop* []
+           (let* [v (<! from)]
+             (if (nil? v)
+               nil
+               (let* [ok (>! to v)]
+                 (if ok (recur) nil)))))
+         (finally
+           (if close? (close! to) nil))))
+     to)))
+
+(def reduce
+  (fn [f init ch]
+    (let* [out (chan 1)]
+      (suss.async/go*
+        (try
+          (let* [res (loop* [acc init]
+                       (let* [v (<! ch)]
+                         (if (nil? v)
+                           acc
+                           (let* [next-acc (f acc v)]
+                             (if (reduced? next-acc)
+                               @next-acc
+                               (recur next-acc))))))]
+            (if (nil? res) nil (>! out res)))
+          (finally
+            (close! out))))
+      out)))
+
+(def into
+  (fn [coll ch]
+    (reduce conj coll ch)))
+
+(def merge
+  (fn merge
+    ([chs] (merge chs nil))
+    ([chs buf-or-n]
+     (let* [out (chan buf-or-n)]
+       (suss.async/go*
+         (try
+           (loop* [active (vec chs)]
+             (if (> (count active) 0)
+               (let* [res (alts! active)
+                      v (nth res 0)
+                      c (nth res 1)]
+                 (if (nil? v)
+                   (recur (loop* [i 0 acc []]
+                            (if (< i (count active))
+                              (let* [item (nth active i)]
+                                (recur (+ i 1) (if (identical? item c) acc (conj acc item))))
+                              acc)))
+                   (let* [ok (>! out v)]
+                     (if ok (recur active) nil))))
+               nil))
+           (finally
+             (close! out))))
+       out))))
+
+(def split
+  (fn split
+    ([p ch] (split p ch nil nil))
+    ([p ch t-buf-or-n f-buf-or-n]
+     (let* [tc (chan t-buf-or-n)
+            fc (chan f-buf-or-n)]
+       (suss.async/go*
+         (try
+           (loop* []
+             (let* [v (<! ch)]
+               (if (nil? v)
+                 nil
+                 (let* [target (if (p v) tc fc)]
+                   (>! target v)
+                   (recur)))))
+           (finally
+             (close! tc)
+             (close! fc))))
+       [tc fc]))))
+
+;; Registration itself can fail (e.g. a full pending queue). Retire the
+;; earlier registrations even if the caller never receives the vector.
+(def ^:private start-operations
+  (fn [start ports]
+    (loop* [i 0 ops []]
+      (if (< i (count ports))
+        (let* [op (try (start (nth ports i))
+                    (catch :default ex
+                      (run! suss.async/cancel! ops)
+                      (throw ex)))]
+          (recur (+ i 1) (conj ops op)))
+        ops))))
+
+(def map
+  (fn map
+    ([f chs] (map f chs nil))
+    ([f chs buf-or-n]
+     (let* [chs-vec (vec chs)
+            n (count chs-vec)
+            out (chan buf-or-n)]
+       (if (== n 0)
+         (do (close! out) out)
+         (do
+           (suss.async/go*
+             (try
+               (loop* []
+                 (let* [ops (start-operations take-completion! chs-vec)
+                        vals (try
+                               (loop* [i 0 acc []]
+                                 (if (< i n)
+                                   (let* [v (suss.async/await* (nth ops i))]
+                                     (if (nil? v) nil (recur (+ i 1) (conj acc v))))
+                                   acc))
+                               (finally (run! suss.async/cancel! ops)))]
+                   (if (nil? vals)
+                     nil
+                     (let* [res (apply f vals)]
+                       (if (nil? res)
+                         (recur)
+                         (let* [ok (>! out res)]
+                           (if ok (recur) nil)))))))
+               (finally
+                 (close! out))))
+           out))))))
+
+;; -- Mult / Tap --
+
+(defprotocol Mult
+  (tap* [m ch close?])
+  (untap* [m ch])
+  (untap-all* [m]))
+
+(def mult
+  (fn [ch]
+    (let* [taps (atom {})
+           m (reify
+               Mult
+               (tap* [_ c close?]
+                 (swap! taps assoc c close?)
+                 c)
+               (untap* [_ c]
+                 (swap! taps dissoc c)
+                 nil)
+               (untap-all* [_]
+                 (reset! taps {})
+                 nil))]
+      (suss.async/go*
+        (try
+          (loop* []
+            (let* [v (<! ch)]
+              (if (nil? v)
+                nil
+                (let* [snapshot (vec (keys @taps))
+                       n (count snapshot)
+                       ops (start-operations (fn [port] (put-completion! port v)) snapshot)]
+                  (try
+                    (loop* [i 0]
+                      (when (< i n)
+                        (let* [ok (suss.async/await* (nth ops i))]
+                          (if ok nil (swap! taps dissoc (nth snapshot i)))
+                          (recur (+ i 1)))))
+                    (finally (run! suss.async/cancel! ops)))
+                  (recur)))))
+          (finally
+            (let* [snapshot @taps
+                   ks (vec (keys snapshot))]
+              (loop* [i 0]
+                (if (< i (count ks))
+                  (let* [c (nth ks i)]
+                    (if (get snapshot c) (close! c) nil)
+                    (recur (+ i 1)))
+                  nil))))))
+      m)))
+
+(def tap
+  (fn tap
+    ([m ch] (tap* m ch true))
+    ([m ch close?] (tap* m ch close?))))
+
+(def untap (fn [m ch] (untap* m ch)))
+(def untap-all (fn [m] (untap-all* m)))
+
+;; -- Pub / Sub --
+
+(defprotocol Pub
+  (sub* [p v ch close?])
+  (unsub* [p v ch])
+  (unsub-all* [p] [p v]))
+
+(def pub
+  (fn pub
+    ([ch topic-fn] (pub ch topic-fn (fn [_] nil)))
+    ([ch topic-fn buf-fn]
+     (let* [mults (atom {})
+            ensure-mult (fn [topic]
+                          (let* [existing (get @mults topic)]
+                            (if existing
+                              existing
+                              (let* [tch (chan (buf-fn topic))
+                                     m (mult tch)
+                                     entry [tch m]]
+                                (swap! mults assoc topic entry)
+                                entry))))]
+       (suss.async/go*
+         (try
+           (loop* []
+             (let* [v (<! ch)]
+               (if (nil? v)
+                 nil
+                 (let* [topic (topic-fn v)
+                        entry (get @mults topic)]
+                   (if entry
+                     (>! (nth entry 0) v)
+                     nil)
+                   (recur)))))
+           (finally
+             (let* [entries (vec (vals @mults))]
+               (loop* [i 0]
+                 (if (< i (count entries))
+                   (do
+                     (close! (nth (nth entries i) 0))
+                     (recur (+ i 1)))
+                   nil))))))
+       (reify
+         Pub
+         (sub* [_ topic c close?]
+           (let* [entry (ensure-mult topic)]
+             (tap (nth entry 1) c close?)))
+         (unsub* [_ topic c]
+           (let* [entry (get @mults topic)]
+             (if entry (untap (nth entry 1) c) nil)))
+         (unsub-all* [_]
+           (let* [entries (vec (vals @mults))]
+             (loop* [i 0]
+               (if (< i (count entries))
+                 (let* [entry (nth entries i)]
+                   (untap-all (nth entry 1))
+                   (close! (nth entry 0))
+                   (recur (+ i 1)))
+                 nil)))
+           (reset! mults {})
+           nil)
+         (unsub-all* [_ topic]
+           (let* [entry (get @mults topic)]
+             (if entry
+               (do
+                 (untap-all (nth entry 1))
+                 (close! (nth entry 0))
+                 (swap! mults dissoc topic)
+                 nil)
+               nil))))))))
+
+(def sub
+  (fn sub
+    ([p topic ch] (sub* p topic ch true))
+    ([p topic ch close?] (sub* p topic ch close?))))
+
+(def unsub (fn [p topic ch] (unsub* p topic ch)))
+
+(def unsub-all
+  (fn unsub-all
+    ([p] (unsub-all* p))
+    ([p topic] (unsub-all* p topic))))
+
+;; -- Mix --
+
+(defprotocol Mix
+  (admix* [m ch])
+  (unmix* [m ch])
+  (unmix-all* [m])
+  (toggle* [m state-map])
+  (solo-mode* [m mode]))
+
+(def ^:private mix-has-solo?
+  (fn [inputs]
+    (let* [vs (vec (vals inputs))
+           n (count vs)]
+      (loop* [i 0]
+        (if (< i n)
+          (if (:solo (nth vs i)) true (recur (+ i 1)))
+          false)))))
+
+(def ^:private mix-active-inputs
+  (fn [inputs mode]
+    (let* [any-solo? (mix-has-solo? inputs)
+           ks (vec (keys inputs))
+           n (count ks)]
+      (loop* [i 0 acc []]
+        (if (< i n)
+          (let* [c (nth ks i)
+                 st (get inputs c)
+                 paused? (if (:solo st) false
+                           (or (:pause st) (and any-solo? (= mode :pause))))]
+            (recur (+ i 1) (if paused? acc (conj acc c))))
+          acc)))))
+
+(def ^:private mix-muted?
+  (fn [inputs mode ch]
+    (let* [st (get inputs ch)
+           any-solo? (mix-has-solo? inputs)]
+      (if any-solo?
+        (and (not (:solo st)) (= mode :mute))
+        (:mute st)))))
+
+(def mix
+  (fn [out]
+    (let* [state (atom {:inputs {} :solo-mode :mute})
+           change (chan (sliding-buffer 1))
+           notify (fn [] (offer! change :changed))]
+      (suss.async/go*
+        (loop* []
+          (let* [st @state
+                 inputs (:inputs st)
+                 mode (:solo-mode st)
+                 active (conj (mix-active-inputs inputs mode) change)
+                 res (alts! active)
+                 v (nth res 0)
+                 c (nth res 1)]
+            (if (identical? c change)
+              (if (nil? v) nil (recur))
+              (if (nil? v)
+                (do
+                  (swap! state (fn [st] (assoc st :inputs (dissoc (:inputs st) c))))
+                  (recur))
+                (let* [cur @state]
+                  (if (mix-muted? (:inputs cur) (:solo-mode cur) c)
+                    (recur)
+                    (let* [ok (>! out v)]
+                      (if ok (recur) nil)))))))))
+      (reify
+        Mix
+        (admix* [_ c]
+          (swap! state (fn [st]
+                         (assoc st :inputs (assoc (:inputs st) c {}))))
+          (notify)
+          nil)
+        (unmix* [_ c]
+          (swap! state (fn [st]
+                         (assoc st :inputs (dissoc (:inputs st) c))))
+          (notify)
+          nil)
+        (unmix-all* [_]
+          (swap! state assoc :inputs {})
+          (notify)
+          nil)
+        (toggle* [_ state-map]
+          (swap! state (fn [st]
+                         (let* [ks (vec (keys state-map))
+                                n (count ks)
+                                updated (loop* [i 0 cur (:inputs st)]
+                                          (if (< i n)
+                                            (let* [c (nth ks i)
+                                                   existing (get cur c {})
+                                                   patch (get state-map c)]
+                                              (recur (+ i 1)
+                                                     (assoc cur c (suss.core/merge existing patch))))
+                                            cur))]
+                           (assoc st :inputs updated))))
+          (notify)
+          nil)
+        (solo-mode* [_ mode]
+          (if (if (= mode :mute) true (= mode :pause))
+            (do
+              (swap! state assoc :solo-mode mode)
+              (notify)
+              nil)
+            (throw (ex-info "solo-mode must be :mute or :pause" {:mode mode}))))))))
+
+(def admix (fn [m ch] (admix* m ch)))
+(def unmix (fn [m ch] (unmix* m ch)))
+(def unmix-all (fn [m] (unmix-all* m)))
+(def toggle (fn [m state-map] (toggle* m state-map)))
+(def solo-mode (fn [m mode] (solo-mode* m mode)))

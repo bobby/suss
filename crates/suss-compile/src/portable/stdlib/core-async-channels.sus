@@ -1,0 +1,273 @@
+;; Original Suss CSP channel implementation for M9-01 (#36),
+;; built over the established suss.async cooperative scheduler.
+(ns suss.core.async.impl.channels
+  (:require [suss.async]
+            [suss.core.async.impl.protocols :as impl]
+            [suss.core.async.impl.buffers :as buffers]))
+
+(def dispatch-run
+  (fn [f] (suss.async/future* (f) nil)))
+
+(deftype PutBox [handler val])
+
+(def ^:private box (fn [val] (impl/->Box val)))
+
+(def ^:private handle-exception
+  (fn [buf ex-handler ex]
+    (let* [val (ex-handler ex)]
+      (if (some? val) (impl/add! buf val) nil)
+      buf)))
+
+(def ^:private default-ex-handler (fn [_ex] nil))
+
+(def ^:private add-with-xform
+  (fn [buf add! val ex-handler]
+    (try
+      (add! buf val)
+      (catch :default ex
+        (handle-exception buf ex-handler ex)))))
+
+(def ^:private complete-xform
+  (fn [buf add! ex-handler]
+    (try
+      (add! buf)
+      (catch :default ex
+        (handle-exception buf ex-handler ex)))))
+
+(def ^:private MAX-DIRTY 64)
+
+(def ^:private cleanup-puts
+  (fn [puts] (buffers/rb-cleanup puts (fn [pb] (impl/active? (.-handler pb))))))
+
+(def ^:private cleanup-takes
+  (fn [takes] (buffers/rb-cleanup takes (fn [h] (impl/active? h)))))
+
+(def ^:private pop-active-taker
+  (fn [takes]
+    (loop* []
+      (if (buffers/rb-empty? takes)
+        nil
+        (let* [t (buffers/rb-pop takes)]
+          (if (impl/active? t) t (recur)))))))
+
+(def ^:private pop-active-putter
+  (fn [puts]
+    (loop* []
+      (if (buffers/rb-empty? puts)
+        nil
+        (let* [p (buffers/rb-pop puts)]
+          (if (impl/active? (.-handler p)) p (recur)))))))
+
+(def ^:private drain-buf-to-takes
+  (fn [buf takes]
+    (loop* []
+      (if (if (> (count buf) 0) (not (buffers/rb-empty? takes)) false)
+        (let* [taker (buffers/rb-pop takes)]
+          (if (impl/active? taker)
+            (let* [tcb (impl/commit taker)
+                   item (impl/remove! buf)]
+              (tcb item))
+            nil)
+          (recur))
+        nil))))
+
+(def ^:private reject-all-puts
+  (fn [puts]
+    (loop* []
+      (if (buffers/rb-empty? puts)
+        nil
+        (let* [putter (buffers/rb-pop puts)
+               ph (.-handler putter)]
+          (if (impl/active? ph)
+            (let* [pcb (impl/commit ph)]
+              (pcb false))
+            nil)
+          (recur))))))
+
+(def ^:private chan-close!
+  (fn [ch]
+    (if (aget (.-closed ch) 0)
+      nil
+      (do
+        (aset (.-closed ch) 0 true)
+        (let* [listeners (.-listeners ch)
+               callbacks (vals @listeners)]
+          (reset! listeners {})
+          (loop* [fs (seq callbacks)]
+            (if fs (do ((first fs)) (recur (next fs))) nil)))
+        (let* [buf (.-buf ch)
+               puts (.-puts ch)
+               takes (.-takes ch)
+               add! (.-add! ch)
+               ex-handler (.-ex-handler ch)]
+          (if (if buf (buffers/rb-empty? puts) false)
+            (do
+              (complete-xform buf add! ex-handler)
+              (drain-buf-to-takes buf takes)
+              (impl/close-buf! buf))
+            nil)
+          (loop* []
+            (if (buffers/rb-empty? takes)
+              nil
+              (let* [taker (buffers/rb-pop takes)]
+                (if (impl/active? taker)
+                  (let* [tcb (impl/commit taker)
+                         v (if (if buf (> (count buf) 0) false)
+                             (impl/remove! buf)
+                             nil)]
+                    (tcb v))
+                  nil)
+                (recur))))
+          ;; close! rejects new puts only. Previously parked puts drain in FIFO
+          ;; order even on unbuffered ports. A reduced transducer aborts separately.
+          nil)))))
+
+(def ^:private chan-put!
+  (fn [ch val handler]
+    (if (nil? val)
+      (throw (ex-info "Can't put nil on channel" {}))
+      nil)
+    (if (not (impl/active? handler))
+      nil
+      (if (aget (.-closed ch) 0)
+        (do (impl/commit handler) (box false))
+        (let* [buf (.-buf ch)
+               puts (.-puts ch)
+               takes (.-takes ch)
+               add! (.-add! ch)
+               ex-handler (.-ex-handler ch)]
+          (if (if buf (if (not (impl/full? buf)) (buffers/rb-empty? puts) false) false)
+            (do
+              (impl/commit handler)
+              (let* [done? (reduced? (add-with-xform buf add! val ex-handler))]
+                (drain-buf-to-takes buf takes)
+                (if done? (chan-close! ch) nil)
+                (box true)))
+            (let* [taker (pop-active-taker takes)]
+              (if taker
+                (do
+                  (impl/commit handler)
+                  (let* [tcb (impl/commit taker)]
+                    (tcb val)
+                    (box true)))
+                (when (impl/blockable? handler)
+                  (let* [dirty (.-dirty ch)
+                         dp (+ (aget dirty 0) 1)]
+                    (if (if (>= dp MAX-DIRTY) true (>= (buffers/rb-length puts) impl/MAX-QUEUE-SIZE))
+                      (do (aset dirty 0 0) (cleanup-puts puts))
+                      (aset dirty 0 dp)))
+                  (if (>= (buffers/rb-length puts) impl/MAX-QUEUE-SIZE)
+                    (throw (ex-info
+                             (str "No more than " impl/MAX-QUEUE-SIZE
+                                  " pending puts are allowed on a single channel.")
+                             {:limit impl/MAX-QUEUE-SIZE}))
+                    nil)
+                  (buffers/rb-unbounded-unshift puts (PutBox. handler val))
+                  nil)))))))))
+
+(def ^:private chan-take!
+  (fn [ch handler]
+    (if (not (impl/active? handler))
+      nil
+      (let* [buf (.-buf ch)
+             puts (.-puts ch)
+             takes (.-takes ch)
+             add! (.-add! ch)
+             ex-handler (.-ex-handler ch)]
+        (if (if buf (> (count buf) 0) false)
+          (do
+            (impl/commit handler)
+            (let* [val (impl/remove! buf)
+                   had-puts? (not (buffers/rb-empty? puts))]
+              (loop* [done? false]
+                (if (if (not done?)
+                      (if (not (impl/full? buf)) (not (buffers/rb-empty? puts)) false)
+                      false)
+                  (let* [putter (buffers/rb-pop puts)
+                         ph (.-handler putter)]
+                    (if (impl/active? ph)
+                      (let* [pcb (impl/commit ph)]
+                        ;; A transducer can re-enter and cancel the put.
+                        (pcb true)
+                        (recur (reduced? (add-with-xform buf add! (.-val putter) ex-handler))))
+                      (recur done?)))
+                  (if done?
+                    (do
+                      (reject-all-puts puts)
+                      (if (aget (.-closed ch) 0)
+                        (do
+                          (complete-xform buf add! ex-handler)
+                          (impl/close-buf! buf))
+                        (chan-close! ch)))
+                    (if (if had-puts?
+                          (if (aget (.-closed ch) 0) (buffers/rb-empty? puts) false)
+                          false)
+                      (do
+                        (complete-xform buf add! ex-handler)
+                        (impl/close-buf! buf))
+                      nil))))
+              (box val)))
+          (let* [putter (if (nil? buf) (pop-active-putter puts) nil)]
+            (if putter
+              (do
+                (impl/commit handler)
+                (let* [pcb (impl/commit (.-handler putter))
+                       pval (.-val putter)]
+                  (pcb true)
+                  (box pval)))
+              (if (aget (.-closed ch) 0)
+                (do
+                  (impl/commit handler)
+                  (box (if (if buf (> (count buf) 0) false) (impl/remove! buf) nil)))
+                (when (impl/blockable? handler)
+                  (let* [dirty (.-dirty ch)
+                         dt (+ (aget dirty 1) 1)]
+                    (if (if (>= dt MAX-DIRTY) true (>= (buffers/rb-length takes) impl/MAX-QUEUE-SIZE))
+                      (do (aset dirty 1 0) (cleanup-takes takes))
+                      (aset dirty 1 dt)))
+                  (if (>= (buffers/rb-length takes) impl/MAX-QUEUE-SIZE)
+                    (throw (ex-info
+                             (str "No more than " impl/MAX-QUEUE-SIZE
+                                  " pending takes are allowed on a single channel.")
+                             {:limit impl/MAX-QUEUE-SIZE}))
+                    nil)
+                  (buffers/rb-unbounded-unshift takes handler)
+                  nil)))))))))
+
+(deftype ManyToManyChannel [takes puts buf closed dirty add! ex-handler listeners]
+  impl/WritePort
+  (put! [this val handler] (chan-put! this val handler))
+  impl/ReadPort
+  (take! [this handler] (chan-take! this handler))
+  impl/Channel
+  (close! [this] (chan-close! this))
+  (closed? [_] (aget closed 0))
+  impl/CloseNotifications
+  (on-close! [_ key notify]
+    (if (aget closed 0) (notify) (swap! listeners assoc key notify))
+    nil)
+  (unlisten! [_ key] (swap! listeners dissoc key) nil))
+
+(def chan
+  (fn chan
+    ([buf] (chan buf nil nil))
+    ([buf xform] (chan buf xform nil))
+    ([buf xform ex-handler]
+     (if (if xform (nil? buf) false)
+       (throw (ex-info "Buffer must be supplied when transducer is specified" {}))
+       nil)
+     (let* [add! (if xform (xform impl/add!) impl/add!)
+            exh (if ex-handler ex-handler default-ex-handler)
+            closed (make-array 1)
+            dirty (make-array 2)]
+       (aset closed 0 false)
+       (aset dirty 0 0)
+       (aset dirty 1 0)
+       (ManyToManyChannel.
+         (buffers/ring-buffer 32)
+         (buffers/ring-buffer 32)
+         buf
+         closed
+         dirty
+         add!
+         exh (atom {}))))))

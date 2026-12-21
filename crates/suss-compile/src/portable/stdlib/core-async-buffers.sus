@@ -1,0 +1,176 @@
+;; Original Suss CSP buffers for M9-01 (#36), following Clojure core.async buffer semantics.
+;; Uses core special forms (def/fn/let*/loop*/if) to keep stdlib macro-expansion cost minimal.
+(ns suss.core.async.impl.buffers
+  (:require [suss.core.async.impl.protocols :as impl]))
+
+(def ^:private acopy
+  (fn [src src-pos dest dest-pos len]
+    (if (> len 0)
+      (suss.bootstrap/object-array-copy-forward src src-pos dest dest-pos len)
+      nil)))
+
+;; State array layout: [0]=head, [1]=tail, [2]=length, [3]=backing-array.
+(deftype RingBuffer [state]
+  ICounted
+  (-count [_] (aget state 2)))
+
+(def ring-buffer
+  (fn [n]
+    (let* [st (make-array 4)]
+      (aset st 0 0)
+      (aset st 1 0)
+      (aset st 2 0)
+      (aset st 3 (make-array (if (> n 0) n 1)))
+      (RingBuffer. st))))
+
+(def rb-length (fn [rb] (aget (.-state rb) 2)))
+(def rb-empty? (fn [rb] (== (aget (.-state rb) 2) 0)))
+
+(def rb-pop
+  (fn [rb]
+    (let* [st (.-state rb)
+           len (aget st 2)]
+      (if (> len 0)
+        (let* [arr (aget st 3)
+               tail (aget st 1)
+               elem (aget arr tail)]
+          (aset arr tail nil)
+          (aset st 1 (rem (+ tail 1) (alength arr)))
+          (aset st 2 (- len 1))
+          elem)
+        nil))))
+
+(def rb-unshift
+  (fn [rb x]
+    (let* [st (.-state rb)
+           arr (aget st 3)
+           head (aget st 0)]
+      (aset arr head x)
+      (aset st 0 (rem (+ head 1) (alength arr)))
+      (aset st 2 (+ (aget st 2) 1))
+      rb)))
+
+(def rb-resize
+  (fn [rb]
+    (let* [st (.-state rb)
+           old-arr (aget st 3)
+           old-len (alength old-arr)
+           new-len (* old-len 2)
+           new-arr (make-array new-len)
+           tail (aget st 1)
+           head (aget st 0)
+           length (aget st 2)]
+      (if (< tail head)
+        (do
+          (acopy old-arr tail new-arr 0 length)
+          (aset st 1 0)
+          (aset st 0 length)
+          (aset st 3 new-arr))
+        (let* [first-part (- old-len tail)]
+          (acopy old-arr tail new-arr 0 first-part)
+          (acopy old-arr 0 new-arr first-part head)
+          (aset st 1 0)
+          (aset st 0 length)
+          (aset st 3 new-arr)))
+      rb)))
+
+(def rb-unbounded-unshift
+  (fn [rb x]
+    (let* [st (.-state rb)]
+      (if (>= (+ (aget st 2) 1) (alength (aget st 3)))
+        (rb-resize rb)
+        nil)
+      (rb-unshift rb x))))
+
+(def rb-cleanup
+  (fn [rb keep?]
+    (let* [n (aget (.-state rb) 2)]
+      (loop* [i 0]
+        (if (< i n)
+          (let* [v (rb-pop rb)]
+            (if (keep? v) (rb-unshift rb v) nil)
+            (recur (+ i 1)))
+          rb)))))
+
+(def rb-clear!
+  (fn [rb]
+    (let* [st (.-state rb)
+           arr (aget st 3)
+           n (alength arr)]
+      (loop* [i 0]
+        (if (< i n)
+          (do (aset arr i nil) (recur (+ i 1)))
+          nil))
+      (aset st 0 0)
+      (aset st 1 0)
+      (aset st 2 0)
+      rb)))
+
+(deftype FixedBuffer [buf n]
+  impl/Buffer
+  (full? [_] (>= (rb-length buf) n))
+  (remove! [_] (rb-pop buf))
+  (add!* [this itm] (rb-unbounded-unshift buf itm) this)
+  (close-buf! [_] nil)
+  ICounted
+  (-count [_] (rb-length buf)))
+
+(def fixed-buffer
+  (fn [n]
+    (if (<= n 0)
+      (throw (ex-info "Fixed buffer size must be positive" {:n n}))
+      (FixedBuffer. (ring-buffer n) n))))
+
+(deftype DroppingBuffer [buf n]
+  impl/UnblockingBuffer
+  impl/Buffer
+  (full? [_] false)
+  (remove! [_] (rb-pop buf))
+  (add!* [this itm] (if (< (rb-length buf) n) (rb-unshift buf itm) nil) this)
+  (close-buf! [_] nil)
+  ICounted
+  (-count [_] (rb-length buf)))
+
+(def dropping-buffer
+  (fn [n]
+    (if (<= n 0)
+      (throw (ex-info "Dropping buffer size must be positive" {:n n}))
+      (DroppingBuffer. (ring-buffer n) n))))
+
+(deftype SlidingBuffer [buf n]
+  impl/UnblockingBuffer
+  impl/Buffer
+  (full? [_] false)
+  (remove! [_] (rb-pop buf))
+  (add!* [this itm]
+    (if (== (rb-length buf) n) (rb-pop buf) nil)
+    (rb-unshift buf itm)
+    this)
+  (close-buf! [_] nil)
+  ICounted
+  (-count [_] (rb-length buf)))
+
+(def sliding-buffer
+  (fn [n]
+    (if (<= n 0)
+      (throw (ex-info "Sliding buffer size must be positive" {:n n}))
+      (SlidingBuffer. (ring-buffer n) n))))
+
+(deftype ^:private NoVal [])
+(def ^:private no-val (NoVal.))
+
+(deftype PromiseBuffer [box]
+  impl/UnblockingBuffer
+  impl/Buffer
+  (full? [_] false)
+  (remove! [_] (aget box 0))
+  (add!* [this itm] (if (identical? (aget box 0) no-val) (aset box 0 itm) nil) this)
+  (close-buf! [_] (if (identical? (aget box 0) no-val) (aset box 0 nil) nil))
+  ICounted
+  (-count [_] (if (identical? (aget box 0) no-val) 0 1)))
+
+(def promise-buffer
+  (fn []
+    (let* [b (make-array 1)]
+      (aset b 0 no-val)
+      (PromiseBuffer. b))))

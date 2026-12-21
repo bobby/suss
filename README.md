@@ -95,7 +95,8 @@ For a deeper multi-component walkthrough (persistent REPL + Rust-hosted WIT pric
 Live milestone and issue state is tracked on [GitHub Milestones](https://github.com/bobby/suss/milestones):
 
 - **Available today:** WasmGC compiler & runtime, persistent compiled REPL, persistent collections, Clojure 1.12 numeric tower, portable core & migration beta, generic WIT interop (sync & async, verified on Rust/Wasmtime), WASI 0.3.1 CLI/filesystem/sockets/clocks/random/HTTP components, and whole-component Binaryen `--optimize`.
-- **Upcoming:** Browser ES modules & DOM/Promise bridge ([M8](https://github.com/bobby/suss/milestone/9)), and CSP/`core.async` ([M9](https://github.com/bobby/suss/milestone/10)).
+- **Concurrency:** [Channels, go blocks and stream adapters](docs/runtime/csp.md) run on the cooperative scheduler.
+- **Upcoming:** Browser ES modules & DOM/Promise bridge ([M8](https://github.com/bobby/suss/milestone/9)).
 
 ## Community
 

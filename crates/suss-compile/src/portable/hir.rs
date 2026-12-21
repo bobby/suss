@@ -6,6 +6,7 @@ mod calls;
 mod definitions;
 mod functions;
 mod list;
+mod async_forms;
 mod named_methods;
 mod arrays;
 mod letfn;
@@ -688,7 +689,7 @@ pub(super) struct PrivateLayout {
 }
 
 pub(super) struct Analyzer<'a> {
-    suspendable: bool,
+    suspension: Option<async_forms::Suspension>,
     /// The next fixed fn's WIT export parameter hints (#385), taken by it.
     pending_param_hints: Option<Vec<Option<bool>>>,
     /// The current function declaration's default primitive return tag.
@@ -1197,7 +1198,7 @@ pub(crate) fn prepare_fragment(
     private_slots: PrivateLayout,
 ) -> Result<(Hir, Environment), Diagnostic> {
     let mut analyzer = Analyzer {
-        suspendable: false,
+        suspension: None,
         pending_param_hints: None,
         pending_return_hint: None,
         private_slots,

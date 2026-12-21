@@ -1,0 +1,3 @@
+(ns suss.core.async.impl.wit-future)
+(def read-value (fn [reader] (suss.wit.future/read reader)))
+(def dispose (fn [reader] (suss.resource/close! reader)))

@@ -1,0 +1,120 @@
+;; Original Suss CSP go-block macros for M9-02 (#37), built directly over
+;; Suss's native suss.async/future* and suss.async/await* continuation lowering.
+(ns suss.core.async)
+
+;; A parked go block owns its registration until delivery or cancellation.
+(def ^:private park
+  (fn [operation]
+    (let* [op (gensym "op_")]
+      (list 'let* [op operation]
+        (list 'try (list 'suss.async/park* op)
+          (list 'finally (list 'suss.async/cancel! op)))))))
+
+(defmacro <!
+  "Takes a val from port inside a go block. Must be called inside a go block."
+  [port]
+  (park (list 'suss.core.async/take-completion! port)))
+
+(defmacro >!
+  "Puts a val into port inside a go block. Must be called inside a go block."
+  [port val]
+  (park (list 'suss.core.async/put-completion! port val)))
+
+(defmacro alts!
+  "Completes at most one of several channel operations inside a go block.
+  Returns [val port]. Supports :default val and :priority true options."
+  [ports & opts]
+  (park (list 'suss.core.async/alts-completion! ports (cons 'suss.core/hash-map opts))))
+
+(defmacro go
+  "Asynchronously executes the body in a cooperative task, returning a channel
+  that receives the non-nil result of the body and is closed on completion or error."
+  [& body]
+  (let* [c (gensym "go_ch_")
+         res (gensym "go_res_")]
+    (list 'let* [c '(suss.core.async/chan 1)]
+      (list 'suss.async/go*
+        (list 'try
+          (list 'let* [res (cons 'do body)]
+            (list 'if (list 'suss.core/nil? res)
+              nil
+              (list 'suss.core.async/put! c res)))
+          (list 'finally
+            (list 'suss.core.async/close! c))))
+      c)))
+
+(defmacro go-loop
+  "Like (go (loop bindings body...))."
+  [bindings & body]
+  (list 'suss.core.async/go (cons 'suss.core/loop (cons bindings body))))
+
+(defmacro alt!
+  "Makes a single choice between one of several channel operations inside a go block.
+  Clauses are `port expr` or `port ([v] body...)` or `[[port val]] expr`, plus
+  optional `:default expr` and `:priority true`."
+  [& clauses]
+  (let* [val-sym (gensym "alt_val_")
+         port-sym (gensym "alt_port_")
+         pair-sym (gensym "alt_pair_")]
+    (loop* [xs (seq clauses)
+            opts []
+            let-binds []
+            ports-vec []
+            cond-clauses []
+            has-default false
+            default-expr nil]
+      (if xs
+        (let* [after-k (next xs)]
+          (if (nil? after-k)
+            (throw (ex-info "alt! requires an even number of forms" {:clauses clauses}))
+            nil)
+          (let* [k (first xs)
+                 expr (first after-k)
+                 rest-xs (next after-k)]
+            (if (= k :priority)
+              (recur rest-xs (conj (conj opts :priority) expr)
+                     let-binds ports-vec cond-clauses has-default default-expr)
+              (if (= k :default)
+                (recur rest-xs (conj (conj opts :default) :suss.core.async/default)
+                       let-binds ports-vec cond-clauses true expr)
+                (let* [ports-spec (if (vector? k) k [k])
+                       body (if (if (seq? expr) (vector? (first expr)) false)
+                              (let* [params (first expr)
+                                     b (next expr)
+                                     pc (count params)]
+                                (if (== pc 1)
+                                  (cons 'suss.core/let (cons [(first params) val-sym] b))
+                                  (if (== pc 2)
+                                    (cons 'suss.core/let (cons [(first params) val-sym
+                                                                (second params) port-sym] b))
+                                    (throw (ex-info "alt! clause binding vector must have 1 or 2 params"
+                                                    {:params params})))))
+                              expr)]
+                  (let* [step (loop* [ps (seq ports-spec)
+                                      lb let-binds
+                                      pv ports-vec
+                                      cc cond-clauses]
+                                (if ps
+                                  (let* [p (first ps)
+                                         psym (gensym "p_")]
+                                    (if (vector? p)
+                                      (let* [vsym (gensym "v_")]
+                                        (recur (next ps)
+                                               (conj (conj (conj (conj lb psym) (first p)) vsym) (second p))
+                                               (conj pv [psym vsym])
+                                               (conj (conj cc (list 'suss.core/identical? port-sym psym)) body)))
+                                      (recur (next ps)
+                                             (conj (conj lb psym) p)
+                                             (conj pv psym)
+                                             (conj (conj cc (list 'suss.core/identical? port-sym psym)) body))))
+                                  [lb pv cc]))]
+                    (recur rest-xs opts (nth step 0) (nth step 1) (nth step 2)
+                           has-default default-expr)))))))
+        (let* [all-cond (if has-default
+                          (into [(list 'suss.core/= port-sym :default) default-expr] cond-clauses)
+                          cond-clauses)]
+          (list 'let* let-binds
+            (list 'let* [pair-sym (cons 'suss.core.async/alts! (cons ports-vec opts))
+                         val-sym (list 'suss.core/nth pair-sym 0)
+                         port-sym (list 'suss.core/nth pair-sym 1)]
+              (cons 'suss.core/cond all-cond))))))))

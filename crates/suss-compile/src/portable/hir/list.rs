@@ -126,64 +126,10 @@ impl Analyzer<'_> {
         {
             return self.direct_protocol_call(form, args);
         }
-        if symbol.namespace.as_deref() == Some("suss.async") {
-            if symbol.name == "future*" {
-                let suspendable = std::mem::replace(&mut self.suspendable, true);
-                let target = self.target.take();
-                let locals = self.locals.clone();
-                let body = self.analyzed_body(
-                    args,
-                    form.span.clone(),
-                    super::super::AnalysisContext::Return,
-                    false,
-                );
-                self.suspendable = suspendable;
-                self.target = target;
-                self.locals = locals;
-                let body = body?;
-                let mut captures = BTreeSet::new();
-                free_bindings(&body, &BTreeSet::new(), &mut captures);
-                *self.source_nodes.last_mut().expect("source node fact slot") = Some(
-                    std::sync::Arc::new(SourceNode::Future(std::sync::Arc::new(body.clone()))),
-                );
-                return Ok(Hir {
-                    source: None,
-                    span: form.span.clone(),
-                    metadata: form.metadata.clone(),
-                    ty: Type::Value,
-                    kind: std::sync::Arc::new(Expression::Future {
-                        captures: captures.into_iter().collect(),
-                        body: Box::new(body),
-                    }),
-                });
-            }
-            if symbol.name == "await*" {
-                if !self.suspendable {
-                    return Err(fail(
-                        form.span.clone(),
-                        "await is legal only inside a future body",
-                    ));
-                }
-                if args.len() != 1 {
-                    return Err(fail(
-                        form.span.clone(),
-                        "await requires exactly one operand",
-                    ));
-                }
-                let value = self.form(&args[0])?;
-                *self.source_nodes.last_mut().expect("source node fact slot") = Some(
-                    std::sync::Arc::new(SourceNode::Await(std::sync::Arc::new(value.clone()))),
-                );
-                return Ok(Hir {
-                    source: None,
-                    span: form.span.clone(),
-                    metadata: form.metadata.clone(),
-                    ty: Type::Value,
-                    kind: std::sync::Arc::new(Expression::Await {
-                        value: Box::new(value),
-                    }),
-                });
-            }
+        if symbol.namespace.as_deref() == Some("suss.async")
+            && matches!(symbol.name.as_str(), "future*" | "await*" | "go*" | "park*")
+        {
+            return self.async_form(form, &symbol.name, args);
         }
         if symbol.namespace.as_deref() == Some("suss.compiler") && symbol.name == "cell-defined?" {
             if args.len() != 1 {

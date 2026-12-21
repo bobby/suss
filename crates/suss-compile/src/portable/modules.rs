@@ -413,7 +413,7 @@ impl<P: AsRef<Path>> Discovery<'_, '_, '_, P> {
                         })?;
                         (path, text)
                     } else if let Some((path, text)) =
-                        super::stdlib::source(&identity.namespace, identity.phase)
+                        super::stdlib::source(&identity.namespace, identity.phase, self.environment)
                     {
                         charge_discovery(
                             self.meter,

@@ -14,6 +14,10 @@ mod compiled_async_wit_interfaces;
 mod compiled_async_wit_standalone;
 #[cfg(not(target_family = "wasm"))]
 mod compiled_wit_async_owned_standalone;
+mod csp_adapters;
+mod csp_channels;
+mod csp_corpus;
+mod csp_go;
 mod generated_async_bridge_journal;
 mod generated_async_export_boundary;
 mod generated_async_import_bridge;

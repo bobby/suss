@@ -164,7 +164,7 @@ impl Analyzer<'_> {
                 return Ok(self.do_hir(form, effects));
             }
         }
-        let kind = if self.suspendable {
+        let kind = if self.suspension.is_some() {
             Expression::AsyncDynamicScope { roots, bindings, body: Box::new(body) }
         } else {
             let body = self.exception_region(form, vec![], body);

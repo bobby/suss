@@ -1,0 +1,3 @@
+(ns suss.core.async.impl.wit-stream)
+(def read-items (fn [reader limit] (suss.wit.stream/read reader limit)))
+(def dispose (fn [reader] (suss.resource/close! reader)))
