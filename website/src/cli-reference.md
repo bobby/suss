@@ -62,6 +62,30 @@ suss run library.wasm --invoke func-name arg1 arg2
 suss run --http /path [--next downstream.wasm] service.wasm
 ```
 
+### Binaryen optimization
+
+Optimization is off by default. Install [Binaryen 133 or later](installation.md)
+and check both tools with `suss doctor`. With the [quickstart](quickstart.md)
+math example, try the two paths separately.
+
+```sh
+suss compile math.sus -w math.wit --wit-world api --opt-level Os -o small.wasm
+suss run small.wasm --invoke add 40 2
+suss run --opt-level O2 math.wasm --invoke add 40 2
+```
+
+Both invocations return 42. Use `-O` or `--optimize` for O3, or select
+`O2`, `O3` or `Os` with `--opt-level`. The compiler merges the core modules
+before optimizing supported WIT exports. Only merged builds accept
+`--closed-world`, which enables extra passes that assume all relevant
+types and functions are known. See [compatibility](compatibility.md) for
+restrictions on command components, imports and async calls.
+
+For an existing component, place the flag before the path. The runner
+optimizes top-level core modules individually, leaves nested components
+intact and caches the result separately. It leaves the input file unchanged.
+This mode does not support `--http` or `--closed-world`.
+
 ### Project Validation, Diagnostics, Cache & Analysis
 
 ```sh
@@ -93,3 +117,10 @@ to the world configuration. Suss derives bindings such as `client/send`,
 `fields/make` and `response/new` from WIT. Host permissions still apply.
 For custom names or other packages, use an explicit map such as
 `:imports {"increment" host/increment}`.
+
+Set `:optimize` at the project level or inside a world. A world inherits
+the project setting unless it supplies its own. Use `true` or `:release`
+for O3, an explicit level (`:O2`, `:O3`, `:Os`), or a map such as
+`{:level :O2 :closed-world true}`. Use `false` or `:none` to opt out.
+Explicit CLI settings take precedence for the selected worlds, including
+`suss compile --no-optimize`.

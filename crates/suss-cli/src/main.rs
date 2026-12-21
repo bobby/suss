@@ -121,7 +121,7 @@ fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
             optimize,
             compile_fuel,
         } => {
-            if optimize {
+            if optimize.is_some() {
                 eprintln!("Compilation error: --optimize doesn't support --main command components yet");
                 std::process::exit(1);
             }
@@ -143,8 +143,8 @@ fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
         args::Command::Analyze { file, namespace, src_paths, emit, pretty, compile_fuel } => {
             analyze_command(file.as_deref(), namespace.as_deref(), &src_paths, emit, pretty, compile_fuel);
         }
-        args::Command::Run { component_path, invoke, command_mode, args, grants, http } => {
-            component::run(&component_path, &invoke, command_mode, &args, &grants, http.as_ref());
+        args::Command::Run { component_path, invoke, command_mode, args, grants, http, optimize } => {
+            component::run(&component_path, &invoke, command_mode, &args, &grants, http.as_ref(), optimize);
         }
         args::Command::Help => args::print_help(),
         args::Command::Version => println!("suss {}", env!("CARGO_PKG_VERSION")),
@@ -250,7 +250,7 @@ fn compile_source(
     exports: &[String],
     imports: &[String],
     output_path: &str,
-    optimize: bool,
+    optimize: Option<suss_compile::portable::aot::optimize::OptimizeConfig>,
     compile_fuel: Option<u64>,
 ) {
     #[cfg(not(target_family = "wasm"))]
@@ -279,6 +279,10 @@ fn compile_source(
             .collect::<Result<Vec<_>, String>>();
         let mappings = parse_mappings(exports, "export")?;
         let host_mappings = parse_mappings(imports, "import")?;
+        let opt_key = match optimize {
+            Some(cfg) => cfg.cache_key()?,
+            None => "none".to_owned(),
+        };
         let request = compile_request(&[
             ("mode", if namespace.is_some() { "namespace" } else { "file" }.into()),
             ("source", source_path.unwrap_or_default().into()),
@@ -289,14 +293,15 @@ fn compile_source(
             ("exports", format!("{exports:?}")),
             ("imports", format!("{imports:?}")),
             ("compile-fuel", format!("{compile_fuel:?}")),
-            ("optimize", format!("{optimize}")),
+            ("optimize", opt_key),
         ]);
         let source_paths = source_paths.iter().map(PathBuf::from).collect::<Vec<_>>();
         let options = suss_cli::portable_aot::AotOptions {
             exports: mappings,
             imports: host_mappings,
             compile_fuel,
-            optimize,
+            optimize: optimize.is_some(),
+            optimize_config: optimize,
             ..Default::default()
         };
         let (mut outputs, _) = build_cache::builds::reuse_or_build(&request, || {
@@ -418,7 +423,7 @@ fn compile_project(
     flags: &args::GlobalFlags,
     world: Option<&str>,
     config_path: Option<&str>,
-    optimize: bool,
+    optimize: Option<Option<suss_compile::portable::aot::optimize::OptimizeConfig>>,
     compile_fuel: Option<u64>,
     check: bool,
 ) {
@@ -439,7 +444,7 @@ fn compile_project(
     #[cfg(not(target_family = "wasm"))]
     if check {
         let validation = (|| -> Result<(), String> {
-            let worlds = suss_cli::portable_project::compile_project_with_options(
+            let worlds = suss_cli::portable_project::compile_project_with_optimize(
                 &config, world, compile_fuel, optimize,
             )?;
             if worlds.is_empty() {
@@ -463,23 +468,42 @@ fn compile_project(
     #[cfg(not(target_family = "wasm"))]
     let mut config = config;
     #[cfg(not(target_family = "wasm"))]
-    let result = {
+    let result = (|| -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
+        let opt_key = match optimize {
+            Some(Some(cfg)) => format!("cli-{}", cfg.cache_key()?),
+            Some(None) => "cli-none".to_owned(),
+            None => {
+                let any_optimized = config.worlds.iter().any(|(name, w)| {
+                    world.is_none_or(|sel| sel == name)
+                        && match w.optimize {
+                            Some(per_world) => per_world.is_some(),
+                            None => config.optimize.is_some(),
+                        }
+                });
+                if any_optimized {
+                    let version = suss_compile::portable::aot::optimize::binaryen_versions()?;
+                    format!("config-binaryen-{version}")
+                } else {
+                    "config-none".to_owned()
+                }
+            }
+        };
         let request = compile_request(&[
             ("mode", "project".into()),
             ("config", config_path.into()),
             ("world", format!("{world:?}")),
             ("compile-fuel", format!("{compile_fuel:?}")),
-            ("optimize", format!("{optimize}")),
+            ("optimize", opt_key),
         ]);
         build_cache::builds::reuse_or_build(&request, || {
             // Reload under recording, so the manifest holds exactly the
             // configuration this build used; outputs follow the same one.
             config = suss_compile::SussConfig::load(Path::new(config_path))
                 .map_err(|error| format!("Error loading config '{config_path}': {error}"))?;
-            suss_cli::portable_project::compile_project_with_options(&config, world, compile_fuel, optimize)
+            suss_cli::portable_project::compile_project_with_optimize(&config, world, compile_fuel, optimize)
         })
         .map(|(outputs, _)| outputs)
-    };
+    })();
     #[cfg(target_family = "wasm")]
     let result: Result<std::collections::BTreeMap<String, Vec<u8>>, String> = Err(
         "Portable project compilation in the component-host target remains unimplemented".into(),

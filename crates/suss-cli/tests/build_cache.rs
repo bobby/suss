@@ -399,3 +399,42 @@ fn a_new_program_reuses_the_lifted_runtime_and_core_image() {
     assert!(count(&second, "native-module hit") >= 2, "{:?}", events(&second));
     assert!(count(&second, "native-module store") <= 1, "{:?}", events(&second));
 }
+
+#[test]
+#[ignore = "requires Binaryen 133 or later, exercised in the foundation CI job"]
+fn optimized_project_and_run_cache_entries_are_distinct() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let build = seeded(root);
+    project(root);
+    let config = root.join("project/deps.sus");
+    let text = std::fs::read_to_string(&config).unwrap();
+    std::fs::write(&config, text.replacen("{:worlds", "{:optimize :Os :worlds", 1)).unwrap();
+
+    let build_project = |flags: &[&str], event: &str| {
+        let result = compile(root, Some(&build), flags);
+        success(&result);
+        assert_eq!(count(&result, event), 1, "{flags:?}: {:?}", events(&result));
+        assert_eq!(calculate(root, &build, "5"), "14");
+        output(root)
+    };
+    let plain = build_project(&["--no-optimize"], "build-manifest miss");
+    let optimized = build_project(&[], "build-manifest miss");
+    assert!(optimized.len() < plain.len());
+    assert_eq!(build_project(&[], "build-manifest hit"), optimized);
+    assert_eq!(build_project(&["--no-optimize"], "build-manifest hit"), plain);
+
+    for (level, event) in [
+        ("Os", "build-manifest miss"),
+        ("Os", "build-manifest hit"),
+        ("O2", "build-manifest miss"),
+    ] {
+        let result = suss(root, Some(&build), &[
+            "run", "--opt-level", level, "project/out/app.wasm", "--invoke", "api#calculate", "--", "5",
+        ]);
+        success(&result);
+        assert_eq!(count(&result, event), 1, "{level}: {:?}", events(&result));
+        assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), "14");
+        assert_eq!(output(root), plain);
+    }
+}

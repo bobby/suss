@@ -72,21 +72,30 @@ jobs:
           set -eu
           work="$(mktemp -d)"
           install_dir="$work/bin"
-          sh scripts/install.sh --archive "$PWD/$ARCHIVE" --checksum "$PWD/${ARCHIVE}.sha256" --dir "$install_dir"
+          printf 'incorrect checksum\n' > "$work/bad.sha256"
+          if sh scripts/install.sh --archive "$ARCHIVE" --checksum "$work/bad.sha256" --dir "$install_dir"; then
+            echo "Installer accepted an incorrect checksum" >&2
+            exit 1
+          fi
+          test ! -e "$install_dir/suss"
+          sh scripts/install.sh --archive "$ARCHIVE" --checksum "${ARCHIVE}.sha256" --dir "$install_dir"
           cd "$work"
-          # Shadow `java` on PATH with a failing stub so we prove no JVM is invoked.
-          mkdir -p "$work/nojava"
-          printf '#!/bin/sh\necho "unexpected java invocation" >&2\nexit 99\n' > "$work/nojava/java"
-          chmod +x "$work/nojava/java"
-          CLEAN_PATH="$install_dir:$work/nojava:/usr/bin:/bin"
-          PATH="$CLEAN_PATH" JAVA_HOME="" suss --version
-          PATH="$CLEAN_PATH" JAVA_HOME="" suss doctor
-          out="$(PATH="$CLEAN_PATH" JAVA_HOME="" suss -e '(+ 1 2 3)')"
-          test "$out" = "6"
-          repl_out="$(printf '(+ 40 2)\n' | PATH="$CLEAN_PATH" JAVA_HOME="" suss repl)"
-          printf '%s\n' "$repl_out" | grep -q '42'
+          # Only the installed executable is visible to the guest process.
+          mkdir "$work/home"
+          standalone() {
+            env -i HOME="$work/home" PATH="$install_dir" suss "$@"
+          }
+          standalone --version
+          standalone doctor > doctor.txt
+          cat doctor.txt
+          grep -q 'Optional Binaryen unavailable' doctor.txt
+          grep -q 'export SUSS_WASM_OPT=' doctor.txt
+          test "$(standalone -e '(+ 1 2 3)')" = "6"
+          test "$(standalone -e '(= (+ 0.1M 0.2M) 0.3M)')" = "true"
+          repl_out="$(printf '(+ 40 2)\n' | standalone repl)"
+          test "$repl_out" = "42"
           cat > math.wit <<'WIT'
-          package smoke:math;
+          package demo:math;
           world api {
             export add: func(a: s64, b: s64) -> s64;
           }
@@ -95,8 +104,8 @@ jobs:
           (ns math)
           (defn ^:export add [a b] (+ a b))
           SUSS
-          PATH="$CLEAN_PATH" JAVA_HOME="" suss compile math.sus -w math.wit --wit-world api -o math.wasm
-          run_out="$(PATH="$CLEAN_PATH" JAVA_HOME="" suss run math.wasm --invoke add 40 2)"
+          standalone compile math.sus -w math.wit --wit-world api -o math.wasm
+          run_out="$(standalone run math.wasm --invoke add 40 2)"
           test "$run_out" = "42"
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
@@ -107,7 +116,7 @@ jobs:
             ${{ steps.pkg.outputs.archive }}.sha256
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -124,6 +133,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/* \
+          gh release create "$TAG" --verify-tag dist/* \
             --title "Suss $TAG" \
             --generate-notes
