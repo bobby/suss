@@ -186,10 +186,10 @@
                   (let* [putter (buffers/rb-pop puts)
                          ph (.-handler putter)]
                     (if (impl/active? ph)
-                      (let* [pcb (impl/commit ph)
-                             res (add-with-xform buf add! (.-val putter) ex-handler)]
+                      (let* [pcb (impl/commit ph)]
+                        ;; A transducer can re-enter and cancel the put.
                         (pcb true)
-                        (recur (reduced? res)))
+                        (recur (reduced? (add-with-xform buf add! (.-val putter) ex-handler))))
                       (recur done?)))
                   (if done?
                     (do

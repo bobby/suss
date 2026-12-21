@@ -418,7 +418,7 @@ fn selection_validates_all_arms_and_retires_pending_callbacks() {
         (def callback (fn [v] (swap! seen conj v)))
         (def bad (fn [ops] (try (a/do-alts callback ops {:priority true})
                                 false (catch :default _ true))))
-        (def invalid [(bad [c [c :same]]) (bad [full [c nil]]) (bad []) (bad [c [full nil]])])
+        (def invalid [(bad [c [c :same]]) (bad [full [c nil]]) (bad [full 1]) (bad [full [1 2]]) (bad []) (bad [c [full nil]])])
         (def orphan? (a/offer! c :lost))
         (def result (a/do-alts callback [full] {}))
         (def fallback (a/do-alts callback [c] {:default false}))
@@ -485,4 +485,29 @@ fn immediate_callbacks_honor_on_caller_and_parked_callbacks_always_defer() {
     );
     drain(&mut s);
     assert_true(&mut s, "(and (= [true] immediate) (= [true 1 2] @events))");
+}
+
+#[test]
+fn buffered_refill_commits_before_calling_a_reentrant_transducer() {
+    let (mut s, _) = session();
+    eval_ok(
+        &mut s,
+        r#"
+        (def parked (atom nil))
+        (def cancelled (atom nil))
+        (def ch (a/chan 1 (map (fn [v]
+                                 (when (= 2 v)
+                                   (reset! cancelled (suss.async/cancel! @parked)))
+                                 v))))
+        (a/offer! ch 1)
+        (reset! parked (a/put-completion! ch 2))
+        (def observed [(a/poll! ch) (a/poll! ch)])
+    "#,
+    );
+    drain(&mut s);
+    assert_true(
+        &mut s,
+        "(and (= [1 2] observed) (false? @cancelled)
+        (= 1 (suss.internal.async/status @parked)))",
+    );
 }

@@ -396,3 +396,40 @@ fn close_or_cancel_releases_backpressured_pump_and_does_not_leave_a_pending_put(
         );
     }
 }
+
+#[test]
+fn cancelling_before_first_turn_leaves_stream_endpoints_with_caller() {
+    let (mut s, _) = session();
+    s.eval(
+        "(def pair (suss.async/stream-pair 1))
+         (def src (a/chan))
+         (def dst (a/chan))
+         (def reader (a/stream-reader->chan (first pair) dst))
+         (def writer (a/chan->stream-writer src (second pair)))
+         (suss.async/cancel! reader)
+         (suss.async/cancel! writer)",
+    )
+    .unwrap();
+    drain(&mut s);
+    assert_true(
+        &mut s,
+        "(and (= 3 (suss.internal.async/status reader))
+        (= 3 (suss.internal.async/status writer))
+        (not (a/closed? src)) (not (a/closed? dst)))",
+    );
+    s.eval(
+        "(def sent (suss.async/write-chunk (second pair) [42]))
+            (def received (suss.async/read-chunk (first pair) 1))",
+    )
+    .unwrap();
+    drain(&mut s);
+    assert_true(
+        &mut s,
+        "(and (= 1 (suss.internal.async/status sent))
+        (= [42] (suss.internal.async/result received)))",
+    );
+    s.eval("(suss.async/close! (first pair)) (suss.async/close! (second pair))")
+        .unwrap();
+    assert_eq!(s.pending_stream_operation_count().unwrap(), 0);
+    assert_eq!(s.async_task_counts().unwrap(), (0, 0, 0));
+}

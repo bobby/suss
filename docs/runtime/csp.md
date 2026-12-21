@@ -82,6 +82,9 @@ an empty closed channel.
 items in order and returns a task. The last two arguments default to 1
 and nil. Supply a [typed WIT reader](wit-streams.md) in a component
 world with a matching stream, or an in-process `suss.async` reader.
+For a WIT stream without a payload, each event becomes one
+`:suss.core.async/unit` on the channel.
+
 The pump owns the reader and each continuation, keeps one operation in
 flight and closes the destination at EOF. Closing the destination stops
 even an idle reader. WIT reads accept 1–16 items. In-process chunks are
@@ -98,6 +101,11 @@ The adapter validates the batch limit before taking any items. Await
 the returned task to observe write errors. A canonical WIT stream
 exposes a transferable reader. Use [the finite WIT producer](wit-streams.md#writing)
 to send a collection across the component boundary.
+
+Both stream pumps take ownership on their first scheduler turn. Cancelling
+before that turn leaves the channels and endpoints untouched. The caller
+must then reuse or close the endpoints. After startup the pump releases
+its pending operation and closes its endpoint on exit.
 
 `(timeout ms wait-for-fn)` closes a channel after the supplied monotonic
 clock operation completes. The function takes nanoseconds and returns a

@@ -2,22 +2,29 @@
 ;; Suss's native suss.async/future* and suss.async/await* continuation lowering.
 (ns suss.core.async)
 
+;; A parked go block owns its registration until delivery or cancellation.
+(def ^:private park
+  (fn [operation]
+    (let* [op (gensym "op_")]
+      (list 'let* [op operation]
+        (list 'try (list 'suss.async/park* op)
+          (list 'finally (list 'suss.async/cancel! op)))))))
+
 (defmacro <!
   "Takes a val from port inside a go block. Must be called inside a go block."
   [port]
-  (list 'suss.async/park* (list 'suss.core.async/take-completion! port)))
+  (park (list 'suss.core.async/take-completion! port)))
 
 (defmacro >!
   "Puts a val into port inside a go block. Must be called inside a go block."
   [port val]
-  (list 'suss.async/park* (list 'suss.core.async/put-completion! port val)))
+  (park (list 'suss.core.async/put-completion! port val)))
 
 (defmacro alts!
   "Completes at most one of several channel operations inside a go block.
   Returns [val port]. Supports :default val and :priority true options."
   [ports & opts]
-  (list 'suss.async/park*
-        (list 'suss.core.async/alts-completion! ports (cons 'suss.core/hash-map opts))))
+  (park (list 'suss.core.async/alts-completion! ports (cons 'suss.core/hash-map opts))))
 
 (defmacro go
   "Asynchronously executes the body in a cooperative task, returning a channel

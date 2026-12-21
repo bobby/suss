@@ -257,3 +257,18 @@ fn to_chan_does_not_force_entire_lazy_input() {
     .unwrap();
     assert_true(&mut s, "(< @seen 1000)");
 }
+
+#[test]
+fn map_retires_partial_registration_on_queue_overflow() {
+    let (mut s, mut macros) = session();
+    s.eval_with_macros(
+        "(def x (a/chan))
+         (def y (a/chan))
+         (dotimes [_ 1024] (a/take! y (fn [_] nil)))
+         (def out (a/map + [x y]))",
+        &mut macros,
+    )
+    .unwrap();
+    drain(&mut s);
+    assert_true(&mut s, "(and (a/closed? out) (nil? (a/offer! x 42)))");
+}

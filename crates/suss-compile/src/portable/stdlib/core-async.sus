@@ -134,6 +134,8 @@
                ch (if put? (first op) op)]
           (when (and put? (or (not= 2 (count op)) (nil? (second op))))
             (throw (ex-info "alts! expects [port non-nil-value]" {:index i})))
+          (when-not (if put? (satisfies? impl/WritePort ch) (satisfies? impl/ReadPort ch))
+            (throw (ex-info "alts! requires a compatible port" {:index i})))
           (when (contains? (if put? reads writes) ch)
             (throw (ex-info "alts! cannot put and take on the same channel" {:index i})))
           (recur (+ i 1) (if put? reads (conj reads ch)) (if put? (conj writes ch) writes)))
@@ -286,14 +288,17 @@
                         _ (aset pending 0 op)
                         result (suss.async/await* op)
                         eof? (and native? (suss.async/stream-eof? result))
-                        items (if native? result (first result))]
+                        items (if native? result (first result))
+                        ;; Canonical streams without a payload return a count.
+                        units? (and (not native?) (integer? items))
+                        size (if eof? 0 (if units? items (count items)))]
                    (when-not native?
                      (let* [more (second result)]
                        (aset owner 0 (if (= :some (first more)) (second more) nil))))
                    (when-not eof?
                      (loop* [i 0]
-                       (when (and (< i (count items)) (not (closed? ch)))
-                         (let* [item (nth items i)]
+                       (when (and (< i size) (not (closed? ch)))
+                         (let* [item (if units? :suss.core.async/unit (nth items i))]
                            (when (nil? item)
                              (throw (ex-info "A stream nil cannot be delivered on a channel" {:index i})))
                            (let* [put (put-completion! ch item)]
@@ -483,6 +488,19 @@
              (close! fc))))
        [tc fc]))))
 
+;; Registration itself can fail (e.g. a full pending queue). Retire the
+;; earlier registrations even if the caller never receives the vector.
+(def ^:private start-operations
+  (fn [start ports]
+    (loop* [i 0 ops []]
+      (if (< i (count ports))
+        (let* [op (try (start (nth ports i))
+                    (catch :default ex
+                      (run! suss.async/cancel! ops)
+                      (throw ex)))]
+          (recur (+ i 1) (conj ops op)))
+        ops))))
+
 (def map
   (fn map
     ([f chs] (map f chs nil))
@@ -496,7 +514,7 @@
            (suss.async/future*
              (try
                (loop* []
-                 (let* [ops (mapv take-completion! chs-vec)
+                 (let* [ops (start-operations take-completion! chs-vec)
                         vals (try
                                (loop* [i 0 acc []]
                                  (if (< i n)
@@ -544,16 +562,14 @@
                 nil
                 (let* [snapshot (vec (keys @taps))
                        n (count snapshot)
-                       ops (loop* [i 0 acc []]
-                             (if (< i n)
-                               (recur (+ i 1) (conj acc (put-completion! (nth snapshot i) v)))
-                               acc))]
-                  (loop* [i 0]
-                    (if (< i n)
-                      (let* [ok (suss.async/await* (nth ops i))]
-                        (if ok nil (swap! taps dissoc (nth snapshot i)))
-                        (recur (+ i 1)))
-                      nil))
+                       ops (start-operations (fn [port] (put-completion! port v)) snapshot)]
+                  (try
+                    (loop* [i 0]
+                      (when (< i n)
+                        (let* [ok (suss.async/await* (nth ops i))]
+                          (if ok nil (swap! taps dissoc (nth snapshot i)))
+                          (recur (+ i 1)))))
+                    (finally (run! suss.async/cancel! ops)))
                   (recur)))))
           (finally
             (let* [snapshot @taps

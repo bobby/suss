@@ -311,6 +311,7 @@ mod pending;
 fn csp_reads_canonical_endpoints_and_retires_early_close() -> wasmtime::Result<()> {
     let api = r#"package demo:csp;
 world api {
+  type signals = stream;
   export probe: async func(early: bool) -> u64;
   export send: async func(n: u64) -> stream<u64>;
   export later: async func(n: u64) -> future<u64>;
@@ -323,6 +324,14 @@ world api {
 (defn later [n] (future (first (suss.wit.future/write "u64" n 0))))
 (defn probe [early]
   (future
+    (let [signals (suss.wit.stream/write "void" 3)
+          events (a/chan)
+          unit-pump (a/stream-reader->chan (first signals) events 2)
+          units (await (a/chan->future (a/into [] events)))]
+      (await unit-pump)
+      (when-not (and (= (await (second signals)) [:sent 3])
+                      (= units [:suss.core.async/unit :suss.core.async/unit :suss.core.async/unit]))
+        (throw (ex-info "lost signal" {}))))
     (let [pair (suss.wit.stream/write "u64" [10 20 30 40 50])
           dst (a/chan)
           pump (a/stream-reader->chan (first pair) dst 2)
@@ -364,7 +373,7 @@ world api {
             assert_eq!(value, (42,), "early close = {early}");
             store.gc(None)?;
             if let Some(stats) = &stats {
-                stats.retired(&mut store, 4, 1)?;
+                stats.retired(&mut store, 6, 1)?;
             }
         }
     }

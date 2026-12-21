@@ -253,3 +253,26 @@ fn future_is_not_a_go_context() {
             .is_err()
     );
 }
+
+#[test]
+fn cancelled_go_retires_all_parking_operations() {
+    let (mut s, mut macros) = session();
+    s.eval_with_macros(
+        "(def x (a/chan)) (def y (a/chan)) (def z (a/chan)) (def w (a/chan))
+         (def consumer (go (<! x)))
+         (def producer (go (>! y :ghost)))
+         (def selector (go (alts! [z [w :ghost]])))",
+        &mut macros,
+    )
+    .unwrap();
+    drain(&mut s);
+    assert_eq!(s.request_cancel_pending_tasks().unwrap(), 3);
+    drain(&mut s);
+    assert_eq!(s.async_task_counts().unwrap(), (0, 0, 0));
+    assert_true(
+        &mut s,
+        "(and (every? a/closed? [producer consumer selector])
+        (nil? (a/offer! x 1)) (nil? (a/poll! y))
+        (nil? (a/offer! z 2)) (nil? (a/poll! w)))",
+    );
+}
