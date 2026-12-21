@@ -133,3 +133,50 @@ fn values_that_arent_closures_are_called_out_of_line() {
         (r#"("s" 1)"#, r#"[:error "Not callable"]"#),
     ]);
 }
+
+/// Sites remember what they last admitted or tested (#801). One site here
+/// sees a callee or class change between uses, and a rejected callee still
+/// fails before its arguments run.
+#[test]
+fn cached_sites_follow_each_callee_and_class() {
+    check(&[
+        // A number fails the IFn cast before the argument's effect; nil passes
+        // the cast and fails at invocation, after it.
+        ("(let [a (atom 0) call (fn [c] (try (c (swap! a inc)) (catch :default _ :thrown)))]
+            [(call identity) (call 5) (call identity) (call nil) (call :k) (call identity)
+             (call \"s\") (call nil) (call {4 :four 8 :eight}) (call 5) (call identity) @a])",
+         "[1 :thrown 2 :thrown nil 5 :thrown :thrown nil :thrown 8 8]"),
+        // A Var's callee is read at each call.
+        ("(do (def cf inc) (def via (fn [x] (cf x)))
+              [(via 1) (do (def cf 7) (try (via 1) (catch :default _ :thrown)))
+               (do (def cf dec) (via 1)) (do (def cf (Inv.)) (via 1)) (do (def cf inc) (via 1))])",
+         "[2 :thrown 0 [:inv 1] 2]"),
+        ("(let [a (atom []) call (fn [c] (try (c (swap! a conj :arg)) (catch :default e (ex-message e))))]
+            [(call 1) @a (call nil) @a])",
+         r#"["Not callable" [] "Not callable" [:arg]]"#),
+        ("(let [t (fn [c x] (instance? c x))]
+            [(t Long 1) (t Long \"a\") (t String \"a\") (t String 1) (t Long 1) (t Long 4611686018427387904)
+             (t Number 1.5) (t Number 1) (t Number nil) (t Inv (Inv.)) (t Inv 1) (t Inv nil) (t Inv :k)
+             (t Inv (ex-info \"e\" {})) (t Long (Inv.)) (t Inv (Inv.)) (t Inv [])])",
+         "[true false true false true true true true false true false false false false false true false]"),
+        ("(let [t (fn [c x] (instance? c x)) e (ex-info \"e\" {})]
+            [(t Exception e) (t Exception 1) (t Throwable e)
+             (t Exception (Inv.)) (t Inv e) (t Exception e)])",
+         "[true false true false false true]"),
+        ("(do (deftype Q [a]) (def q? (fn [c x] (instance? c x)))
+              (let [old (Q. 1) before Q]
+                [(q? Q old) (q? Q 1) (do (deftype Q [a]) [(q? before old) (q? Q old) (q? Q (Q. 2)) (q? before (Q. 2))])]))",
+         "[true false [true false true false]]"),
+        // A small integer is cast inline; any other operand takes the cast.
+        ("[(even? 2) (even? 3) (even? -4) (even? 4611686018427387904) (odd? -1) (odd? 9223372036854775807)
+           (try (even? 1.5) (catch :default _ :thrown)) (try (even? nil) (catch :default _ :thrown))
+           (long 3) (long 3.7) (long -3.7) (unchecked-long 5) (unchecked-long 5.9) (even? 10N)]",
+         "[true false true true true true :thrown :thrown 3 3 -3 5 5 true]"),
+        // A throw leaves through the handlers of the function it is in.
+        ("(let [log (atom [])]
+            [(try (throw (ex-info \"a\" {:n 1})) (catch :default e (:n (ex-data e))) (finally (swap! log conj :f)))
+             (try (try (throw (ex-info \"b\" {:n 2})) (finally (swap! log conj :g))) (catch :default e (:n (ex-data e))))
+             @log])",
+         "[1 2 [:f :g]]"),
+    ]);
+}

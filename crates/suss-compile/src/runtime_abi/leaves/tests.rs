@@ -110,7 +110,8 @@ ratio-double-implementation ratio-hash ratio-literal ratio-negate ratio-string r
 root-redefs-frame? root-redefs-invoke root-redefs-push scalar-map-entry-guard scalar-vector-guard
 sentinel-false sentinel-true sentinel-undefined source-construct-from-plan source-constructor-plan
 string-char-at string-char-at-method string-char-code-at string-char-code-at-method string-length
-string-new string-set-unit string-unit transient-map-bitmap-new transient-map-leaf-new
+string-new string-set-unit string-unit throw-value
+transient-map-bitmap-new transient-map-leaf-new
 transient-map-promote transient-map-split true try-invoke user-field-get-guard
 user-field-set-guard user-named-site-get value-divide value-multiply value-negate value-subtract
 var-metadata-define
