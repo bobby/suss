@@ -193,6 +193,12 @@ fn cached_sites_follow_each_callee_and_class() {
                (mapv (fn [i] (try (try (throw (ex-info \"boom\" {:i i})) (catch Exception e [:caught (:i (ex-data e))]))
                                   (catch :default e [:escaped i]))) [1 2 3])])",
          "[[true true false true true false false] [true true false true false] [true false true false false true] [[:caught 1] [:caught 2] [:caught 3]]]"),
+        // A site forgets the descriptor it refused when its class changes.
+        ("(do (deftype Pa []) (deftype Pb []) (def is? (fn [c x] (instance? c x)))
+              (let [a (Pa.) b (Pb.)]
+                [(is? Pa a) (is? Pa b) (is? Pa b) (is? Pb b) (is? Pb a) (is? Pb a) (is? Pa a) (is? Pa b)
+                 (is? Exception b) (is? Exception (ex-info \"x\" {})) (is? Exception b) (is? Pb b)]))",
+         "[true false false true false false true false false true false true]"),
         // A small integer is cast inline; any other operand takes the cast.
         ("[(even? 2) (even? 3) (even? -4) (even? 4611686018427387904) (odd? -1) (odd? 9223372036854775807)
            (try (even? 1.5) (catch :default _ :thrown)) (try (even? nil) (catch :default _ :thrown))

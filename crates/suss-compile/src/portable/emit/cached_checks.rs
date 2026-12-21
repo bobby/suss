@@ -110,7 +110,10 @@ impl FunctionPlan<'_> {
         // descriptor is an instance, and any other value takes the
         // runtime's descriptor test, which also knows the classes
         // that admit other descriptors: Exception and Throwable
-        // admit an ExceptionInfo. nil is no class, and a
+        // admit an ExceptionInfo. For an object that answer depends
+        // only on the two descriptors, so the site also keeps the
+        // last descriptor the runtime refused for its class and
+        // answers that one inline. nil is no class, and a
         // numeric class or a rejected operand is never stored:
         // those take the complete test, which decides and throws
         // as before.
@@ -131,17 +134,40 @@ impl FunctionPlan<'_> {
             .instruction(&Else)
             .instruction(&LocalGet(value))
             .instruction(&RefTestNonNull(HeapType::Concrete(runtime_abi::OBJECT)))
-            .instruction(&If(BlockType::Result(ValType::I32)))
-            .instruction(&LocalGet(value))
-            .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::OBJECT)))
-            .instruction(&StructGet { struct_type_index: runtime_abi::OBJECT, field_index: 0 })
+            .instruction(&If(BlockType::Result(ValType::I32)));
+        let descriptor = |function: &mut Function| {
+            function
+                .instruction(&LocalGet(value))
+                .instruction(&RefCastNonNull(HeapType::Concrete(runtime_abi::OBJECT)))
+                .instruction(&StructGet { struct_type_index: runtime_abi::OBJECT, field_index: 0 });
+        };
+        descriptor(function);
+        function
             .instruction(&GlobalGet(site + 1))
             .instruction(&RefEq)
-            .instruction(&Else)
-            .instruction(&I32Const(0))
-            .instruction(&End)
             .instruction(&If(BlockType::Result(ValType::I32)))
             .instruction(&I32Const(1))
+            .instruction(&Else);
+        descriptor(function);
+        function
+            .instruction(&GlobalGet(site + 2))
+            .instruction(&RefEq)
+            .instruction(&If(BlockType::Result(ValType::I32)))
+            .instruction(&I32Const(0))
+            .instruction(&Else)
+            .instruction(&GlobalGet(site + 1))
+            .instruction(&LocalGet(value))
+            .instruction(&Call(index("object-instance")))
+            .instruction(&If(BlockType::Result(ValType::I32)))
+            .instruction(&I32Const(1))
+            .instruction(&Else);
+        descriptor(function);
+        function
+            .instruction(&GlobalSet(site + 2))
+            .instruction(&I32Const(0))
+            .instruction(&End)
+            .instruction(&End)
+            .instruction(&End)
             .instruction(&Else)
             .instruction(&GlobalGet(site + 1))
             .instruction(&LocalGet(value))
@@ -160,6 +186,8 @@ impl FunctionPlan<'_> {
             .instruction(&LocalGet(class))
             .instruction(&Call(index("constructor-descriptor")))
             .instruction(&GlobalSet(site + 1))
+            .instruction(&RefNull(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }))
+            .instruction(&GlobalSet(site + 2))
             .instruction(&LocalGet(class))
             .instruction(&GlobalSet(site))
             .instruction(&End)
