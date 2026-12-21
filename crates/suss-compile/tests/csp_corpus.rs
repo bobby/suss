@@ -272,3 +272,29 @@ fn map_retires_partial_registration_on_queue_overflow() {
     drain(&mut s);
     assert_true(&mut s, "(and (a/closed? out) (nil? (a/offer! x 42)))");
 }
+
+#[test]
+fn cancelled_combinators_retire_takes_puts_and_selections() {
+    let (mut s, _) = session();
+    s.eval(
+        "(def src (a/chan))
+         (def dst (a/chan))
+         (a/pipe src dst)
+         (def full (a/chan))
+         (a/onto-chan! full [:lost])
+         (def x (a/chan))
+         (def y (a/chan))
+         (def merged (a/merge [x y]))",
+    )
+    .unwrap();
+    drain(&mut s);
+    assert_eq!(s.request_cancel_pending_tasks().unwrap(), 3);
+    drain(&mut s);
+    assert_eq!(s.async_task_counts().unwrap(), (0, 0, 0));
+    assert_true(
+        &mut s,
+        "(and (every? a/closed? [dst full merged])
+        (nil? (a/offer! src :lost)) (nil? (a/poll! full))
+        (nil? (a/offer! x 1)) (nil? (a/offer! y 2)))",
+    );
+}

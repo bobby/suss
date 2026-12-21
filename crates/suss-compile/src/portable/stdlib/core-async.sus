@@ -1,6 +1,7 @@
 ;; Original Suss CSP public API for M9-01..M9-04 (#36-#39).
 (ns suss.core.async
   (:refer-clojure :exclude [map into reduce merge])
+  (:require-macros [suss.core.async :refer [<! >! alts!]])
   (:require [suss.async]
             [suss.core.async.impl.wit-stream :as ws]
             [suss.core.async.impl.wit-future :as wf]
@@ -386,11 +387,11 @@
     ([ch coll] (onto-chan! ch coll true))
     ([ch coll close?]
      (let* [done (chan)]
-       (suss.async/future*
+       (suss.async/go*
          (try
            (loop* [s (seq coll)]
              (if s
-               (let* [ok (suss.async/await* (put-completion! ch (first s)))]
+               (let* [ok (>! ch (first s))]
                  (if ok (recur (next s)) nil))
                nil))
            (finally
@@ -409,13 +410,13 @@
   (fn pipe
     ([from to] (pipe from to true))
     ([from to close?]
-     (suss.async/future*
+     (suss.async/go*
        (try
          (loop* []
-           (let* [v (suss.async/await* (take-completion! from))]
+           (let* [v (<! from)]
              (if (nil? v)
                nil
-               (let* [ok (suss.async/await* (put-completion! to v))]
+               (let* [ok (>! to v)]
                  (if ok (recur) nil)))))
          (finally
            (if close? (close! to) nil))))
@@ -424,17 +425,17 @@
 (def reduce
   (fn [f init ch]
     (let* [out (chan 1)]
-      (suss.async/future*
+      (suss.async/go*
         (try
           (let* [res (loop* [acc init]
-                       (let* [v (suss.async/await* (take-completion! ch))]
+                       (let* [v (<! ch)]
                          (if (nil? v)
                            acc
                            (let* [next-acc (f acc v)]
                              (if (reduced? next-acc)
                                @next-acc
                                (recur next-acc))))))]
-            (if (nil? res) nil (suss.async/await* (put-completion! out res))))
+            (if (nil? res) nil (>! out res)))
           (finally
             (close! out))))
       out)))
@@ -448,11 +449,11 @@
     ([chs] (merge chs nil))
     ([chs buf-or-n]
      (let* [out (chan buf-or-n)]
-       (suss.async/future*
+       (suss.async/go*
          (try
            (loop* [active (vec chs)]
              (if (> (count active) 0)
-               (let* [res (suss.async/await* (alts-completion! active {}))
+               (let* [res (alts! active)
                       v (nth res 0)
                       c (nth res 1)]
                  (if (nil? v)
@@ -461,7 +462,7 @@
                               (let* [item (nth active i)]
                                 (recur (+ i 1) (if (identical? item c) acc (conj acc item))))
                               acc)))
-                   (let* [ok (suss.async/await* (put-completion! out v))]
+                   (let* [ok (>! out v)]
                      (if ok (recur active) nil))))
                nil))
            (finally
@@ -474,14 +475,14 @@
     ([p ch t-buf-or-n f-buf-or-n]
      (let* [tc (chan t-buf-or-n)
             fc (chan f-buf-or-n)]
-       (suss.async/future*
+       (suss.async/go*
          (try
            (loop* []
-             (let* [v (suss.async/await* (take-completion! ch))]
+             (let* [v (<! ch)]
                (if (nil? v)
                  nil
                  (let* [target (if (p v) tc fc)]
-                   (suss.async/await* (put-completion! target v))
+                   (>! target v)
                    (recur)))))
            (finally
              (close! tc)
@@ -511,7 +512,7 @@
        (if (== n 0)
          (do (close! out) out)
          (do
-           (suss.async/future*
+           (suss.async/go*
              (try
                (loop* []
                  (let* [ops (start-operations take-completion! chs-vec)
@@ -527,7 +528,7 @@
                      (let* [res (apply f vals)]
                        (if (nil? res)
                          (recur)
-                         (let* [ok (suss.async/await* (put-completion! out res))]
+                         (let* [ok (>! out res)]
                            (if ok (recur) nil)))))))
                (finally
                  (close! out))))
@@ -554,10 +555,10 @@
                (untap-all* [_]
                  (reset! taps {})
                  nil))]
-      (suss.async/future*
+      (suss.async/go*
         (try
           (loop* []
-            (let* [v (suss.async/await* (take-completion! ch))]
+            (let* [v (<! ch)]
               (if (nil? v)
                 nil
                 (let* [snapshot (vec (keys @taps))
@@ -611,16 +612,16 @@
                                      entry [tch m]]
                                 (swap! mults assoc topic entry)
                                 entry))))]
-       (suss.async/future*
+       (suss.async/go*
          (try
            (loop* []
-             (let* [v (suss.async/await* (take-completion! ch))]
+             (let* [v (<! ch)]
                (if (nil? v)
                  nil
                  (let* [topic (topic-fn v)
                         entry (get @mults topic)]
                    (if entry
-                     (suss.async/await* (put-completion! (nth entry 0) v))
+                     (>! (nth entry 0) v)
                      nil)
                    (recur)))))
            (finally
@@ -717,13 +718,13 @@
     (let* [state (atom {:inputs {} :solo-mode :mute})
            change (chan (sliding-buffer 1))
            notify (fn [] (offer! change :changed))]
-      (suss.async/future*
+      (suss.async/go*
         (loop* []
           (let* [st @state
                  inputs (:inputs st)
                  mode (:solo-mode st)
                  active (conj (mix-active-inputs inputs mode) change)
-                 res (suss.async/await* (alts-completion! active {}))
+                 res (alts! active)
                  v (nth res 0)
                  c (nth res 1)]
             (if (identical? c change)
@@ -735,7 +736,7 @@
                 (let* [cur @state]
                   (if (mix-muted? (:inputs cur) (:solo-mode cur) c)
                     (recur)
-                    (let* [ok (suss.async/await* (put-completion! out v))]
+                    (let* [ok (>! out v)]
                       (if ok (recur) nil)))))))))
       (reify
         Mix

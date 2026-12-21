@@ -54,7 +54,9 @@ The compiler checks that `<!`, `>!`, `alts!` and `alt!` occur in a go body.
 A nested function or ordinary future starts a new context. Lexical locals,
 dynamic bindings and exception handlers survive a park. The result channel
 delivers a non-nil result once and then closes. It also closes on nil or
-an uncaught exception.
+an uncaught exception. When the scheduler cancels a parked go block or
+channel combinator, it withdraws pending takes, puts and selections.
+Already committed transfers stand.
 
 - `onto-chan!`, `to-chan!`, `pipe`, `reduce`, `into`, `merge`, `split`
   and `map` compose channels. `map` starts all takes in a row together.
