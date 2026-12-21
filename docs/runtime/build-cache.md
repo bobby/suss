@@ -216,6 +216,21 @@ A whole-build hit runs no compiler, so compiler fuel traces
 (`SUSS_MACRO_FUEL_TRACE`, `SUSS_METADATA_FUEL_TRACE`) print nothing. Use
 `--no-cache` when calibrating compilation fuel.
 
+## Optimized components
+
+`suss compile -O` caches the merged component separately from an ordinary
+build. The request records both Binaryen versions, the level and the
+closed-world flag. When `deps.sus` supplies the settings, the recorded
+configuration file captures the project and per-world choices. An explicit
+`--no-optimize` disables them. Builds with optimization disabled can run
+without Binaryen.
+
+`suss run -O app.wasm` caches a separate copy by component digest, Binaryen
+versions and level. Only top-level core modules are optimized. The input
+file remains unchanged. Execution arguments, grants and results are never
+part of this build output. Use `SUSS_CACHE_TRACE=1` to observe manifest
+hits and misses.
+
 ## Retention
 
 After its first write, a process prunes the cache to three quarters of

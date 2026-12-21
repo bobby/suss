@@ -6,6 +6,8 @@ mod compiled_wit_mixed_imports;
 mod compiled_wit_mixed_resources;
 mod component;
 #[cfg(not(target_family = "wasm"))]
+mod optimize_component;
+#[cfg(not(target_family = "wasm"))]
 #[path = "support/endpoint_gates.rs"]
 mod endpoint_gates;
 mod portable_aot;

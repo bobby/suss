@@ -5,7 +5,7 @@ mod adapters;
 #[cfg(suss_host)]
 pub mod driver;
 mod component;
-pub use component::component_with_imports;
+pub use component::{component_with_imports, component_with_imports_and_optimize};
 use super::{Diagnostic, PreparedFragment, artifact_identity, core_bindings, resolve::Phase};
 use crate::runtime_abi;
 use suss_reader::Symbol;
@@ -36,8 +36,7 @@ mod imports;
 mod interface_exports;
 mod list_schema;
 mod lists;
-#[cfg(suss_host)]
-mod optimize;
+pub mod optimize;
 #[cfg(suss_host)]
 pub use optimize::check_binaryen;
 mod parameters;

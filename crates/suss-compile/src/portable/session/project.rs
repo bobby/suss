@@ -139,14 +139,14 @@ pub(crate) fn compile_project_typed(
     config: &SussConfig,
     selected: Option<&str>,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
-    compile_project_typed_with_compile_fuel(config, selected, None, false)
+    compile_project_typed_with_compile_fuel(config, selected, None, None)
 }
 
 /// Apply the explicit compilation limit to the existing compilation session for each selected world.
 pub fn compile_project_with_compile_fuel(
     config: &SussConfig, selected: Option<&str>, compile_fuel: Option<u64>,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, false)
+    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, None)
         .map_err(|error| error.to_string())
 }
 
@@ -155,12 +155,33 @@ pub fn compile_project_with_compile_fuel(
 pub fn compile_project_with_options(
     config: &SussConfig, selected: Option<&str>, compile_fuel: Option<u64>, optimize: bool,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, optimize)
+    compile_project_with_optimize(
+        config,
+        selected,
+        compile_fuel,
+        optimize.then(|| Some(crate::portable::aot::optimize::OptimizeConfig::default())),
+    )
+}
+
+/// Compile a project with an optional CLI Binaryen optimization override (`#379`).
+/// - `None`: use each world's `:optimize` override, falling back to `config.optimize`.
+/// - `Some(None)`: explicitly disable optimization for all worlds (`--no-optimize`).
+/// - `Some(Some(cfg))`: override all worlds with `cfg`.
+pub fn compile_project_with_optimize(
+    config: &SussConfig,
+    selected: Option<&str>,
+    compile_fuel: Option<u64>,
+    optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
+) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, optimize_override)
         .map_err(|error| error.to_string())
 }
 
 fn compile_project_typed_with_compile_fuel(
-    config: &SussConfig, selected: Option<&str>, compile_fuel: Option<u64>, optimize: bool,
+    config: &SussConfig,
+    selected: Option<&str>,
+    compile_fuel: Option<u64>,
+    optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
     let _memory = crate::portable::memory::operation().map_err(|e| CompileError::Config(e.message))?;
     if !config.deps.is_empty() {
@@ -243,13 +264,25 @@ fn compile_project_typed_with_compile_fuel(
                 )));
             }
         }
+        let world_opt = match optimize_override {
+            Some(explicit) => explicit,
+            None => match world.optimize {
+                Some(per_world) => per_world,
+                None => config.optimize,
+            },
+        };
         let bytes = portable_aot::compile_inputs_with_options(
             &inputs,
             &config.wit_path(&name)?,
             world.wit_world.as_deref(),
             &config.src_paths,
             &portable_aot::AotOptions {
-                exports: world.exports.clone(), imports: world.imports.clone(), compile_fuel, optimize, ..Default::default()
+                exports: world.exports.clone(),
+                imports: world.imports.clone(),
+                compile_fuel,
+                optimize: world_opt.is_some(),
+                optimize_config: world_opt,
+                ..Default::default()
             },
             world.wasi_imports,
         )?;

@@ -4,6 +4,7 @@
 //! Follows Clojure CLI conventions.
 
 use lexopt::prelude::*;
+use suss_compile::portable::aot::optimize::{OptLevel, OptimizeConfig};
 
 #[derive(Debug, Default)]
 pub struct Grants {
@@ -38,7 +39,7 @@ pub enum Command {
         exports: Vec<String>,
         imports: Vec<String>,
         output: String,
-        optimize: bool,
+        optimize: Option<OptimizeConfig>,
         compile_fuel: Option<u64>,
     },
     /// Compile a source file to a CLI command component (main mode)
@@ -47,7 +48,7 @@ pub enum Command {
         namespace: String,
         src_paths: Vec<String>,
         output: String,
-        optimize: bool,
+        optimize: Option<OptimizeConfig>,
         compile_fuel: Option<u64>,
     },
     /// Compile from a namespace with multi-file support
@@ -63,7 +64,7 @@ pub enum Command {
         imports: Vec<String>,
         /// Output path
         output: String,
-        optimize: bool,
+        optimize: Option<OptimizeConfig>,
         compile_fuel: Option<u64>,
     },
     /// Compile a project from deps.sus
@@ -73,13 +74,16 @@ pub enum Command {
         world: Option<String>,
         /// Optional config file path (defaults to deps.sus)
         config_path: Option<String>,
-        optimize: bool,
+        /// Optional CLI override: `None` inherits `deps.sus`, `Some(None)` disables (`--no-optimize`),
+        /// `Some(Some(cfg))` overrides all worlds with `cfg`.
+        optimize: Option<Option<OptimizeConfig>>,
         compile_fuel: Option<u64>,
     },
     /// Run a compiled WASM component
     Run {
         grants: Grants,
         http: Option<HttpRequest>,
+        optimize: Option<OptimizeConfig>,
         /// Path to the WASM component
         component_path: String,
         /// Function to invoke
@@ -211,7 +215,10 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     let mut output: Option<String> = None;
     let mut world_target: Option<String> = None;
     let mut config_path: Option<String> = None;
-    let mut optimize = false;
+    let mut optimize_enabled = false;
+    let mut no_optimize = false;
+    let mut opt_level = OptLevel::O3;
+    let mut closed_world = false;
     let mut compile_fuel = None;
     let mut wit_world = None;
     let mut exports = Vec::new();
@@ -250,7 +257,23 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
                 config_path = Some(parser.value()?.string()?);
             }
             Short('O') | Long("optimize") => {
-                optimize = true;
+                optimize_enabled = true;
+                no_optimize = false;
+            }
+            Long("no-optimize") => {
+                optimize_enabled = false;
+                no_optimize = true;
+            }
+            Long("opt-level") => {
+                let raw = parser.value()?.string()?;
+                opt_level = OptLevel::parse(&raw).map_err(lexopt::Error::from)?;
+                optimize_enabled = true;
+                no_optimize = false;
+            }
+            Long("closed-world") => {
+                closed_world = true;
+                optimize_enabled = true;
+                no_optimize = false;
             }
             Value(path) if source.is_none() => {
                 source = Some(path.string()?);
@@ -258,6 +281,11 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
             _ => return Err(arg.unexpected()),
         }
     }
+
+    let optimize = optimize_enabled.then_some(OptimizeConfig {
+        level: opt_level,
+        closed_world,
+    });
 
     if check && (entry_ns.is_some() || main_ns.is_some() || world_wit.is_some()) {
         return Err(lexopt::Error::Custom("check requires project mode".into()));
@@ -366,11 +394,16 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
             // Treat the positional arg as config path if no -c specified
             config_path = source;
         }
+        let project_optimize = if no_optimize {
+            Some(None)
+        } else {
+            optimize.map(Some)
+        };
         Ok(Command::CompileProject {
             check,
             world: world_target,
             config_path,
-            optimize,
+            optimize: project_optimize,
             compile_fuel,
         })
     } else {
@@ -463,12 +496,22 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let mut grants = Grants::default();
     let mut http_path = None;
     let mut next = None;
+    let mut optimize_enabled = false;
+    let mut opt_level = OptLevel::O3;
     let mut component_path: Option<String> = None;
     let mut invoke: Option<String> = None;
     let mut args: Vec<String> = Vec::new();
 
     while let Some(arg) = parser.next()? {
         match arg {
+            Short('O') | Long("optimize") if component_path.is_none() => {
+                optimize_enabled = true;
+            }
+            Long("opt-level") if component_path.is_none() => {
+                let raw = parser.value()?.string()?;
+                opt_level = OptLevel::parse(&raw).map_err(lexopt::Error::from)?;
+                optimize_enabled = true;
+            }
             Long("http") if component_path.is_none() && http_path.is_none() => {
                 http_path = Some(parser.value()?.string()?);
             }
@@ -524,9 +567,14 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     if http_path.is_some() && (!command_mode || !args.is_empty()) {
         return Err(lexopt::Error::Custom("--http does not accept --invoke or guest arguments".into()));
     }
+    let optimize = optimize_enabled.then_some(OptimizeConfig {
+        level: opt_level,
+        closed_world: false,
+    });
     Ok(Command::Run {
         grants,
         http: http_path.map(|path| HttpRequest { path, next }),
+        optimize,
         component_path,
         invoke,
         command_mode,
@@ -590,9 +638,13 @@ COMMANDS:
         -c, --config <FILE>  Config file path (default: deps.sus)
 
     compile - Shared options:
-        --compile-fuel <N>  Set compilation and macro-expansion fuel (default 10000000); artifact execution is unchanged
+        --compile-fuel <N>   Set compilation and macro-expansion fuel (default 10000000); artifact execution is unchanged
         -O, --optimize       Merge the component's modules and optimize them with Binaryen 133 or later
                              (wasm-opt and wasm-merge, from SUSS_WASM_OPT or PATH); not yet with --main
+        --no-optimize        Disable Binaryen optimization (overrides :optimize in deps.sus)
+        --opt-level <LEVEL>  Binaryen optimization level: O2, O3 (default), or Os (implies --optimize; not yet with --main)
+        --closed-world       Enable Binaryen closed-world passes (--closed-world --type-ssa --gufa --type-refining;
+                             implies --optimize; not yet with --main)
 
     compile - Command mode:
         -m, --main <NS>      Compile -main from a source file or resolve NS on the source paths
@@ -616,7 +668,10 @@ COMMANDS:
         --import <PATH=VAR>  Explicit WIT import path to Runtime var (repeatable)
         -o, --output <FILE>  Output WASM file path
 
-    run - Execute a WASM component (grants precede the component path):
+    run - Execute a WASM component (grants and flags precede the component path):
+        -O, --optimize       Optimize each embedded core module with Binaryen before running (without cross-module
+                             merging, unlike `suss compile -O`; cached by digest; not yet with --http)
+        --opt-level <LEVEL>  Binaryen optimization level: O2, O3 (default), or Os (implies --optimize)
         --http PATH          Send one local GET to a WASI HTTP handler
         --next SERVICE       Supply a downstream service to HTTP middleware
         --dir HOST::/GUEST   Preopen a read-only directory (repeatable)
@@ -766,4 +821,50 @@ mod tests {
         assert_eq!(aot_budget(&["compile", "--compile-fuel", "1", "--compile-fuel", "2"]), Some(2));
     }
 
+    #[test]
+    fn optimize_flags_work_on_compile_and_run_and_reject_invalid_levels() {
+        let parse = |args: &[&str]| parse_command(lexopt::Parser::from_args(args.iter().copied()));
+        let Command::CompileProject { optimize, .. } = parse(&["compile"]).unwrap() else {
+            panic!("expected project compile");
+        };
+        assert_eq!(optimize, None);
+
+        let Command::CompileProject { optimize, .. } =
+            parse(&["compile", "--opt-level", "Os", "--closed-world"]).unwrap()
+        else {
+            panic!("expected project compile");
+        };
+        assert_eq!(
+            optimize,
+            Some(Some(OptimizeConfig {
+                level: OptLevel::Os,
+                closed_world: true,
+            }))
+        );
+
+        let Command::CompileProject { optimize, .. } =
+            parse(&["compile", "--no-optimize"]).unwrap()
+        else {
+            panic!("expected project compile");
+        };
+        assert_eq!(optimize, Some(None));
+
+        let Command::Run { optimize, .. } =
+            parse(&["run", "-O", "--opt-level", "O2", "app.wasm"]).unwrap()
+        else {
+            panic!("expected run");
+        };
+        assert_eq!(
+            optimize,
+            Some(OptimizeConfig {
+                level: OptLevel::O2,
+                closed_world: false,
+            })
+        );
+
+        assert!(parse(&["compile", "--opt-level", "O9"]).is_err());
+        assert!(parse(&["run", "--opt-level", "O9", "app.wasm"]).is_err());
+        assert!(parse(&["run", "--closed-world", "app.wasm"]).is_err());
+        assert!(parse(&["run", "app.wasm", "--optimize"]).is_err());
+    }
 }

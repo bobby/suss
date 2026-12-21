@@ -219,10 +219,23 @@ jobs:
           restore-keys: |
             suss-native-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-foundation-
             suss-native-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-
+      - name: Install Binaryen 133
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz" -o /tmp/binaryen.tar.gz
+          echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  /tmp/binaryen.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local"
+          tar -xzf /tmp/binaryen.tar.gz -C "$HOME/.local"
+          echo "$HOME/.local/binaryen-version_133/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/binaryen-version_133/bin/wasm-opt" --version
       - name: Test libraries, binaries, examples and documentation
         run: |
           cargo test --workspace --locked --lib --bins --examples -- --test-threads=2
           cargo test --workspace --locked --doc -- --test-threads=2
+      - name: Execute optimized component tests
+        run: |
+          cargo test -p suss-compile --test aot_wit optimize_component:: --locked -- --include-ignored --test-threads=1
+          cargo test -p suss-cli --test cli_aot optimized_project_and_run_cache_entries_are_distinct --locked -- --include-ignored --test-threads=1
       # Keep only the large native modules (the runtime and core images, which
       # every test program shares); per-form modules and components are cheap
       # to rebuild and would make the cache several GB (#403). Entries are keyed
