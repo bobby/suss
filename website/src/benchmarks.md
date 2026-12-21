@@ -91,6 +91,35 @@ example, `transduce` took about 37 µs in Suss and 8.7 µs on the JVM in
 M15, compared with 100 µs and 6.5 µs on the candidate. These measurements
 alone cannot isolate the effect of the compiler from that of the machine.
 
+### After restoring hot paths
+
+The [December 21 comparison](https://github.com/bobby/suss/actions/runs/50754356837)
+ran the same harness, inputs and thresholds on an Ubuntu 24.04 runner with
+four x86-64 vCPUs (Intel Xeon Platinum 8370C). Both checkouts were clean and
+passed the idle check. The base was
+[`21d344370b41fff2301bd12e765ec9e40d8de245`](https://github.com/bobby/suss/commit/21d344370b41fff2301bd12e765ec9e40d8de245)
+and the candidate was
+[`ef2cfc5eaa9d01d74b68d3dc3542a2998dbeec01`](https://github.com/bobby/suss/commit/ef2cfc5eaa9d01d74b68d3dc3542a2998dbeec01).
+Times are microseconds per run.
+
+| Program | Base | Candidate | JVM | Base / JVM | Candidate / JVM |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `fib` | 399.2 | 136.1 | 105.41 | 3.83× | 1.29× |
+| `word-frequencies` | 394.5 | 288.7 | 59.24 | 6.13× | 4.87× |
+| `transduce` | 149.5 | 42.0 | 10.77 | 13.18× | 3.90× |
+| `lazy-pipeline` | 182.2 | 76.0 | 20.35 | 9.10× | 3.73× |
+| `into-vector` | 164.2 | 72.2 | 16.52 | 9.85× | 4.37× |
+| `into-map` | 390.7 | 264.1 | 85.66 | 4.45× | 3.08× |
+| `string-build` | 168.2 | 109.6 | 44.09 | 3.69× | 2.49× |
+
+All seven programs were within the 5× target and none regressed.
+`string-build` allocated about 55 KB per run.
+
+The ratio depends on the runner's CPU. An earlier revision of the same work
+measured `word-frequencies` at 4.54× on an AMD EPYC 9V74 and a later, faster
+one at 5.23× on a Xeon 6975P-C, where the JVM runs that program in about
+38 µs. Its time is in persistent map insertion and lookup.
+
 ## Five Clojure Runtimes
 
 How long does it take to process 1,024 event IDs once a program is running?
