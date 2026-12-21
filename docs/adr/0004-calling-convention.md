@@ -270,6 +270,9 @@ common path without changing it:
     never changes, so the cache needs no invalidation. The entry is held in a
     global, not a struct field, because reading a function reference from a
     struct is the host call this avoids.
+    A protocol method's call site keeps four callees and entries, as its
+    method lookup keeps four receiver types, and moves each one place down
+    on a miss (#801).
   - A call of a protocol method var from core, or from direct-linked code,
     dispatches at its site: an object whose descriptor has the method calls it
     through the site's cached method lookup, valid at the protocol epoch, and

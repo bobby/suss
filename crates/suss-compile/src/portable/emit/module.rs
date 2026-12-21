@@ -161,7 +161,6 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     // Callees the function makes or direct-links call their entries
     // statically.
     //
-    //
     // A protocol method's call site keeps as many (#801) as its method lookup
     // keeps receiver types: the callees of a site that serves several types
     // alternate, and every miss costs two out-of-line reads.
