@@ -26,7 +26,7 @@ pub enum Command {
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
     Repl { fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Evaluate an expression and print the result
-    Eval { expr: String },
+    Eval { expr: String, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Run a file
     RunFile { path: String },
     /// Compile a source file to a WASM component (file mode with WIT)
@@ -144,6 +144,8 @@ fn parse_command(parser: lexopt::Parser) -> Result<Command, lexopt::Error> {
 
 fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlags, Command), lexopt::Error> {
     let mut flags = GlobalFlags::default();
+    let mut fuel = None;
+    let mut compile_fuel = None;
     // Global options precede the command, so command arguments (such as `-e`
     // expressions or `run` arguments) are never mistaken for them.
     let command = loop {
@@ -151,23 +153,28 @@ fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlags, Command)
             Some(Long("build-dir")) => flags.build_dir = Some(parser.value()?.string()?),
             Some(Long("expansion-fuel")) => flags.expansion_fuel = Some(parser.value()?.parse()?),
             Some(Long("no-cache")) => flags.no_cache = true,
+            Some(Long("fuel")) => fuel = Some(parser.value()?.parse()?),
+            Some(Long("compile-fuel")) => compile_fuel = Some(parser.value()?.parse()?),
+            Some(Short('e')) => {
+                let expr = parser.value()?.string()?;
+                break parse_evaluation(&mut parser, Some(expr), fuel, compile_fuel)?;
+            }
+            _ if fuel.is_some() || compile_fuel.is_some() => {
+                return Err("budget flags before a command require -e".into());
+            }
             None => break Command::Repl { fuel: None, compile_fuel: None },
             Some(Short('h')) | Some(Long("help")) => break Command::Help,
             Some(Short('V')) | Some(Long("version")) => break Command::Version,
-            Some(Short('r')) => break parse_repl(&mut parser)?,
+            Some(Short('r')) => break parse_evaluation(&mut parser, None, None, None)?,
             Some(Short('m')) => {
                 let namespace = parser.value()?.string()?;
                 let args = parser.raw_args()?.map(|arg| arg.string()).collect::<Result<_, _>>()?;
                 break Command::Main { namespace, args };
             }
-            Some(Short('e')) => {
-                let expr = parser.value()?.string()?;
-                break Command::Eval { expr };
-            }
             Some(Value(val)) => {
                 let val_str = val.string()?;
                 break match val_str.as_str() {
-                    "repl" => parse_repl(&mut parser)?,
+                    "repl" => parse_evaluation(&mut parser, None, None, None)?,
                     "compile" => parse_compile(&mut parser, false)?,
                     "check" => parse_compile(&mut parser, true)?,
                     "doctor" => {
@@ -374,17 +381,14 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     }
 }
 
-/// Parse the run subcommand arguments
-///
-/// Usage: `suss run component.wasm [args...]`
-/// Usage: `suss run component.wasm --invoke func_name [args...]`
-///
-/// When `--invoke` is omitted, defaults to `"run"` (the WASI CLI entry point).
-/// Extra positional args after the wasm path become WASI argv (for `run`)
-/// or function parameters (for explicit `--invoke`).
-fn parse_repl(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
-    let mut fuel = None;
-    let mut compile_fuel = None;
+/// Both evaluation modes accept the same operation limits. The defaults
+/// differ because only the interactive REPL supports interrupting an input.
+fn parse_evaluation(
+    parser: &mut lexopt::Parser,
+    expr: Option<String>,
+    mut fuel: Option<u64>,
+    mut compile_fuel: Option<u64>,
+) -> Result<Command, lexopt::Error> {
     while let Some(arg) = parser.next()? {
         match arg {
             Long("fuel") => fuel = Some(parser.value()?.parse()?),
@@ -392,7 +396,10 @@ fn parse_repl(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
             _ => return Err(arg.unexpected()),
         }
     }
-    Ok(Command::Repl { fuel, compile_fuel })
+    Ok(match expr {
+        Some(expr) => Command::Eval { expr, fuel, compile_fuel },
+        None => Command::Repl { fuel, compile_fuel },
+    })
 }
 
 fn parse_cache(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
@@ -550,6 +557,9 @@ OPTIONS:
                         Ctrl-C interrupts a running input; fuel does not bound memory
     -m <NS> [ARGS]  Run -main with all remaining arguments as strings
     -e <EXPR>       Evaluate an expression and print the result
+        --fuel <N>      Set evaluation and compilation fuel (default: 10000000)
+        --compile-fuel <N>
+                        Override only the compilation and macro budget
     -h, --help      Print this help message
     -V, --version   Print version information
 
@@ -706,6 +716,17 @@ mod tests {
         assert_eq!(budgets(&["repl", "--fuel", "0", "--compile-fuel", "18446744073709551615"]),
             (Some(0), Some(u64::MAX)));
     }
+    #[test]
+    fn eval_budget_options_are_scoped_to_the_expression() {
+        let parse = |args: &[&str]| parse_command(lexopt::Parser::from_args(args.iter().copied()));
+        let cmd = parse(&["--compile-fuel", "1", "-e", "-4", "--fuel", "20"]).unwrap();
+        assert!(matches!(cmd, Command::Eval { expr, fuel: Some(20), compile_fuel: Some(1) } if expr == "-4"));
+        for args in [&["--fuel", "1", "doctor"][..], &["-e", "1", "--fuel"],
+                     &["-e", "1", "--fuel", "-1"], &["-e", "1", "--bad"]] {
+            assert!(parse(args).is_err(), "{args:?}");
+        }
+    }
+
     fn aot_budget(args: &[&str]) -> Option<u64> {
         match parse_command(lexopt::Parser::from_args(args.iter().copied())).unwrap() {
             Command::CompileFile { compile_fuel, .. }

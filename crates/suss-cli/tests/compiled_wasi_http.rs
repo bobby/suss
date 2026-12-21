@@ -133,3 +133,28 @@ fn http_service_streams_response_bodies_longer_than_16_bytes() {
         assert_eq!(String::from_utf8(out.stdout).unwrap(), expected);
     }
 }
+
+#[test]
+fn wasi_shorthand_rejects_non_wasi_callables() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path();
+    fs::write(dir.join("app.sus"), "(ns app) (defn run [] 1)").unwrap();
+    fs::write(
+        dir.join("deps.sus"),
+        r#"{:src-paths ["."] :worlds {:app {:namespace app :wit "api.wit"
+            :imports :wasi :exports {"run" app/run} :output "app.wasm"}}}"#,
+    ).unwrap();
+    for import in ["import ping: func();", "import host: interface { ping: func(); }"] {
+        fs::write(
+            dir.join("api.wit"),
+            format!("package example:app; world api {{ {import} export run: func() -> s64; }}"),
+        ).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(dir)
+            .args(["--no-cache", "check"])
+            .output().unwrap();
+        assert!(!output.status.success());
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(error.contains("use an explicit import map"), "{error}");
+    }
+}

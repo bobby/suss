@@ -100,8 +100,8 @@ fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
         args::Command::Repl { fuel, compile_fuel } => {
             run_repl(fuel, compile_fuel, flags.expansion_fuel);
         }
-        args::Command::Eval { expr } => {
-            run_eval(&expr);
+        args::Command::Eval { expr, fuel, compile_fuel } => {
+            run_eval(&expr, fuel, compile_fuel);
         }
         args::Command::RunFile { path } => {
             run_file(&path);
@@ -185,8 +185,8 @@ fn analyze_command(
 }
 
 /// Evaluate a single expression using WASM compilation and wasmtime
-fn run_eval(expr: &str) {
-    match run_eval_compiled(expr, None) {
+fn run_eval(expr: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
+    match run_eval_compiled(expr, None, fuel, compile_fuel) {
         Ok(()) => {}
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -196,13 +196,29 @@ fn run_eval(expr: &str) {
 }
 
 /// Execute native source with the same isolated compiled phases as the REPL.
-fn run_eval_compiled(source: &str, path: Option<std::path::PathBuf>) -> Result<(), String> {
+fn run_eval_compiled(
+    source: &str,
+    path: Option<std::path::PathBuf>,
+    fuel: Option<u64>,
+    compile_fuel: Option<u64>,
+) -> Result<(), String> {
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
     let mut runtime = Session::new_repl().map_err(|error| error.to_string())?;
     runtime.inherit_stdout().map_err(|error| error.to_string())?;
     let mut macros = CompiledMacros::new().map_err(|error| error.to_string())?;
+    if let Some(limit) = fuel {
+        runtime.set_operation_fuel(limit);
+    }
+    if let Some(limit) = compile_fuel.or(fuel) {
+        macros.set_operation_fuel(limit);
+    }
+    let expression = path.is_none();
     let result = portable_repl::evaluate_script_compiled(&mut runtime, &mut macros, source, path)
-        .map_err(|error| portable_repl::error_display(&mut runtime, &error))?;
+        .map_err(|error| if expression {
+            portable_repl::eval_error_display(&mut runtime, &macros, &error)
+        } else {
+            portable_repl::error_display(&mut runtime, &error)
+        })?;
     println!("{result}");
     Ok(())
 }
@@ -218,7 +234,7 @@ fn run_file(path: &str) {
     };
 
     // Each source form imports the same persistent runtime and compiled macro phase.
-    if let Err(e) = run_eval_compiled(&contents, Some(std::path::PathBuf::from(path))) {
+    if let Err(e) = run_eval_compiled(&contents, Some(std::path::PathBuf::from(path)), None, None) {
         eprintln!("Error: {}", e);
         std::process::exit(1);
     }

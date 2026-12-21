@@ -251,6 +251,7 @@ fn compile_project_typed_with_compile_fuel(
             &portable_aot::AotOptions {
                 exports: world.exports.clone(), imports: world.imports.clone(), compile_fuel, optimize, ..Default::default()
             },
+            world.wasi_imports,
         )?;
         result.insert(name, bytes);
     }

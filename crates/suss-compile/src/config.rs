@@ -52,7 +52,9 @@ pub struct WorldConfig {
     pub wit_world: Option<String>,
     /// Exact exported WIT path to qualified source var mappings.
     pub exports: Vec<(String, Symbol)>,
-    /// Exact synchronous imported WIT paths to qualified Runtime vars.
+    /// Derive the selected world's pinned WASI imports from WIT.
+    pub wasi_imports: bool,
+    /// Exact imported WIT paths to qualified Runtime vars.
     pub imports: Vec<(String, Symbol)>,
 }
 
@@ -171,6 +173,7 @@ impl SussConfig {
         let mut wit_world = None;
         let mut exports = Vec::new();
         let mut imports = Vec::new();
+        let mut wasi_imports = false;
 
         for (key, val) in map {
             match key {
@@ -194,6 +197,9 @@ impl SussConfig {
                         };
                         wit_world = Some(name.clone());
                     }
+                    "imports" if matches!(val, Edn::Keyword(k) if k.namespace.is_none() && k.name == "wasi") => {
+                        wasi_imports = true;
+                    }
                     "exports" | "imports" => {
                         let direction = kw.name.as_str();
                         let Edn::Map(pairs) = val else { return Err(CompileError::Config(format!("World :{direction} must be a map"))); };
@@ -210,6 +216,9 @@ impl SussConfig {
             }
         }
 
+        if wasi_imports && !imports.is_empty() {
+            return Err(CompileError::Config("Choose either :imports :wasi or an explicit import map".into()));
+        }
         Ok(WorldConfig {
             wit: wit.ok_or_else(|| CompileError::Config("World config missing :wit".into()))?,
             output: output
@@ -217,6 +226,7 @@ impl SussConfig {
             namespace,
             wit_world,
             exports,
+            wasi_imports,
             imports,
         })
     }

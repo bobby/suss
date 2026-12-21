@@ -24,6 +24,15 @@ suss script.sus                  # Run a Suss source file
 suss -m app.core arg1 arg2       # Run app.core/-main with arguments
 ```
 
+The REPL has no default fuel limit. Expressions run with `-e` default to
+10,000,000 units per operation. Use `--fuel` to raise both evaluation and
+compilation limits, or `--compile-fuel` to override just the compilation limit.
+
+```sh
+suss -e '(count (reduce conj [] (range 10000)))' --fuel 100000000000
+# => 10000
+```
+
 ### Compiling Components (`suss compile`)
 
 ```sh
@@ -78,3 +87,9 @@ A project's `deps.sus` is an EDN map declaring source paths and one or more WIT 
              "suss:flagship/pricing#quote-order-async" pricing/quote-order-async}
    :output "pricing.wasm"}}}
 ```
+
+For a world that imports only WASI 0.3.1 interfaces, add `:imports :wasi`
+to the world configuration. Suss derives bindings such as `client/send`,
+`fields/make` and `response/new` from WIT. Host permissions still apply.
+For custom names or other packages, use an explicit map such as
+`:imports {"increment" host/increment}`.

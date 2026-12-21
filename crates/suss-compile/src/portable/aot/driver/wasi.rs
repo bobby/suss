@@ -3,6 +3,7 @@
 use super::{AotOptions, AsyncImportMapping, CompileError, CompileResult, Path};
 use crate::portable::wasi::Release;
 use std::{borrow::Cow, collections::BTreeSet, fs};
+use suss_reader::Symbol;
 use wit_parser::{
     PackageId, Resolve, ResolveError, ResolveErrorKind, UnresolvedPackageGroup, WorldId, WorldItem,
 };
@@ -110,33 +111,59 @@ pub(super) fn bindings<'a>(
     resolve: &Resolve,
     world: WorldId,
     options: &'a AotOptions,
+    derive_imports: bool,
 ) -> CompileResult<Cow<'a, AotOptions>> {
-    if options.imports.is_empty() {
+    if !derive_imports && options.imports.is_empty() {
         return Ok(Cow::Borrowed(options));
     }
     let release = Release::load().map_err(|e| CompileError::Wit(e.message))?;
+    let mut mapped = Cow::Borrowed(options);
     let mut pending = BTreeSet::new();
+    let mut names = BTreeSet::new();
     for (key, item) in &resolve.worlds[world].imports {
-        let WorldItem::Interface { id, .. } = item else {
-            continue;
+        let prefix = resolve.name_world_key(key);
+        let explicit = || CompileError::Config(format!(
+            ":imports :wasi requires WASI 0.3.1 interface functions, use an explicit import map for {prefix}"
+        ));
+        let interface = match item {
+            WorldItem::Interface { id, .. } => &resolve.interfaces[*id],
+            WorldItem::Function(_) if derive_imports => return Err(explicit()),
+            _ => continue,
         };
-        let interface = &resolve.interfaces[*id];
-        let Some(package) = interface.package else {
+        let pinned = interface.package.is_some_and(|id| release.contains(&resolve.packages[id].name));
+        if !pinned {
+            if derive_imports && !interface.functions.is_empty() {
+                return Err(explicit());
+            }
             continue;
-        };
-        if release.contains(&resolve.packages[package].name) {
-            let prefix = resolve.name_world_key(key);
-            for (name, function) in &interface.functions {
-                if function.kind.is_async() {
-                    pending.insert(format!("{prefix}#{name}"));
+        }
+        for (name, function) in &interface.functions {
+            let path = format!("{prefix}#{name}");
+            if derive_imports {
+                let namespace = match function.kind.resource() {
+                    Some(id) => resolve.types[id].name.as_deref(),
+                    None => interface.name.as_deref(),
+                }.ok_or_else(explicit)?;
+                let member = match function.kind {
+                    wit_parser::FunctionKind::Constructor(_) => "make",
+                    _ => function.item_name(),
+                };
+                if !names.insert((namespace, member)) {
+                    return Err(CompileError::Config(format!(
+                        "Ambiguous WASI import {namespace}/{member}, use an explicit import map"
+                    )));
                 }
+                mapped.to_mut().imports.push((path.clone(), Symbol::namespaced(namespace, member)));
+            }
+            if function.kind.is_async() {
+                pending.insert(path);
             }
         }
     }
     if pending.is_empty() {
-        return Ok(Cow::Borrowed(options));
+        return Ok(mapped);
     }
-    let mut mapped = options.clone();
+    let mut mapped = mapped.into_owned();
     mapped.imports.retain(|(path, source)| {
         if !pending.contains(path) {
             return true;

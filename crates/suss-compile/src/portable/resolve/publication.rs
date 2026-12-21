@@ -92,13 +92,15 @@ impl Publication {
         }
         Ok(())
     }
-    pub(crate) fn apply_runtime(&self, environment: &mut Environment, meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>) -> Result<(), Diagnostic> {
+    // Publication debits the caller's budget. Keep the meter error intact
+    // so a runtime trap cannot be mistaken for a compilation diagnostic.
+    pub(crate) fn apply_runtime<E>(&self, environment: &mut Environment, meter: &mut dyn FnMut(u64) -> Result<(), E>) -> Result<(), E> {
         self.apply(environment, false, meter)
     }
-    pub(crate) fn apply_catalog(&self, environment: &mut Environment, meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>) -> Result<(), Diagnostic> {
+    pub(crate) fn apply_catalog<E>(&self, environment: &mut Environment, meter: &mut dyn FnMut(u64) -> Result<(), E>) -> Result<(), E> {
         self.apply(environment, true, meter)
     }
-    fn apply(&self, environment: &mut Environment, catalog: bool, meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>) -> Result<(), Diagnostic> {
+    fn apply<E>(&self, environment: &mut Environment, catalog: bool, meter: &mut dyn FnMut(u64) -> Result<(), E>) -> Result<(), E> {
         let log = environment.publication.take();
         let outcome = (|| {
             for change in &self.changes {
