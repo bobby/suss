@@ -63,8 +63,10 @@ impl FunctionPlan<'_> {
         } else if let Some(&site) = callee_sites.get(&(ir as *const IrFunction as usize, inst.result.0 as u32)) {
             function.instruction(&GlobalGet(site)).instruction(&RefEq);
             if wide_call_sites.contains(&site) {
-                function.instruction(&LocalGet(callee)).instruction(&GlobalGet(site + 2)).instruction(&RefEq)
-                    .instruction(&I32Or);
+                for way in 1..PROTOCOL_SITE_WAYS {
+                    function.instruction(&LocalGet(callee)).instruction(&GlobalGet(site + 2 * way)).instruction(&RefEq)
+                        .instruction(&I32Or);
+                }
             }
         } else {
             function.instruction(&Drop).instruction(&I32Const(0));

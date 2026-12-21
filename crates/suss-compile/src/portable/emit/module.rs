@@ -108,7 +108,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     if user_site {
         names.insert("user-named-site-get");
     }
-    // Protocol method lookups cache two descriptors (#355), each with its
+    // Protocol method lookups cache a few descriptors (#355), each with its
     // method and the protocol epoch it was found at.
     let mut method_site_list = vec![];
     for function in std::iter::once(ir).chain(bodies.iter().map(|body| &body.function))
@@ -162,8 +162,8 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     // statically.
     //
     //
-    // A protocol method's call site keeps two (#801), as its method lookup
-    // keeps two receiver types: the callees of a site that serves two types
+    // A protocol method's call site keeps as many (#801) as its method lookup
+    // keeps receiver types: the callees of a site that serves several types
     // alternate, and every miss costs two out-of-line reads.
     //
     // A callee check reads the cache of the call it guards (#801). Each call
@@ -196,7 +196,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
                     callee_pair_list.push(((function as *const IrFunction as usize, check), (function as *const IrFunction as usize, inst.result.0 as u32)));
                 }
                 call_site_list.push(((function as *const IrFunction as usize, inst.result.0 as u32), operands.len() as u32 - 1,
-                    if methods.contains(&operands[0]) { 2 } else { 1 }));
+                    if methods.contains(&operands[0]) { PROTOCOL_SITE_WAYS } else { 1 }));
                 if let Some(shape) = primitive && shape.fixed(operands.len() - 1).is_some() {
                     primitive_site_list.push(((function as *const IrFunction as usize, inst.result.0 as u32), shape, operands.len() - 1));
                 }
@@ -460,7 +460,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         .map(|(site, _, ways)| {
             let first = next_call_site;
             next_call_site += 2 * ways;
-            if *ways == 2 { wide_call_sites.insert(first); }
+            if *ways > 1 { wide_call_sites.insert(first); }
             (*site, first)
         })
         .collect::<std::collections::HashMap<_, _>>();
@@ -650,7 +650,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         );
     }
     for _ in &method_site_list {
-        for _ in 0..2 {
+        for _ in 0..PROTOCOL_SITE_WAYS {
             for ty in [VALUE, VALUE] {
                 code_globals.global(
                     GlobalType { val_type: ty, mutable: true, shared: false },

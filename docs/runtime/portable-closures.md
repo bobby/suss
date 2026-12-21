@@ -50,10 +50,11 @@ with the runtime. Without a key, `invoke` reports Clojure's unbound-fn error
 or "Not callable". The callable is bound after its arguments are evaluated, as
 Clojure's `invoke` dispatches.
 
-Compiled protocol lookup and direct marker sites retain two receiver descriptors,
-each with its answer and protocol epoch. A site tests its first descriptor before
-the second. A miss performs the lookup, moves the previous first entry to the
-second, and publishes the new first entry. Method-table writes invalidate both
+Compiled protocol lookup and direct marker sites retain four receiver descriptors,
+each with its answer and protocol epoch. A site tests them in order. A miss
+performs the lookup, moves each entry one place down, drops the last, and
+publishes the new first entry. A protocol method's call site keeps the same
+number of callees with their entries, in the same way. Method-table writes invalidate both
 answers through the existing epoch. This lets alternating sequence types reuse
 their answers while preserving the first-entry hit path. The cache uses six
 private globals per site; it adds no shared ABI types or runtime exports.
