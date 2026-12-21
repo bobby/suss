@@ -1,4 +1,5 @@
 //! Emit only verified IR. Operands are local value IDs, never source expressions.
+mod cached_checks;
 mod closures;
 mod imports;
 mod module;
