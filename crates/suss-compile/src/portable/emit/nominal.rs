@@ -975,32 +975,26 @@ impl FunctionPlan<'_> {
                 // a callable marker. Both fail at invocation, after arguments.
                 // A wrong arity also fails there, so check only IFn membership.
                 //
-                // The membership of a closure or nil never changes, so each
-                // check remembers what it last admitted (#801): a var's
-                // linked definition by its final closure type, any other
-                // closure or nil in the site's global, as call sites keep
-                // their last callee (ADR-0004). Everything else, and so
-                // every rejection, takes the full test each time.
+                // What is callable stays callable, so a check passes any
+                // callee its call's site holds (#801): the site kept it
+                // after an earlier check passed it. A var's linked
+                // definition is known by its final closure type. Anything
+                // else, and so every rejection, takes the full test.
                 let message: Vec<_> = "Not callable".encode_utf16().collect();
                 function.instruction(&LocalGet(callee));
-                let site = if self.linked.contains_key(&(arguments[0].0 as u32)) {
+                if self.linked.contains_key(&(arguments[0].0 as u32)) {
                     function.instruction(&RefTestNonNull(HeapType::Concrete(links.link_type)));
-                    None
-                } else {
-                    let site = callee_sites[&(ir as *const IrFunction as usize, inst.result.0 as u32)];
+                } else if let Some(&site) = callee_sites.get(&(ir as *const IrFunction as usize, inst.result.0 as u32)) {
                     function.instruction(&GlobalGet(site)).instruction(&RefEq);
-                    Some(site)
-                };
+                } else {
+                    function.instruction(&Drop).instruction(&I32Const(0));
+                }
                 function
                     .instruction(&I32Eqz)
                     .instruction(&If(BlockType::Empty))
                     .instruction(&LocalGet(callee))
                     .instruction(&RefTestNullable(HeapType::Concrete(runtime_abi::CLOSURE)))
-                    .instruction(&If(BlockType::Empty));
-                if let Some(site) = site {
-                    function.instruction(&LocalGet(callee)).instruction(&GlobalSet(site));
-                }
-                function
+                    .instruction(&If(BlockType::Empty))
                     .instruction(&Else)
                     .instruction(&LocalGet(callee))
                     .instruction(&runtime_abi::sentinel_in(runtime_abi::UNDEFINED, sentinels))

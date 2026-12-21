@@ -33,7 +33,7 @@ pub(super) fn functions(b: &mut Builder, invoke: u32) -> u32 {
         RefEq,
         If(BlockType::Empty),
         LocalGet(4),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
         End,
         LocalGet(1),
         LocalGet(4),
@@ -65,7 +65,7 @@ pub(super) fn functions(b: &mut Builder, invoke: u32) -> u32 {
         LocalGet(5),
         If(BlockType::Empty),
         LocalGet(4),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
         End,
         LocalGet(3),
     ];

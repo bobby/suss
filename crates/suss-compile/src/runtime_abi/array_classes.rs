@@ -43,7 +43,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
     ]);
     let invoke = callback(b, &body);
     declared.push(invoke);

@@ -78,7 +78,7 @@ fn raise(b: &Builder, parts: &[Result<&str, u32>]) -> Vec<Instruction<'static>> 
         }
     }
     code.extend(throw());
-    code.push(Throw(0));
+    code.extend([Call(THROW_FUNCTION), Unreachable]);
     code
 }
 /// The storage of the packed array in local 0, into local `data`.

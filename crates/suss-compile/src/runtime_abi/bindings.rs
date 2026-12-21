@@ -99,7 +99,7 @@ pub(super) fn functions(b: &mut Builder) -> Entries {
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
         End,
         LocalGet(0),
         RefCastNonNull(HeapType::Concrete(5)),
