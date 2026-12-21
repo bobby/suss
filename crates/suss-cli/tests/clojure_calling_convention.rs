@@ -167,6 +167,20 @@ fn cached_sites_follow_each_callee_and_class() {
               (let [old (Q. 1) before Q]
                 [(q? Q old) (q? Q 1) (do (deftype Q [a]) [(q? before old) (q? Q old) (q? Q (Q. 2)) (q? before (Q. 2))])]))",
          "[true false [true false true false]]"),
+        // One protocol call site serves more receiver types than it caches,
+        // and follows a method replaced for a type it has cached.
+        ("(do (defprotocol Shape (area [s]))
+              (deftype Sq [n] Shape (area [_] [:sq n]))
+              (deftype Ci [n] Shape (area [_] [:ci n]))
+              (deftype Tr [n] Shape (area [_] [:tr n]))
+              (extend-type Long Shape (area [n] [:long n]))
+              (def area-of (fn [s] (area s)))
+              (let [all (fn [] (mapv area-of [(Sq. 1) (Ci. 2) 3 (Tr. 0) (Sq. 4) (Ci. 5) (Sq. 6) 7 (Ci. 8)]))
+                    before (all)]
+                (extend-type Long Shape (area [n] [:long2 n]))
+                (extend-type Sq Shape (area [s] [:sq2 (.-n s)]))
+                [before (all) (try (area-of :k) (catch :default _ :thrown)) (area-of (Sq. 9))]))",
+         "[[[:sq 1] [:ci 2] [:long 3] [:tr 0] [:sq 4] [:ci 5] [:sq 6] [:long 7] [:ci 8]] [[:sq2 1] [:ci 2] [:long2 3] [:tr 0] [:sq2 4] [:ci 5] [:sq2 6] [:long2 7] [:ci 8]] :thrown [:sq2 9]]"),
         // A small integer is cast inline; any other operand takes the cast.
         ("[(even? 2) (even? 3) (even? -4) (even? 4611686018427387904) (odd? -1) (odd? 9223372036854775807)
            (try (even? 1.5) (catch :default _ :thrown)) (try (even? nil) (catch :default _ :thrown))

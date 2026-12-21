@@ -272,6 +272,8 @@ struct Context<'a> {
     exact_literals: &'a std::collections::HashMap<usize, u32>,
     /// Cached closure call sites: their first global (#378).
     call_sites: &'a std::collections::HashMap<(usize, u32), u32>,
+    /// The call sites, by first global, that keep two callees (#801).
+    wide_call_sites: &'a std::collections::HashSet<u32>,
     /// Cached construction and scalar guard sites: their first global (#378).
     construct_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     native_sites: &'a std::collections::HashMap<(usize, u32), u32>,

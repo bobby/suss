@@ -161,6 +161,11 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     // Callees the function makes or direct-links call their entries
     // statically.
     //
+    //
+    // A protocol method's call site keeps two (#801), as its method lookup
+    // keeps two receiver types: the callees of a site that serves two types
+    // alternate, and every miss costs two out-of-line reads.
+    //
     // A callee check reads the cache of the call it guards (#801). Each call
     // lowers to its check, its arguments, then the call, so the open check on
     // the same callee nearest before a call is that call's. A check may be
@@ -177,6 +182,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
                 | Operation::Nominal { operation: Nominal::DirectLinkRead(_), .. }))
             .map(|inst| inst.result)
             .collect::<std::collections::HashSet<_>>();
+        let methods = cached_checks::method_callees(function);
         let mut open_checks = std::collections::HashMap::<_, Vec<u32>>::new();
         for inst in function.blocks.iter().flat_map(|block| &block.instructions) {
             if let Operation::Nominal { operation: Nominal::CheckCallee, arguments } = &inst.operation {
@@ -189,7 +195,8 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
                 if let Some(check) = open_checks.get_mut(&operands[0]).and_then(Vec::pop) {
                     callee_pair_list.push(((function as *const IrFunction as usize, check), (function as *const IrFunction as usize, inst.result.0 as u32)));
                 }
-                call_site_list.push(((function as *const IrFunction as usize, inst.result.0 as u32), operands.len() as u32 - 1));
+                call_site_list.push(((function as *const IrFunction as usize, inst.result.0 as u32), operands.len() as u32 - 1,
+                    if methods.contains(&operands[0]) { 2 } else { 1 }));
                 if let Some(shape) = primitive && shape.fixed(operands.len() - 1).is_some() {
                     primitive_site_list.push(((function as *const IrFunction as usize, inst.result.0 as u32), shape, operands.len() - 1));
                 }
@@ -225,7 +232,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             }
         }
     }
-    for (_, k) in &call_site_list {
+    for (_, k, _) in &call_site_list {
         names.insert(runtime_abi::CALL_ENTRY_EXPORTS[*k as usize]);
         names.insert(runtime_abi::CALL_FALLBACK_EXPORTS[*k as usize]);
     }
@@ -447,12 +454,19 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         .map(|(index, site)| (*site, first_method_site + METHOD_SITE_GLOBALS * index as u32))
         .collect::<std::collections::HashMap<_, _>>();
     let first_call_site = first_method_site + METHOD_SITE_GLOBALS * method_site_list.len() as u32;
-    let call_sites = call_site_list.iter().enumerate()
-        .map(|(index, (site, _))| (*site, first_call_site + 2 * index as u32))
+    let mut next_call_site = first_call_site;
+    let mut wide_call_sites = std::collections::HashSet::new();
+    let call_sites = call_site_list.iter()
+        .map(|(site, _, ways)| {
+            let first = next_call_site;
+            next_call_site += 2 * ways;
+            if *ways == 2 { wide_call_sites.insert(first); }
+            (*site, first)
+        })
         .collect::<std::collections::HashMap<_, _>>();
     let callee_sites = callee_pair_list.iter().map(|(check, call)| (*check, call_sites[call]))
         .collect::<std::collections::HashMap<_, _>>();
-    let first_keyword_cache = first_call_site + 2 * call_site_list.len() as u32;
+    let first_keyword_cache = next_call_site;
     let keyword_caches = keyword_cache_list.iter().enumerate()
         .map(|(index, cache)| (*cache, first_keyword_cache + index as u32))
         .collect::<std::collections::HashMap<_, _>>();
@@ -542,7 +556,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let mut data = LiteralData::default();
     let context = Context { cell_base, sentinels, names: &names, globals: &globals, bodies: &bodies,
         dispatchers: &dispatchers, futures: &futures, layout: &layout, links: &links, field_sites: &field_sites, length_sites: &length_sites,
-        method_sites: &method_sites, call_sites: &call_sites, keyword_caches: &keyword_caches,
+        method_sites: &method_sites, call_sites: &call_sites, wide_call_sites: &wide_call_sites, keyword_caches: &keyword_caches,
         literals: &literals, exact_literals: &exact_literals, construct_sites: &construct_sites, native_sites: &native_sites, object_call_sites: &object_call_sites, rest_site, primitive: &primitive, primitive_sites: &primitive_sites, epoch_global, not_callable_global,
         callee_sites: &callee_sites, instance_sites: &instance_sites };
     code.function(&emit_function(ir, Entry::Eval, &context, None, &mut data)?);
@@ -649,10 +663,10 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             );
         }
     }
-    for (_, k) in &call_site_list {
-        // The site's last callee, and its entry for k arguments (#378). The
-        // site starts with nil and the fallback entry, which calls `call-k`
-        // and so is right for any callee.
+    for (_, k) in call_site_list.iter().flat_map(|(_, k, ways)| std::iter::repeat_n(k, *ways as usize)).map(|k| ((), k)) {
+        // One of the site's last callees, and its entry for k arguments
+        // (#378). Each starts with nil and the fallback entry, which calls
+        // `call-k` and so is right for any callee.
         code_globals.global(
             GlobalType { val_type: VALUE, mutable: true, shared: false },
             &ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }),
