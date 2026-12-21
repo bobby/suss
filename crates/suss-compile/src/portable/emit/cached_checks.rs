@@ -106,9 +106,11 @@ impl FunctionPlan<'_> {
         // and that class's descriptor (#801), as construction
         // sites do. A constructor's descriptor never changes, and
         // only an object or error carries one, so for that class a
-        // small integer is answered inline, an object by its own
-        // descriptor, and any other value by the runtime's
-        // descriptor comparison alone. nil is no class, and a
+        // small integer is answered inline, an object with that
+        // descriptor is an instance, and any other value takes the
+        // runtime's descriptor test, which also knows the classes
+        // that admit other descriptors: Exception and Throwable
+        // admit an ExceptionInfo. nil is no class, and a
         // numeric class or a rejected operand is never stored:
         // those take the complete test, which decides and throws
         // as before.
@@ -135,6 +137,11 @@ impl FunctionPlan<'_> {
             .instruction(&StructGet { struct_type_index: runtime_abi::OBJECT, field_index: 0 })
             .instruction(&GlobalGet(site + 1))
             .instruction(&RefEq)
+            .instruction(&Else)
+            .instruction(&I32Const(0))
+            .instruction(&End)
+            .instruction(&If(BlockType::Result(ValType::I32)))
+            .instruction(&I32Const(1))
             .instruction(&Else)
             .instruction(&GlobalGet(site + 1))
             .instruction(&LocalGet(value))

@@ -183,6 +183,16 @@ fn cached_sites_follow_each_callee_and_class() {
                 (extend-type Sq Shape (area [s] [:sq2 (.-n s)]))
                 [before (all) (try (area-of :k) (catch :default _ :thrown)) (area-of (Sq. 9))]))",
          "[[[:sq 1] [:ci 2] [:long 3] [:tr 0] [:pe 1] [:he 2] [:sq 4] [:ci 5] [:sq 6] [:long 7] [:ci 8]] [[:sq2 1] [:ci 2] [:long2 3] [:tr 0] [:pe 1] [:he 2] [:sq2 4] [:ci 5] [:sq2 6] [:long2 7] [:ci 8]] :thrown [:sq2 9]]"),
+        // A warm site: Exception and Throwable admit an ExceptionInfo, whose
+        // descriptor is its own, on every test and at every catch.
+        ("(do (def th? (fn [x] (instance? Throwable x))) (def ex? (fn [x] (instance? Exception x)))
+              (def inv? (fn [x] (instance? Inv x)))
+              [(mapv th? [(ex-info \"a\" {}) (ex-info \"b\" {}) 1 (Exception. \"c\") (ex-info \"d\" {}) (Inv.) nil])
+               (mapv ex? [(Exception. \"c\") (ex-info \"a\" {}) (Inv.) (ex-info \"b\" {}) \"s\"])
+               (mapv inv? [(Inv.) (ex-info \"a\" {}) (Inv.) 1 (Exception. \"c\") (Inv.)])
+               (mapv (fn [i] (try (try (throw (ex-info \"boom\" {:i i})) (catch Exception e [:caught (:i (ex-data e))]))
+                                  (catch :default e [:escaped i]))) [1 2 3])])",
+         "[[true true false true true false false] [true true false true false] [true false true false false true] [[:caught 1] [:caught 2] [:caught 3]]]"),
         // A small integer is cast inline; any other operand takes the cast.
         ("[(even? 2) (even? 3) (even? -4) (even? 4611686018427387904) (odd? -1) (odd? 9223372036854775807)
            (try (even? 1.5) (catch :default _ :thrown)) (try (even? nil) (catch :default _ :thrown))
