@@ -54,10 +54,10 @@ Compiled protocol lookup and direct marker sites retain four receiver descriptor
 each with its answer and protocol epoch. A site tests them in order. A miss
 performs the lookup, moves each entry one place down, drops the last, and
 publishes the new first entry. A protocol method's call site keeps the same
-number of callees with their entries, in the same way. Method-table writes invalidate both
-answers through the existing epoch. This lets alternating sequence types reuse
-their answers while preserving the first-entry hit path. The cache uses six
-private globals per site; it adds no shared ABI types or runtime exports.
+number of callees with their entries, in the same way. Method-table writes invalidate every
+answer through the existing epoch. This lets alternating sequence types reuse
+their answers while preserving the first-entry hit path. The cache uses twelve
+private globals per protocol site and eight per method call site; it adds no shared ABI types or runtime exports.
 
 A call to a closure made in the same function, or a method's call to its own
 self reference, is a static `call` of the entry.
