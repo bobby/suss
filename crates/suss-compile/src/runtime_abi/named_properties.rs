@@ -59,11 +59,27 @@ const INHERITED_NAMES: &[&str] = &[
 fn reject_host_names(body: &mut Vec<Instruction<'static>>, equal: u32, names: &[&str]) {
     use Instruction::*;
     for spelling in names {
-        body.push(LocalGet(1));
+        // Only a key of the name's length can equal it, so any other key
+        // skips building the name (#801).
+        body.extend([
+            LocalGet(1),
+            RefTestNonNull(HeapType::Concrete(STRING)),
+            If(BlockType::Result(ValType::I32)),
+            LocalGet(1),
+            RefCastNonNull(HeapType::Concrete(STRING)),
+            ArrayLen,
+            I32Const(spelling.encode_utf16().count() as i32),
+            I32Eq,
+            Else,
+            I32Const(0),
+            End,
+            If(BlockType::Empty),
+            LocalGet(1),
+        ]);
         name(body, spelling);
         body.extend([Call(equal), If(BlockType::Empty)]);
         nominal::error(body);
-        body.push(End);
+        body.extend([End, End]);
     }
 }
 
