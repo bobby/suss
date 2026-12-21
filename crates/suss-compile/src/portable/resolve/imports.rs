@@ -21,6 +21,13 @@ impl Environment {
     pub(crate) fn reserve_import_definition(&mut self, cell: Global) {
         self.import_definitions.insert(cell);
     }
+    pub(crate) fn has_import(&self, namespace: &str, name: &str) -> bool {
+        self.import_definitions.contains(&Global {
+            phase: Phase::Runtime,
+            namespace: namespace.into(),
+            name: name.into(),
+        })
+    }
     pub(crate) fn clear_import_definitions(&mut self) {
         self.import_definitions = PersistentSet::default();
     }

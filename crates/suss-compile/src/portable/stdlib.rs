@@ -5,7 +5,11 @@ pub(crate) fn binding_library(namespace: &str, phase: Phase) -> bool {
     phase == Phase::Runtime && matches!(namespace, "suss.wit" | "suss.result")
 }
 
-pub(super) fn source(namespace: &str, phase: Phase) -> Option<(&'static str, &'static str)> {
+pub(super) fn source(
+    namespace: &str,
+    phase: Phase,
+    environment: &super::resolve::Environment,
+) -> Option<(&'static str, &'static str)> {
     match (namespace, phase) {
         ("suss.result", Phase::Runtime) => Some((
             "<suss-stdlib>/suss/result.sus",
@@ -23,10 +27,9 @@ pub(super) fn source(namespace: &str, phase: Phase) -> Option<(&'static str, &'s
             "<suss-stdlib>/suss/async-macros.sus",
             include_str!("stdlib/async-macros.sus"),
         )),
-        ("suss.edn", Phase::Runtime | Phase::Macro) => Some((
-            "<suss-stdlib>/suss/edn.sus",
-            include_str!("stdlib/edn.sus"),
-        )),
+        ("suss.edn", Phase::Runtime | Phase::Macro) => {
+            Some(("<suss-stdlib>/suss/edn.sus", include_str!("stdlib/edn.sus")))
+        }
         ("clojure.set", Phase::Runtime | Phase::Macro) => Some((
             "<suss-stdlib>/clojure/set.sus",
             include_str!("stdlib/clojure-set.sus"),
@@ -38,6 +41,28 @@ pub(super) fn source(namespace: &str, phase: Phase) -> Option<(&'static str, &'s
         ("clojure.edn", Phase::Runtime | Phase::Macro) => Some((
             "<suss-stdlib>/clojure/edn.sus",
             include_str!("stdlib/clojure-edn.sus"),
+        )),
+        // Only the selected world can supply canonical operations. These
+        // bindings never manufacture a component import in a pure program.
+        ("suss.core.async.impl.wit-stream", Phase::Runtime) => Some((
+            "<suss-stdlib>/suss/core/async/impl/wit-stream.sus",
+            if environment.has_import("suss.wit.stream", "read")
+                && environment.has_import("suss.resource", "close!")
+            {
+                include_str!("stdlib/core-async-wit-stream.sus")
+            } else {
+                "(ns suss.core.async.impl.wit-stream) (def read-items nil) (def dispose nil)"
+            },
+        )),
+        ("suss.core.async.impl.wit-future", Phase::Runtime) => Some((
+            "<suss-stdlib>/suss/core/async/impl/wit-future.sus",
+            if environment.has_import("suss.wit.future", "read")
+                && environment.has_import("suss.resource", "close!")
+            {
+                include_str!("stdlib/core-async-wit-future.sus")
+            } else {
+                "(ns suss.core.async.impl.wit-future) (def read-value nil) (def dispose nil)"
+            },
         )),
         ("suss.core.async.impl.protocols", Phase::Runtime) => Some((
             "<suss-stdlib>/suss/core/async/impl/protocols.sus",

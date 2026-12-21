@@ -91,7 +91,10 @@ fn combinators_onto_to_pipe_reduce_into_merge_split_map() {
     assert_true(&mut s, "(= (a/poll! into-ch) [1 2 3 4])");
     assert_true(&mut s, "(a/closed? onto-done)");
     assert_true(&mut s, "(not (a/closed? onto-dst))");
-    assert_true(&mut s, "(= [(a/poll! onto-dst) (a/poll! onto-dst)] [:a :b])");
+    assert_true(
+        &mut s,
+        "(= [(a/poll! onto-dst) (a/poll! onto-dst)] [:a :b])",
+    );
     assert_true(&mut s, "(= (a/poll! piped-res) [10 20 30])");
     assert_true(&mut s, "(a/closed? piped-dst)");
     assert_true(&mut s, "(= (a/poll! red-res) 6)");
@@ -205,10 +208,52 @@ fn stress_ping_pong_and_gc_cleanup_across_many_iterations() {
     )
     .unwrap();
     drain(&mut s);
-    // Run explicit GC collection to verify no retained dead frames/handlers break state.
     s.collect().unwrap();
+    // Check scheduler roots as well as the observable result. A blocked
+    // continuation can survive collection even when no ready work remains.
+    assert_eq!(s.async_task_counts().unwrap(), (0, 0, 0));
+    assert_eq!(s.async_retiring_count().unwrap(), 0);
 
     // sum_{i=0..99} (i + 1) = 100 * 101 / 2 = 5050
     assert_true(&mut s, "(= (a/poll! driver) 5050)");
     assert_true(&mut s, "(= (a/poll! worker) :worker-done)");
+}
+
+#[test]
+fn map_allows_a_producer_to_write_inputs_in_reverse_order() {
+    let (mut s, mut macros) = session();
+    s.eval_with_macros(
+        "(def x (a/chan)) (def y (a/chan))
+                        (def out (a/map + [x y] 1))
+                        (go (>! y 2) (>! x 1))",
+        &mut macros,
+    )
+    .unwrap();
+    drain(&mut s);
+    assert_true(&mut s, "(= 3 (a/poll! out))");
+}
+
+#[test]
+fn solo_overrides_mute() {
+    let (mut s, _) = session();
+    s.eval(
+        "(def c (a/chan 1)) (def out (a/chan 1)) (def mx (a/mix out))
+            (a/admix mx c) (a/toggle mx {c {:solo true :mute true}})",
+    )
+    .unwrap();
+    drain(&mut s);
+    s.eval("(a/put! c 5)").unwrap();
+    drain(&mut s);
+    assert_true(&mut s, "(= 5 (a/poll! out))");
+}
+
+#[test]
+fn to_chan_does_not_force_entire_lazy_input() {
+    let (mut s, _) = session();
+    s.eval(
+        "(def seen (atom 0))
+            (def out (a/to-chan! (map (fn [x] (swap! seen inc) x) (range 1000))))",
+    )
+    .unwrap();
+    assert_true(&mut s, "(< @seen 1000)");
 }

@@ -134,12 +134,12 @@ fn go_preserves_dynamic_bindings_and_try_catch_finally_across_parks() {
         "(= (a/poll! bound-go) [:outer :first [:inner :second] :outer])",
     );
     assert_true(&mut s, "@cleanup-ran");
+    assert_true(&mut s, "(= (a/poll! exc-go) [:caught \"exploded\" :boom])");
+    // Uncaught exception still closes the go return channel cleanly.
     assert_true(
         &mut s,
-        "(= (a/poll! exc-go) [:caught \"exploded\" :boom])",
+        "(and (a/closed? uncaught-ch) (nil? (a/poll! uncaught-ch)))",
     );
-    // Uncaught exception still closes the go return channel cleanly.
-    assert_true(&mut s, "(and (a/closed? uncaught-ch) (nil? (a/poll! uncaught-ch)))");
 }
 
 #[test]
@@ -223,6 +223,10 @@ fn parking_operations_outside_go_or_across_nested_fn_diagnose() {
         "(alts! [c])",
         "(alt! c ([v] v))",
         "(go ((fn [] (<! c))))",
+        "(go (future (<! c)))",
+        "(future (>! c 1))",
+        "(future (alts! [c]))",
+        "(future (alt! c ([v] v)))",
     ] {
         let res = s.eval_with_macros(bad, &mut macros);
         assert!(
@@ -230,4 +234,22 @@ fn parking_operations_outside_go_or_across_nested_fn_diagnose() {
             "expected compile diagnostic for unsupported parking context: {bad}"
         );
     }
+}
+
+#[test]
+fn go_result_is_consumed_once() {
+    let (mut s, mut macros) = session();
+    s.eval_with_macros("(def ret (go 42))", &mut macros)
+        .unwrap();
+    drain(&mut s);
+    assert_true(&mut s, "(= [42 nil] [(a/poll! ret) (a/poll! ret)])");
+}
+
+#[test]
+fn future_is_not_a_go_context() {
+    let (mut s, mut macros) = session();
+    assert!(
+        s.eval_with_macros("(future (<! (a/chan)))", &mut macros)
+            .is_err()
+    );
 }

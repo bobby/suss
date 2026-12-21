@@ -16,6 +16,11 @@
   (close! [chan])
   (closed? [chan]))
 
+;; Pumps remove their listener on every terminal path.
+(defprotocol CloseNotifications
+  (on-close! [port key notify])
+  (unlisten! [port key]))
+
 (defprotocol Buffer
   (full? [b] "Returns true if buffer cannot accept put")
   (remove! [b] "Remove and return next item from buffer, called under chan mutex")
@@ -27,9 +32,12 @@
 
 (defprotocol Handler
   (active? [h] "Returns true if handler has not yet been committed or cancelled")
-  (commit [h] "Commit to handler; returns callback function (fn [val] ...)"))
+  (blockable? [h] "May this operation occupy a pending queue slot?")
+  (commit [h] "Return a delivery function. Only user callbacks defer delivery."))
 
-(deftype Box [val])
+(deftype Box [val]
+  IDeref
+  (-deref [_] val))
 
 (def ->Box (fn [val] (Box. val)))
 

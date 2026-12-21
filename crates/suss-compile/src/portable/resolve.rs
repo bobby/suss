@@ -1,4 +1,5 @@
 //! Phase-specific namespace identities. No runtime values or source replay live here.
+mod async_bindings;
 mod imports;
 mod macros;
 use super::{
@@ -639,65 +640,8 @@ impl Environment {
                 let global = Global { phase, namespace: "suss.core".into(), name: name.into() };
                 env.bind(global.clone(), Binding::Core { global, export: None });
             }
-            // Private callable adapters used by the bundled compiled async library.
-            for (name, export) in [
-                ("pending", "async-source-pending-function"),
-                ("resolve!", "async-source-resolve!-function"),
-                ("reject!", "async-source-reject!-function"),
-                ("cancel!", "async-source-cancel!-function"),
-                ("status", "async-source-status-function"),
-                ("result", "async-source-result-function"),
-                ("stream-pair", "async-source-stream-pair-function"),
-                (
-                    "stream-pair-reader",
-                    "async-source-stream-pair-reader-function",
-                ),
-                (
-                    "stream-pair-writer",
-                    "async-source-stream-pair-writer-function",
-                ),
-                (
-                    "stream-read-limit",
-                    "async-source-stream-read-limit-function",
-                ),
-                (
-                    "stream-write-limit",
-                    "async-source-stream-write-limit-function",
-                ),
-                (
-                    "stream-begin-read",
-                    "async-source-stream-begin-read-function",
-                ),
-                (
-                    "stream-begin-write",
-                    "async-source-stream-begin-write-function",
-                ),
-                (
-                    "stream-operation-future",
-                    "async-source-stream-operation-future-function",
-                ),
-                (
-                    "stream-operation-retire",
-                    "async-source-stream-operation-retire-function",
-                ),
-                ("stream-chunk-new", "async-source-stream-chunk-new-function"),
-                ("stream-chunk-set", "async-source-stream-chunk-set-function"),
-                (
-                    "stream-chunk-count",
-                    "async-source-stream-chunk-count-function",
-                ),
-                ("stream-chunk-nth", "async-source-stream-chunk-nth-function"),
-                ("stream-eof?", "async-source-stream-eof?-function"),
-                ("stream-close!", "async-source-stream-close!-function"),
-                ("stream-fail!", "async-source-stream-fail!-function"),
-            ] {
-                if phase == Phase::Macro { continue; }
-                let global = Global {
-                    phase,
-                    namespace: "suss.internal.async".into(),
-                    name: name.into(),
-                };
-                env.bind(global.clone(), Binding::Core { global, export: Some(export) });
+            if phase == Phase::Runtime {
+                env.bind_scheduler_adapters();
             }
             for (name, form) in [
                 ("deftype", NominalForm::Deftype),

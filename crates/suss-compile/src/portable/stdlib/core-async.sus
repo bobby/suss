@@ -2,6 +2,8 @@
 (ns suss.core.async
   (:refer-clojure :exclude [map into reduce merge])
   (:require [suss.async]
+            [suss.core.async.impl.wit-stream :as ws]
+            [suss.core.async.impl.wit-future :as wf]
             [suss.core.async.impl.protocols :as impl]
             [suss.core.async.impl.buffers :as buffers]
             [suss.core.async.impl.channels :as channels]))
@@ -35,56 +37,56 @@
 (def ^:private cell
   (fn [v] (let* [a (make-array 1)] (aset a 0 v) a)))
 
-(deftype ^:private FnHandler [cb active]
+;; Transfers commit synchronously. Scheduling is a property of the callback,
+;; never of the transfer itself. Completion settlement only wakes continuations.
+(deftype ^:private Handler [flag queue? completion deliver]
   impl/Handler
-  (active? [_] (aget active 0))
-  (commit [_] (aset active 0 false) cb))
+  (active? [_]
+    (if (aget flag 0)
+      (if completion (== (suss.internal.async/status completion) 0) true)
+      false))
+  (blockable? [_] queue?)
+  (commit [_] (aset flag 0 false) deliver))
 
-(def ^:private fn-handler (fn [cb] (FnHandler. cb (cell true))))
+(def ^:private deferred
+  (fn [f] (fn [v] (channels/dispatch-run (fn [] (f v))))))
+
+(def ^:private callback-handler
+  (fn [f] (Handler. (cell true) true nil (deferred f))))
+
 (def ^:private nop (fn [_] nil))
 
 (def take!
   (fn take!
-    ([port fn1] (take! port fn1 true))
-    ([port fn1 on-caller?]
-     (let* [ret (impl/take! port (fn-handler fn1))]
-       (if ret
-         (let* [val (impl/box-val ret)]
-           (if on-caller?
-             (fn1 val)
-             (channels/dispatch-run (fn [] (fn1 val)))))
-         nil)
+    ([port f] (take! port f true))
+    ([port f on-caller?]
+     (let* [ret (impl/take! port (callback-handler f))]
+       (if ret ((if on-caller? f (deferred f)) (impl/box-val ret)) nil)
        nil))))
 
 (def put!
   (fn put!
     ([port val] (put! port val nop true))
-    ([port val fn1] (put! port val fn1 true))
-    ([port val fn1 on-caller?]
-     (let* [ret (impl/put! port val (fn-handler fn1))]
+    ([port val f] (put! port val f true))
+    ([port val f on-caller?]
+     (let* [ret (impl/put! port val (callback-handler f))]
        (if ret
          (let* [ok (impl/box-val ret)]
-           (if on-caller?
-             (fn1 ok)
-             (channels/dispatch-run (fn [] (fn1 ok)))))
-         nil)
-       nil))))
+           ((if on-caller? f (deferred f)) ok)
+           ok)
+         true)))))
+
+(def ^:private probe (fn [] (Handler. (cell true) false nil nop)))
 
 (def poll!
   (fn [port]
-    (let* [h (fn-handler nop)
-           ret (impl/take! port h)]
-      (if ret
-        (impl/box-val ret)
-        (do (aset (.-active h) 0 false) nil)))))
+    (let* [ret (impl/take! port (probe))]
+      (if ret (impl/box-val ret) nil))))
 
 (def offer!
   (fn [port val]
-    (let* [h (fn-handler nop)
-           ret (impl/put! port val h)]
-      (if ret
-        (impl/box-val ret)
-        (do (aset (.-active h) 0 false) nil)))))
+    (let* [ret (impl/put! port val (probe))]
+      (if ret (impl/box-val ret) nil))))
 
 ;; Deterministic xorshift32 PRNG for fair, reproducible alts selection inside
 ;; deterministic WASI sandboxes (requires no ambient entropy capability).
@@ -120,227 +122,230 @@
               nil))
           arr)))))
 
-(deftype ^:private AltHandler [flag cb]
-  impl/Handler
-  (active? [_] (aget flag 0))
-  (commit [_] (aset flag 0 false) cb))
+;; Check every operation before the first one can commit. An unbuffered
+;; channel must not rendezvous with another arm of this same selection.
+(def ^:private check-ports
+  (fn [ports]
+    (if (empty? ports) (throw (ex-info "alts! requires at least one operation" {})) nil)
+    (loop* [i 0 reads #{} writes #{}]
+      (if (< i (count ports))
+        (let* [op (nth ports i)
+               put? (vector? op)
+               ch (if put? (first op) op)]
+          (when (and put? (or (not= 2 (count op)) (nil? (second op))))
+            (throw (ex-info "alts! expects [port non-nil-value]" {:index i})))
+          (when (contains? (if put? reads writes) ch)
+            (throw (ex-info "alts! cannot put and take on the same channel" {:index i})))
+          (recur (+ i 1) (if put? reads (conj reads ch)) (if put? (conj writes ch) writes)))
+        nil))))
+
+(def ^:private select!
+  (fn [deliver completion ports opts]
+    (let* [ops (vec ports)
+           _ (check-ports ops)
+           n (count ops)
+           idxs (selection-indices n (:priority opts))
+           flag (cell true)]
+      (try
+        (loop* [i 0]
+          (if (< i n)
+            (let* [op (nth ops (aget idxs i))
+                   put? (vector? op)
+                   port (if put? (nth op 0) op)
+                   h (Handler. flag true completion (fn [v] (deliver [v port])))
+                   ret (if put?
+                         (impl/put! port (nth op 1) h)
+                         (impl/take! port h))]
+              (if ret
+                (impl/->Box [(impl/box-val ret) port])
+                (recur (+ i 1))))
+            (if (contains? opts :default)
+              (do (aset flag 0 false) (impl/->Box [(:default opts) :default]))
+              nil)))
+        (catch :default ex
+          ;; Queue overflow or a failing port must disarm prior registrations.
+          (aset flag 0 false)
+          (throw ex))))))
 
 (def do-alts
-  (fn [fret ports opts]
-    (let* [n (count ports)
-           idxs (selection-indices n (:priority opts))
-           flag (cell true)
-           has-default? (contains? opts :default)
-           default-val (:default opts)
-           ports-vec (vec ports)]
-      (loop* [i 0]
-        (if (< i n)
-          (let* [port (nth ports-vec (aget idxs i))
-                 wport (if (vector? port) (nth port 0) port)
-                 cb (fn [val] (fret [val wport]))
-                 h (AltHandler. flag cb)
-                 ret (if (vector? port)
-                       (impl/put! wport (nth port 1) h)
-                       (impl/take! port h))]
-            (if ret
-              (do
-                (aset flag 0 false)
-                (channels/dispatch-run (fn [] (fret [(impl/box-val ret) wport])))
-                nil)
-              (recur (+ i 1))))
-          (if (if has-default? (aget flag 0) false)
-            (do
-              (aset flag 0 false)
-              (channels/dispatch-run (fn [] (fret [default-val :default])))
-              nil)
-            nil))))))
+  (fn [fret ports opts] (select! (deferred fret) nil ports opts)))
 
-(deftype ^:private CompletionHandler [comp active]
-  impl/Handler
-  (active? [_] (if (aget active 0) (== (suss.internal.async/status comp) 0) false))
-  (commit [_] (aset active 0 false) (fn [val] (suss.async/resolve! comp val))))
-
-(def take-completion!
-  (fn [port]
+(def ^:private take-with
+  (fn [port settle]
     (let* [c (suss.async/completion)
-           h (CompletionHandler. c (cell true))
-           ret (impl/take! port h)]
-      (if ret (suss.async/resolve! c (impl/box-val ret)) nil)
+           deliver (fn [v] (settle c v))
+           ret (impl/take! port (Handler. (cell true) true c deliver))]
+      (if ret (deliver (impl/box-val ret)) nil)
       c)))
+
+(def take-completion! (fn [port] (take-with port suss.async/resolve!)))
 
 (def put-completion!
   (fn [port val]
     (let* [c (suss.async/completion)
-           h (CompletionHandler. c (cell true))
-           ret (impl/put! port val h)]
-      (if ret (suss.async/resolve! c (impl/box-val ret)) nil)
+           deliver (fn [v] (suss.async/resolve! c v))
+           ret (impl/put! port val (Handler. (cell true) true c deliver))]
+      (if ret (deliver (impl/box-val ret)) nil)
       c)))
-
-(deftype ^:private CancellableAltHandler [flag comp cb]
-  impl/Handler
-  (active? [_] (if (aget flag 0) (== (suss.internal.async/status comp) 0) false))
-  (commit [_] (aset flag 0 false) cb))
 
 (def alts-completion!
   (fn alts-completion!
     ([ports] (alts-completion! ports {}))
     ([ports opts]
      (let* [c (suss.async/completion)
-            n (count ports)
-            idxs (selection-indices n (:priority opts))
-            flag (cell true)
-            has-default? (contains? opts :default)
-            default-val (:default opts)
-            ports-vec (vec ports)]
-       (loop* [i 0]
-         (if (< i n)
-           (let* [port (nth ports-vec (aget idxs i))
-                  wport (if (vector? port) (nth port 0) port)
-                  cb (fn [val] (suss.async/resolve! c [val wport]))
-                  h (CancellableAltHandler. flag c cb)
-                  ret (if (vector? port)
-                        (impl/put! wport (nth port 1) h)
-                        (impl/take! port h))]
-             (if ret
-               (do
-                 (aset flag 0 false)
-                 (suss.async/resolve! c [(impl/box-val ret) wport])
-                 c)
-               (recur (+ i 1))))
-           (do
-             (if (if has-default? (aget flag 0) false)
-               (do
-                 (aset flag 0 false)
-                 (suss.async/resolve! c [default-val :default]))
-               nil)
-             c)))))))
+            deliver (fn [pair] (suss.async/resolve! c pair))
+            ret (select! deliver c ports opts)]
+       (if ret (deliver (impl/box-val ret)) nil)
+       c))))
 
 ;; ---------------------------------------------------------------------------
 ;; M9-03 (#38): Explicit backpressured adapters between CSP channels and
 ;; suss.async / component futures, streams, and deterministic WASI clocks.
 ;; ---------------------------------------------------------------------------
 
-(deftype ^:private FutureBackedChan [inner fut]
-  impl/ReadPort
-  (take! [_ handler] (impl/take! inner handler))
-  impl/WritePort
-  (put! [_ val handler] (impl/put! inner val handler))
-  impl/Channel
-  (close! [_]
-    (suss.async/cancel! fut)
-    (impl/close! inner))
-  (closed? [_] (impl/closed? inner)))
+(def ^:private cancel-pending
+  (fn [pending]
+    (let* [op (aget pending 0)]
+      (when (and op (== 0 (suss.internal.async/status op)))
+        (suss.async/cancel! op)))))
 
 (def future->chan
   (fn future->chan
     ([fut] (future->chan fut nil))
     ([fut opts]
-     (let* [raw? (if opts (:raw opts) false)
-            inner (promise-chan)
-            wrapped (FutureBackedChan. inner fut)]
+     (let* [raw? (:raw opts)
+            native? (suss.internal.async/future? fut)
+            ch (promise-chan)
+            pending (cell (if native? fut nil))]
+       (when (and (not native?) (nil? wf/read-value))
+         (throw (ex-info "Expected a future or a WIT future reader" {})))
+       (impl/on-close! ch pending (fn [] (cancel-pending pending)))
        (suss.async/future*
          (try
-           (let* [v (suss.async/await* fut)]
-             (if raw?
-               (if (nil? v) nil (put! inner v))
-               (put! inner [:ok v])))
-           (catch :default ex
-             (if (== (suss.internal.async/status fut) 3)
-               nil
+           ;; Canonical payloads must be claimed by the task that starts the read.
+           (if (closed? ch)
+             (if native? nil (wf/dispose fut))
+             (let* [op (if native? fut (wf/read-value fut))
+                    _ (aset pending 0 op)
+                    v (suss.async/await* op)]
                (if raw?
-                 nil
-                 (put! inner [:err ex]))))
-           (finally
-             (close! inner))))
-       wrapped))))
+                 (if (nil? v) nil (put! ch v))
+                 (put! ch [:ok v]))))
+           (catch :default ex
+             (let* [op (aget pending 0)]
+               (when-not (or raw? (and op (== (suss.internal.async/status op) 3)))
+                 (put! ch [:err ex]))))
+           (finally (close! ch))))
+       ch))))
+
+(def ^:private settle-result
+  (fn [c v]
+    (cond
+      (nil? v) (suss.async/reject! c (ex-info "Channel closed without result" {}))
+      (and (vector? v) (== (count v) 2) (= (first v) :ok)) (suss.async/resolve! c (second v))
+      (and (vector? v) (== (count v) 2) (= (first v) :err)) (suss.async/reject! c (second v))
+      :else (suss.async/resolve! c v))))
 
 (def chan->future
   (fn chan->future
     ([ch] (take-completion! ch))
-    ([ch opts]
-     (if (:unwrap-result opts)
-       (suss.async/future*
-         (let* [tc (take-completion! ch)]
-           (try
-             (let* [v (suss.async/await* tc)]
-               (if (nil? v)
-                 (throw (ex-info "Channel closed without result" {}))
-                 (if (if (vector? v) (== (count v) 2) false)
-                   (let* [tag (nth v 0)]
-                     (if (= tag :ok)
-                       (nth v 1)
-                       (if (= tag :err)
-                         (throw (nth v 1))
-                         v)))
-                   v)))
-             (finally
-               (suss.async/cancel! tc)))))
-       (take-completion! ch)))))
+    ([ch opts] (if (:unwrap-result opts) (take-with ch settle-result) (take-completion! ch)))))
+
+(def ^:private check-chunk
+  (fn [size limit]
+    (when-not (and (integer? size) (<= 1 size limit))
+      (throw (ex-info "Invalid stream chunk size" {:chunk-size size :limit limit})))))
 
 (def stream-reader->chan
   (fn stream-reader->chan
     ([reader ch] (stream-reader->chan reader ch 1 nil))
     ([reader ch chunk-size] (stream-reader->chan reader ch chunk-size nil))
     ([reader ch chunk-size ex-handler]
-     (if (<= chunk-size 0)
-       (throw (ex-info "chunk-size must be positive" {:chunk-size chunk-size}))
-       nil)
-     (suss.async/future*
-       (try
-         (loop* []
-           (let* [chunk (suss.async/await* (suss.async/read-chunk reader chunk-size))]
-             (if (suss.async/stream-eof? chunk)
-               nil
-               (let* [n (count chunk)
-                      cont? (loop* [i 0]
-                              (if (< i n)
-                                (let* [op (put-completion! ch (nth chunk i))
-                                       ok (try (suss.async/await* op)
-                                            (finally (suss.async/cancel! op)))]
-                                  (if ok (recur (+ i 1)) false))
-                                true))]
-                 (if cont? (recur) nil)))))
-         (catch :default ex
-           (if ex-handler
-             (let* [v (ex-handler ex)]
-               (if (some? v)
-                 (let* [op (put-completion! ch v)]
-                   (try (suss.async/await* op)
-                     (finally (suss.async/cancel! op))))
-                 nil))
-             nil))
-         (finally
-           (suss.async/close! reader)
-           (close! ch)))))))
+     (let* [native? (== 1 (suss.internal.async/stream-kind reader))
+            owner (cell reader)
+            pending (cell nil)]
+       (check-chunk chunk-size (if native? 256 16))
+       (if native?
+         (suss.internal.async/stream-read-limit reader chunk-size)
+         (when (nil? ws/read-items)
+           (throw (ex-info "Expected a stream reader" {}))))
+       (suss.async/future*
+         (try
+           ;; Wake the pump even while the upstream producer is idle or the
+           ;; destination is full. Keep at most one read or put outstanding.
+           (impl/on-close! ch pending (fn [] (cancel-pending pending)))
+           (loop* []
+             (let* [current (aget owner 0)]
+               (when (and current (not (closed? ch)))
+                 (let* [op (if native?
+                             (suss.async/read-chunk current chunk-size)
+                             (ws/read-items current chunk-size))
+                        ;; Canonical reads consume the endpoint. Only a returned
+                        ;; continuation belongs to this task after the await.
+                        _ (if native? nil (aset owner 0 nil))
+                        _ (aset pending 0 op)
+                        result (suss.async/await* op)
+                        eof? (and native? (suss.async/stream-eof? result))
+                        items (if native? result (first result))]
+                   (when-not native?
+                     (let* [more (second result)]
+                       (aset owner 0 (if (= :some (first more)) (second more) nil))))
+                   (when-not eof?
+                     (loop* [i 0]
+                       (when (and (< i (count items)) (not (closed? ch)))
+                         (let* [item (nth items i)]
+                           (when (nil? item)
+                             (throw (ex-info "A stream nil cannot be delivered on a channel" {:index i})))
+                           (let* [put (put-completion! ch item)]
+                             (aset pending 0 put)
+                             (when (suss.async/await* put) (recur (+ i 1)))))))
+                     (recur))))))
+           (catch :default ex
+             (when-not (closed? ch)
+               (if ex-handler
+                 (let* [replacement (ex-handler ex)]
+                   (when (some? replacement)
+                     (let* [put (put-completion! ch replacement)]
+                       (aset pending 0 put)
+                       (suss.async/await* put))))
+                 (throw ex))))
+           (finally
+             (impl/unlisten! ch pending)
+             (try
+               (cancel-pending pending)
+               (finally
+                 (try
+                   (let* [left (aget owner 0)]
+                     (when left (if native? (suss.async/close! left) (ws/dispose left))))
+                   (finally (close! ch))))))))))))
 
 (def chan->stream-writer
   (fn chan->stream-writer
     ([ch writer] (chan->stream-writer ch writer 1))
     ([ch writer chunk-size]
-     (if (<= chunk-size 0)
-       (throw (ex-info "chunk-size must be positive" {:chunk-size chunk-size}))
-       nil)
+     ;; Validate against the actual endpoint before consuming any input.
+     (check-chunk chunk-size 256)
+     (suss.internal.async/stream-write-limit writer chunk-size)
      (suss.async/future*
        (try
          (loop* []
            (let* [op (take-completion! ch)
                   first-val (try (suss.async/await* op)
                               (finally (suss.async/cancel! op)))]
-             (if (nil? first-val)
-               nil
-               (let* [batch (if (== chunk-size 1)
-                              [first-val]
-                              (loop* [acc [first-val]]
-                                (if (< (count acc) chunk-size)
-                                  (let* [next-val (poll! ch)]
-                                    (if (nil? next-val) acc (recur (conj acc next-val))))
-                                  acc)))]
-                 (suss.async/await* (suss.async/write-chunk writer batch))
+             (when (some? first-val)
+               (let* [batch (loop* [acc [first-val]]
+                              (if (< (count acc) chunk-size)
+                                (let* [v (poll! ch)]
+                                  (if (nil? v) acc (recur (conj acc v))))
+                                acc))
+                      write (suss.async/write-chunk writer batch)]
+                 (try (suss.async/await* write)
+                      (finally (suss.async/cancel! write)))
                  (recur)))))
-         (catch :default _ex
-           (close! ch))
-         (finally
-           (suss.async/close! writer)))))))
+         (catch :default ex
+           (close! ch)
+           (throw ex))
+         (finally (suss.async/close! writer)))))))
 
 (def ^:dynamic *clock-wait-for* nil)
 
@@ -358,14 +363,14 @@
        nil)
      (let* [ch (chan)
             ns (* ms 1000000)
-            wait-fut (wait-for-fn ns)
-            wrapped (FutureBackedChan. ch wait-fut)]
+            wait-fut (wait-for-fn ns)]
+       (impl/on-close! ch wait-fut (fn [] (suss.async/cancel! wait-fut)))
        (suss.async/future*
          (try
            (suss.async/await* wait-fut)
            (finally
              (close! ch))))
-       wrapped))))
+       ch))))
 
 ;; ---------------------------------------------------------------------------
 ;; M9-04 (#39): Standard core.async combinators
@@ -390,10 +395,9 @@
 
 (def to-chan!
   (fn [coll]
-    (let* [v (vec coll)
-           n (count v)
-           ch (chan (if (> n 0) n 1))]
-      (onto-chan! ch v true)
+    (let* [n (min 100 (bounded-count 100 coll))
+           ch (chan n)]
+      (if (> n 0) (onto-chan! ch coll true) (close! ch))
       ch)))
 
 (def pipe
@@ -492,13 +496,14 @@
            (suss.async/future*
              (try
                (loop* []
-                 (let* [vals (loop* [i 0 acc []]
-                               (if (< i n)
-                                 (let* [v (suss.async/await* (take-completion! (nth chs-vec i)))]
-                                   (if (nil? v)
-                                     nil
-                                     (recur (+ i 1) (conj acc v))))
-                                 acc))]
+                 (let* [ops (mapv take-completion! chs-vec)
+                        vals (try
+                               (loop* [i 0 acc []]
+                                 (if (< i n)
+                                   (let* [v (suss.async/await* (nth ops i))]
+                                     (if (nil? v) nil (recur (+ i 1) (conj acc v))))
+                                   acc))
+                               (finally (run! suss.async/cancel! ops)))]
                    (if (nil? vals)
                      nil
                      (let* [res (apply f vals)]
@@ -678,11 +683,8 @@
         (if (< i n)
           (let* [c (nth ks i)
                  st (get inputs c)
-                 paused? (if (:pause st)
-                           true
-                           (if any-solo?
-                             (if (:solo st) false (= mode :pause))
-                             false))]
+                 paused? (if (:solo st) false
+                           (or (:pause st) (and any-solo? (= mode :pause))))]
             (recur (+ i 1) (if paused? acc (conj acc c))))
           acc)))))
 
@@ -690,11 +692,9 @@
   (fn [inputs mode ch]
     (let* [st (get inputs ch)
            any-solo? (mix-has-solo? inputs)]
-      (if (:mute st)
-        true
-        (if any-solo?
-          (if (:solo st) false (= mode :mute))
-          false)))))
+      (if any-solo?
+        (and (not (:solo st)) (= mode :mute))
+        (:mute st)))))
 
 (def mix
   (fn [out]

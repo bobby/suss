@@ -72,6 +72,8 @@
 ;; points share their validation and ownership checks.
 (def ^:private source-pending pending-future)
 (def ^:private source-status future-status)
+(def ^:private source-future? scheduler-future?)
+(def ^:private source-stream-kind stream-value-kind)
 (def ^:private source-result future-result)
 (def ^:private check-writable
   (fn [future]

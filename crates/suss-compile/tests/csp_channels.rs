@@ -76,7 +76,7 @@ fn unbuffered_rendezvous_close_and_nil_rejection() {
         "(= @log [[:take :hello] [:put2 true] [:put true] [:take2 :world]])",
     );
 
-    // Closing wakes parked takers with nil, parked putters with false, and rejects future puts.
+    // Closing wakes parked takers and rejects new puts. Already queued puts drain.
     s.eval(
         r#"
         (def close-log (atom []))
@@ -89,14 +89,15 @@ fn unbuffered_rendezvous_close_and_nil_rejection() {
         (def c3 (a/chan))
         (a/put! c3 :parked #(swap! close-log conj [:p1 %]))
         (a/close! c3)
+        (def queued (a/poll! c3))
         "#,
     )
     .unwrap();
     drain(&mut s);
-    assert_true(&mut s, "closed-flag");
+    assert_true(&mut s, "(and closed-flag (= :parked queued))");
     assert_true(
         &mut s,
-        "(= (set @close-log) #{[:t1 nil] [:t2 nil] [:late false] [:p1 false]})",
+        "(= (set @close-log) #{[:t1 nil] [:t2 nil] [:late false] [:p1 true]})",
     );
 }
 
@@ -179,10 +180,7 @@ fn fixed_dropping_sliding_and_promise_buffers() {
     )
     .unwrap();
     drain(&mut s);
-    assert_true(
-        &mut s,
-        "(= @p-res [:once :once [:empty nil]])",
-    );
+    assert_true(&mut s, "(= @p-res [:once :once [:empty nil]])");
     assert_true(&mut s, "(= (a/poll! pc) :once)");
 }
 
@@ -249,11 +247,11 @@ fn selection_priority_default_fairness_and_single_winner() {
         (def prio-res (atom nil))
         (a/offer! a-ch :from-a)
         (a/offer! b-ch :from-b)
-        (a/do-alts #(reset! prio-res %) [a-ch b-ch] {:priority true})
+        (reset! prio-res @(a/do-alts (fn [_] (reset! prio-res :unexpected)) [a-ch b-ch] {:priority true}))
         (def empty-a (a/chan))
         (def empty-b (a/chan))
         (def def-res (atom nil))
-        (a/do-alts #(reset! def-res %) [empty-a empty-b] {:default :none})
+        (reset! def-res @(a/do-alts (fn [_] (reset! def-res :unexpected)) [empty-a empty-b] {:default :none}))
         "#,
     )
     .unwrap();
@@ -287,11 +285,8 @@ fn selection_priority_default_fairness_and_single_winner() {
         (dotimes [_ 200]
           (a/offer! f1 :one)
           (a/offer! f2 :two)
-          (a/do-alts
-            (fn [[v _]]
-              (swap! counts update (if (= v :one) 0 1) inc))
-            [f1 f2]
-            {}))
+          (let [[v _] @(a/do-alts (fn [_] nil) [f1 f2] {})]
+            (swap! counts update (if (= v :one) 0 1) inc)))
         "#,
         &mut macros,
     )
@@ -364,4 +359,130 @@ fn cancellation_and_bounded_queue_cleanup() {
     drain(&mut s);
     assert_true(&mut s, "(= after-cleanup :still-works)");
     assert_true(&mut s, "overflow-caught");
+}
+
+#[test]
+fn close_does_not_drop_parked_put() {
+    let (mut s, _) = session();
+    eval_ok(&mut s, "(def c (a/chan)) (a/put! c :one) (a/close! c)");
+    drain(&mut s);
+    assert_true(&mut s, "(= [:one nil] [(a/poll! c) (a/poll! c)])");
+}
+
+#[test]
+fn put_reports_acceptance() {
+    let (mut s, _) = session();
+    assert_true(
+        &mut s,
+        "(let [c (a/chan 1)]
+                           (= [true nil false] [(a/put! c 1) (a/close! c) (a/put! c 2)]))",
+    );
+}
+
+#[test]
+fn bad_alternative_leaves_no_registered_take() {
+    let (mut s, _) = session();
+    eval_ok(
+        &mut s,
+        "(def x (a/chan)) (def y (a/chan))
+                     (def caught (try (a/alts-completion! [x [y nil]] {:priority true})
+                                      false (catch :default _ true)))",
+    );
+    assert_true(&mut s, "(and caught (not (a/offer! x :later)))");
+}
+
+#[test]
+fn nonblocking_offer_does_not_need_a_queue_slot() {
+    let (mut s, mut macros) = session();
+    s.eval_with_macros(
+        "(def q (a/chan)) (dotimes [i 1024] (a/put! q i))",
+        &mut macros,
+    )
+    .unwrap();
+    assert_true(
+        &mut s,
+        "(try (not (a/offer! q :extra)) (catch :default _ false))",
+    );
+}
+
+#[test]
+fn selection_validates_all_arms_and_retires_pending_callbacks() {
+    let (mut s, _) = session();
+    eval_ok(
+        &mut s,
+        r#"
+        (def c (a/chan))
+        (def full (a/chan 1))
+        (a/put! full :original)
+        (def seen (atom []))
+        (def callback (fn [v] (swap! seen conj v)))
+        (def bad (fn [ops] (try (a/do-alts callback ops {:priority true})
+                                false (catch :default _ true))))
+        (def invalid [(bad [c [c :same]]) (bad [full [c nil]]) (bad []) (bad [c [full nil]])])
+        (def orphan? (a/offer! c :lost))
+        (def result (a/do-alts callback [full] {}))
+        (def fallback (a/do-alts callback [c] {:default false}))
+    "#,
+    );
+    drain(&mut s);
+    assert_true(
+        &mut s,
+        "(and (every? true? invalid) (not orphan?) (empty? @seen)
+        (= @result [:original full]) (= @fallback [false :default]))",
+    );
+    eval_ok(
+        &mut s,
+        "(def put-op (a/put-completion! c 13))
+                     (def taken (a/poll! c))
+                     (def cancelled (suss.async/cancel! put-op))
+                     (def alt-op (a/alts-completion! [c full]))
+                     (a/offer! c 14)
+                     (def cancelled-alt (suss.async/cancel! alt-op))",
+    );
+    drain(&mut s);
+    assert_true(
+        &mut s,
+        "(and (= taken 13) (not cancelled) (not cancelled-alt)
+        (= true (suss.internal.async/result put-op))
+        (= [14 c] (suss.internal.async/result alt-op)))",
+    );
+}
+
+// Behavioral cases adapted from clojure/core.async v1.9.865, EPL-1.0.
+// See docs/runtime/csp.md for the pinned revision and test mapping.
+#[test]
+fn pinned_nonblocking_operations_and_expanding_transducer() {
+    let (mut s, _) = session();
+    assert_true(
+        &mut s,
+        "(let [c (a/chan 2)]
+      (= [true true nil 1 2 nil] [(a/offer! c 1) (a/offer! c 2) (a/offer! c 3)
+                                  (a/poll! c) (a/poll! c) (a/poll! c)]))",
+    );
+    assert_true(
+        &mut s,
+        "(let [c (a/chan 1 (mapcat identity))]
+       (= [true 1 nil 2 3 true] [(a/put! c [1 2 3]) (a/poll! c) (a/offer! c [4 5 6])
+                                  (a/poll! c) (a/poll! c) (a/offer! c [4 5 6])]))",
+    );
+}
+
+#[test]
+fn immediate_callbacks_honor_on_caller_and_parked_callbacks_always_defer() {
+    let (mut s, _) = session();
+    eval_ok(
+        &mut s,
+        r#"
+        (def c (a/chan 1))
+        (def events (atom []))
+        (def cb (fn [v] (swap! events conj v)))
+        (a/put! c 1 cb true)
+        (a/take! c cb false)
+        (a/take! c cb true)
+        (a/put! c 2)
+        (def immediate @events)
+    "#,
+    );
+    drain(&mut s);
+    assert_true(&mut s, "(and (= [true] immediate) (= [true 1 2] @events))");
 }

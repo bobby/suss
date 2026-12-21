@@ -1,3 +1,8 @@
+[Channel and go compatibility](../runtime/csp.md#scope-and-verification)
+maps the supported API to selected core.async 1.9.865 tests. The native
+scheduler cases exercise parking, selection and cancellation. The typed
+component cases check ownership and cleanup at the WIT boundary.
+
 [Task-scoped resource cleanup](../runtime/wit-resources.md#task-scoped-cleanup)
 uses the current task's continuation and awaited cleanup. The
 [scope tests](../../crates/suss-compile/tests/support/async_task_scopes.rs)

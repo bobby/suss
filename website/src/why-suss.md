@@ -9,7 +9,7 @@ Suss exists to bring **true Clojure semantics** to the **WebAssembly Component M
 | **Clojure (JVM)** | HotSpot JVM | Peak JIT throughput, mature Java ecosystem | Heavy startup & RAM, no capability sandboxing, no Wasm/WIT story |
 | **ClojureScript** | JS engines (V8, etc.) | Ubiquitous browser & Node reach | Binary64-only numbers, JS-host coupling, not polyglot WIT |
 | **ClojureNative (Jank)** | Native C++ / LLVM | Native speed, seamless C/C++ interop | OS/arch-bound native binaries, no capability sandbox, no Component Model or browser target |
-| **Suss** | **WasmGC + Component Model (WASI 0.3.1)** | **Full Clojure semantics + sandboxed, portable, polyglot WIT components** | Ahead-of-time Cranelift/WasmGC (no speculative JIT); browser & `core.async` milestones still ahead |
+| **Suss** | **WasmGC + Component Model (WASI 0.3.1)** | **Full Clojure semantics + sandboxed, portable, polyglot WIT components** | Ahead-of-time Cranelift/WasmGC (no speculative JIT); cooperative channels and go blocks, browser target planned |
 
 ## What Suss Is Great For
 

@@ -306,3 +306,67 @@ fn public_wit_stream_writes_multi_chunk_payloads_beyond_16_items() {
 
 #[path = "support/typed_stream_pending.rs"]
 mod pending;
+
+#[test]
+fn csp_reads_canonical_endpoints_and_retires_early_close() -> wasmtime::Result<()> {
+    let api = r#"package demo:csp;
+world api {
+  export probe: async func(early: bool) -> u64;
+  export send: async func(n: u64) -> stream<u64>;
+  export later: async func(n: u64) -> future<u64>;
+}"#;
+    let source = r#"(ns app
+  (:require [suss.async] [suss.core.async :as a])
+  (:require-macros [suss.async :refer [future await]]
+                   [suss.core.async :refer [go <!]]))
+(defn send [n] (future (first (suss.wit.stream/write "u64" [n]))))
+(defn later [n] (future (first (suss.wit.future/write "u64" n 0))))
+(defn probe [early]
+  (future
+    (let [pair (suss.wit.stream/write "u64" [10 20 30 40 50])
+          dst (a/chan)
+          pump (a/stream-reader->chan (first pair) dst 2)
+          result (if early
+                   (let [v (await (a/chan->future dst))]
+                     (a/close! dst)
+                     v)
+                   (await (a/chan->future (a/into [] dst))))]
+      (await pump)
+      (let [sent (await (second pair))
+            one (suss.wit.future/write "u64" 42 0)
+            f (a/future->chan (first one))
+            answer (await (a/chan->future (go (<! f)) {:unwrap-result true}))]
+        (await (second one))
+        (if (and (a/closed? dst)
+                 (if early
+                   (and (= result 10) (= :closed (first sent)))
+                   (and (= result [10 20 30 40 50]) (= sent [:sent 5]))))
+          answer 0)))))"#;
+    for (observed, bytes) in typed_endpoints::variants(
+        "csp-endpoints",
+        source,
+        api,
+        &["probe", "send", "later"],
+        &[],
+    ) {
+        let component = Component::new(engine(), &bytes)?;
+        let mut store = Store::new(engine(), ());
+        store.set_fuel(500_000_000)?;
+        let instance = drive(Linker::new(engine()).instantiate_async(&mut store, &component))?;
+        let probe = instance.get_typed_func::<(bool,), (u64,)>(&mut store, "probe")?;
+        let stats = observed
+            .then(|| Counters::get(&mut store, instance, 3))
+            .transpose()?;
+        for early in [false, true, false, true] {
+            store.set_fuel(500_000_000)?;
+            let value =
+                drive(store.run_concurrent(async |a| probe.call_concurrent(a, (early,)).await))??;
+            assert_eq!(value, (42,), "early close = {early}");
+            store.gc(None)?;
+            if let Some(stats) = &stats {
+                stats.retired(&mut store, 4, 1)?;
+            }
+        }
+    }
+    Ok(())
+}

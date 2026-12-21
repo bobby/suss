@@ -220,7 +220,7 @@ impl Analyzer<'_> {
         let source_body =
             self.analyzed_body(&args[..body_end], form.span.clone(), context, false)?;
         let body = self.exception_region(form, vec![], source_body.clone());
-        let kind = if self.suspendable {
+        let kind = if self.suspension.is_some() {
             Expression::AsyncTry {
                 body: Box::new(source_body.clone()),
                 handler: payload.as_ref().map(|_| Box::new(source_handler.clone())),

@@ -95,19 +95,38 @@ fn future_and_channel_adapters_preserve_values_nil_errors_and_cancellation() {
     )
     .unwrap();
     drain(&mut s);
-    s.eval("(a/offer! unwrap-cancel-ch [:ok :preserved-after-cancel])").unwrap();
+    s.eval("(a/offer! unwrap-cancel-ch [:ok :preserved-after-cancel])")
+        .unwrap();
     assert_true(&mut s, "(= (a/poll! c-ok) [:ok 42])");
     assert_true(&mut s, "(= (a/poll! c-nil) [:ok nil])");
     assert_true(&mut s, "(= (a/poll! c-err) [:err :bad-input])");
-    assert_true(&mut s, "(and (a/closed? c-cancel) (nil? (a/poll! c-cancel)))");
+    assert_true(
+        &mut s,
+        "(and (a/closed? c-cancel) (nil? (a/poll! c-cancel)))",
+    );
     assert_true(&mut s, "(== down-status 3)");
     assert_true(&mut s, "(== (suss.internal.async/status f-kept) 1)");
     assert_true(&mut s, "(= (suss.internal.async/result f-kept) :kept)");
-    assert_true(&mut s, "(= (suss.internal.async/result f-unwrapped-ok) :yay)");
-    assert_true(&mut s, "(and (== (suss.internal.async/status f-unwrapped-err) 2) (= (suss.internal.async/result f-unwrapped-err) :boom))");
-    assert_true(&mut s, "(= (suss.internal.async/result f-unwrapped-empty) [])");
-    assert_true(&mut s, "(= (suss.internal.async/result f-unwrapped-short) [:ok])");
-    assert_true(&mut s, "(= (a/poll! unwrap-cancel-ch) [:ok :preserved-after-cancel])");
+    assert_true(
+        &mut s,
+        "(= (suss.internal.async/result f-unwrapped-ok) :yay)",
+    );
+    assert_true(
+        &mut s,
+        "(and (== (suss.internal.async/status f-unwrapped-err) 2) (= (suss.internal.async/result f-unwrapped-err) :boom))",
+    );
+    assert_true(
+        &mut s,
+        "(= (suss.internal.async/result f-unwrapped-empty) [])",
+    );
+    assert_true(
+        &mut s,
+        "(= (suss.internal.async/result f-unwrapped-short) [:ok])",
+    );
+    assert_true(
+        &mut s,
+        "(= (a/poll! unwrap-cancel-ch) [:ok :preserved-after-cancel])",
+    );
 }
 
 #[test]
@@ -163,7 +182,10 @@ fn stream_adapters_preserve_backpressure_eof_errors_and_early_close() {
     )
     .unwrap();
     drain(&mut s);
-    assert_true(&mut s, "(= (suss.internal.async/result collected) [10 20 30 40 50 60 70 80 90 100])");
+    assert_true(
+        &mut s,
+        "(= (suss.internal.async/result collected) [10 20 30 40 50 60 70 80 90 100])",
+    );
     assert_true(&mut s, "(a/closed? mid)");
 
     // 2. Upstream stream failure propagates via ex-handler and closes channel cleanly.
@@ -257,4 +279,120 @@ fn deterministic_timeout_requires_clock_capability_and_works_with_injected_clock
     .unwrap();
     drain(&mut s);
     assert_true(&mut s, "t2-cancelled");
+}
+
+#[test]
+fn closed_destination_releases_idle_stream() {
+    let (mut s, _) = session();
+    s.eval(
+        "(def p (suss.async/stream-pair 1))
+            (def c (a/chan 1))
+            (def pump (a/stream-reader->chan (first p) c))",
+    )
+    .unwrap();
+    drain(&mut s);
+    s.eval("(a/close! c)").unwrap();
+    drain(&mut s);
+    assert_eq!(s.pending_stream_operation_count().unwrap(), 0);
+    assert_eq!(s.async_task_counts().unwrap(), (0, 0, 0));
+    assert_true(&mut s, "(not= 0 (suss.internal.async/status pump))");
+}
+
+#[test]
+fn stream_failure_cannot_look_like_eof() {
+    let (mut s, _) = session();
+    s.eval(
+        "(def p (suss.async/stream-pair 1))
+            (def c (a/chan 1))
+            (def pump (a/stream-reader->chan (first p) c))
+            (suss.async/fail! (second p) :broken)",
+    )
+    .unwrap();
+    drain(&mut s);
+    assert_true(
+        &mut s,
+        "(and (= 2 (suss.internal.async/status pump))
+                             (= :broken (suss.internal.async/result pump)))",
+    );
+}
+
+#[test]
+fn committed_take_cannot_be_cancelled() {
+    let (mut s, _) = session();
+    s.eval(
+        "(def ch (a/chan))
+            (def take-op (a/chan->future ch))
+            (def accepted (a/offer! ch 42))
+            (def cancelled (suss.async/cancel! take-op))",
+    )
+    .unwrap();
+    drain(&mut s);
+    assert_true(
+        &mut s,
+        "(and accepted (not cancelled)
+                             (= 1 (suss.internal.async/status take-op))
+                             (= 42 (suss.internal.async/result take-op)))",
+    );
+}
+
+#[test]
+fn nil_and_failed_writes_never_report_success_or_consume_invalid_batches() {
+    let (mut s, _) = session();
+    s.eval(
+        r#"
+        (def input (suss.async/stream-pair 3))
+        (def dest (a/chan 3))
+        (def reader (a/stream-reader->chan (first input) dest 3))
+        (suss.async/write-chunk (second input) [1 nil 2])
+        (def output (suss.async/stream-pair 1))
+        (def source (a/chan 2))
+        (a/offer! source :a)
+        (a/offer! source :b)
+        (def rejected (try (a/chan->stream-writer source (second output) 2)
+                           false (catch :default _ true)))
+        (def queued [(a/poll! source) (a/poll! source)])
+        (suss.async/close! (first output))
+        (def writer (a/chan->stream-writer source (second output)))
+        (a/offer! source :late)
+        "#,
+    )
+    .unwrap();
+    drain(&mut s);
+    assert_true(
+        &mut s,
+        "(and (= 2 (suss.internal.async/status reader))
+        (= 1 (a/poll! dest)) (a/closed? dest)
+        (= 1 (:index (ex-data (suss.internal.async/result reader)))))",
+    );
+    assert_true(
+        &mut s,
+        "(and rejected (= [:a :b] queued)
+        (= 2 (suss.internal.async/status writer)) (a/closed? source))",
+    );
+}
+
+#[test]
+fn close_or_cancel_releases_backpressured_pump_and_does_not_leave_a_pending_put() {
+    let (mut s, _) = session();
+    for stop in ["(a/close! dst)", "(suss.async/cancel! pump)"] {
+        s.eval(
+            "(def pair (suss.async/stream-pair 2))
+                (def dst (a/chan 1))
+                (def pump (a/stream-reader->chan (first pair) dst))
+                (suss.async/write-chunk (second pair) [11 22])",
+        )
+        .unwrap();
+        drain(&mut s);
+        assert_true(&mut s, "(= 0 (suss.internal.async/status pump))");
+        s.eval(stop).unwrap();
+        drain(&mut s);
+        s.collect().unwrap();
+        assert_eq!(s.async_task_counts().unwrap(), (0, 0, 0));
+        assert_eq!(s.pending_stream_operation_count().unwrap(), 0);
+        assert_true(
+            &mut s,
+            "(and (not= 0 (suss.internal.async/status pump))
+            (a/closed? dst) (= [11 nil] [(a/poll! dst) (a/poll! dst)]))",
+        );
+    }
 }
