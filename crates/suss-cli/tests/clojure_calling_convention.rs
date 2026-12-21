@@ -168,14 +168,17 @@ fn cached_sites_follow_each_callee_and_class() {
                 [(q? Q old) (q? Q 1) (do (deftype Q [a]) [(q? before old) (q? Q old) (q? Q (Q. 2)) (q? before (Q. 2))])]))",
          "[true false [true false true false]]"),
         // One protocol call site serves more receiver types than it caches,
-        // and follows a method replaced for a type it has cached.
+        // and follows a method replaced for a type it has cached. Both
+        // replaced methods come from extend-type: JVM Clojure refuses to
+        // extend a protocol to a deftype that implements it inline.
         ("(do (defprotocol Shape (area [s]))
-              (deftype Sq [n] Shape (area [_] [:sq n]))
+              (deftype Sq [n])
               (deftype Ci [n] Shape (area [_] [:ci n]))
               (deftype Tr [n] Shape (area [_] [:tr n]))
               (deftype Pe [n] Shape (area [_] [:pe n]))
               (deftype He [n] Shape (area [_] [:he n]))
               (extend-type Long Shape (area [n] [:long n]))
+              (extend-type Sq Shape (area [s] [:sq (.-n s)]))
               (def area-of (fn [s] (area s)))
               (let [all (fn [] (mapv area-of [(Sq. 1) (Ci. 2) 3 (Tr. 0) (Pe. 1) (He. 2) (Sq. 4) (Ci. 5) (Sq. 6) 7 (Ci. 8)]))
                     before (all)]

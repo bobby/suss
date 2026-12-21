@@ -18,9 +18,13 @@ only for short-lived experiments. A reservation is a virtual address range.
 It does not allocate the entire range as resident pages up front.
 
 On a 64-bit host each Store also reserves 4 GiB of inaccessible address space
-after its guest heap. An out-of-range heap reference then faults instead of
-needing a compiled bounds check before every object access. This guard is
-never resident and does not raise `SUSS_GC_MAX_MIB`.
+on each side of its guest heap. An out-of-range heap reference then faults
+instead of needing a compiled bounds check before every object access. This
+guard is never resident and does not raise `SUSS_GC_MAX_MIB`.
+
+A Linux process with a limit on its address space (`ulimit -v`) reserves no
+guard and keeps the bounds checks, so it starts within the same limit as
+before and runs heap-heavy code more slowly.
 
 ```sh
 SUSS_COMPILER_MIB=128 suss check --config deps.sus
