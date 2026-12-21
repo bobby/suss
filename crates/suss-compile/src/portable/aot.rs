@@ -38,6 +38,8 @@ mod list_schema;
 mod lists;
 #[cfg(suss_host)]
 mod optimize;
+#[cfg(suss_host)]
+pub use optimize::check_binaryen;
 mod parameters;
 mod provenance;
 mod random;

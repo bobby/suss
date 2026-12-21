@@ -1,32 +1,40 @@
 # Suss
 
-**Clojure compiled to WebAssembly GC and the Component Model (WASI 0.3.1)—with zero JVM dependency.**
+**Suss compiles Clojure to WebAssembly GC and WASI 0.3.1 components.**
+Write a library in Clojure, describe its API in WIT and call it from Rust or
+another Component Model host. The host grants capabilities such as filesystem
+access. The compiler, REPL and generated components run without a JVM.
 
-Named after Julie and Gerald Jay Sussman, Suss compiles portable Clojure (including Clojure 1.12's full numeric tower, persistent collections, macros, and a live compiled REPL) into compact, capability-sandboxed WebAssembly components verified on **Rust / Wasmtime** and WASI 0.3.1 hosts via typed WIT contracts.
+[Quickstart](https://bobby.github.io/suss/quickstart.html) · [Releases](https://github.com/bobby/suss/releases) · [Compatibility](https://bobby.github.io/suss/compatibility.html)
 
 ## Why Suss?
 
 - **Clojure semantics on WasmGC:** `nil`, truthiness, `try`/`catch`/`throw`, persistent collections, protocols, transducers, atoms, dynamic bindings, and Clojure 1.12's full numeric tower (`Long`, `Double`, `BigInt`, `Ratio`, `BigDecimal`).
 - **Native WIT interoperability:** WIT records lift to generated `defrecord`s, `option<T>` lifts to `nil` or a bare value (`suss.wit/present` for nested options), `result<T, E>` lifts to nominal `Ok`/`Err` (`suss.result/unwrap!`), plus typed resources, futures, and streams across canonical async boundaries (verified with Rust / Wasmtime).
 - **WASI 0.3.1 capabilities with least privilege:** Official WASI CLI, clocks, random, filesystem, sockets (`--dir`, `--env`, `--allow-loopback`), and HTTP service/middleware components (`--http`, `--next`).
-- **Credible performance without a JIT:** **0.94×–4.78×** of JVM Clojure 1.12.6 across whole-program benchmarks on Wasmtime/Cranelift, with optional whole-component Binaryen (`--optimize`) optimization.
-- **No JVM in shipped code:** The compiler, compiled macro runtime, and persistent REPL run natively on embedded Wasmtime.
+- **Measured performance.** On seven [whole-program benchmarks](https://bobby.github.io/suss/benchmarks.html), the Developer Preview candidate took 3.79× to 15.27× the time of JVM Clojure 1.12.6. An earlier build on different hardware measured 0.94× to 4.78×.
 
 ## Quick Start
 
 ### Install
 
-Once the first tagged Developer Preview release is published on [GitHub Releases](https://github.com/bobby/suss/releases), you can install the standalone `suss` binary (macOS & Linux, no JVM or Rust required):
+The Developer Preview targets Apple Silicon Macs and Linux on x86-64 and
+Arm64. Once the first [release](https://github.com/bobby/suss/releases) is
+published, install the standalone binary with the following commands.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 suss doctor
 ```
 
-Until the first release tag is published, build from source (Rust 1.98+, edition 2024, no JVM required):
+To try the current source before publication, run these commands from a
+checkout with Rust 1.98 or later.
 
 ```sh
 cargo build --release --locked -p suss-cli --bin suss
+export PATH="$PWD/target/release:$PATH"
+suss doctor
 ```
 
 ### Evaluate & REPL
@@ -79,7 +87,7 @@ For a deeper multi-component walkthrough (persistent REPL + Rust-hosted WIT pric
 - **Flagship Demo:** [`examples/flagship/`](examples/flagship/README.md) (REPL, Rust-hosted WIT library, WASI 0.3.1 HTTP service)
 - **WASI Examples:** [`examples/wasi/`](examples/wasi/README.md) (clock, filesystem, sockets, HTTP service & middleware)
 - **Compatibility & Migration:** [Migration examples](docs/runtime/core-migration.md) · [Compatibility report commands](docs/compatibility/CORE-IMPORT.md#reproduce-the-compatibility-report) · [Known limitations](website/src/compatibility.md)
-- **Performance Benchmarks:** [`website/src/benchmarks.md`](website/src/benchmarks.md) (M15 results + WasmGC HAMT & call floor experiments)
+- **Performance Benchmarks:** [Five Clojure runtimes](website/src/benchmarks.md#five-clojure-runtimes) · [JVM comparisons and WasmGC experiments](website/src/benchmarks.md)
 - **Roadmap & Status:** [Roadmap](ROADMAP.md) · [GitHub Milestones](https://github.com/bobby/suss/milestones) · [Specification](docs/design/suss-0.3.1.md)
 
 ## Status
@@ -95,6 +103,8 @@ Live milestone and issue state is tracked on [GitHub Milestones](https://github.
 - **Bug Reports:** [Open an issue](https://github.com/bobby/suss/issues/new/choose)
 
 ## Developing Suss
+
+Suss is named after Julie and Gerald Jay Sussman.
 
 Interested in building Suss from source, running the JVM Clojure conformance oracle, or contributing to the compiler? See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md).
 

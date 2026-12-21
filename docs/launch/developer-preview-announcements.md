@@ -1,67 +1,76 @@
-# Developer Preview Launch Announcements (Draft Kit)
+# Suss Developer Preview announcement drafts
 
-Ready-to-review announcement drafts for `[M17-07]` (#737). Fill in the release tag URL, docsite `/benchmarks.html` URLs, and final M7 `clojure-test-suite` numbers before posting.
+## Clojureverse
 
----
+**Suss Developer Preview — Clojure libraries as WebAssembly components**
 
-## 1. Clojureverse / r/Clojure
+I’m sharing Suss, a Clojure dialect that compiles to WebAssembly GC and the
+Component Model. You can start in a compiled REPL and hand the same pricing
+logic to a Rust host through a typed WIT interface. Neither the compiler nor
+the component needs a JVM.
 
-**Title:** Suss Developer Preview: Clojure on WebAssembly GC + Component Model (WASI 0.3.1, zero JVM)
+The [flagship example](https://github.com/bobby/suss/tree/main/examples/flagship)
+calculates a quote with exact decimal arithmetic. It exposes the calculation
+both as a library and as a WASI 0.3.1 HTTP handler. You can inspect how WIT
+records become Clojure records, how optional values interact with `nil` and
+how to turn a failed result into an exception.
 
-Hey folks—I'd like to share the first Developer Preview of **Suss**, an open-source Clojure dialect compiling to **WebAssembly GC (WasmGC)** and the **WebAssembly Component Model (WASI 0.3.1)**.
+The [quickstart](https://bobby.github.io/suss/quickstart.html) walks through
+a smaller example. The [compatibility guide](https://bobby.github.io/suss/compatibility.html)
+covers differences you might encounter when porting code. I’d especially
+welcome small examples that behave differently on JVM Clojure and Suss.
 
-### Why another Clojure dialect?
-- **Clojure (JVM)** is unbeatable for HotSpot JIT throughput and the Java ecosystem, but heavy to embed or sandbox.
-- **ClojureScript** owns the browser/Node, but inherits JS binary64 numbers and JS-host interop.
-- **ClojureNative (Jank)** brings native C++/LLVM speed and C++ interop, but produces OS/arch-bound native binaries without capability sandboxing or the Component Model.
-- **Suss** targets **WasmGC + WIT/WASI 0.3.1**: true Clojure semantics compiled to a portable, capability-sandboxed WebAssembly component you can embed in Rust, Go, Python, JS, or run as a WASI 0.3.1 CLI/HTTP component—with **zero JVM dependency**.
+[Downloads](https://github.com/bobby/suss/releases) · [Benchmarks and methodology](https://bobby.github.io/suss/benchmarks.html) · [Q&A](https://github.com/bobby/suss/discussions/categories/q-a)
 
-### What works today
-- **Clojure 1.12 numeric tower** (`Long`, `Double`, `BigInt`, `Ratio`, `BigDecimal`, overflow checks, `i31` small longs, unboxed locals)—verified against JVM Clojure 1.12.6 and the vendored `clojure-test-suite` with host-side decoding.
-- **Persistent compiled REPL** (one long-lived Wasmtime store, compiled macros, no source replay).
-- **Native WIT interoperability:** WIT records lift to generated `defrecord`s, `option<T>` lifts to `nil`/bare value (`suss.wit/present` for nested options), `result<T, E>` lifts to nominal `Ok`/`Err` (`suss.result/unwrap!`), plus resources, futures, and streams across canonical async boundaries.
-- **WASI 0.3.1:** CLI, clocks, random, filesystem, sockets (with explicit least-privilege grants `--dir`, `--env`, `--allow-loopback`), and HTTP service/middleware components (`suss run --http`).
-- **Performance:** **0.94×–4.78×** of JVM Clojure 1.12.6 across whole-program benchmarks on Wasmtime/Cranelift (no speculative JIT), plus optional whole-component Binaryen `-O3` optimization.
+## r/Clojure
 
-### Try it in 5 minutes
-- **Install:** `curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh`
-- **Flagship demo** (REPL + Rust-hosted WIT pricing engine with `BigDecimal` & async + WASI 0.3.1 HTTP service): `examples/flagship/`
-- **Benchmarks & WasmGC floor write-up:** https://bobby.github.io/suss/benchmarks.html
-- **Docs & Quickstart:** https://bobby.github.io/suss/
-- **Repo & Discussions:** https://github.com/bobby/suss/discussions
+**Suss compiles Clojure to WebAssembly GC and WASI 0.3.1 components**
 
-Browser ES modules (M8) and `core.async`/CSP (M9) are next on the roadmap. Feedback, bug reports, and questions are very welcome!
+I’m looking for feedback on the first Suss Developer Preview. A good place
+to start is the [five-minute quickstart](https://bobby.github.io/suss/quickstart.html).
+You can try the REPL, compile a small WIT library, and invoke it without a JVM.
 
----
+For a larger example, the [pricing demo](https://github.com/bobby/suss/tree/main/examples/flagship)
+shares Clojure code between a Rust application and an HTTP component.
+What would you want to run in a host like this?
 
-## 2. Hacker News / Lobsters
+[Compatibility](https://bobby.github.io/suss/compatibility.html) · [Performance measurements](https://bobby.github.io/suss/benchmarks.html) · [Source and downloads](https://github.com/bobby/suss)
 
-**Title:** Show HN: Suss – Clojure compiled to WebAssembly GC and WASI 0.3.1 (0.94x–4.78x JVM, zero JVM)
+## Hacker News and Lobsters
 
-Suss is an open-source Clojure dialect that compiles ahead-of-time to WebAssembly GC (WasmGC) and the Component Model (WASI 0.3.1), embedding Wasmtime with zero JVM or JS runtime dependency.
+**Hacker News title** — Show HN: Suss – Compile Clojure to WebAssembly components
 
-Key technical choices:
-- **Clojure 1.12 semantics, not JS semantics:** full numeric tower (`i31` small longs, boxed `i64`/`f64`, `BigInt`, `Ratio`, `BigDecimal`), persistent HAMT/vector collections, compiled macros, and a persistent compiled REPL.
-- **Idiomatic WIT bindings:** WIT records generate `defrecord`s, `option<T>` maps to `nil`/value (`suss.wit/present` for nested options), `result<T, E>` maps to nominal `Ok`/`Err`, with typed resources, futures, and streams across Component Model async.
-- **WasmGC performance:** Across seven whole-program benchmarks on Wasmtime/Cranelift (no speculative JIT), Suss runs within 0.94x–4.78x of JVM Clojure 1.12.6 (with optional `wasm-merge` + `wasm-opt -O3`). We also published standalone WasmGC HAMT floor (1.2x JVM `get`, 1.9x `assoc`) and Wasmtime call/cast floor experiments.
+**Lobsters title** — Suss, a Clojure dialect targeting WasmGC and WASI 0.3.1
 
-Links:
-- Repo: https://github.com/bobby/suss
-- Flagship demo (Rust host + Suss WIT library + WASI 0.3.1 HTTP component): https://github.com/bobby/suss/tree/main/examples/flagship
-- Docs & Quickstart: https://bobby.github.io/suss/
-- Benchmark & WasmGC floor write-up: https://bobby.github.io/suss/benchmarks.html
+**Submission URL** — https://github.com/bobby/suss
 
----
+**Introductory comment**
 
-## 3. Bytecode Alliance / Wasmtime Community
+I built Suss to explore how much of Clojure can run inside a portable
+WebAssembly component. The compiler and REPL embed Wasmtime. A WIT interface
+describes what a library exports and which host functions it imports.
 
-**Title:** Suss: A Clojure-to-WasmGC + WASI 0.3.1 compiler (and Wasmtime WasmGC floor measurements)
+You can [compile a component](https://bobby.github.io/suss/quickstart.html)
+with the standalone binary. The [flagship example](https://github.com/bobby/suss/tree/main/examples/flagship)
+uses Rust to call the same pricing code that runs inside a WASI HTTP service.
+I’ve also published [measurements](https://bobby.github.io/suss/benchmarks.html)
+of whole programs against JVM Clojure and smaller experiments on the costs of
+WasmGC calls and persistent maps.
 
-Sharing **Suss**, a Clojure dialect built directly on **WasmGC**, **typed function references**, **tail calls**, **Wasm exceptions**, and **WASI 0.3.1 / Component Model async** (pinned on Wasmtime 51.0.0-rc.1).
+## Bytecode Alliance and Wasmtime community
 
-Highlights that may interest the Wasmtime / Component Model community:
-- Full generic WIT adapter generation (records, variants, options, results, owned/borrowed resources surviving task suspension and cancellation, typed futures & streams, and official WASI 0.3.1 CLI/fs/sockets/HTTP service & middleware worlds).
-- Standalone WasmGC microbenchmark floors in `experiments/hamt-floor` (persistent HAMT `get` at 1.2x JVM HotSpot and `assoc` at 1.9x under `Collector::Copying` with 64 MiB initial heap) and `experiments/call-floor` (measuring `get_interned_func_ref` and `is_subtype` costs across Wasmtime 49–51-rc1).
-- Whole-component `wasm-merge` + `wasm-opt -O3` integration (`--optimize`).
+**Suss Developer Preview — WasmGC, WASI 0.3.1 and the cost of typed calls**
 
-Repo: https://github.com/bobby/suss · Docs: https://bobby.github.io/suss/ · Benchmarks: https://bobby.github.io/suss/benchmarks.html
+Suss is a Clojure dialect targeting WebAssembly GC and the Component Model.
+Its [Rust host and WASI HTTP example](https://github.com/bobby/suss/tree/main/examples/flagship)
+exercises generated WIT adapters for records, variants and asynchronous calls.
+The [quickstart](https://bobby.github.io/suss/quickstart.html) shows how to
+build and run a smaller component.
+
+I’d welcome feedback on two [WasmGC experiments](https://bobby.github.io/suss/benchmarks.html).
+One isolates persistent map operations. The other compares `call_ref` from
+a global with the same call through a GC struct field, and measures casts
+to final and non-final types across three Wasmtime builds. The source,
+commands and caveats are available alongside the whole-program results.
+
+[Repository](https://github.com/bobby/suss) · [Releases](https://github.com/bobby/suss/releases)

@@ -52,27 +52,41 @@ fn binaryen() -> Result<Binaryen, Diagnostic> {
         Some(parent) => parent.join("wasm-merge"),
         None => PathBuf::from("wasm-merge"),
     };
-    let output = Command::new(&opt).arg("--version").output().map_err(|failure| {
+    check_version(&opt)?;
+    check_version(&merge)?;
+    Ok(Binaryen { opt, merge })
+}
+
+/// Use the optimizer's actual discovery path for the optional CLI health check.
+pub fn check_binaryen() -> Result<(), Diagnostic> {
+    binaryen().map(|_| ())
+}
+
+fn check_version(tool: &Path) -> Result<(), Diagnostic> {
+    let output = Command::new(tool).arg("--version").output().map_err(|failure| {
         error(format!(
             "--optimize needs Binaryen {MINIMUM_VERSION} or later: running {} failed ({failure}). \
              Install Binaryen, or set SUSS_WASM_OPT to its wasm-opt",
-            opt.display()
+            tool.display()
         ))
     })?;
+    if !output.status.success() {
+        return Err(error(format!("{} --version failed ({})", tool.display(), output.status)));
+    }
     let text = String::from_utf8_lossy(&output.stdout);
     let version = text
         .split("version ")
         .nth(1)
         .and_then(|rest| rest.split(|c: char| !c.is_ascii_digit()).next())
         .and_then(|digits| digits.parse::<u32>().ok())
-        .ok_or_else(|| error(format!("Unrecognized wasm-opt version: {}", text.trim())))?;
+        .ok_or_else(|| error(format!("Unrecognized {} version: {}", tool.display(), text.trim())))?;
     if version < MINIMUM_VERSION {
         return Err(error(format!(
             "--optimize needs Binaryen {MINIMUM_VERSION} or later; {} is version {version}",
-            opt.display()
+            tool.display()
         )));
     }
-    Ok(Binaryen { opt, merge })
+    Ok(())
 }
 
 /// A copy of `module` whose exports are `rename`'s answer for each export
