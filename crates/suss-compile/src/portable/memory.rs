@@ -249,6 +249,9 @@ pub fn read_forms(
     })
 }
 
+#[cfg(all(suss_host, target_pointer_width = "64"))]
+const GC_HEAP_GUARD: u64 = 4 << 30;
+
 #[cfg(suss_host)]
 pub(crate) fn configure_heap(config: &mut wasmtime::Config, initial: u64) -> Result<(), String> {
     let maximum = setting("SUSS_GC_MAX_MIB", 1024 * MIB)? as u64;
@@ -259,5 +262,12 @@ pub(crate) fn configure_heap(config: &mut wasmtime::Config, initial: u64) -> Res
         .gc_heap_reservation(maximum)
         .gc_heap_reservation_for_growth(0)
         .gc_heap_may_move(false);
+    // A heap reference is a 32-bit index. With 4 GiB of inaccessible address
+    // space after the reservation, any index lands in the heap or faults, so
+    // wasmtime omits the bounds check it otherwise compiles before every
+    // object access (#801). The guard is address space only: it adds no
+    // resident memory and leaves the maximum above unchanged.
+    #[cfg(target_pointer_width = "64")]
+    config.gc_heap_guard_size(GC_HEAP_GUARD);
     Ok(())
 }

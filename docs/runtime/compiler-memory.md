@@ -17,6 +17,11 @@ collector is the default. The null collector has no reclamation and is useful
 only for short-lived experiments. A reservation is a virtual address range.
 It does not allocate the entire range as resident pages up front.
 
+On a 64-bit host each Store also reserves 4 GiB of inaccessible address space
+after its guest heap. An out-of-range heap reference then faults instead of
+needing a compiled bounds check before every object access. This guard is
+never resident and does not raise `SUSS_GC_MAX_MIB`.
+
 ```sh
 SUSS_COMPILER_MIB=128 suss check --config deps.sus
 SUSS_COMPILER_MIB=64 SUSS_GC_MAX_MIB=256 suss repl
