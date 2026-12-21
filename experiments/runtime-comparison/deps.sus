@@ -1,0 +1,9 @@
+{:src-paths ["."]
+ :worlds
+ {:bench
+  {:namespace app
+   :wit "api.wit"
+   :wit-world "api"
+   :imports :wasi
+   :exports {"run" app/run}
+   :output "bench.wasm"}}}

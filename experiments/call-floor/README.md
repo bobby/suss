@@ -31,7 +31,10 @@ cd experiments/call-floor
 cargo run --release -- 50000000
 ```
 
-To measure another wasmtime, change the `wasmtime` pin in `Cargo.toml`. Don't commit `Cargo.lock`.
+Change both exact pins together for other engines. Wasmtime 50.0.1 uses
+`wat` 1.261.0 and Wasmtime 51.0.0-rc.1 uses `wat` 1.263.0. The
+[benchmark guide](../../website/src/benchmarks.md#reproducing-the-benchmarks)
+runs those combinations in temporary directories. Keep `Cargo.lock` local.
 
 ## Results
 

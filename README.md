@@ -12,7 +12,7 @@ access. The compiler, REPL and generated components run without a JVM.
 - **Clojure semantics on WasmGC:** `nil`, truthiness, `try`/`catch`/`throw`, persistent collections, protocols, transducers, atoms, dynamic bindings, and Clojure 1.12's full numeric tower (`Long`, `Double`, `BigInt`, `Ratio`, `BigDecimal`).
 - **Native WIT interoperability:** WIT records lift to generated `defrecord`s, `option<T>` lifts to `nil` or a bare value (`suss.wit/present` for nested options), `result<T, E>` lifts to nominal `Ok`/`Err` (`suss.result/unwrap!`), plus typed resources, futures, and streams across canonical async boundaries (verified with Rust / Wasmtime).
 - **WASI 0.3.1 capabilities with least privilege:** Official WASI CLI, clocks, random, filesystem, sockets (`--dir`, `--env`, `--allow-loopback`), and HTTP service/middleware components (`--http`, `--next`).
-- **Measured performance.** On seven [whole-program benchmarks](https://bobby.github.io/suss/benchmarks.html), Suss on Wasmtime took 0.94× to 4.78× the time of JVM Clojure 1.12.6. These are historical measurements on one machine.
+- **Measured performance.** On seven [whole-program benchmarks](https://bobby.github.io/suss/benchmarks.html), the Developer Preview candidate took 3.79× to 15.27× the time of JVM Clojure 1.12.6. An earlier build on different hardware measured 0.94× to 4.78×.
 
 ## Quick Start
 
@@ -87,7 +87,7 @@ For a deeper multi-component walkthrough (persistent REPL + Rust-hosted WIT pric
 - **Flagship Demo:** [`examples/flagship/`](examples/flagship/README.md) (REPL, Rust-hosted WIT library, WASI 0.3.1 HTTP service)
 - **WASI Examples:** [`examples/wasi/`](examples/wasi/README.md) (clock, filesystem, sockets, HTTP service & middleware)
 - **Compatibility & Migration:** [Migration examples](docs/runtime/core-migration.md) · [Compatibility report commands](docs/compatibility/CORE-IMPORT.md#reproduce-the-compatibility-report) · [Known limitations](website/src/compatibility.md)
-- **Performance Benchmarks:** [`website/src/benchmarks.md`](website/src/benchmarks.md) (M15 results + WasmGC HAMT & call floor experiments)
+- **Performance Benchmarks:** [Five Clojure runtimes](website/src/benchmarks.md#five-clojure-runtimes) · [JVM comparisons and WasmGC experiments](website/src/benchmarks.md)
 - **Roadmap & Status:** [Roadmap](ROADMAP.md) · [GitHub Milestones](https://github.com/bobby/suss/milestones) · [Specification](docs/design/suss-0.3.1.md)
 
 ## Status

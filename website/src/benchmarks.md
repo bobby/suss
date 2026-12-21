@@ -1,10 +1,10 @@
 # Performance & WasmGC Benchmarks
 
-How much time does a Suss program spend in generated code, and how much
-comes from Wasmtime's implementation of WebAssembly GC? We measured seven
-Clojure programs on both runtimes, then isolated map operations, calls and
-casts in small WasmGC modules. The results below describe the recorded builds.
-Hardware, engine version and workload all affect the ratios.
+We measured [seven whole programs](#whole-programs-vs-jvm-clojure-1126)
+against JVM Clojure and [four shared workloads](#five-clojure-runtimes)
+across Suss, ClojureNative, JVM Clojure, ClojureScript and babashka.
+Separate WasmGC experiments isolate the costs of maps, calls and casts.
+The results describe specific builds, machines and workloads.
 
 ## Architecture Behind the Numbers
 
@@ -27,14 +27,16 @@ Hardware, engine version and workload all affect the ratios.
    Suss defines language behavior. Rust handles analysis, lowering and WIT
    bindings. Direct Wasm emission covers low-level primitives and ABI glue.
 
-## M15 Final Whole-Program Benchmarks vs. JVM Clojure 1.12.6
+## Whole Programs vs. JVM Clojure 1.12.6
+
+### M15 measurements
 
 A ratio of 2× means the Suss program took twice as long. The
 [original run](https://github.com/bobby/suss/actions/runs/44821818562) measured
 [`166ed66646a34a19bc44939a8a7f75804cc9ec60`](https://github.com/bobby/suss/commit/166ed66646a34a19bc44939a8a7f75804cc9ec60)
 on an Ubuntu 24.04 runner with four x86-64 vCPUs (Intel Xeon Platinum 8573C).
-It used a Rust release build with Wasmtime/Cranelift 51.0.0-rc.1 and
-Clojure 1.12.6 on Temurin 21.0.13+9 with a 512 MiB heap.
+It used a Rust release build with Wasmtime 51.0.0-rc.1,
+Cranelift 0.138.0-rc.1 and Clojure 1.12.6 on Temurin 21.0.13+9 with a 512 MiB heap.
 
 The harness starts after one minute with load at or below 0.75. It measures
 each Suss case at two loop counts and divides the difference between best
@@ -56,6 +58,90 @@ The comparison measures execution, excluding source compilation.
 The same run measured keyword equality at 2.2 ns in Suss and 5.35 ns on
 the JVM. Vector `nth` took 27.1 ns and 6.54 ns respectively. The relative
 cost depends on which operations dominate a workload.
+
+### Developer Preview measurements
+
+The [December 20 comparison](https://github.com/bobby/suss/actions/runs/50670345842)
+ran the same seven programs on an Ubuntu 24.04 runner with four x86-64
+vCPUs (Intel Xeon 6975P-C), Wasmtime 51.0.0-rc.1,
+Cranelift 0.138.0-rc.1 and Clojure
+1.12.6 on Temurin 21.0.13.1+2 with a 512 MiB heap. Both checkouts were
+clean and passed the idle check. The base was
+[`33c79e09f8a43a9f7868d1db8aaef65fa51c7bf3`](https://github.com/bobby/suss/commit/33c79e09f8a43a9f7868d1db8aaef65fa51c7bf3)
+and the candidate was
+[`e93e19486c2193aeadc148dba582c5f4766fa1f1`](https://github.com/bobby/suss/commit/e93e19486c2193aeadc148dba582c5f4766fa1f1).
+
+| Program | Base / JVM | Candidate / JVM |
+| --- | ---: | ---: |
+| `fib` | 3.40× | 3.79× |
+| `word-frequencies` | 7.99× | 7.31× |
+| `transduce` | 15.84× | 15.27× |
+| `lazy-pipeline` | 9.34× | 9.52× |
+| `into-vector` | 9.02× | 8.86× |
+| `into-map` | 5.29× | 5.30× |
+| `string-build` | 3.70× | 3.90× |
+
+**Five programs exceeded the 5× target on both revisions.** The comparison
+failed that check. All seven changes in Suss execution time were within
+each pair’s combined timing spread, and `string-build` allocated about 57 KB per
+run, below the 200 KB limit.
+
+The preview measurements used a different CPU and newer compiler revisions than M15. For
+example, `transduce` took about 37 µs in Suss and 8.7 µs on the JVM in
+M15, compared with 100 µs and 6.5 µs on the candidate. These measurements
+alone cannot isolate the effect of the compiler from that of the machine.
+
+## Five Clojure Runtimes
+
+How long does it take to process 1,024 event IDs once a program is running?
+We ran [the same four functions](https://github.com/bobby/suss/blob/44e71b0b0d328e377e20fa9fe737b5a89a1bf580/experiments/runtime-comparison/workloads.cljc)
+on five hosts. Each function consumes a vector with 64 distinct IDs.
+
+- **Histogram** counts events by ID in a persistent map and computes a weighted total.
+- **Pipeline** increments the IDs, keeps even results and sums them with a transducer.
+- **Vector** increments into a new persistent vector and sums its elements.
+- **Text** renders each ID followed by a comma and counts the characters in the resulting string.
+
+Times are **microseconds per 1,024 IDs**. Lower is faster. Parentheses
+give the range of three process medians.
+
+| Runtime | Histogram | Pipeline | Vector | Text |
+| --- | ---: | ---: | ---: | ---: |
+| Suss | 479.7 (474.5–703.6) | 185.1 (181.3–244.1) | 252.5 (251.0–280.3) | 314.8 (314.7–373.7) |
+| ClojureNative | 478.2 (476.0–545.1) | 96.3 (96.3–103.6) | 203.9 (203.5–234.8) | 924.8 (919.5–962.4) |
+| JVM Clojure | 81.6 (77.9–82.3) | 12.2 (6.9–12.5) | 22.2 (18.6–23.5) | 102.5 (81.7–103.8) |
+| ClojureScript | 164.0 (163.3–171.5) | 33.5 (33.2–34.3) | 42.6 (42.5–42.7) | 81.8 (80.3–83.0) |
+| babashka | 178.2 (175.6–178.3) | 34.8 (33.9–34.8) | 46.8 (46.5–47.1) | 153.8 (150.4–153.9) |
+
+JVM Clojure had the lowest median for the three collection workloads.
+ClojureScript had the lowest median for text. Suss and ClojureNative
+had nearly identical histogram medians. Their order changed with the
+workload. ClojureNative took about half as long as Suss on the pipeline,
+while Suss took about a third as long on text.
+
+### How to read the comparison
+
+Each process ran the cases in table order. Each case had 20 warm-up
+batches, then 15 timed batches of 128 iterations. We took the median per
+process, then the median across three fresh processes per runtime. The
+driver varied the order of runtimes. It checked the accumulated result
+of every batch against an independent calculation. For text, that check
+covers the length. Timers exclude compilation, startup and output. JIT
+compilation and garbage collection during the timed batches can affect
+the results.
+
+We used the [Suss preview binary](https://github.com/bobby/suss/commit/7540bbd97c2bee8ebe69c2bc3686333573f5c945)
+with Wasmtime 51.0.0-rc.1, ClojureNative (jank 0.1-alpha compiled ahead
+of time with `-O 3`), Clojure 1.12.6 on Java 21, ClojureScript 1.12.145
+with advanced optimizations on Node.js 26.8.2, and babashka 1.13.232.
+The [reproduction guide](https://github.com/bobby/suss/tree/44e71b0b0d328e377e20fa9fe737b5a89a1bf580/experiments/runtime-comparison)
+identifies the rolling jank build by its binary version and archive digest.
+
+This was a local Linux run on an Intel Core i7-1165G7. All hosts were
+restricted to logical CPUs 2 and 3, which share a physical core. Other
+tests were running on the machine. Treat small differences cautiously.
+The seven-program comparison above uses different inputs, hardware and
+timing rules. Its 5× target applies only to that suite.
 
 ## Platform Floor Experiments (WasmGC on Wasmtime)
 
@@ -80,7 +166,8 @@ recording, after subtracting the control loop. The JVM column uses Clojure
 | `get` | 18.9 ns | **23.2–23.4 ns** (1.2× JVM) | **22.4–22.6 ns** (1.2× JVM) |
 | `assoc` | 64.6 ns | **119–120 ns** (1.9× JVM) | **118–121 ns** (1.9× JVM) |
 
-**Takeaway:** WasmGC on Wasmtime is capable of running persistent hash map lookups within **1.2×** of HotSpot and updates within **1.9×**, even with indirect `call_ref` dispatch.
+On this machine, lookups took about 1.2× as long as on HotSpot and
+updates about 1.9×. The indirect call added little to either operation.
 
 ### 2. Call & Cast Floor (`experiments/call-floor`)
 
@@ -99,11 +186,19 @@ Measured on Apple M3 Pro across Wasmtime 49.0.1, 50.0.1, and 51.0.0-rc.1 (ns/op 
 | `callref_struct` (`call_ref` from GC struct field) | 8.41 ns | 8.45 ns | 11.22 ns |
 | `call_indirect` (table call) | 0.82 ns | 0.91 ns | 0.95 ns |
 
-## Honest Caveats
+## What the Measurements Leave Out
 
-- **Engine host calls remain on polymorphic calls:** In Wasmtime 49–51-rc1, reading a `funcref` from a GC struct calls `wasmtime_builtin_get_interned_func_ref` (~8.4–11.2 ns) and casting to a non-final supertype calls `wasmtime_builtin_is_subtype` (~3.3–3.6 ns). Per ADR-0004, Suss uses WasmGC as designed rather than contorting the ABI around one engine; the measured costs may change in newer engines.
-- **Standalone microbenchmarks vs. whole programs:** The ≤ 5× gate applies to the seven whole-program benchmarks above; individual polymorphic microbenchmarks (such as cold protocol dispatch or unspecialized map operations) can still show wider spreads until type-directed specialization and upstream Wasmtime inlining land.
-- **Collector tuning:** Wasmtime's copying collector grows the heap only when a collection cannot satisfy the pending allocation; programs keeping large live heaps (> 64 MiB) should set `SUSS_GC_INITIAL_MIB` accordingly.
+- **Host calls.** In the tested engines, reading a `funcref` from a GC
+  struct goes through `wasmtime_builtin_get_interned_func_ref`. Casting
+  to a non-final supertype goes through `wasmtime_builtin_is_subtype`.
+  The table measures the entire operation above the loop cost. The time
+  spent in each helper alone was not measured.
+- **Microbenchmarks.** The 5× target applies to the seven whole programs.
+  The vector lookup above took over 4× as long as on the JVM. Individual
+  operations such as cold protocol dispatch can have wider gaps.
+- **Heap size.** Wasmtime's copying collector grows the heap when a
+  collection cannot satisfy a pending allocation. For workloads that
+  keep more than 64 MiB live, try increasing `SUSS_GC_INITIAL_MIB`.
 
 ## Reproducing the Benchmarks
 
@@ -121,10 +216,25 @@ mise exec -- clojure -M -e '(assert (= "1.12.6" (clojure-version)))'
 (cd experiments/call-floor && cargo run --release -- 50000000)
 ```
 
-Both floor crates pin Wasmtime 49.0.1. To reproduce the two other call
-columns, change the exact Wasmtime pin in a separate copy of
-`experiments/call-floor/Cargo.toml` to `=50.0.1` or `=51.0.0-rc.1` and rerun
-the call experiment there. Keep the main checkout clean.
+Both floor crates pin Wasmtime 49.0.1. The other two call measurements
+require newer versions of the `wat` parser as well. Use temporary copies
+so the checkout stays clean for the whole-program harness.
+
+```sh
+measure_calls() (
+  set -e
+  probe=$(mktemp -d)
+  trap 'rm -rf "$probe"' EXIT
+  cp -R experiments/call-floor/src "$probe/"
+  sed -e "s/^wasmtime = .*/wasmtime = \"=$1\"/" \
+      -e "s/^wat = .*/wat = \"=$2\"/" \
+      experiments/call-floor/Cargo.toml > "$probe/Cargo.toml"
+  cd "$probe"
+  cargo run --release -- 50000000
+)
+measure_calls 50.0.1 1.261.0
+measure_calls 51.0.0-rc.1 1.263.0
+```
 
 For the whole-program comparison, record the checkout revision, use a fresh
 output directory and start the run immediately after the idle check passes.
