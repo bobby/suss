@@ -271,9 +271,13 @@ struct Context<'a> {
     exact_literals: &'a std::collections::HashMap<usize, u32>,
     /// Cached closure call sites: their first global (#378).
     call_sites: &'a std::collections::HashMap<(usize, u32), u32>,
-    /// Cached `instance?` sites: their first global (#378).
+    /// Cached construction and scalar guard sites: their first global (#378).
     construct_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     native_sites: &'a std::collections::HashMap<(usize, u32), u32>,
+    /// Callee checks outside direct links: the global of their last admitted callee (#801).
+    callee_sites: &'a std::collections::HashMap<(usize, u32), u32>,
+    /// `instance?` sites: the global of their last source class, then its descriptor (#801).
+    instance_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     /// Cached method call sites: their first global (#462).
     object_call_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     /// The module's rest-seq construction site: its first global (#466).
@@ -1109,8 +1113,20 @@ fn emit_function(
             if !unboxed::inline(&locals, inst)
                 && let Some((export, arguments)) = unboxed::raw_helper(&locals, inst)
             {
+                // A long cast of a small integer is that integer (#801), as
+                // the checked cast above reads it (#385); any other operand
+                // goes to the helper, which converts or throws.
+                let small = matches!(export, "number-cast-long-raw" | "number-cast-unchecked-long-raw")
+                    && locals.of(arguments[0]) == unboxed::Repr::Boxed;
+                if small {
+                    let (value, i31) = (arguments[0].0 as u32 + offset, HeapType::Abstract { shared: false, ty: AbstractHeapType::I31 });
+                    code.extend([LocalGet(value), RefTestNonNull(i31), If(BlockType::Result(ValType::I64)),
+                        LocalGet(value), RefCastNonNull(i31), I31GetS, I64ExtendI32S, Else]);
+                }
                 for argument in arguments { locals.push_boxed(&mut code, argument); }
-                code.extend([Call(index(export)), LocalSet(locals.raw(inst.result))]);
+                code.push(Call(index(export)));
+                if small { code.push(End); }
+                code.push(LocalSet(locals.raw(inst.result)));
                 for instruction in code.drain(..) { function.instruction(&instruction); }
                 continue;
             }
@@ -1711,7 +1727,9 @@ fn emit_function(
                     r#async::event(&mut function, 2, value.0 as u32 + offset, &slots, plan.states.len());
                     function.instruction(&Br(1));
                 } else {
-                    function.instruction(&LocalGet(value.0 as u32 + offset)).instruction(&Throw(0));
+                    // Out of line, as `throw-value` explains.
+                    function.instruction(&LocalGet(value.0 as u32 + offset))
+                        .instruction(&Call(index("throw-value"))).instruction(&Unreachable);
                 }
             }
             Terminator::Return(value) => {

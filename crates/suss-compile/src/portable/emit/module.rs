@@ -132,6 +132,28 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             }
         }
     }
+    // Callee checks keep their last admitted closure and `instance?` tests
+    // their last source class and its descriptor (#801). A direct link's
+    // check tests the link's closure type and needs no global.
+    let mut callee_site_list = vec![];
+    let mut instance_site_list = vec![];
+    for function in std::iter::once(ir).chain(bodies.iter().map(|body| &body.function))
+        .chain(futures.iter().map(|body| &body.continuation.function))
+    {
+        let linked = function.blocks.iter().flat_map(|block| &block.instructions)
+            .filter(|inst| matches!(&inst.operation, Operation::Nominal { operation: Nominal::DirectLinkRead(_), .. }))
+            .map(|inst| inst.result)
+            .collect::<std::collections::HashSet<_>>();
+        for inst in function.blocks.iter().flat_map(|block| &block.instructions) {
+            match &inst.operation {
+                Operation::Nominal { operation: Nominal::CheckCallee, arguments } if !linked.contains(&arguments[0]) =>
+                    callee_site_list.push((function as *const IrFunction as usize, inst.result.0 as u32)),
+                Operation::Nominal { operation: Nominal::Instance, .. } =>
+                    instance_site_list.push((function as *const IrFunction as usize, inst.result.0 as u32)),
+                _ => {}
+            }
+        }
+    }
     // Native protocol sites cache their protocol fn, the receiver's kind, the
     // protocol epoch and the implementation found (#445).
     let mut native_site_list = vec![];
@@ -472,7 +494,15 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let construct_sites = construct_site_list.iter().enumerate()
         .map(|(index, site)| (*site, first_construct_site + 2 * index as u32))
         .collect::<std::collections::HashMap<_, _>>();
-    let first_native_site = first_construct_site + 2 * construct_site_list.len() as u32;
+    let first_callee_site = first_construct_site + 2 * construct_site_list.len() as u32;
+    let callee_sites = callee_site_list.iter().enumerate()
+        .map(|(index, site)| (*site, first_callee_site + index as u32))
+        .collect::<std::collections::HashMap<_, _>>();
+    let first_instance_site = first_callee_site + callee_site_list.len() as u32;
+    let instance_sites = instance_site_list.iter().enumerate()
+        .map(|(index, site)| (*site, first_instance_site + 2 * index as u32))
+        .collect::<std::collections::HashMap<_, _>>();
+    let first_native_site = first_instance_site + 2 * instance_site_list.len() as u32;
     let first_object_call_site = first_native_site + 4 * native_site_list.len() as u32;
     let object_call_sites = object_call_site_list.iter().enumerate()
         .map(|(index, (site, _))| (*site, first_object_call_site + 3 * index as u32))
@@ -513,7 +543,8 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let context = Context { cell_base, sentinels, names: &names, globals: &globals, bodies: &bodies,
         dispatchers: &dispatchers, futures: &futures, layout: &layout, links: &links, field_sites: &field_sites, length_sites: &length_sites,
         method_sites: &method_sites, call_sites: &call_sites, keyword_caches: &keyword_caches,
-        literals: &literals, exact_literals: &exact_literals, construct_sites: &construct_sites, native_sites: &native_sites, object_call_sites: &object_call_sites, rest_site, primitive: &primitive, primitive_sites: &primitive_sites, epoch_global, not_callable_global };
+        literals: &literals, exact_literals: &exact_literals, construct_sites: &construct_sites, native_sites: &native_sites, object_call_sites: &object_call_sites, rest_site, primitive: &primitive, primitive_sites: &primitive_sites, epoch_global, not_callable_global,
+        callee_sites: &callee_sites, instance_sites: &instance_sites };
     code.function(&emit_function(ir, Entry::Eval, &context, None, &mut data)?);
     for (index, body) in bodies.iter().enumerate() {
         functions.function(layout.body_types[index]);
@@ -654,7 +685,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             &ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }),
         );
     }
-    for _ in 0..2 * construct_site_list.len() {
+    for _ in 0..2 * construct_site_list.len() + callee_site_list.len() + 2 * instance_site_list.len() {
         code_globals.global(
             GlobalType { val_type: VALUE, mutable: true, shared: false },
             &ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq }),

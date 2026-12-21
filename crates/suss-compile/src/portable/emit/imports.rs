@@ -256,6 +256,9 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         }
                         Nominal::Instance => {
                             names.insert("instance-site-test");
+                            names.insert("numeric-class-index");
+                            names.insert("constructor-descriptor");
+                            names.insert("object-instance");
                         }
                         Nominal::PrivateField(_) => {}
                         Nominal::Field(_) => {
@@ -311,5 +314,6 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
             }
         }
     }
+    if throws { names.insert("throw-value"); }
     Imports { names, globals, rest_site_used, throws, callee_guard }
 }
