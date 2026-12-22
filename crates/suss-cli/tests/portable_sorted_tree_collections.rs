@@ -256,11 +256,12 @@ fn additional_typed_protocol_pairs_ignore_public_rebinding_and_retain_capture_or
             .eval(
                 "(deftype SortedDispatchProbe [x]
             IEquiv (-equiv [this other] x)
-            ILookup (-lookup [this k] x) (-lookup [this k not-found] not-found)
             IAssociative (-assoc [this k v] x) (-contains-key? [this k] true)
             ISeq (-first [this] x) (-rest [this] nil)
             INext (-next [this] nil)
-            IMapEntry (-key [this] x) (-val [this] x))",
+            IMapEntry (-key [this] x) (-val [this] x))
+          (extend-type SortedDispatchProbe ILookup
+            (-lookup ([this k] (.-x this)) ([this k not-found] not-found)))",
             )
             .unwrap();
         for (protocol, method, args, expected) in [

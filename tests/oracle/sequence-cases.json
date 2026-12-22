@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "2121b2e881ff9e32747c291819a6e75f3d50fff992b2a87b09c55e92e3af1b98",
+  "cases-sha256": "bdbc8d8ede7e57e7c5a3a8dd011e31e425dc716b9190cb7cd4436360dbc301a9",
   "cases": [
     {
       "id": "seq-nil",
@@ -652,7 +652,7 @@
     },
     {
       "id": "equal-live-protocol",
-      "source": "(do (deftype LiveEquiv [] IEquiv (-equiv [_ other] false)) (def live-equality-item (LiveEquiv.)) (extend-type LiveEquiv IEquiv (-equiv [_ other] true)) (= live-equality-item nil))",
+      "source": "(do (deftype LiveEquiv []) (extend-type LiveEquiv IEquiv (-equiv [_ other] false)) (def live-equality-item (LiveEquiv.)) (extend-type LiveEquiv IEquiv (-equiv [_ other] true)) (= live-equality-item nil))",
       "oracle": "suss",
       "why": "IEquiv, -equiv are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "true"

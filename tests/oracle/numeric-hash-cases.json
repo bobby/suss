@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "a2aea09ca465a6e132605a6cff93470df38436c3a9897dcc4ff9894305d6a8a5",
+  "cases-sha256": "3df681fd6d08c5eda977668e1a05af9a38c603cfc95df29487b7ab05077bd926",
   "cases": [
     {
       "id": "double-0",
@@ -448,7 +448,7 @@
     },
     {
       "id": "combine-string-seed",
-      "source": "(hash-combine \"7\" 13)",
+      "source": "(hash-combine \"77\" 13)",
       "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     },
     {
@@ -463,7 +463,7 @@
     },
     {
       "id": "combine-int-cast",
-      "source": "(mapv (fn [x] (try (hash-combine x 0) (catch :default e :threw))) [nil true \"1\" 1.5 1/2 1.5M 2147483648 -2147483649])",
+      "source": "(mapv (fn [x] (try (hash-combine x 0) (catch :default e :threw))) [nil true \"11\" 1.5 1/2 1.5M 2147483648 -2147483649])",
       "expected": "[:threw :threw :threw -1640531464 -1640531527 -1640531464 :threw :threw]"
     }
   ]

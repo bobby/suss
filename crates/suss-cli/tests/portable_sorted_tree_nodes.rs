@@ -447,9 +447,9 @@ fn direct_nominal_protocol_call_captures_live_method_before_argument_effects() {
         let mut s = setup(phase);
         s.eval(
             "(def direct-effects 0)
-             (deftype TreeIndexedProbe [x] IIndexed
-               (-nth [this n] x)
-               (-nth [this n not-found] not-found))",
+             (deftype TreeIndexedProbe [x])
+             (extend-type TreeIndexedProbe IIndexed
+               (-nth ([this n] (.-x this)) ([this n not-found] not-found)))",
         )
         .unwrap();
         let value = s
