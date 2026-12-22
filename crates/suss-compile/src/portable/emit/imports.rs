@@ -71,7 +71,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         names.insert("binding-set");
                     }
                     Operation::MakeGeneralClosure { body, .. } => {
-                        names.extend(["closure-source-name-initialize", "arity-throw"]);
+                        names.insert("arity-throw");
                         names.extend(["apply-join", "apply-bounded-length", "apply-first", "apply-next", "apply-fixed-arguments"]);
                         names.extend(runtime_abi::ARITY_ERROR_EXPORTS);
                         if let Some(factory) = &body.rest_class {
@@ -82,7 +82,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         }
                     }
                     Operation::MakeClosure { .. } => {
-                        names.extend(["closure-source-name-initialize", "arity-throw"]);
+                        names.insert("arity-throw");
                         names.extend(["apply-join", "apply-fixed-arguments"]);
                         names.extend(runtime_abi::ARITY_ERROR_EXPORTS);
                     }
@@ -256,6 +256,9 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         }
                         Nominal::Instance => {
                             names.insert("instance-site-test");
+                            names.insert("numeric-class-index");
+                            names.insert("constructor-descriptor");
+                            names.insert("object-instance");
                         }
                         Nominal::PrivateField(_) => {}
                         Nominal::Field(_) => {
@@ -311,5 +314,6 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
             }
         }
     }
+    if throws { names.insert("throw-value"); }
     Imports { names, globals, rest_site_used, throws, callee_guard }
 }

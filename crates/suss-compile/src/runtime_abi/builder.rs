@@ -55,6 +55,12 @@ impl Code for Vec<Instruction<'static>> {
     }
 }
 
+/// `throw-value`, the one function that holds a `throw`. Wasmtime compiles a
+/// `throw` as a call that preserves no register, so a function holding one
+/// saves every callee-saved register on each entry (#801). Every other
+/// function, in the runtime and in compiled code, calls this one instead,
+/// which costs only the throw. It follows the numeric helper's functions.
+pub(super) const THROW_FUNCTION: u32 = 29;
 pub(super) fn throw_error(body: &mut Vec<Instruction<'static>>, text: &str) {
     use Instruction::*;
     let message: Vec<_> = text.encode_utf16().collect();
@@ -70,6 +76,6 @@ pub(super) fn throw_error(body: &mut Vec<Instruction<'static>>, text: &str) {
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
     ]);
 }

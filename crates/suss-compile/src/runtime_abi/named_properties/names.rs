@@ -14,6 +14,8 @@ pub(super) fn key_equal(b: &mut Builder) -> u32 {
         End,
     ];
     guard(&mut body, 1, STRING);
+    // One string equals itself, as a compiled key literal does its own entry.
+    body.extend([LocalGet(0), LocalGet(1), RefEq, If(BlockType::Empty), I32Const(1), Return, End]);
     for local in [0, 1] {
         body.extend([
             LocalGet(local),
@@ -31,6 +33,13 @@ pub(super) fn key_equal(b: &mut Builder) -> u32 {
         Return,
         End,
     ]);
+    // Names that share a prefix, as a function's arity keys do, differ at
+    // their end: compare the last unit first.
+    body.extend([LocalGet(3), If(BlockType::Empty)]);
+    for local in [0, 1] {
+        body.extend([LocalGet(local), RefCastNonNull(HeapType::Concrete(STRING)), LocalGet(3), I32Const(1), I32Sub, ArrayGetU(STRING)]);
+    }
+    body.extend([I32Ne, If(BlockType::Empty), I32Const(0), Return, End, End]);
     // Short property names avoid loop bookkeeping. Both operand guards and the
     // length comparison above still run before any unit access; no callback
     // occurs, and longer strings continue through the original live-unit loop.

@@ -91,6 +91,41 @@ example, `transduce` took about 37 µs in Suss and 8.7 µs on the JVM in
 M15, compared with 100 µs and 6.5 µs on the candidate. These measurements
 alone cannot isolate the effect of the compiler from that of the machine.
 
+### After restoring hot paths
+
+The [December 22 comparison](https://github.com/bobby/suss/actions/runs/50966378686)
+ran the same harness and inputs on an Ubuntu 24.04 runner with four x86-64
+vCPUs (Intel Xeon Platinum 8573C). Both checkouts were clean and passed the
+idle check. The base was
+[`21d344370b41fff2301bd12e765ec9e40d8de245`](https://github.com/bobby/suss/commit/21d344370b41fff2301bd12e765ec9e40d8de245)
+and the candidate was
+[`8740593ba3515476d97531ef7635dae69912de22`](https://github.com/bobby/suss/commit/8740593ba3515476d97531ef7635dae69912de22).
+Times are microseconds per run.
+
+| Program | Base | Candidate | JVM | Base / JVM | Candidate / JVM |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `fib` | 310.1 | 119.3 | 88.53 | 3.50× | 1.35× |
+| `word-frequencies` | 330.7 | 223.6 | 53.24 | 6.21× | 4.20× |
+| `transduce` | 123.6 | 34.6 | 7.23 | 17.10× | 4.79× |
+| `lazy-pipeline` | 142.0 | 66.1 | 13.64 | 10.41× | 4.85× |
+| `into-vector` | 133.6 | 63.1 | 13.78 | 9.70× | 4.58× |
+| `into-map` | 351.5 | 211.9 | 65.17 | 5.39× | 3.25× |
+| `string-build` | 138.2 | 96.7 | 38.17 | 3.62× | 2.53× |
+
+All seven programs were within the 5× target and none regressed.
+`string-build` allocated about 57 KB per run.
+
+**The ratio depends on the runner's CPU.** Earlier revisions of the same
+work measured `word-frequencies` at
+[4.88× on a Xeon Platinum 8370C](https://github.com/bobby/suss/actions/runs/50909928147),
+[4.67× on a Xeon 6973P-C](https://github.com/bobby/suss/actions/runs/50864003213)
+and
+[5.46× on a Xeon 6975P-C](https://github.com/bobby/suss/actions/runs/50943504473).
+The program closest to 5× also changes with the CPU. The comparison
+therefore fails a required program only past 6× and reports every program
+over 5× as short of the target. The check that no program regresses beyond
+the two revisions' timing spreads is unchanged.
+
 ## Five Clojure Runtimes
 
 How long does it take to process 1,024 event IDs once a program is running?

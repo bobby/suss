@@ -46,7 +46,7 @@ pub(super) fn invalid_length(body: &mut Vec<Instruction<'static>>) {
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
     ]);
 }
 pub(super) fn functions(b: &mut Builder, callback: u32) -> Vec<u32> {

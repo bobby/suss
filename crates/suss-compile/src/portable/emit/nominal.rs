@@ -150,7 +150,7 @@ impl FunctionPlan<'_> {
             Nominal::Satisfies if method_sites.contains_key(&(ir as *const IrFunction as usize, inst.result.0 as u32)) => {
                 // Inline cache (#361): a user object's marker test
                 // depends only on its descriptor and the protocol
-                // epoch, so a site keeps two descriptors and
+                // epoch, so a site keeps a few descriptors and
                 // answers. Other values take the runtime's test.
                 let cache = method_sites[&(ir as *const IrFunction as usize, inst.result.0 as u32)];
                 let (marker, object) = (arguments[0].0 as u32 + offset, arguments[1].0 as u32 + offset);
@@ -613,7 +613,7 @@ impl FunctionPlan<'_> {
                 let error = |code: &mut Vec<Instruction<'static>>| {
                     code.extend(message.encode_utf16().map(|unit| I32Const(i32::from(unit))));
                     code.extend([ArrayNewFixed { array_type_index: runtime_abi::STRING, array_size: message.encode_utf16().count() as u32 },
-                        Call(index("language-error-new")), Throw(0)]);
+                        Call(index("language-error-new")), Call(index("throw-value")), Unreachable]);
                 };
                 if object {
                     code.extend([LocalGet(array), Call(index("native-value-kind")),
@@ -658,7 +658,7 @@ impl FunctionPlan<'_> {
                     .instruction(&Else)
                     .instruction(&LocalGet(arguments[1].0 as u32 + offset))
                     .instruction(&Call(index("language-error-new")))
-                    .instruction(&Throw(0)).instruction(&End);
+                    .instruction(&Call(index("throw-value"))).instruction(&Unreachable).instruction(&End);
             }
             Nominal::BoxDoubleObject => unreachable!("source primitive Object boxing was emitted above"),
             Nominal::LongCast | Nominal::DoubleCast | Nominal::UncheckedLongCast => {
@@ -969,43 +969,11 @@ impl FunctionPlan<'_> {
                     .instruction(&Call(index("source-construct-from-plan")))
                     .instruction(&End);
             }
-            Nominal::CheckCallee => {
-                let callee = arguments[0].0 as u32 + offset;
-                // A JVM checkcast permits nil, and an unbound Var supplies
-                // a callable marker. Both fail at invocation, after arguments.
-                // A wrong arity also fails there, so check only IFn membership.
-                let message: Vec<_> = "Not callable".encode_utf16().collect();
-                function.instruction(&LocalGet(callee))
-                    .instruction(&RefTestNullable(HeapType::Concrete(runtime_abi::CLOSURE)))
-                    .instruction(&I32Eqz)
-                    .instruction(&If(BlockType::Empty))
-                    .instruction(&LocalGet(callee))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::UNDEFINED, sentinels))
-                    .instruction(&RefEq)
-                    .instruction(&LocalGet(callee))
-                    .instruction(&Call(index("callable-marker-test")))
-                    .instruction(&I32Or)
-                    .instruction(&I32Eqz)
-                    .instruction(&If(BlockType::Empty))
-                    .instruction(&GlobalGet(context.not_callable_global.expect("collected error descriptor")))
-                    .instruction(&GlobalGet(literals[&message]))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels))
-                    .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels))
-                    .instruction(&I32Const(0)).instruction(&RefI31)
-                    .instruction(&StructNew(runtime_abi::LANGUAGE_ERROR))
-                    .instruction(&Throw(0)).instruction(&End)
-                    .instruction(&End)
-                    .instruction(&LocalGet(callee));
-            }
+            Nominal::CheckCallee => self.callee_check(function, inst, arguments[0]),
             Nominal::NumericClass(kind) => {
                 function.instruction(&I32Const(i32::from(*kind))).instruction(&Call(index("numeric-class-value")));
             }
-            Nominal::Instance => {
-                function
-                    .instruction(&LocalGet(arguments[0].0 as u32 + offset))
-                    .instruction(&LocalGet(arguments[1].0 as u32 + offset))
-                    .instruction(&Call(index("instance-site-test")));
-            }
+            Nominal::Instance => self.instance_site(function, inst, arguments[0], arguments[1]),
             Nominal::InlineMarker => {
                 function
                     .instruction(&LocalGet(arguments[0].0 as u32 + offset))

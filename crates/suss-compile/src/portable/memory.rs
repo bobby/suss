@@ -249,6 +249,9 @@ pub fn read_forms(
     })
 }
 
+#[cfg(all(suss_host, target_pointer_width = "64"))]
+const GC_HEAP_GUARD: u64 = 4 << 30;
+
 #[cfg(suss_host)]
 pub(crate) fn configure_heap(config: &mut wasmtime::Config, initial: u64) -> Result<(), String> {
     let maximum = setting("SUSS_GC_MAX_MIB", 1024 * MIB)? as u64;
@@ -259,5 +262,50 @@ pub(crate) fn configure_heap(config: &mut wasmtime::Config, initial: u64) -> Res
         .gc_heap_reservation(maximum)
         .gc_heap_reservation_for_growth(0)
         .gc_heap_may_move(false);
+    // A heap reference is a 32-bit index. With 4 GiB of inaccessible address
+    // space after the reservation, any index lands in the heap or faults, so
+    // wasmtime omits the bounds check it otherwise compiles before every
+    // object access (#801). The guard is address space only: it adds no
+    // resident memory and leaves the maximum above unchanged. Wasmtime
+    // reserves the guard on both sides of each Store's heap, so a process
+    // with a limit on its address space keeps the bounds checks instead.
+    #[cfg(target_pointer_width = "64")]
+    if !address_space_limited() {
+        config.gc_heap_guard_size(GC_HEAP_GUARD);
+    }
     Ok(())
+}
+
+/// Whether the process has a soft limit on its address space (`ulimit -v`).
+#[cfg(all(suss_host, target_pointer_width = "64"))]
+fn address_space_limited() -> bool {
+    #[cfg(target_os = "linux")]
+    return std::fs::read_to_string("/proc/self/limits").is_ok_and(|limits| address_space_limit(&limits));
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
+/// The soft `Max address space` entry of Linux's `/proc/self/limits`.
+#[cfg(any(test, all(suss_host, target_os = "linux", target_pointer_width = "64")))]
+fn address_space_limit(limits: &str) -> bool {
+    limits
+        .lines()
+        .find_map(|line| line.strip_prefix("Max address space"))
+        .and_then(|rest| rest.split_whitespace().next())
+        .is_some_and(|soft| soft != "unlimited")
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_finite_address_space_limit_is_read_from_proc_limits() {
+        let limits = |soft: &str| format!(
+            "Limit                     Soft Limit           Hard Limit           Units     \n\
+             Max cpu time              unlimited            unlimited            seconds   \n\
+             Max address space         {soft:<20} unlimited            bytes     \n\
+             Max file locks            unlimited            unlimited            locks     \n");
+        assert!(super::address_space_limit(&limits("17179869184")));
+        assert!(!super::address_space_limit(&limits("unlimited")));
+        assert!(!super::address_space_limit("Max cpu time unlimited unlimited seconds\n"));
+    }
 }

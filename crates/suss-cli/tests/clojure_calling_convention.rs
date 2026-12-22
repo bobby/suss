@@ -133,3 +133,85 @@ fn values_that_arent_closures_are_called_out_of_line() {
         (r#"("s" 1)"#, r#"[:error "Not callable"]"#),
     ]);
 }
+
+/// Sites remember what they last admitted or tested (#801). One site here
+/// sees a callee or class change between uses, and a rejected callee still
+/// fails before its arguments run.
+#[test]
+fn cached_sites_follow_each_callee_and_class() {
+    check(&[
+        // A number fails the IFn cast before the argument's effect; nil passes
+        // the cast and fails at invocation, after it.
+        ("(let [a (atom 0) call (fn [c] (try (c (swap! a inc)) (catch :default _ :thrown)))]
+            [(call identity) (call 5) (call identity) (call nil) (call :k) (call identity)
+             (call \"s\") (call nil) (call {4 :four 8 :eight}) (call 5) (call identity) @a])",
+         "[1 :thrown 2 :thrown nil 5 :thrown :thrown nil :thrown 8 8]"),
+        // A Var's callee is read at each call.
+        ("(do (def cf inc) (def via (fn [x] (cf x)))
+              [(via 1) (do (def cf 7) (try (via 1) (catch :default _ :thrown)))
+               (do (def cf dec) (via 1)) (do (def cf (Inv.)) (via 1)) (do (def cf inc) (via 1))])",
+         "[2 :thrown 0 [:inv 1] 2]"),
+        ("(let [a (atom []) call (fn [c] (try (c (swap! a conj :arg)) (catch :default e (ex-message e))))]
+            [(call 1) @a (call nil) @a])",
+         r#"["Not callable" [] "Not callable" [:arg]]"#),
+        ("(let [t (fn [c x] (instance? c x))]
+            [(t Long 1) (t Long \"a\") (t String \"a\") (t String 1) (t Long 1) (t Long 4611686018427387904)
+             (t Number 1.5) (t Number 1) (t Number nil) (t Inv (Inv.)) (t Inv 1) (t Inv nil) (t Inv :k)
+             (t Inv (ex-info \"e\" {})) (t Long (Inv.)) (t Inv (Inv.)) (t Inv [])])",
+         "[true false true false true true true true false true false false false false false true false]"),
+        ("(let [t (fn [c x] (instance? c x)) e (ex-info \"e\" {})]
+            [(t Exception e) (t Exception 1) (t Throwable e)
+             (t Exception (Inv.)) (t Inv e) (t Exception e)])",
+         "[true false true false false true]"),
+        ("(do (deftype Q [a]) (def q? (fn [c x] (instance? c x)))
+              (let [old (Q. 1) before Q]
+                [(q? Q old) (q? Q 1) (do (deftype Q [a]) [(q? before old) (q? Q old) (q? Q (Q. 2)) (q? before (Q. 2))])]))",
+         "[true false [true false true false]]"),
+        // One protocol call site serves more receiver types than it caches,
+        // and follows a method replaced for a type it has cached. Both
+        // replaced methods come from extend-type: JVM Clojure refuses to
+        // extend a protocol to a deftype that implements it inline.
+        ("(do (defprotocol Shape (area [s]))
+              (deftype Sq [n])
+              (deftype Ci [n] Shape (area [_] [:ci n]))
+              (deftype Tr [n] Shape (area [_] [:tr n]))
+              (deftype Pe [n] Shape (area [_] [:pe n]))
+              (deftype He [n] Shape (area [_] [:he n]))
+              (extend-type Long Shape (area [n] [:long n]))
+              (extend-type Sq Shape (area [s] [:sq (.-n s)]))
+              (def area-of (fn [s] (area s)))
+              (let [all (fn [] (mapv area-of [(Sq. 1) (Ci. 2) 3 (Tr. 0) (Pe. 1) (He. 2) (Sq. 4) (Ci. 5) (Sq. 6) 7 (Ci. 8)]))
+                    before (all)]
+                (extend-type Long Shape (area [n] [:long2 n]))
+                (extend-type Sq Shape (area [s] [:sq2 (.-n s)]))
+                [before (all) (try (area-of :k) (catch :default _ :thrown)) (area-of (Sq. 9))]))",
+         "[[[:sq 1] [:ci 2] [:long 3] [:tr 0] [:pe 1] [:he 2] [:sq 4] [:ci 5] [:sq 6] [:long 7] [:ci 8]] [[:sq2 1] [:ci 2] [:long2 3] [:tr 0] [:pe 1] [:he 2] [:sq2 4] [:ci 5] [:sq2 6] [:long2 7] [:ci 8]] :thrown [:sq2 9]]"),
+        // A warm site: Exception and Throwable admit an ExceptionInfo, whose
+        // descriptor is its own, on every test and at every catch.
+        ("(do (def th? (fn [x] (instance? Throwable x))) (def ex? (fn [x] (instance? Exception x)))
+              (def inv? (fn [x] (instance? Inv x)))
+              [(mapv th? [(ex-info \"a\" {}) (ex-info \"b\" {}) 1 (Exception. \"c\") (ex-info \"d\" {}) (Inv.) nil])
+               (mapv ex? [(Exception. \"c\") (ex-info \"a\" {}) (Inv.) (ex-info \"b\" {}) \"s\"])
+               (mapv inv? [(Inv.) (ex-info \"a\" {}) (Inv.) 1 (Exception. \"c\") (Inv.)])
+               (mapv (fn [i] (try (try (throw (ex-info \"boom\" {:i i})) (catch Exception e [:caught (:i (ex-data e))]))
+                                  (catch :default e [:escaped i]))) [1 2 3])])",
+         "[[true true false true true false false] [true true false true false] [true false true false false true] [[:caught 1] [:caught 2] [:caught 3]]]"),
+        // A site forgets the descriptor it refused when its class changes.
+        ("(do (deftype Pa []) (deftype Pb []) (def is? (fn [c x] (instance? c x)))
+              (let [a (Pa.) b (Pb.)]
+                [(is? Pa a) (is? Pa b) (is? Pa b) (is? Pb b) (is? Pb a) (is? Pb a) (is? Pa a) (is? Pa b)
+                 (is? Exception b) (is? Exception (ex-info \"x\" {})) (is? Exception b) (is? Pb b)]))",
+         "[true false false true false false true false false true false true]"),
+        // A small integer is cast inline; any other operand takes the cast.
+        ("[(even? 2) (even? 3) (even? -4) (even? 4611686018427387904) (odd? -1) (odd? 9223372036854775807)
+           (try (even? 1.5) (catch :default _ :thrown)) (try (even? nil) (catch :default _ :thrown))
+           (long 3) (long 3.7) (long -3.7) (unchecked-long 5) (unchecked-long 5.9) (even? 10N)]",
+         "[true false true true true true :thrown :thrown 3 3 -3 5 5 true]"),
+        // A throw leaves through the handlers of the function it is in.
+        ("(let [log (atom [])]
+            [(try (throw (ex-info \"a\" {:n 1})) (catch :default e (:n (ex-data e))) (finally (swap! log conj :f)))
+             (try (try (throw (ex-info \"b\" {:n 2})) (finally (swap! log conj :g))) (catch :default e (:n (ex-data e))))
+             @log])",
+         "[1 2 [:f :g]]"),
+    ]);
+}

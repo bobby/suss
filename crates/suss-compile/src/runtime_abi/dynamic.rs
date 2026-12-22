@@ -211,7 +211,7 @@ pub(super) fn binding_get(b: &mut Builder, lookup: u32, root: Vec<Instruction<'s
         StructGet { struct_type_index: BINDING, field_index: 0 },
         RefCastNonNull(HeapType::Concrete(STRING)),
         sentinel_value(NIL), sentinel_value(NIL), I32Const(0), RefI31,
-        StructNew(LANGUAGE_ERROR), Throw(0), End, End,
+        StructNew(LANGUAGE_ERROR), Call(THROW_FUNCTION), Unreachable, End, End,
         LocalGet(0),
     ]);
     for (name, select) in [("binding-get", "binding-get-unforced"), ("binding-read", "binding-read-unforced")] {
@@ -266,7 +266,7 @@ pub(super) fn import_initialization_guard(cell: u32, value: u32) -> Vec<Instruct
     body.extend(text.iter().map(|unit| I32Const(*unit as i32)));
     body.extend([ArrayNewFixed { array_type_index: STRING, array_size: text.len() as u32 },
         sentinel_value(NIL), sentinel_value(NIL), I32Const(0), RefI31,
-        StructNew(LANGUAGE_ERROR), Throw(0), End, End]);
+        StructNew(LANGUAGE_ERROR), Call(THROW_FUNCTION), Unreachable, End, End]);
     body
 }
 fn root_store(mask: i32) -> Vec<Instruction<'static>> {

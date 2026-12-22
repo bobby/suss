@@ -119,7 +119,8 @@ pub fn prelude() -> TypeSection {
         CompositeInnerType::Array(ArrayType(field(VALUE, true))),
         CompositeInnerType::Func(FuncType::new([VALUE, reference(ARGS)], [VALUE])),
         // Closure (ADR-0004): its function's code struct, native protocol
-        // properties or null, and the lazily assigned, owner-held identity UID.
+        // properties (null, or a source display name until first use), and the
+        // lazily assigned, owner-held identity UID.
         structure(closure_fields()),
         // Binding cell: root, flags, and its genuine Var-owned Unbound value.
         // The last root survives temporary root replacement/restoration; it

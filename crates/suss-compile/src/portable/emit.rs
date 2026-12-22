@@ -1,4 +1,5 @@
 //! Emit only verified IR. Operands are local value IDs, never source expressions.
+mod cached_checks;
 mod closures;
 mod imports;
 mod module;
@@ -46,9 +47,12 @@ fn object_method_call_name(n: usize) -> &'static str {
 /// Globals per cached named-read site: its immutable `NAMED_SITE` struct (#378).
 const FIELD_SITE_GLOBALS: u32 = 1;
 
-// Two descriptors at a protocol site cover the LazySeq/ChunkedCons pair
-// used by chunked pipelines without changing the monomorphic hit path.
-const METHOD_SITE_GLOBALS: u32 = 6;
+// A protocol site keeps a few descriptors without changing the monomorphic
+// hit path. Two covered a chunked pipeline's LazySeq/ChunkedCons pair, but
+// `seq` meets a vector's ChunkedSeq there as well, and three types at a
+// two-way site miss on every call (#801).
+const PROTOCOL_SITE_WAYS: u32 = 4;
+const METHOD_SITE_GLOBALS: u32 = 3 * PROTOCOL_SITE_WAYS;
 
 fn protocol_site_lookup(
     function: &mut Function,
@@ -58,7 +62,7 @@ fn protocol_site_lookup(
     lookup: &[Instruction<'_>],
 ) {
     use Instruction::*;
-    for way in [cache, cache + 3] {
+    for way in (0..PROTOCOL_SITE_WAYS).map(|way| cache + 3 * way) {
         for instruction in descriptor {
             function.instruction(instruction);
         }
@@ -71,13 +75,13 @@ fn protocol_site_lookup(
         }
     }
     // Evaluate the lookup before changing the cache. Its result stays on
-    // the stack while the previous first entry moves to the second way.
+    // the stack while each entry moves one way down, dropping the last.
     for instruction in lookup {
         function.instruction(instruction);
     }
-    for field in 0..3 {
-        function.instruction(&GlobalGet(cache + field));
-        function.instruction(&GlobalSet(cache + 3 + field));
+    for global in (0..3 * (PROTOCOL_SITE_WAYS - 1)).rev() {
+        function.instruction(&GlobalGet(cache + global));
+        function.instruction(&GlobalSet(cache + 3 + global));
     }
     function.instruction(&GlobalSet(cache + 1));
     for instruction in descriptor {
@@ -85,9 +89,12 @@ fn protocol_site_lookup(
     }
     for instruction in [
         GlobalSet(cache), GlobalGet(epoch), GlobalSet(cache + 2),
-        GlobalGet(cache + 1), End, End,
+        GlobalGet(cache + 1),
     ] {
         function.instruction(&instruction);
+    }
+    for _ in 0..PROTOCOL_SITE_WAYS {
+        function.instruction(&End);
     }
 }
 
@@ -271,9 +278,15 @@ struct Context<'a> {
     exact_literals: &'a std::collections::HashMap<usize, u32>,
     /// Cached closure call sites: their first global (#378).
     call_sites: &'a std::collections::HashMap<(usize, u32), u32>,
-    /// Cached `instance?` sites: their first global (#378).
+    /// The call sites, by first global, that keep a protocol site's number of callees (#801).
+    wide_call_sites: &'a std::collections::HashSet<u32>,
+    /// Cached construction and scalar guard sites: their first global (#378).
     construct_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     native_sites: &'a std::collections::HashMap<(usize, u32), u32>,
+    /// Callee checks outside direct links: the first global of the call site they guard (#801).
+    callee_sites: &'a std::collections::HashMap<(usize, u32), u32>,
+    /// `instance?` sites: the global of their last source class, then its descriptor (#801).
+    instance_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     /// Cached method call sites: their first global (#462).
     object_call_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     /// The module's rest-seq construction site: its first global (#466).
@@ -426,11 +439,13 @@ impl Layout {
 }
 /// `[] -> [ref $closure]`: a new closure of `definition` over the captures
 /// in `captures`, with no properties and an unassigned UID.
-fn emit_closure(function: &mut Function, definition: &Definition, captures: impl Iterator<Item = u32>) {
+/// `name` is the local holding the closure's display name, which its property
+/// storage takes over on first use (`closure-property-fields`).
+fn emit_closure(function: &mut Function, definition: &Definition, name: Option<u32>, captures: impl Iterator<Item = u32>) {
     use Instruction::*;
     function
         .instruction(&GlobalGet(definition.global))
-        .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, 0))
+        .instruction(&name.map_or(runtime_abi::sentinel_in(runtime_abi::NIL, 0), LocalGet))
         .instruction(&I32Const(0))
         .instruction(&RefI31);
     for capture in captures {
@@ -1109,8 +1124,20 @@ fn emit_function(
             if !unboxed::inline(&locals, inst)
                 && let Some((export, arguments)) = unboxed::raw_helper(&locals, inst)
             {
+                // A long cast of a small integer is that integer (#801), as
+                // the checked cast above reads it (#385); any other operand
+                // goes to the helper, which converts or throws.
+                let small = matches!(export, "number-cast-long-raw" | "number-cast-unchecked-long-raw")
+                    && locals.of(arguments[0]) == unboxed::Repr::Boxed;
+                if small {
+                    let (value, i31) = (arguments[0].0 as u32 + offset, HeapType::Abstract { shared: false, ty: AbstractHeapType::I31 });
+                    code.extend([LocalGet(value), RefTestNonNull(i31), If(BlockType::Result(ValType::I64)),
+                        LocalGet(value), RefCastNonNull(i31), I31GetS, I64ExtendI32S, Else]);
+                }
                 for argument in arguments { locals.push_boxed(&mut code, argument); }
-                code.extend([Call(index(export)), LocalSet(locals.raw(inst.result))]);
+                code.push(Call(index(export)));
+                if small { code.push(End); }
+                code.push(LocalSet(locals.raw(inst.result)));
                 for instruction in code.drain(..) { function.instruction(&instruction); }
                 continue;
             }
@@ -1711,7 +1738,9 @@ fn emit_function(
                     r#async::event(&mut function, 2, value.0 as u32 + offset, &slots, plan.states.len());
                     function.instruction(&Br(1));
                 } else {
-                    function.instruction(&LocalGet(value.0 as u32 + offset)).instruction(&Throw(0));
+                    // Out of line, as `throw-value` explains.
+                    function.instruction(&LocalGet(value.0 as u32 + offset))
+                        .instruction(&Call(index("throw-value"))).instruction(&Unreachable);
                 }
             }
             Terminator::Return(value) => {

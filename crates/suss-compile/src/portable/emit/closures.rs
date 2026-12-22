@@ -5,7 +5,7 @@ use Instruction::*;
 impl FunctionPlan<'_> {
     pub(super) fn closures(&self, function: &mut Function, inst: &ir::Instruction, block: &ir::Block, data: &mut LiteralData) -> Result<(), Diagnostic> {
         let Self { context, ir, entry, locals, offset, scratch, callee, known, linked, resumable, .. } = *self;
-        let Context { layout, links, call_sites, literals, .. } = *context;
+        let Context { layout, links, call_sites, wide_call_sites, literals, .. } = *context;
         let fail = |message: &str| Diagnostic { span: ir.span.clone(), message: message.into() };
         let index = |name: &str| context.index(name);
         let sentinels = context.sentinels;
@@ -99,24 +99,56 @@ impl FunctionPlan<'_> {
                     // fallback that calls the runtime's `call-k`.
                     let k = arguments.len() as u32;
                     let site = call_sites[&(ir as *const IrFunction as usize, inst.result.0 as u32)];
-                    function
-                        .instruction(&GlobalGet(site))
-                        .instruction(&LocalGet(callee_local))
-                        .instruction(&RefEq)
-                        .instruction(&I32Eqz)
-                        .instruction(&If(BlockType::Empty))
-                        .instruction(&LocalGet(callee_local))
-                        .instruction(&Call(index(runtime_abi::CALL_ENTRY_EXPORTS[k as usize])))
-                        .instruction(&GlobalSet(site + 1))
-                        .instruction(&LocalGet(callee_local))
-                        .instruction(&GlobalSet(site))
-                        .instruction(&End)
-                        .instruction(&LocalGet(callee_local));
-                    for value in arguments {
-                        function.instruction(&LocalGet(value.0 as u32 + offset));
+                    if wide_call_sites.contains(&site) {
+                        // A protocol method's site: a miss moves each
+                        // callee one way down and drops the last (#801).
+                        let entry = BlockType::Result(ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::CALL + k) }));
+                        function.instruction(&LocalGet(callee_local));
+                        for value in arguments {
+                            function.instruction(&LocalGet(value.0 as u32 + offset));
+                        }
+                        for way in (0..PROTOCOL_SITE_WAYS).map(|way| site + 2 * way) {
+                            function
+                                .instruction(&GlobalGet(way))
+                                .instruction(&LocalGet(callee_local))
+                                .instruction(&RefEq)
+                                .instruction(&If(entry))
+                                .instruction(&GlobalGet(way + 1))
+                                .instruction(&Else);
+                        }
+                        for global in (0..2 * (PROTOCOL_SITE_WAYS - 1)).rev() {
+                            function.instruction(&GlobalGet(site + global)).instruction(&GlobalSet(site + 2 + global));
+                        }
+                        function
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&Call(index(runtime_abi::CALL_ENTRY_EXPORTS[k as usize])))
+                            .instruction(&GlobalSet(site + 1))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&GlobalSet(site))
+                            .instruction(&GlobalGet(site + 1));
+                        for _ in 0..PROTOCOL_SITE_WAYS {
+                            function.instruction(&End);
+                        }
+                    } else {
+                        function
+                            .instruction(&GlobalGet(site))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&RefEq)
+                            .instruction(&I32Eqz)
+                            .instruction(&If(BlockType::Empty))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&Call(index(runtime_abi::CALL_ENTRY_EXPORTS[k as usize])))
+                            .instruction(&GlobalSet(site + 1))
+                            .instruction(&LocalGet(callee_local))
+                            .instruction(&GlobalSet(site))
+                            .instruction(&End)
+                            .instruction(&LocalGet(callee_local));
+                        for value in arguments {
+                            function.instruction(&LocalGet(value.0 as u32 + offset));
+                        }
+                        function.instruction(&GlobalGet(site + 1));
                     }
                     function
-                        .instruction(&GlobalGet(site + 1))
                         .instruction(&if tail { ReturnCallRef(runtime_abi::CALL + k) } else { CallRef(runtime_abi::CALL + k) })
                         .instruction(&LocalSet(inst.result.0 as u32 + offset));
                 } else {
@@ -137,25 +169,19 @@ impl FunctionPlan<'_> {
             }
             Operation::MakeClosure { body, captures } => {
                 let definition = layout.single(body);
-                emit_closure(function, definition, captures.iter().zip(&definition.capture_reprs).map(|(value, repr)| if *repr == unboxed::Repr::Boxed { value.0 as u32 + offset } else { locals.raw(*value) }));
-                function.instruction(&LocalSet(inst.result.0 as u32 + offset));
                 if let Some(name) = &body.display_name {
                     emit_utf16_literal(function, data, literals, name, scratch, &ir.span)?;
-                    function.instruction(&LocalGet(inst.result.0 as u32 + offset))
-                        .instruction(&LocalGet(scratch))
-                        .instruction(&Call(index("closure-source-name-initialize")));
                 }
+                emit_closure(function, definition, body.display_name.as_ref().map(|_| scratch), captures.iter().zip(&definition.capture_reprs).map(|(value, repr)| if *repr == unboxed::Repr::Boxed { value.0 as u32 + offset } else { locals.raw(*value) }));
+                function.instruction(&LocalSet(inst.result.0 as u32 + offset));
             }
             Operation::MakeGeneralClosure { body, captures } => {
                 let definition = layout.general(body);
-                emit_closure(function, definition, captures.iter().zip(&definition.capture_reprs).map(|(value, repr)| if *repr == unboxed::Repr::Boxed { value.0 as u32 + offset } else { locals.raw(*value) }));
-                function.instruction(&LocalSet(inst.result.0 as u32 + offset));
                 if let Some(name) = &body.display_name {
                     emit_utf16_literal(function, data, literals, name, scratch, &ir.span)?;
-                    function.instruction(&LocalGet(inst.result.0 as u32 + offset))
-                        .instruction(&LocalGet(scratch))
-                        .instruction(&Call(index("closure-source-name-initialize")));
                 }
+                emit_closure(function, definition, body.display_name.as_ref().map(|_| scratch), captures.iter().zip(&definition.capture_reprs).map(|(value, repr)| if *repr == unboxed::Repr::Boxed { value.0 as u32 + offset } else { locals.raw(*value) }));
+                function.instruction(&LocalSet(inst.result.0 as u32 + offset));
             }
             Operation::ClearCapture { index } => {
                 let (Entry::Method(body) | Entry::Primitive(body)) = entry else {

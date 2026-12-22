@@ -53,7 +53,7 @@ pub(super) fn universal(b: &mut Builder) -> Universal {
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
         End,
     ]);
     for (local, kind, descriptor, message) in [
@@ -79,7 +79,7 @@ pub(super) fn universal(b: &mut Builder) -> Universal {
             I32Const(0), // Identity UID, unassigned.
             RefI31,
             StructNew(8),
-            Throw(0),
+            Call(THROW_FUNCTION), Unreachable,
             End,
         ]);
     }
@@ -165,7 +165,7 @@ pub(super) fn universal(b: &mut Builder) -> Universal {
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
     ]);
     b.function("arity-error", &[], &[VALUE], &arity_error);
     let generic_invoke = b.function("invoke", &[VALUE, VALUE], &[VALUE], &invoke);
@@ -607,7 +607,7 @@ fn arity_throw(b: &mut Builder) -> u32 {
         I32Const(0), // Identity UID, unassigned.
         RefI31,
         StructNew(8),
-        Throw(0),
+        Call(THROW_FUNCTION), Unreachable,
     ]);
     b.function_with_locals(
         "arity-throw",
