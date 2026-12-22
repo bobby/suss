@@ -93,33 +93,36 @@ alone cannot isolate the effect of the compiler from that of the machine.
 
 ### After restoring hot paths
 
-The [December 21 comparison](https://github.com/bobby/suss/actions/runs/50767144197)
+The [December 21 comparison](https://github.com/bobby/suss/actions/runs/50909928147)
 ran the same harness, inputs and thresholds on an Ubuntu 24.04 runner with
 four x86-64 vCPUs (Intel Xeon Platinum 8370C). Both checkouts were clean and
 passed the idle check. The base was
 [`21d344370b41fff2301bd12e765ec9e40d8de245`](https://github.com/bobby/suss/commit/21d344370b41fff2301bd12e765ec9e40d8de245)
 and the candidate was
-[`3043e2d13cdec4ea932eaffbaf7fa9149fd156ec`](https://github.com/bobby/suss/commit/3043e2d13cdec4ea932eaffbaf7fa9149fd156ec).
+[`26603578524b2a901cc210d4074d2515143f1eda`](https://github.com/bobby/suss/commit/26603578524b2a901cc210d4074d2515143f1eda).
 Times are microseconds per run.
 
 | Program | Base | Candidate | JVM | Base / JVM | Candidate / JVM |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `fib` | 399.4 | 140.3 | 104.55 | 3.82× | 1.34× |
-| `word-frequencies` | 394.8 | 302.2 | 66.16 | 5.97× | 4.57× |
-| `transduce` | 147.3 | 42.0 | 10.51 | 14.02× | 4.00× |
-| `lazy-pipeline` | 173.9 | 79.0 | 20.60 | 8.44× | 3.83× |
-| `into-vector` | 164.8 | 78.2 | 15.79 | 10.44× | 4.95× |
-| `into-map` | 395.6 | 268.3 | 85.88 | 4.61× | 3.12× |
-| `string-build` | 165.5 | 113.0 | 45.12 | 3.67× | 2.50× |
+| `fib` | 394.4 | 137.8 | 101.74 | 3.88× | 1.35× |
+| `word-frequencies` | 396.6 | 292.0 | 59.81 | 6.63× | 4.88× |
+| `transduce` | 148.6 | 41.0 | 10.46 | 14.20× | 3.92× |
+| `lazy-pipeline` | 172.9 | 80.2 | 20.23 | 8.55× | 3.96× |
+| `into-vector` | 160.7 | 74.9 | 15.62 | 10.29× | 4.80× |
+| `into-map` | 392.5 | 266.8 | 84.30 | 4.66× | 3.17× |
+| `string-build` | 167.7 | 107.3 | 45.01 | 3.73× | 2.38× |
 
 All seven programs were within the 5× target and none regressed.
 `string-build` allocated about 57 KB per run.
 
-The margin is thin for `into-vector` and `word-frequencies`, and the ratio
-depends on the runner's CPU. Earlier revisions of the same work measured
-`word-frequencies` at 4.54× on an AMD EPYC 9V74 and at 5.23× on a
-Xeon 6975P-C, where the JVM runs that program in about 38 µs. Its time is in
-persistent map insertion and lookup.
+The margin is thin for `word-frequencies` and `into-vector`, and the ratio
+depends on the runner's CPU. The preceding revision measured
+`word-frequencies` at
+[4.67× on a Xeon 6973P-C](https://github.com/bobby/suss/actions/runs/50864003213).
+An earlier revision, before the last optimization, measured
+[5.58× on a Xeon 6975P-C](https://github.com/bobby/suss/actions/runs/50805615744)
+and failed the target there. That program's time is in persistent map
+insertion and lookup.
 
 ## Five Clojure Runtimes
 
