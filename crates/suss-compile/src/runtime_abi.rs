@@ -188,9 +188,6 @@ globals! { object_methods::CURRENT_THIS + 1;
     pub(crate) BITMAP_NODE_DESCRIPTOR_GLOBAL,
     pub(crate) ARRAY_NODE_DESCRIPTOR_GLOBAL,
     pub(crate) HASH_SET_DESCRIPTOR_GLOBAL,
-    /// Set by `map-assoc-add` when it adds a key, for `map-assoc` to count
-    /// it (#801). `map-assoc` clears it before each walk.
-    pub(crate) MAP_KEY_ADDED_GLOBAL,
     /// The code structs of the `+`, `-`, `*` and `/` closures, in that order
     /// (#444): the universal entries, but direct ones for one and two arguments,
     /// and for none to `+` and `*`.

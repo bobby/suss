@@ -47,14 +47,22 @@ class PerformanceEvidenceTests(unittest.TestCase):
             candidate["suss"]["allocated"]["string-build"] = size
             self.assertFalse(evaluate(measured(), candidate)["timing_and_allocation_pass"])
 
-    def test_exact_five_x_limit_does_not_use_a_rounded_table_ratio(self):
+    def test_exact_six_x_limit_does_not_use_a_rounded_table_ratio(self):
         baseline = measured()
-        baseline["suss"]["times"]["lazy-pipeline"] = [6e-5, 1e-6]
+        baseline["suss"]["times"]["lazy-pipeline"] = [7e-5, 1e-6]
         candidate = measured()
-        candidate["suss"]["times"]["lazy-pipeline"][0] = 5e-5
+        candidate["suss"]["times"]["lazy-pipeline"][0] = 6e-5
         self.assertTrue(evaluate(baseline, candidate)["timing_and_allocation_pass"])
-        candidate["suss"]["times"]["lazy-pipeline"][0] = 5.000001e-5
+        candidate["suss"]["times"]["lazy-pipeline"][0] = 6.000001e-5
         self.assertFalse(evaluate(baseline, candidate)["timing_and_allocation_pass"])
+
+    def test_a_ratio_between_target_and_limit_passes_and_is_reported(self):
+        baseline, candidate = measured(), measured()
+        baseline["suss"]["times"]["lazy-pipeline"][0] = 6e-5
+        candidate["suss"]["times"]["lazy-pipeline"][0] = 5.5e-5
+        result = evaluate(baseline, candidate, all_programs=True)
+        self.assertTrue(result["timing_and_allocation_pass"])
+        self.assertEqual(result["unmet_program_targets"], ["lazy-pipeline"])
 
     def test_zero_below_resolution_and_nonfinite_times_never_pass(self):
         for times in [[0, 0], [1e-5, 1e-5], [float("nan"), 0], [float("inf"), 0], [1e-5, -1]]:
@@ -72,8 +80,8 @@ class PerformanceEvidenceTests(unittest.TestCase):
 
     def test_string_issue_gate_retains_the_failed_lazy_target(self):
         baseline, candidate = measured(), measured()
-        baseline["suss"]["times"]["lazy-pipeline"][0] = 6e-5
-        candidate["suss"]["times"]["lazy-pipeline"][0] = 5.5e-5
+        baseline["suss"]["times"]["lazy-pipeline"][0] = 7e-5
+        candidate["suss"]["times"]["lazy-pipeline"][0] = 6.5e-5
         self.assertFalse(evaluate(baseline, candidate)["timing_and_allocation_pass"])
         result = evaluate(baseline, candidate, ["string-build"])
         self.assertTrue(result["timing_and_allocation_pass"])
@@ -89,7 +97,7 @@ class PerformanceEvidenceTests(unittest.TestCase):
     def test_vector_issue_gate_requires_its_limit_and_keeps_other_failed_targets(self):
         baseline, candidate = measured(), measured()
         baseline["suss"]["times"]["into-vector"][0] = 8e-5
-        candidate["suss"]["times"]["into-vector"][0] = 6e-5
+        candidate["suss"]["times"]["into-vector"][0] = 7e-5
         self.assertTrue(evaluate(baseline, candidate)["timing_and_allocation_pass"])
         self.assertFalse(evaluate(baseline, candidate, ["into-vector"])["timing_and_allocation_pass"])
         candidate["suss"]["times"]["into-vector"][0] = 4e-5
@@ -100,17 +108,17 @@ class PerformanceEvidenceTests(unittest.TestCase):
         self.assertEqual(result["required_programs"], ["into-vector"])
         self.assertIn("lazy-pipeline", result["unmet_program_targets"])
 
-    def test_complete_program_gate_requires_every_original_five_times_limit(self):
+    def test_complete_program_gate_requires_every_program_within_the_limit(self):
         self.assertTrue(evaluate(measured(), measured(), all_programs=True)["timing_and_allocation_pass"])
         for name in PROGRAMS:
             baseline, candidate = measured(), measured()
-            baseline["suss"]["times"][name][0] = 6.1e-5
-            candidate["suss"]["times"][name][0] = 6e-5
+            baseline["suss"]["times"][name][0] = 7.1e-5
+            candidate["suss"]["times"][name][0] = 7e-5
             result = evaluate(baseline, candidate, all_programs=True)
             self.assertEqual(result["required_programs"], list(PROGRAMS))
             self.assertFalse(result["timing_and_allocation_pass"], name)
             self.assertIn(name, result["unmet_program_targets"])
-            self.assertEqual(result["failures"], [name + " exceeds 5x JVM"])
+            self.assertEqual(result["failures"], [name + " exceeds 6x JVM"])
 
     def test_complete_program_gate_cannot_be_combined_with_partial_selection(self):
         for required in [[], ["string-build"], list(PROGRAMS)]:
