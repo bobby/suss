@@ -23,7 +23,7 @@ fn printed(session: &mut Session, source: &str) -> String {
 fn extending_after_a_cached_dispatch_takes_effect_at_that_site() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session
-            .eval("(deftype Ix [] IIndexed (-nth [_ i] [:first i]) (-nth [_ i nf] [:first i nf]))")
+            .eval("(deftype Ix []) (extend-type Ix IIndexed (-nth ([_ i] [:first i]) ([_ i nf] [:first i nf])))")
             .unwrap();
         session
             .eval(
@@ -78,8 +78,10 @@ fn extending_after_a_cached_marker_test_takes_effect_at_that_site() {
 fn alternating_protocol_receivers_keep_both_live_methods_after_gc_and_extension() {
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
         session.eval(
-            "(deftype A [] IIndexed (-nth [_ i] nil) (-nth [_ i nf] nil))
-             (deftype B [] IIndexed (-nth [_ i] false) (-nth [_ i nf] false))
+            "(deftype A [])
+             (extend-type A IIndexed (-nth ([_ i] nil) ([_ i nf] nil)))
+             (deftype B [])
+             (extend-type B IIndexed (-nth ([_ i] false) ([_ i nf] false)))
              (deftype C [] IIndexed (-nth [_ i] :c) (-nth [_ i nf] :c))
              (def a (A.)) (def b (B.)) (def c (C.))
              (def at (fn [x] [(nth x 0) (nth x 0 :missing)]))",

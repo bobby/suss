@@ -11,7 +11,7 @@ const SOURCE: &str = r#"(ns app)
 (defn half [x] (/ x 2))
 (defn arities ([n] (* n 10)) ([n m] (+ n m)))
 (defn nested [n] ((fn [x] (str x)) (/ n 2)))
-(defn internal [n] (pr-str [(count-up 2.5 1) (half 3) (try (count-up "x" 1) (catch :default e :error))]))
+(defn internal [n] (pr-str [(count-up 2.5 1) (half 3) (try (count-up "not-a-number" 1) (catch :default e :error))]))
 "#;
 const WIT: &str = "package test:hints; world w {
   export count-up: func(n: u32, m: u32) -> u64;
