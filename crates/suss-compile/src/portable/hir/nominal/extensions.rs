@@ -379,17 +379,22 @@ impl Analyzer<'_> {
                 ty: Type::Value,
                 kind: std::sync::Arc::new(Expression::Global(global.clone())),
             };
-            let marker_op = if context == MethodContext::Extension {
-                Nominal::Marker
-            } else {
+            // Inline deftype protocol implementations use InlineMarker on the
+            // live protocol descriptor Key(0) so later extend-type on that same
+            // protocol throws (#810). Intrinsic defrecord/deftype* defaults and
+            // name-keyed direct_marker keep Marker so record IPrintWithWriter
+            // overrides and redeclared protocols remain valid.
+            let marker_op = if context == MethodContext::Inline {
                 Nominal::InlineMarker
+            } else {
+                Nominal::Marker
             };
             let marker = self.nominal(protocol_name, Nominal::Key(0), vec![protocol.clone()]);
             effects.push(self.nominal(protocol_name, marker_op, vec![class.clone(), marker]));
             // Validate the live protocol value before publishing name membership.
             if global.namespace() != "suss.core" {
                 let marker = self.direct_marker(protocol_name, &global);
-                effects.push(self.nominal(protocol_name, marker_op, vec![class.clone(), marker]));
+                effects.push(self.nominal(protocol_name, Nominal::Marker, vec![class.clone(), marker]));
             }
             while index < args.len() && matches!(args[index].kind, Kind::List(_)) {
                 let method_form = &args[index];
