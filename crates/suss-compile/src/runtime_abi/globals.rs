@@ -251,6 +251,8 @@ pub(super) fn initialize(b: &mut Builder, numeric_stack_top: i32, inputs: Inputs
     for _ in ARRAY_MAP_DESCRIPTOR_GLOBAL..=HASH_SET_DESCRIPTOR_GLOBAL {
         nil_root(&mut globals);
     }
+    assert_eq!(globals.len(), MAP_KEY_ADDED_GLOBAL);
+    i32_root(&mut globals, 0);
     assert_eq!(globals.len(), ARITHMETIC_CODE_GLOBAL);
     for name in ["add", "subtract", "multiply", "divide"] {
         let mut code = vec![sentinel_value(NIL)];
