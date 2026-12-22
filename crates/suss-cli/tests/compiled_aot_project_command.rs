@@ -354,6 +354,15 @@ fn selected_project_worlds_reject_output_aliases_before_replacing_artifacts() {
         "api.wit",
         "package test:output-alias; world api { export answer: func() -> u32; }",
     );
+    std::fs::create_dir(root.path().join("project/dist")).unwrap();
+    write(root.path(), "dist/core-0.wasm", "old module");
+    write(root.path(), "deps.sus", r#"{:worlds {
+        :a {:namespace app.core :wit "api.wit" :target :browser :output "dist"}
+        :z {:namespace app.core :wit "api.wit" :output "./dist/core-0.wasm"}}}"#);
+    let failed = command(root.path(), &[]);
+    assert!(!failed.status.success());
+    assert!(String::from_utf8_lossy(&failed.stderr).contains("share output"));
+    assert_eq!(std::fs::read(root.path().join("project/dist/core-0.wasm")).unwrap(), b"old module");
     write(root.path(), "app.wasm", "prior artifact");
     #[cfg(unix)]
     std::os::unix::fs::symlink("app.wasm", root.path().join("project/alias.wasm")).unwrap();

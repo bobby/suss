@@ -3,6 +3,8 @@
                 :namespace app
                 :wit "api.wit"
                 :wit-world "app"
-                :imports {"suss:browser-fixture/host@1.0.0#increment" host/increment}
-                :exports {"run" app/run}
+                :imports {"suss:browser-fixture/host@1.0.0#increment" host/increment
+                          "suss:browser-fixture/host@1.0.0#echo" host/echo
+                          "suss:browser-fixture/host@1.0.0#check" host/check}
+                :exports {"run" app/run "roundtrip" app/roundtrip "probe" app/probe}
                 :output "pkg"}}}

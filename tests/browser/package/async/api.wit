@@ -1,10 +1,14 @@
 package suss:browser-fixture@1.0.0;
 
 interface host {
+  check: func() -> u32;
+  echo: async func(text: string) -> string;
   increment: async func(value: s64) -> s64;
 }
 
 world app {
   import host;
+  export probe: func() -> u32;
+  export roundtrip: async func(text: string) -> string;
   export run: async func(value: s64) -> s64;
 }

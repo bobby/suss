@@ -115,6 +115,12 @@ pub(super) fn decode(bytes: &[u8], files: &mut Files) -> Result<Value, String> {
         let name = resolve.name_world_key(key);
         match item {
             WorldItem::Function(f) => {
+                if camel(&name) == "then" {
+                    return Err(
+                        "Browser export 'then' would turn the initialized module into a thenable"
+                            .into(),
+                    );
+                }
                 exports[&name] = function(&resolve, f, &camel(&name), false, &mut ts)?
             }
             WorldItem::Type { .. } => (),

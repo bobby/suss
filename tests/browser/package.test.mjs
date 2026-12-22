@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { copyFile, cp, readFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { browsers, cli, run, serve, stage } from "./runner.mjs";
 
@@ -9,6 +9,15 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
   const dir = await stage(t);
   const dist = join(dir, "dist");
   run(cli, ["compile", "--target", "browser", "-n", "counter", "-o", dist], fixture);
+  // A real package can be rebuilt. An unrelated manifest confers no ownership.
+  run(cli, ["compile", "--target", "browser", "-n", "counter", "-o", dist], fixture);
+  const foreign = join(dir, "foreign");
+  await mkdir(foreign);
+  await writeFile(join(foreign, "suss-package.json"), "{}");
+  await writeFile(join(foreign, "index.js"), "unrelated");
+  assert.throws(() => run(cli, ["compile", "--target", "browser", "-n", "counter", "-o", foreign], fixture),
+    /unrelated directory/);
+  assert.equal(await readFile(join(foreign, "index.js"), "utf8"), "unrelated");
   await copyFile(join(fixture, "consumer.ts"), join(dir, "consumer.ts"));
   run("tsc", ["--strict", "--noEmit", "--target", "es2022", "--module", "esnext",
     "--moduleResolution", "bundler", "consumer.ts"], dir);
@@ -71,15 +80,59 @@ test("project resolves a versioned asynchronous host interface", { timeout: 420_
       const { initialize } = await import("/pkg/index.js");
       const instance = await initialize({
         "suss:browser-fixture/host@1.0.0": {
+          check() {
+            try { instance.probe(); } catch (error) {
+              if (/Cannot reenter/.test(error.message)) return 42;
+              throw error;
+            }
+            throw new Error("Reentry should fail");
+          },
+          async echo(text) { return text; },
           async increment(value) {
             await new Promise(resolve => setTimeout(resolve, 1));
             return value + 1n;
           }
         }
       });
-      try { return await instance.run(9007199254740993n); }
+      try {
+        const n = instance.run(9007199254740993n);
+        const probe = instance.probe();
+        return [probe, await instance.roundtrip("λ🚃"), await instance.roundtrip(""), await n];
+      }
       finally { instance._util.stop(); }
     });
-    assert.equal(result, 9007199254740994n);
+    assert.deepEqual(result, [42, "λ🚃", "", 9007199254740994n]);
+    const failures = await page.evaluate(async () => {
+      const { initialize } = await import("/pkg/index.js");
+      const instance = await initialize({
+        "suss:browser-fixture/host@1.0.0": {
+          check() { throw new Error("provider fault"); },
+          async echo(text) { return text; },
+          increment() { return new Promise(() => {}); }
+        }
+      });
+      const pending = instance.run(7n).catch(e => e.message);
+      const errors = [];
+      for (let i = 0; i < 2; i++) {
+        try { instance.probe(); } catch (e) { errors.push(e.message); }
+      }
+      return [...errors, await pending];
+    });
+    assert.deepEqual(failures, ["provider fault", "Suss instance stopped", "provider fault"]);
   });
+});
+
+
+test("a later unsupported browser world cannot replace earlier output", { timeout: 420_000 }, async t => {
+  const dir = await stage(t);
+  await writeFile(join(dir, "app.sus"), "(ns app) (defn then [] 1) (defn tick [] 2)");
+  await writeFile(join(dir, "api.wit"), `package test:worlds;
+    world good { export tick: func() -> u32; }
+    world bad { export then: func() -> u32; }`);
+  await writeFile(join(dir, "deps.sus"), `{:src-paths ["."]
+    :worlds {:a {:namespace app :wit "api.wit" :wit-world "good" :exports {"tick" app/tick} :output "first"}
+             :z {:namespace app :wit "api.wit" :wit-world "bad" :exports {"then" app/then} :target :browser :output "last"}}}`);
+  await writeFile(join(dir, "first"), "prior artifact");
+  assert.throws(() => run(cli, ["compile"], dir), /thenable/);
+  assert.equal(await readFile(join(dir, "first"), "utf8"), "prior artifact");
 });

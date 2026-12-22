@@ -1,7 +1,7 @@
 import { initialize, type ImportObject } from "./pkg/index.js";
 
 const imports: ImportObject = {
-  "suss:browser-fixture/host@1.0.0": { async increment(n) { return n + 1n; } }
+  "suss:browser-fixture/host@1.0.0": { check() { return 1; }, async echo(s) { return s; }, async increment(n) { return n + 1n; } }
 };
 const app = await initialize(imports);
 const pending: Promise<bigint> = app.run(41n);

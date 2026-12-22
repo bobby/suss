@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use suss_compile::{build_cache, portable::artifact_identity, runtime_abi};
 
-type Files = BTreeMap<String, Vec<u8>>;
+pub(super) type Files = BTreeMap<String, Vec<u8>>;
 
 fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -115,10 +115,21 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
     Ok(files)
 }
 
-fn write_package(directory: &Path, files: Files) -> Result<(), String> {
+pub(super) fn prepare(directory: &Path, component: &[u8]) -> Result<Files, String> {
+    let files = package(component)?;
     use std::fs;
-    fs::create_dir_all(directory).map_err(|e| format!("{}: {e}", directory.display()))?;
-    let updating = directory.join("suss-package.json").is_file();
+    let previous = fs::read(directory.join("suss-package.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .filter(|v| {
+            v["format"] == 1
+                && v["modules"].is_object()
+                && v["component"].as_str().is_some_and(|s| s.len() == 64)
+        });
+    let updating = previous.is_some_and(|manifest| {
+        let id = digest(manifest.to_string().as_bytes());
+        fs::read_to_string(directory.join("index.js")).is_ok_and(|loader| loader.contains(&id))
+    });
     for name in files.keys() {
         let mut path = directory.to_owned();
         for part in Path::new(name).iter() {
@@ -127,13 +138,18 @@ fn write_package(directory: &Path, files: Files) -> Result<(), String> {
                 return Err(format!("Refusing to replace symlink {}", path.display()));
             }
         }
-        if !updating && path.exists() {
+        if path.exists() && (!updating || !path.is_file()) {
             return Err(format!(
                 "Browser asset {} already exists in an unrelated directory",
                 path.display()
             ));
         }
     }
+    Ok(files)
+}
+
+fn write_package(directory: &Path, files: Files) -> Result<(), String> {
+    use std::fs;
     // Publish the entry point last. A mixed deployment fails its manifest check.
     for (name, bytes) in files
         .iter()
@@ -149,7 +165,11 @@ fn write_package(directory: &Path, files: Files) -> Result<(), String> {
 }
 
 pub(super) fn publish(directory: &Path, component: &[u8]) {
-    if let Err(e) = package(component).and_then(|files| write_package(directory, files)) {
+    publish_files(directory, prepare(directory, component));
+}
+
+pub(super) fn publish_files(directory: &Path, files: Result<Files, String>) {
+    if let Err(e) = files.and_then(|files| write_package(directory, files)) {
         eprintln!("Browser packaging failed: {e}");
         std::process::exit(1);
     }

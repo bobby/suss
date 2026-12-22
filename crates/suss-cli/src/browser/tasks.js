@@ -7,6 +7,15 @@ function taskHost() {
     if (stopped) throw new Error("Suss instance stopped");
     if (current) throw new Error("Cannot reenter a running Suss instance");
   }
+  function sync(call) {
+    check();
+    current = {};
+    try { return call(); }
+    catch (error) {
+      stop(error ?? new Error("Suss entry failed"));
+      throw error;
+    } finally { current = undefined; }
+  }
   function allocate(record) {
     const id = next++;
     handles.set(id, record);
@@ -117,10 +126,10 @@ function taskHost() {
     wakeCancel: () => 0
   };
   function returning(values) {
-    return raw => {
-      current.value = values.lift(current.result, raw);
+    return (...raw) => {
+      current.value = values.lift(current.result, ...raw);
       current.returned = true;
     };
   }
-  return { intrinsics, returning, start, run, check, stop };
+  return { intrinsics, returning, start, run, sync, check, stop };
 }

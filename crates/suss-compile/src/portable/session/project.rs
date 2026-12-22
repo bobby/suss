@@ -125,6 +125,26 @@ fn output_identity_with_links(path: &Path, links: usize) -> CompileResult<PathBu
     Ok(resolved)
 }
 
+/// Recheck on cache hits too. A browser directory owns its subtree and a
+/// component file cannot be an ancestor of any other output.
+pub fn validate_outputs<'a>(config: &SussConfig, names: impl Iterator<Item = &'a String>) -> CompileResult<()> {
+    let mut outputs = BTreeMap::<PathBuf, &String>::new();
+    for name in names {
+        let path = config.output_path(name)?;
+        let identity = output_identity(&path)?;
+        if let Some((_, previous)) = outputs.iter().find(|(other, _)| {
+            identity.starts_with(other) || other.starts_with(&identity)
+        }) {
+            return Err(CompileError::Config(format!(
+                "Project worlds {previous} and {name} share output {}",
+                path.display()
+            )));
+        }
+        outputs.insert(identity, name);
+    }
+    Ok(())
+}
+
 /// Compile all selected worlds before the caller replaces any output artifact.
 /// Each world has an isolated compiled Macro session and one staged Runtime
 /// catalog. Source targets, explicit entries and dependencies share header rules.
@@ -203,17 +223,7 @@ fn compile_project_typed_with_compile_fuel(
             .map(|(name, world)| (name.clone(), world))
             .collect()
     };
-    let mut outputs = BTreeMap::new();
-    for name in worlds.keys() {
-        let path = config.output_path(name)?;
-        let identity = output_identity(&path)?;
-        if let Some(previous) = outputs.insert(identity, name) {
-            return Err(CompileError::Config(format!(
-                "Project worlds {previous} and {name} share output {}",
-                path.display()
-            )));
-        }
-    }
+    validate_outputs(config, worlds.keys())?;
     let mut discovered = BTreeMap::<String, Vec<SourceInput>>::new();
     if worlds.values().any(|world| world.namespace.is_none()) {
         let mut files = BTreeSet::new();

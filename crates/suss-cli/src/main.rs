@@ -522,13 +522,29 @@ fn compile_project(
     );
     match result {
         Ok(results) => {
+            #[cfg(not(target_family = "wasm"))]
+            let mut packages = (|| -> Result<_, String> {
+                suss_cli::portable_project::validate_outputs(&config, results.keys())
+                    .map_err(|e| e.to_string())?;
+                let mut packages = std::collections::BTreeMap::new();
+                for (name, bytes) in &results {
+                    if browser || config.worlds[name].browser {
+                        let path = config.output_path(name).map_err(|e| e.to_string())?;
+                        packages.insert(name, browser::prepare(&path, bytes)?);
+                    }
+                }
+                Ok(packages)
+            })().unwrap_or_else(|error| {
+                eprintln!("Compilation error: {error}");
+                std::process::exit(1);
+            });
             for (world_name, wasm) in &results {
                 // Get the output path from config
                 match config.output_path(world_name) {
                     Ok(output_path) => {
                         #[cfg(not(target_family = "wasm"))]
-                        if browser || config.worlds[world_name].browser {
-                            browser::publish(&output_path, wasm);
+                        if let Some(files) = packages.remove(world_name) {
+                            browser::publish_files(&output_path, Ok(files));
                             continue;
                         }
                         // Create parent directories if needed

@@ -21,7 +21,9 @@ component compilation. File mode takes both a source path and `-w`. The
 default browser destination for these modes is `dist/`.
 
 For a project, choose `:target :browser` on a world and use a directory as
-its output. Ordinary worlds keep producing component files. The CLI option
+its output. Keep each world’s output outside other package directories.
+The CLI validates all selected packages before publishing project output.
+Ordinary worlds keep producing component files. The CLI option
 `--target browser` requests browser packaging for all selected project worlds.
 The browser target does not accept a command entry point (`--main`).
 
@@ -70,7 +72,9 @@ The compiler diagnoses other shapes, including resource handles, public
 future and stream types, composite records and interface exports. The loader
 does not accept arbitrary third-party components. A rejected host Promise
 is a provider fault and invalidates the instance. Use a fresh instance after
-a trap. Calling `_util.stop()` prevents further calls and rejects pending work.
+a trap. Synchronous host imports cannot reenter the guest. Calls may
+overlap while an asynchronous export is suspended. The export name `then`
+is reserved to prevent Promise resolution from invoking it. Calling `_util.stop()` prevents further calls and rejects pending work.
 
 In particular, JS callers pass 64-bit integers as `bigint`. The public entry
 point checks the manifest against the built-in version, runtime ABI, compiler

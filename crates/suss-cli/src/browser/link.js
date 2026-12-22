@@ -33,13 +33,15 @@ export async function instantiate(compile, imports) {
       tasks.check();
       if (args.length !== spec.params.length) throw new TypeError("Wrong arity for " + spec.key);
       spec.params.forEach((kind, i) => check(kind, args[i]));
-      const flat = spec.params.flatMap((kind, i) => values.lower(kind, args[i]));
+      const invoke = () => entry(...spec.params.flatMap((kind, i) => values.lower(kind, args[i])));
       if (options.async) {
-        return tasks.run(() => entry(...flat), functions[options.callback], spec.result);
+        return tasks.run(invoke, functions[options.callback], spec.result);
       }
-      const raw = entry(...flat);
-      try { return values.lift(spec.result, raw); }
-      finally { if (options.post !== undefined) functions[options.post](raw); }
+      return tasks.sync(() => {
+        const raw = invoke();
+        try { return values.lift(spec.result, raw); }
+        finally { if (options.post !== undefined) functions[options.post](raw); }
+      });
     };
   }
 
