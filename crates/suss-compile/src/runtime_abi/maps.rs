@@ -243,11 +243,20 @@ pub(super) fn functions(b: &mut Builder) {
     assoc_functions(b);
 }
 
-/// `map-assoc(m, k, v)` (#443): `(assoc m k v)` of a PersistentHashMap whose
-/// trie already holds `k`, a key map-lookup reads, with the path to it
-/// copied and `v` in its place; `m` itself when `v` is already its value, as
-/// core answers. Anything else answers undefined, for core's assoc: another
-/// collection or key, a new key, a collision node or an unexpected shape.
+/// `map-assoc(m, k, v)` (#443): `(assoc m k v)` of a PersistentHashMap for
+/// `k`, a key map-lookup reads, with the path to it copied and `v` in its
+/// place; `m` itself when `v` is already its value, as core answers.
+///
+/// A new key is added in two places, as core's `inode_assoc` adds it: at a
+/// free bit of a bitmap node with fewer than 16 entries, and in an empty
+/// slot of an array node. The second builds a bitmap node one level down and
+/// is taken to shift 20 only, so that level's bits are within the hash's 32.
+/// This is an ADR-0006 exception; its scope and approval are recorded at
+/// <https://github.com/bobby/suss/issues/801#issuecomment-7953253937>.
+///
+/// Anything else answers undefined, for core's assoc: another collection or
+/// key, a bitmap node that becomes an array node, a slot another key holds,
+/// a collision node, a count past an i31 or an unexpected shape.
 fn assoc_functions(b: &mut Builder) {
     use Instruction::*;
     let miss = || [sentinel_value(UNDEFINED), Return];
@@ -302,23 +311,98 @@ fn assoc_functions(b: &mut Builder) {
     // Whether the value in `local` is no key: null or nil, a subnode's slot.
     let empty = |local: u32| [LocalGet(local), RefIsNull, LocalGet(local), sentinel_value(NIL), RefEq, I32Or];
 
-    // `map-assoc-node(node, shift, hash, k, v)`: the node with k's value v,
-    // the node itself when unchanged, or undefined. Params: 0 node, 1 shift,
-    // 2 hash, 3 key, 4 value. Locals: 5 fields, 6 storage, 7 index, 8 bitmap,
-    // 9 bit, 10 child, 11 new child, 12 the node object, 13 its descriptor,
-    // 14 scratch, 15 the copy, 16 new fields.
-    let node = b.count;
-    let mut body = vec![];
-    object(&mut body, 0, 12, 13, 5, 3);
-    // The node's object array storage, into local 6.
-    body.extend([LocalGet(5), I32Const(2), ArrayGet(ARGS), LocalSet(14)]);
-    cast(&mut body, 14, HeapType::Concrete(PACKED));
-    body.extend([StructGet { struct_type_index: PACKED, field_index: 0 }, LocalSet(14)]);
-    cast(&mut body, 14, HeapType::Concrete(ARGS));
-    body.push(LocalSet(6));
+    // The hash of the key in `key`, when it is one map-lookup reads: an i31
+    // long's, or an interned keyword's cached hash. A miss for another key.
+    // `long` and `scratch` are i64 and i32 scratch, `keyword` and `fields`
+    // the keyword and its fields, `cached` its hash as a value.
+    let key_hash = |body: &mut Vec<Instruction<'static>>, key: u32, long: u32, scratch: u32, keyword: u32, fields: u32, cached: u32| {
+        body.extend([
+            LocalGet(key), RefTestNonNull(HeapType::I31),
+            If(BlockType::Result(ValType::I32)),
+            LocalGet(key), RefCastNonNull(HeapType::I31), I31GetS, I64ExtendI32S, LocalSet(long),
+        ]);
+        body.extend(hash_long_in(long, scratch));
+        body.push(Else);
+        cast(body, key, HeapType::Concrete(7));
+        body.extend([
+            LocalTee(keyword),
+            StructGet { struct_type_index: 7, field_index: 0 }, GlobalGet(KEYWORD_DESCRIPTOR_GLOBAL), RefEq, I32Eqz,
+            LocalGet(keyword), StructGet { struct_type_index: 7, field_index: 1 }, LocalTee(fields), ArrayLen, I32Const(4), I32LtU, I32Or,
+            If(BlockType::Empty),
+        ]);
+        body.extend(miss());
+        body.extend([End, LocalGet(fields), I32Const(3), ArrayGet(ARGS), LocalSet(cached)]);
+        int(body, cached);
+        body.push(End);
+    };
+    let boxed = b.names["long-box"];
+
+    // The two node functions share parameters and locals. Params: 0 node,
+    // 1 shift, 2 hash, 3 key, 4 value. Locals: 5 fields, 6 storage, 7 index,
+    // 8 bitmap, 9 bit, 10 child, 11 new child, 12 the node object, 13 its
+    // descriptor, 14 scratch, 15 the copy, 16 new fields, 17 a count,
+    // 18 the bitmap node's descriptor.
+    // The node's object, descriptor and fields, and its object array storage
+    // into local 6.
+    let open = |body: &mut Vec<Instruction<'static>>| {
+        object(body, 0, 12, 13, 5, 3);
+        body.extend([LocalGet(5), I32Const(2), ArrayGet(ARGS), LocalSet(14)]);
+        cast(body, 14, HeapType::Concrete(PACKED));
+        body.extend([StructGet { struct_type_index: PACKED, field_index: 0 }, LocalSet(14)]);
+        cast(body, 14, HeapType::Concrete(ARGS));
+        body.push(LocalSet(6));
+    };
+    // The bitmap node's bitmap into local 8, the hash's bit into local 9 and
+    // twice its rank into local 7.
+    let rank = |body: &mut Vec<Instruction<'static>>| {
+        body.extend([LocalGet(5), I32Const(1), ArrayGet(ARGS), LocalSet(14)]);
+        int(body, 14);
+        body.extend([
+            LocalSet(8),
+            I32Const(1), LocalGet(2), LocalGet(1), I32ShrU, I32Const(31), I32And, I32Shl, LocalSet(9),
+            LocalGet(8), LocalGet(9), I32Const(1), I32Sub, I32And, I32Popcnt, I32Const(1), I32Shl, LocalSet(7),
+        ]);
+    };
+    let locals = [
+        (2, typed(ARGS)),     // 5 fields, 6 storage
+        (3, ValType::I32),    // 7 index, 8 bitmap, 9 bit
+        (2, VALUE),           // 10 child, 11 new child
+        (1, typed(7)),        // 12 the node object
+        (1, typed(DESCRIPTOR)), // 13 its descriptor
+        (1, VALUE),           // 14 scratch
+        (2, typed(ARGS)),     // 15 the copy, 16 new fields
+        (1, ValType::I32),    // 17 a count
+        (1, typed(DESCRIPTOR)), // 18 the bitmap node's descriptor
+    ];
+    // A new bitmap node of the descriptor in `desc`, with the bitmap the
+    // instructions leave as an i32 and the storage in local 15.
+    let bitmap_node = |body: &mut Vec<Instruction<'static>>, desc: u32, bitmap: Vec<Instruction<'static>>| {
+        body.extend([LocalGet(desc), RefAsNonNull, sentinel_value(NIL)]);
+        body.extend(bitmap);
+        body.extend([
+            I64ExtendI32U, Call(boxed),
+            LocalGet(15), RefAsNonNull, I32Const(0), RefI31, StructNew(PACKED),
+            ArrayNewFixed { array_type_index: ARGS, array_size: 3 },
+            sentinel_value(NIL),
+            I32Const(0), RefI31, // Identity UID, unassigned.
+            StructNew(7),
+        ]);
+    };
+    // A level's five bits of the hash in `hash`, one level down.
+    let below = |hash: u32| [LocalGet(hash), LocalGet(1), I32Const(5), I32Add, I32ShrU, I32Const(31), I32And];
+    // A node one level down is built to shift 20 only.
+    let shallow = |body: &mut Vec<Instruction<'static>>| {
+        body.extend([LocalGet(1), I32Const(20), I32GtU, If(BlockType::Empty)]);
+        body.extend(miss());
+        body.push(End);
+    };
     // The node's copy with `value` at the index on the stack, as fields
-    // [nil, field 1, the copy] of a new node of its type.
-    let copy = |body: &mut Vec<Instruction<'static>>, index: Vec<Instruction<'static>>, value: u32, full: bool| {
+    // [nil, `second`, the copy] of a new node of its type.
+    let copy = |body: &mut Vec<Instruction<'static>>,
+                index: Vec<Instruction<'static>>,
+                value: u32,
+                full: bool,
+                second: Vec<Instruction<'static>>| {
         let general = [
             LocalGet(6), ArrayLen, ArrayNewDefault(ARGS), LocalTee(15),
             I32Const(0), LocalGet(6), I32Const(0), LocalGet(6), ArrayLen,
@@ -339,16 +423,89 @@ fn assoc_functions(b: &mut Builder) {
         }
         body.push(LocalGet(15));
         body.extend(index);
+        body.extend([LocalGet(value), ArraySet(ARGS)]);
+        body.push(sentinel_value(NIL));
+        body.extend(second);
         body.extend([
-            LocalGet(value), ArraySet(ARGS),
-            sentinel_value(NIL),
-            LocalGet(5), I32Const(1), ArrayGet(ARGS),
             LocalGet(15), RefAsNonNull, I32Const(0), RefI31, StructNew(PACKED),
             ArrayNewFixed { array_type_index: ARGS, array_size: 3 },
         ]);
         rebuild(body, 13, 16);
         body.push(Return);
     };
+    let same = || vec![LocalGet(5), I32Const(1), ArrayGet(ARGS)];
+    // `map-assoc-add(node, shift, hash, k, v)`: the node with the new key k,
+    // or undefined, and the key-added flag set. map-assoc-node's parameters
+    // and locals, for the two places it adds one.
+    let add = b.count;
+    let mut body = vec![];
+    open(&mut body);
+    body.extend([LocalGet(13), GlobalGet(BITMAP_NODE_DESCRIPTOR_GLOBAL), RefEq, If(BlockType::Empty)]);
+    rank(&mut body);
+    body.extend([
+        LocalGet(9), LocalGet(8), I32And, I32Eqz, If(BlockType::Empty),
+        // A new key at a free bit: its pair goes in at the bit's rank. A
+        // node of 16 entries becomes an array node, which is core's to build.
+        LocalGet(8), I32Popcnt, I32Const(1), I32Shl, LocalTee(17),
+        I32Const(32), I32GeU, LocalGet(17), LocalGet(6), ArrayLen, I32GtU, I32Or, If(BlockType::Empty),
+    ]);
+    body.extend(miss());
+    body.extend([
+        End,
+        LocalGet(17), I32Const(2), I32Add, ArrayNewDefault(ARGS), LocalTee(15),
+        I32Const(0), LocalGet(6), I32Const(0), LocalGet(7),
+        ArrayCopy { array_type_index_dst: ARGS, array_type_index_src: ARGS },
+        LocalGet(15), LocalGet(7), LocalGet(3), ArraySet(ARGS),
+        LocalGet(15), LocalGet(7), I32Const(1), I32Add, LocalGet(4), ArraySet(ARGS),
+        LocalGet(15), LocalGet(7), I32Const(2), I32Add, LocalGet(6), LocalGet(7), LocalGet(17), LocalGet(7), I32Sub,
+        ArrayCopy { array_type_index_dst: ARGS, array_type_index_src: ARGS },
+    ]);
+    bitmap_node(&mut body, 13, vec![LocalGet(8), LocalGet(9), I32Or]);
+    body.extend([I32Const(1), GlobalSet(MAP_KEY_ADDED_GLOBAL), Return, End]);
+    body.extend(miss());
+    body.push(End);
+    body.extend([LocalGet(13), GlobalGet(ARRAY_NODE_DESCRIPTOR_GLOBAL), RefEq, I32Eqz, If(BlockType::Empty)]);
+    body.extend(miss());
+    body.extend([
+        End,
+        LocalGet(2), LocalGet(1), I32ShrU, I32Const(31), I32And, LocalTee(7),
+        LocalGet(6), ArrayLen, I32GeU, If(BlockType::Empty),
+    ]);
+    body.extend(miss());
+    body.extend([End, LocalGet(6), LocalGet(7), ArrayGet(ARGS), LocalSet(10)]);
+    body.extend(empty(10));
+    body.extend([I32Eqz, If(BlockType::Empty)]);
+    body.extend(miss());
+    body.push(End);
+    // An empty slot: a bitmap node of the one key, and one more child.
+    shallow(&mut body);
+    body.extend([LocalGet(5), I32Const(1), ArrayGet(ARGS), LocalSet(14)]);
+    int(&mut body, 14);
+    body.extend([LocalSet(17), GlobalGet(BITMAP_NODE_DESCRIPTOR_GLOBAL), LocalSet(14)]);
+    cast(&mut body, 14, HeapType::Concrete(DESCRIPTOR));
+    body.extend([
+        LocalSet(18),
+        LocalGet(3), LocalGet(4), ArrayNewFixed { array_type_index: ARGS, array_size: 2 }, LocalSet(15),
+    ]);
+    let mut bit = vec![I32Const(1)];
+    bit.extend(below(2));
+    bit.push(I32Shl);
+    bitmap_node(&mut body, 18, bit);
+    body.extend([LocalSet(11), I32Const(1), GlobalSet(MAP_KEY_ADDED_GLOBAL)]);
+    copy(&mut body, vec![LocalGet(7)], 11, true, vec![LocalGet(17), I32Const(1), I32Add, RefI31]);
+    b.function_with_locals(
+        "map-assoc-add",
+        &[VALUE, ValType::I32, ValType::I32, VALUE, VALUE],
+        &[VALUE],
+        &locals,
+        &body,
+    );
+
+    // `map-assoc-node(node, shift, hash, k, v)`: the node with k's value v,
+    // the node itself when unchanged, or undefined. A k the node doesn't
+    // hold is map-assoc-add's.
+    let node = b.count;
+    let added = [LocalGet(0), LocalGet(1), LocalGet(2), LocalGet(3), LocalGet(4), ReturnCall(add)];
     // One level down: the child in local 10, its answer into local 11. An
     // undefined answer is this one's; an unchanged child, an unchanged node.
     let descend = |body: &mut Vec<Instruction<'static>>| {
@@ -359,28 +516,20 @@ fn assoc_functions(b: &mut Builder) {
         body.extend(miss());
         body.extend([End, LocalGet(11), LocalGet(10), RefEq, If(BlockType::Empty), LocalGet(0), Return, End]);
     };
+    let mut body = vec![];
+    open(&mut body);
     // A bitmap node: [edit bitmap arr], its pairs at twice the bit's rank.
     body.extend([LocalGet(13), GlobalGet(BITMAP_NODE_DESCRIPTOR_GLOBAL), RefEq, If(BlockType::Empty)]);
-    body.extend([LocalGet(5), I32Const(1), ArrayGet(ARGS), LocalSet(14)]);
-    int(&mut body, 14);
-    body.extend([
-        LocalSet(8),
-        I32Const(1), LocalGet(2), LocalGet(1), I32ShrU, I32Const(31), I32And, I32Shl, LocalTee(9),
-        LocalGet(8), I32And, I32Eqz, If(BlockType::Empty),
-    ]);
-    // A new key: core's to add.
-    body.extend(miss());
-    body.extend([
-        End,
-        LocalGet(8), LocalGet(9), I32Const(1), I32Sub, I32And, I32Popcnt, I32Const(1), I32Shl, LocalTee(7),
-        I32Const(1), I32Add, LocalGet(6), ArrayLen, I32GeU, If(BlockType::Empty),
-    ]);
+    rank(&mut body);
+    body.extend([LocalGet(9), LocalGet(8), I32And, I32Eqz, If(BlockType::Empty)]);
+    body.extend(added.clone());
+    body.extend([End, LocalGet(7), I32Const(1), I32Add, LocalGet(6), ArrayLen, I32GeU, If(BlockType::Empty)]);
     body.extend(miss());
     body.extend([End, LocalGet(6), LocalGet(7), ArrayGet(ARGS), LocalSet(14)]);
     body.extend(empty(14));
     body.extend([If(BlockType::Empty), LocalGet(6), LocalGet(7), I32Const(1), I32Add, ArrayGet(ARGS), LocalSet(10)]);
     descend(&mut body);
-    copy(&mut body, vec![LocalGet(7), I32Const(1), I32Add], 11, false);
+    copy(&mut body, vec![LocalGet(7), I32Const(1), I32Add], 11, false, same());
     body.push(End);
     // The key itself: its value replaced, or a collision, core's to split.
     body.extend([LocalGet(14), LocalGet(3), RefEq, I32Eqz, If(BlockType::Empty)]);
@@ -390,7 +539,7 @@ fn assoc_functions(b: &mut Builder) {
         LocalGet(6), LocalGet(7), I32Const(1), I32Add, ArrayGet(ARGS), LocalGet(4), RefEq,
         If(BlockType::Empty), LocalGet(0), Return, End,
     ]);
-    copy(&mut body, vec![LocalGet(7), I32Const(1), I32Add], 4, false);
+    copy(&mut body, vec![LocalGet(7), I32Const(1), I32Add], 4, false, same());
     body.push(End);
     // An array node: [edit cnt arr], the child at the hash's next five bits.
     body.extend([LocalGet(13), GlobalGet(ARRAY_NODE_DESCRIPTOR_GLOBAL), RefEq, I32Eqz, If(BlockType::Empty)]);
@@ -404,63 +553,38 @@ fn assoc_functions(b: &mut Builder) {
     body.extend([End, LocalGet(6), LocalGet(7), ArrayGet(ARGS), LocalSet(10)]);
     body.extend(empty(10));
     body.push(If(BlockType::Empty));
-    body.extend(miss());
+    body.extend(added);
     body.push(End);
     descend(&mut body);
-    copy(&mut body, vec![LocalGet(7)], 11, true);
+    copy(&mut body, vec![LocalGet(7)], 11, true, same());
     b.function_with_locals(
         "map-assoc-node",
         &[VALUE, ValType::I32, ValType::I32, VALUE, VALUE],
         &[VALUE],
-        &[
-            (2, typed(ARGS)),     // 5 fields, 6 storage
-            (3, ValType::I32),    // 7 index, 8 bitmap, 9 bit
-            (2, VALUE),           // 10 child, 11 new child
-            (1, typed(7)),        // 12 the node object
-            (1, typed(DESCRIPTOR)), // 13 its descriptor
-            (1, VALUE),           // 14 scratch
-            (2, typed(ARGS)),     // 15 the copy, 16 new fields
-        ],
+        &locals,
         &body,
     );
 
     // `map-assoc(m, k, v)`. Params: 0 map, 1 key, 2 value. Locals: 3 fields,
     // 4 the map object, 5 its descriptor, 6 the hash, 7 the key as a long,
     // 8 scratch i32, 9 the keyword key, 10 its fields, 11 the root, 12 the
-    // new root, 13 new fields, 14 a keyword's hash.
+    // new root, 13 new fields, 14 scratch.
     let mut body = vec![];
     object(&mut body, 0, 4, 5, 3, 6);
     body.extend([LocalGet(5), GlobalGet(HASH_MAP_DESCRIPTOR_GLOBAL), RefEq, I32Eqz, If(BlockType::Empty)]);
     body.extend(miss());
     body.push(End);
-    // The key's hash, as map-lookup takes it: an i31 long's, or an interned
-    // keyword's cached hash.
-    body.extend([
-        LocalGet(1), RefTestNonNull(HeapType::I31),
-        If(BlockType::Empty),
-        LocalGet(1), RefCastNonNull(HeapType::I31), I31GetS, I64ExtendI32S, LocalSet(7),
-    ]);
-    body.extend(hash_long_in(7, 8));
-    body.extend([LocalSet(6), Else]);
-    cast(&mut body, 1, HeapType::Concrete(7));
-    body.extend([
-        LocalTee(9),
-        StructGet { struct_type_index: 7, field_index: 0 }, GlobalGet(KEYWORD_DESCRIPTOR_GLOBAL), RefEq, I32Eqz,
-        LocalGet(9), StructGet { struct_type_index: 7, field_index: 1 }, LocalTee(10), ArrayLen, I32Const(4), I32LtU, I32Or,
-        If(BlockType::Empty),
-    ]);
-    body.extend(miss());
-    body.extend([End, LocalGet(10), I32Const(3), ArrayGet(ARGS), LocalSet(14)]);
-    int(&mut body, 14);
-    body.extend([LocalSet(6), End]);
+    key_hash(&mut body, 1, 7, 8, 9, 10, 14);
+    body.push(LocalSet(6));
     // [meta cnt root has_nil nil_val __hash]: the root, then the new map with
-    // the new root and no cached hash.
+    // the new root, one more in cnt for a new key and no cached hash.
     body.extend([LocalGet(3), I32Const(2), ArrayGet(ARGS), LocalSet(11)]);
     body.extend(empty(11));
     body.push(If(BlockType::Empty));
     body.extend(miss());
     body.extend([
         End,
+        I32Const(0), GlobalSet(MAP_KEY_ADDED_GLOBAL),
         LocalGet(11), I32Const(0), LocalGet(6), LocalGet(1), LocalGet(2), Call(node),
         LocalTee(12), sentinel_value(UNDEFINED), RefEq, If(BlockType::Empty),
     ]);
@@ -468,8 +592,19 @@ fn assoc_functions(b: &mut Builder) {
     body.extend([
         End,
         LocalGet(12), LocalGet(11), RefEq, If(BlockType::Empty), LocalGet(0), Return, End,
+        LocalGet(3), I32Const(1), ArrayGet(ARGS), LocalSet(14),
+        GlobalGet(MAP_KEY_ADDED_GLOBAL), If(BlockType::Empty),
+    ]);
+    // A count past an i31 is core's to box.
+    int(&mut body, 14);
+    body.extend([I32Const(1), I32Add, LocalTee(8), I32Const(0x3fff_ffff), I32GtU, If(BlockType::Empty)]);
+    body.extend(miss());
+    body.extend([
+        End,
+        LocalGet(8), RefI31, LocalSet(14),
+        End,
         LocalGet(3), I32Const(0), ArrayGet(ARGS),
-        LocalGet(3), I32Const(1), ArrayGet(ARGS),
+        LocalGet(14),
         LocalGet(12),
         LocalGet(3), I32Const(3), ArrayGet(ARGS),
         LocalGet(3), I32Const(4), ArrayGet(ARGS),
@@ -492,7 +627,7 @@ fn assoc_functions(b: &mut Builder) {
             (1, typed(ARGS)),       // 10 its fields
             (2, VALUE),             // 11 root, 12 new root
             (1, typed(ARGS)),       // 13 new fields
-            (1, VALUE),             // 14 keyword hash
+            (1, VALUE),             // 14 scratch
         ],
         &body,
     );
