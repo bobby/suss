@@ -252,14 +252,34 @@ fn assoc_functions(b: &mut Builder) {
     use Instruction::*;
     let miss = || [sentinel_value(UNDEFINED), Return];
     let typed = |ty: u32| ValType::Ref(RefType { nullable: true, heap_type: HeapType::Concrete(ty) });
+    // The value in `local` cast to `to` with one type check, or a miss.
+    let cast = |body: &mut Vec<Instruction<'static>>, local: u32, to: HeapType| {
+        let to = RefType { nullable: false, heap_type: to };
+        body.extend([
+            Block(BlockType::Result(ValType::Ref(to))), LocalGet(local),
+            BrOnCast { relative_depth: 0, from_ref_type: RefType::EQREF, to_ref_type: to }, Drop,
+        ]);
+        body.extend(miss());
+        body.push(End);
+    };
+    // The int in `local`, an i31 or a boxed long, wrapped to 32 bits; a miss
+    // for anything else.
+    let int = |body: &mut Vec<Instruction<'static>>, local: u32| {
+        let small = RefType { nullable: false, heap_type: HeapType::I31 };
+        body.extend([
+            Block(BlockType::Result(ValType::I32)),
+            Block(BlockType::Result(ValType::Ref(small))), LocalGet(local),
+            BrOnCast { relative_depth: 0, from_ref_type: RefType::EQREF, to_ref_type: small }, Drop,
+        ]);
+        cast(body, local, HeapType::Concrete(LONG));
+        body.extend([StructGet { struct_type_index: LONG, field_index: 0 }, I32WrapI64, Br(1), End, I31GetS, End]);
+    };
     // `object` (a nominal object) into `obj` and its descriptor into `desc`,
     // its fields into `fields`, requiring at least `count` fields and no native capability.
     let object = |body: &mut Vec<Instruction<'static>>, object: u32, obj: u32, desc: u32, fields: u32, count: i32| {
-        body.extend([LocalGet(object), RefTestNonNull(HeapType::Concrete(7)), I32Eqz, If(BlockType::Empty)]);
-        body.extend(miss());
+        cast(body, object, HeapType::Concrete(7));
         body.extend([
-            End,
-            LocalGet(object), RefCastNonNull(HeapType::Concrete(7)), LocalTee(obj),
+            LocalTee(obj),
             StructGet { struct_type_index: 7, field_index: 0 }, LocalSet(desc),
             LocalGet(obj), StructGet { struct_type_index: 7, field_index: 1 },
             LocalTee(fields), ArrayLen, I32Const(count), I32LtU,
@@ -291,28 +311,33 @@ fn assoc_functions(b: &mut Builder) {
     let mut body = vec![];
     object(&mut body, 0, 12, 13, 5, 3);
     // The node's object array storage, into local 6.
-    body.extend([
-        LocalGet(5), I32Const(2), ArrayGet(ARGS), LocalTee(14), RefTestNonNull(HeapType::Concrete(PACKED)), I32Eqz,
-        If(BlockType::Empty),
-    ]);
-    body.extend(miss());
-    body.extend([
-        End,
-        LocalGet(14), RefCastNonNull(HeapType::Concrete(PACKED)), StructGet { struct_type_index: PACKED, field_index: 0 },
-        LocalTee(14), RefTestNonNull(HeapType::Concrete(ARGS)), I32Eqz,
-        If(BlockType::Empty),
-    ]);
-    body.extend(miss());
-    body.extend([End, LocalGet(14), RefCastNonNull(HeapType::Concrete(ARGS)), LocalSet(6)]);
+    body.extend([LocalGet(5), I32Const(2), ArrayGet(ARGS), LocalSet(14)]);
+    cast(&mut body, 14, HeapType::Concrete(PACKED));
+    body.extend([StructGet { struct_type_index: PACKED, field_index: 0 }, LocalSet(14)]);
+    cast(&mut body, 14, HeapType::Concrete(ARGS));
+    body.push(LocalSet(6));
     // The node's copy with `value` at the index on the stack, as fields
     // [nil, field 1, the copy] of a new node of its type.
-    let copy = |body: &mut Vec<Instruction<'static>>, index: Vec<Instruction<'static>>, value: u32| {
-        body.extend([
+    let copy = |body: &mut Vec<Instruction<'static>>, index: Vec<Instruction<'static>>, value: u32, full: bool| {
+        let general = [
             LocalGet(6), ArrayLen, ArrayNewDefault(ARGS), LocalTee(15),
             I32Const(0), LocalGet(6), I32Const(0), LocalGet(6), ArrayLen,
             ArrayCopy { array_type_index_dst: ARGS, array_type_index_src: ARGS },
-            LocalGet(15),
-        ]);
+        ];
+        if full {
+            // An array node's storage has 32 slots. Building the copy from
+            // its elements skips the zero fill and the copy loop (#801).
+            body.extend([LocalGet(6), ArrayLen, I32Const(32), I32Eq, If(BlockType::Empty)]);
+            for slot in 0..32 {
+                body.extend([LocalGet(6), I32Const(slot), ArrayGet(ARGS)]);
+            }
+            body.extend([ArrayNewFixed { array_type_index: ARGS, array_size: 32 }, LocalSet(15), Else]);
+            body.extend(general);
+            body.push(End);
+        } else {
+            body.extend(general);
+        }
+        body.push(LocalGet(15));
         body.extend(index);
         body.extend([
             LocalGet(value), ArraySet(ARGS),
@@ -336,18 +361,9 @@ fn assoc_functions(b: &mut Builder) {
     };
     // A bitmap node: [edit bitmap arr], its pairs at twice the bit's rank.
     body.extend([LocalGet(13), GlobalGet(BITMAP_NODE_DESCRIPTOR_GLOBAL), RefEq, If(BlockType::Empty)]);
+    body.extend([LocalGet(5), I32Const(1), ArrayGet(ARGS), LocalSet(14)]);
+    int(&mut body, 14);
     body.extend([
-        LocalGet(5), I32Const(1), ArrayGet(ARGS), LocalTee(14), RefTestNonNull(HeapType::I31),
-        If(BlockType::Result(ValType::I32)),
-        LocalGet(14), RefCastNonNull(HeapType::I31), I31GetS,
-        Else,
-        LocalGet(14), RefTestNonNull(HeapType::Concrete(LONG)), I32Eqz, If(BlockType::Empty),
-    ]);
-    body.extend(miss());
-    body.extend([
-        End,
-        LocalGet(14), RefCastNonNull(HeapType::Concrete(LONG)), StructGet { struct_type_index: LONG, field_index: 0 }, I32WrapI64,
-        End,
         LocalSet(8),
         I32Const(1), LocalGet(2), LocalGet(1), I32ShrU, I32Const(31), I32And, I32Shl, LocalTee(9),
         LocalGet(8), I32And, I32Eqz, If(BlockType::Empty),
@@ -364,7 +380,7 @@ fn assoc_functions(b: &mut Builder) {
     body.extend(empty(14));
     body.extend([If(BlockType::Empty), LocalGet(6), LocalGet(7), I32Const(1), I32Add, ArrayGet(ARGS), LocalSet(10)]);
     descend(&mut body);
-    copy(&mut body, vec![LocalGet(7), I32Const(1), I32Add], 11);
+    copy(&mut body, vec![LocalGet(7), I32Const(1), I32Add], 11, false);
     body.push(End);
     // The key itself: its value replaced, or a collision, core's to split.
     body.extend([LocalGet(14), LocalGet(3), RefEq, I32Eqz, If(BlockType::Empty)]);
@@ -374,7 +390,7 @@ fn assoc_functions(b: &mut Builder) {
         LocalGet(6), LocalGet(7), I32Const(1), I32Add, ArrayGet(ARGS), LocalGet(4), RefEq,
         If(BlockType::Empty), LocalGet(0), Return, End,
     ]);
-    copy(&mut body, vec![LocalGet(7), I32Const(1), I32Add], 4);
+    copy(&mut body, vec![LocalGet(7), I32Const(1), I32Add], 4, false);
     body.push(End);
     // An array node: [edit cnt arr], the child at the hash's next five bits.
     body.extend([LocalGet(13), GlobalGet(ARRAY_NODE_DESCRIPTOR_GLOBAL), RefEq, I32Eqz, If(BlockType::Empty)]);
@@ -391,7 +407,7 @@ fn assoc_functions(b: &mut Builder) {
     body.extend(miss());
     body.push(End);
     descend(&mut body);
-    copy(&mut body, vec![LocalGet(7)], 11);
+    copy(&mut body, vec![LocalGet(7)], 11, true);
     b.function_with_locals(
         "map-assoc-node",
         &[VALUE, ValType::I32, ValType::I32, VALUE, VALUE],
@@ -426,32 +442,17 @@ fn assoc_functions(b: &mut Builder) {
     ]);
     body.extend(hash_long_in(7, 8));
     body.extend([LocalSet(6), Else]);
-    body.extend([LocalGet(1), RefTestNonNull(HeapType::Concrete(7)), I32Eqz, If(BlockType::Empty)]);
-    body.extend(miss());
+    cast(&mut body, 1, HeapType::Concrete(7));
     body.extend([
-        End,
-        LocalGet(1), RefCastNonNull(HeapType::Concrete(7)), LocalTee(9),
+        LocalTee(9),
         StructGet { struct_type_index: 7, field_index: 0 }, GlobalGet(KEYWORD_DESCRIPTOR_GLOBAL), RefEq, I32Eqz,
         LocalGet(9), StructGet { struct_type_index: 7, field_index: 1 }, LocalTee(10), ArrayLen, I32Const(4), I32LtU, I32Or,
         If(BlockType::Empty),
     ]);
     body.extend(miss());
-    body.extend([
-        End,
-        LocalGet(10), I32Const(3), ArrayGet(ARGS), LocalTee(14), RefTestNonNull(HeapType::I31),
-        If(BlockType::Result(ValType::I32)),
-        LocalGet(14), RefCastNonNull(HeapType::I31), I31GetS,
-        Else,
-        LocalGet(14), RefTestNonNull(HeapType::Concrete(LONG)), I32Eqz, If(BlockType::Empty),
-    ]);
-    body.extend(miss());
-    body.extend([
-        End,
-        LocalGet(14), RefCastNonNull(HeapType::Concrete(LONG)), StructGet { struct_type_index: LONG, field_index: 0 }, I32WrapI64,
-        End,
-        LocalSet(6),
-        End,
-    ]);
+    body.extend([End, LocalGet(10), I32Const(3), ArrayGet(ARGS), LocalSet(14)]);
+    int(&mut body, 14);
+    body.extend([LocalSet(6), End]);
     // [meta cnt root has_nil nil_val __hash]: the root, then the new map with
     // the new root and no cached hash.
     body.extend([LocalGet(3), I32Const(2), ArrayGet(ARGS), LocalSet(11)]);
