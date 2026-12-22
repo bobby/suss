@@ -13,6 +13,11 @@ const rows = Array.from({length: 7}, (_, i) => {
 });
 
 export const display = {
+  playback(busy, playing) {
+    element("replay").disabled = busy;
+    element("pause").disabled = !playing;
+    element("stop").disabled = !busy;
+  },
   services(names) {
     const select = element("service");
     const active = select.value;
@@ -42,26 +47,38 @@ export const controls = [
   ...["replay", "pause", "stop", "prev", "next", ...rows.map(r => r.id)].map(key => [key, "click"])
 ];
 export const elements = Object.fromEntries([
-  ...controls.map(([key]) => key), "state", "count", "errors", "p50", "p95", "max",
+  ...controls.map(([key]) => key), "filename", "state", "count", "errors", "p50", "p95", "max",
   "from", "to", "pages", "route", "origin", "response", "elapsed", "timestamp", "trace-id"
 ].map(key => [key, element(key)]));
 
 export function enable(inspect) {
   const file = element("file");
   for (const [key] of controls) elements[key].disabled = false;
+  display.playback(false, false);
+  let selection = 0;
   file.disabled = false;
   file.onchange = async () => {
     const [source] = file.files;
     if (!source) return;
+    const current = ++selection;
     file.value = "";
     if (source.size > 256 * 1024) {
       elements.state.textContent = "File exceeds 256 KiB";
       return;
     }
-    element("filename").textContent = source.name;
-    try { inspect(await source.text()); }
-    catch (e) { elements.state.textContent = e.message; }
+    try {
+      const text = await source.text();
+      if (current !== selection) return;
+      inspect(text);
+      elements.filename.textContent = source.name;
+    } catch (e) {
+      if (current === selection) elements.state.textContent = e.message;
+    }
   };
-  elements.replay.onclick = () => { element("filename").textContent = "sample.tsv"; };
+  elements.replay.onclick = () => {
+    ++selection;
+    // Block duplicate clicks before the guest receives the queued event.
+    display.playback(true, false);
+  };
   document.body.dataset.ready = "true";
 }

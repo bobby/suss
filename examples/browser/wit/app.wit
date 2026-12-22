@@ -1,6 +1,7 @@
 package relay:viewer@0.1.0;
 
 interface display {
+  playback: func(busy: bool, playing: bool);
   services: func(names: string);
   bar: func(slot: u32, latency: u32, maximum: u32, failed: bool);
   row: func(slot: u32, time: string, service: string, route: string,

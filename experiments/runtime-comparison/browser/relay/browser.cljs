@@ -4,9 +4,13 @@
 ;; Browser-native asynchronous operations for the same model and UI.
 (defonce active (atom nil))
 (defonce paused (atom false))
+(defn idle []
+  (reset! active nil)
+  ((aget js/window "relayPlayback") false false))
+
 (defn stop []
   (when-let [controller @active]
-    (reset! active nil)
+    (idle)
     (.abort controller)
     (host/set-text "state" "Stopped"))
   (reset! paused false)
@@ -20,10 +24,12 @@
 
 (defn replay [controller data i]
   (when (= @active controller)
-    (let [rows (:rows data) n (count rows)]
-      (if (= i n)
-        (do (screen/ready data) (reset! active nil))
-        (let [end (if @paused i (min n (+ i 4)))]
+    (let [rows (:rows data)
+          n (count rows)
+          end (if @paused i (min n (+ i 4)))]
+      (if (= end n)
+        (do (screen/ready data) (idle))
+        (do
           (when (> end i)
             (screen/display (subvec rows 0 end))
             (host/set-text "state" (str "Replaying · " end " / " n)))
@@ -41,14 +47,16 @@
         (.then (fn [text]
                  (when (= controller @active)
                    (let [data (model/parse text)]
+                     (host/set-text "filename" "sample.tsv")
                      (screen/prepare (:rows data))
+                     (when animate ((aget js/window "relayPlayback") true true))
                      (if animate
                        (replay controller data 0)
-                       (do (screen/ready data) (reset! active nil)))))))
+                       (do (screen/ready data) (idle)))))))
         (.catch (fn [e]
                   (when (= controller @active)
                     (host/set-text "state" (str (.-message e) " · Retry replay"))
-                    (reset! active nil)))))))
+                    (idle)))))))
 
 (defn control [key]
   (case key

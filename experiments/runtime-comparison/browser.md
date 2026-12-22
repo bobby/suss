@@ -18,9 +18,9 @@ in the served application.
 
 | Headless engine | Ready, Suss | Ready, CLJS | Filter median / p95, Suss | Filter median / p95, CLJS |
 | --- | ---: | ---: | ---: | ---: |
-| Chromium 154.0.8037.97 | 1,777 ms | 91 ms | 1.4 / 2.3 ms | 0.6 / 1.0 ms |
-| Firefox 162.0.1 | 1,282 ms | 88 ms | 2 / 3 ms | 1 / 2 ms |
-| Playwright WebKit 27.2 | 335 ms | 78 ms | 2 / 3 ms | 1 / 2 ms |
+| Chromium 154.0.8037.97 | 1,763 ms | 89 ms | 1.4 / 2.0 ms | 0.6 / 1.2 ms |
+| Firefox 162.0.1 | 1,257 ms | 88 ms | 2 / 4 ms | 1 / 2 ms |
+| Playwright WebKit 27.2 | 325 ms | 81 ms | 2 / 3 ms | 1 / 1 ms |
 
 All three ran both applications. WebKit here is the Linux Playwright build.
 Shipping Safari, mobile browsers and older versions are unassessed. The
@@ -30,9 +30,9 @@ millisecond resolution, so small differences need a larger workload to interpret
 
 | Served assets | Files | Raw bytes | gzip bytes | Brotli bytes |
 | --- | ---: | ---: | ---: | ---: |
-| Suss app | 62 | 5,879,215 | 1,479,463 | 963,603 |
-| Of which core Wasm | 54 | 5,818,697 | 1,459,835 | 946,917 |
-| ClojureScript app | 5 | 146,481 | 34,177 | 28,574 |
+| Suss app | 62 | 5,886,274 | 1,480,717 | 964,444 |
+| Of which core Wasm | 54 | 5,825,112 | 1,460,912 | 947,614 |
+| ClojureScript app | 5 | 147,115 | 34,397 | 28,775 |
 | Shared data, additional | 1 | 5,238 | 783 | 580 |
 
 The count includes the HTML, CSS and all distinct runtime assets requested
@@ -41,8 +41,8 @@ individually to those files. Local HTTP timing uses uncompressed assets.
 The table excludes unrequested declarations, notices, source maps, the
 standalone library, cache metadata, headers and transport overhead.
 
-A fresh project build took 21.31 s for Suss and 11.42 s for ClojureScript.
-Repeating the unchanged build took 0.08 s and 10.32 s respectively. These
+A fresh project build took 22.19 s for Suss and 11.79 s for ClojureScript.
+Repeating the unchanged build took 0.07 s and 10.36 s respectively. These
 are single observations including process startup, with dependencies already
 installed and a fresh project output and Suss build directory. The repeat
 measures whole-build reuse. It cannot predict edit/rebuild latency.

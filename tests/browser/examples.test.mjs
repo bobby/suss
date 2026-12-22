@@ -58,6 +58,9 @@ test("Relay replay and import-free library use the same trace model", { timeout:
     await page.selectOption("#outcome", "");
     await page.click("#replay");
     await page.waitForFunction(() => document.querySelector("#state").textContent.startsWith("Replaying"));
+    // Repeated clicks must not queue another replay behind the current one.
+    await page.evaluate(() => document.getElementById("replay").click());
+    assert.equal(await page.isDisabled("#replay"), true);
     await page.click("#pause");
     await expect("state", "Paused");
     const frozen = await page.textContent("#count");
@@ -67,22 +70,61 @@ test("Relay replay and import-free library use the same trace model", { timeout:
     await page.waitForFunction(n => Number(document.querySelector("#count").textContent) > n, Number(frozen));
     await page.click("#stop");
     await expect("state", "Stopped");
+    const stopped = await page.textContent("#count");
+    await page.waitForTimeout(600);
+    assert.equal(await page.textContent("#state"), "Stopped");
+    assert.equal(await page.textContent("#count"), stopped);
+
+    // Resolve File.text out of order without depending on filesystem timing.
+    await page.evaluate(() => {
+      const read = File.prototype.text;
+      File.prototype.text = function () {
+        if (this.name !== "slow.tsv") return read.call(this);
+        return new Promise(resolve => {
+          window.finishRead = async () => resolve(await read.call(this));
+        });
+      };
+    });
+    const slowRead = async () => {
+      await page.setInputFiles("#file", {
+        name: "slow.tsv", mimeType: "text/tab-separated-values",
+        buffer: Buffer.from("02:03:04\tclient\t/old\t200\t18\tstale\n")
+      });
+      await page.waitForFunction(() => window.finishRead);
+    };
+    const finishRead = () => page.evaluate(async () => {
+      await window.finishRead();
+      delete window.finishRead;
+      await new Promise(requestAnimationFrame);
+    });
+    await slowRead();
     await page.setInputFiles("#file", {
       name: "trace.tsv", mimeType: "text/tab-separated-values",
       buffer: Buffer.from("bad\n02:03:04\tclient\t/λ🚲\t200\t18\t000007\n")
     });
     await expect("state", "1 malformed rows");
+    await finishRead();
+    await expect("filename", "trace.tsv");
     await expect("trace-id", "000007");
     await expect("route", "/λ🚲");
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true);
 
     await page.route("**/sample.tsv", route => route.fulfill({ status: 503 }));
+    await slowRead();
+    await page.click("#replay");
+    await expect("state", "HTTP 503 · Retry replay");
+    await finishRead();
+    await expect("filename", "trace.tsv");
+    await expect("trace-id", "000007");
     await visit();
     await expect("state", "HTTP 503 · Retry replay");
     await page.unroute("**/sample.tsv");
     await page.click("#replay");
     await expect("state", "Complete");
+    await expect("filename", "sample.tsv");
+    assert.equal(await page.isDisabled("#pause"), true);
+    assert.equal(await page.isEnabled("#replay"), true);
     await expect("p95", summary.p95);
   });
 });

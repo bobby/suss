@@ -1,5 +1,5 @@
 (ns trace.app
-  (:require [trace.model :as model] [trace.screen :as screen] [host]
+  (:require [trace.model :as model] [trace.screen :as screen] [host] [view]
             [suss.async] [suss.result :as result])
   (:require-macros [suss.async :refer [future await]]))
 
@@ -21,11 +21,13 @@
     (loop [i 0]
       (when (and (= id @active) (< i (count rows)))
         (let [end (if @paused i (min (count rows) (+ i 4)))]
-          (when (> end i)
-            (screen/display (subvec rows 0 end))
-            (status (str "Replaying · " end " / " (count rows))))
-          (await (host/wait-for 250000000))
-          (recur end))))))
+          ;; The caller draws the complete capture as the final frame.
+          (when (< end (count rows))
+            (when (> end i)
+              (screen/display (subvec rows 0 end))
+              (status (str "Replaying · " end " / " (count rows))))
+            (await (host/wait-for 250000000))
+            (recur end)))))))
 
 (defn load-trace [animate]
   (future
@@ -43,13 +45,17 @@
                   (recur (str text chunk))
                   (let [data (model/parse text)
                         rows (:rows data)]
+                    (host/set-text "filename" "sample.tsv")
                     (screen/prepare rows)
-                    (when animate (await (replay id rows)))
+                    (when animate
+                      (view/playback true true)
+                      (await (replay id rows)))
                     (when (= id @active)
                       (host/log (str "Loaded " (count rows) " requests"))
                       (screen/ready data))))))))
         (finally
           (host/close id)
+          (when animate (view/playback false false))
           (when (= @active id) (reset! active nil)))))))
 
 (defn inspect [text]

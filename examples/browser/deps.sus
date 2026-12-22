@@ -1,6 +1,7 @@
 {:src-paths ["src"]
  :worlds {:app {:namespace trace.app :wit "wit" :wit-world "app"
                 :imports {"suss:browser/dom@0.1.0#set-text" host/set-text
+                          "relay:viewer/display@0.1.0#playback" view/playback
                           "relay:viewer/display@0.1.0#bar" view/bar
                           "relay:viewer/display@0.1.0#services" view/services
                           "relay:viewer/display@0.1.0#row" view/row
