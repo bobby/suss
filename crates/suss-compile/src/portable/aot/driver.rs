@@ -29,8 +29,8 @@ pub struct AotOptions {
     /// None preserves the shipped compilation budget. Does not configure artifact execution.
     pub compile_fuel: Option<u64>,
     pub exports: Vec<(String, Symbol)>,
-    /// Explicit synchronous mappings. For pinned WASI interfaces the WIT
-    /// declaration selects synchronous or asynchronous dispatch.
+    /// Explicit mappings. The WIT declaration selects async dispatch for
+    /// WASI and, in a single mapping table, ordinary freestanding functions.
     pub imports: Vec<(String, Symbol)>,
     pub async_imports: Vec<AsyncImportMapping>,
     /// Merge the component's modules and optimize them with Binaryen

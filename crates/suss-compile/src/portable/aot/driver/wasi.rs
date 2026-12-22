@@ -105,7 +105,7 @@ fn with_release(path: &Path, release: &Release) -> CompileResult<(Resolve, Packa
     Ok((resolve, package))
 }
 
-// CLI and project mappings use a single path-to-var table for WASI. Let WIT
+// CLI and project mappings use a single path-to-var table. Let WIT
 // determine which functions suspend. Preserve duplicates for authority checks.
 pub(super) fn bindings<'a>(
     resolve: &Resolve,
@@ -119,6 +119,16 @@ pub(super) fn bindings<'a>(
     let release = Release::load().map_err(|e| CompileError::Wit(e.message))?;
     let mut mapped = Cow::Borrowed(options);
     let mut pending = BTreeSet::new();
+    // Explicit CLI maps can also name asynchronous browser interfaces.
+    // Resource members and split Rust mappings keep their existing ownership
+    // and authority checks. Never derive non-WASI host permissions.
+    if !derive_imports && options.async_imports.is_empty() {
+        for selected in crate::portable::aot::async_world::functions(resolve, world, true) {
+            if matches!(selected.wit.kind, wit_parser::FunctionKind::AsyncFreestanding) {
+                pending.insert(selected.path);
+            }
+        }
+    }
     let mut names = BTreeSet::new();
     for (key, item) in &resolve.worlds[world].imports {
         let prefix = resolve.name_world_key(key);

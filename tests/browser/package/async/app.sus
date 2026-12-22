@@ -1,0 +1,4 @@
+(ns app (:require [host] [suss.async])
+  (:require-macros [suss.async :refer [future await]]))
+
+(defn run [value] (future (await (host/increment value))))

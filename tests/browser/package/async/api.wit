@@ -1,0 +1,10 @@
+package suss:browser-fixture@1.0.0;
+
+interface host {
+  increment: async func(value: s64) -> s64;
+}
+
+world app {
+  import host;
+  export run: async func(value: s64) -> s64;
+}

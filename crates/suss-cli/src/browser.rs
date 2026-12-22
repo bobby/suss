@@ -1,10 +1,11 @@
 //! Browser packaging consumes the same checked component as the native runner.
 //! Never re-evaluate macros or synthesize a second source binding table here.
-use js_component_bindgen::{InstantiationMode, TranspileOpts};
+mod contract;
+mod plan;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::path::{Component, Path};
+use std::path::Path;
 use suss_compile::{build_cache, portable::artifact_identity, runtime_abi};
 
 type Files = BTreeMap<String, Vec<u8>>;
@@ -14,29 +15,19 @@ fn digest(bytes: &[u8]) -> String {
 }
 
 pub(super) fn package(component: &[u8]) -> Result<Files, String> {
-    let bindings = js_component_bindgen::transpile(
-        component,
-        TranspileOpts {
-            name: "bindings".into(),
-            instantiation_mode: Some(InstantiationMode::Async),
-            supports_wasm_exnref: true,
-            nodejs_compat_disabled: true,
-            base64_cutoff: 0,
-            ..Default::default()
-        },
-    )
-    .map_err(|e| format!("Unable to generate browser bindings: {e:#}"))?;
     let mut files = Files::new();
-    for (name, data) in bindings.files {
-        if !Path::new(&name)
-            .components()
-            .all(|c| matches!(c, Component::Normal(_)))
-            || files.insert(name.clone(), data).is_some()
-        {
-            return Err(format!("Invalid generated browser asset {name:?}"));
-        }
-    }
-
+    let contract = contract::decode(component, &mut files)?;
+    let links = plan::extract(component, &mut files)?;
+    let js = [
+        include_str!("browser/values.js"),
+        include_str!("browser/tasks.js"),
+        include_str!("browser/link.js"),
+    ]
+    .join("\n")
+    .replace("__SUSS_LINKS__", &links.to_string())
+    .replace("__SUSS_WORLD__", &contract.to_string());
+    let binding_digest = digest(js.as_bytes());
+    files.insert("bindings.js".into(), js.into_bytes());
     let abi = runtime_abi::Manifest::default();
     let modules: BTreeMap<_, _> = files
         .iter()
@@ -51,7 +42,8 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
         "wasmTools": abi.wasm_tools,
         "component": digest(component),
         "modules": modules,
-        "bindings": digest(&files["bindings.js"]),
+        "bindings": binding_digest,
+        "imports": contract["imports"].as_object().unwrap().keys().collect::<Vec<_>>(),
     });
     let id = digest(manifest.to_string().as_bytes());
     let loader = include_str!("browser/index.js")

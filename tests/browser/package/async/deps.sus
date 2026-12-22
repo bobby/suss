@@ -1,0 +1,8 @@
+{:src-paths ["."]
+ :worlds {:app {:target :browser
+                :namespace app
+                :wit "api.wit"
+                :wit-world "app"
+                :imports {"suss:browser-fixture/host@1.0.0#increment" host/increment}
+                :exports {"run" app/run}
+                :output "pkg"}}}

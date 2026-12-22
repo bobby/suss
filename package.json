@@ -3,12 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:browser-package": "node --test tests/browser/package.test.mjs",
-    "test:browser": "node --test --test-concurrency=1 tests/browser/*.test.mjs"
+    "test:browser-package": "npm run test:browser-direct && npm run test:browser-jco",
+    "test:browser": "node --test --test-concurrency=1 tests/browser/*.test.mjs",
+    "test:browser-direct": "node --test tests/browser/package.test.mjs",
+    "test:browser-jco": "node --test tests/browser/jco.test.mjs"
   },
   "devDependencies": {
-    "@bytecodealliance/jco": "1.44.0",
     "playwright": "1.66.1",
     "typescript": "6.0.3"
+  },
+  "optionalDependencies": {
+    "@bytecodealliance/jco": "1.44.0"
   }
 }

@@ -52,6 +52,26 @@ try {
 Importing the entry point does not start Suss. Each call to `initialize`
 creates an isolated instance. Supply a typed import object for a world with
 imports. The generated `Root` and `ImportObject` types describe the world.
+Import keys preserve interface versions. For example,
+[the asynchronous project](../../tests/browser/package/async/deps.sus)
+requires `suss:browser-fixture/host@1.0.0`. A missing interface or the wrong
+version fails before initialization. Its [typed host](../../tests/browser/package/async/consumer.ts)
+implements an asynchronous WIT function with a Promise. WIT selects async
+dispatch for explicit freestanding function mappings. The adapter delivers
+completion events through the compiled Suss callback driver. This path
+requires neither JSPI nor an ambient WASI implementation.
+
+The direct loader reads the core modules, instantiation order and canonical
+operations in Suss's compiled output. It supports freestanding exports, root
+function and interface imports, scalars, Unicode strings and byte lists.
+Use `Uint8Array` for byte lists. Parameter lists must fit the canonical flat
+limit of 16 slots (4 for async imports). Strings and byte lists take two slots.
+The compiler diagnoses other shapes, including resource handles, public
+future and stream types, composite records and interface exports. The loader
+does not accept arbitrary third-party components. A rejected host Promise
+is a provider fault and invalidates the instance. Use a fresh instance after
+a trap. Calling `_util.stop()` prevents further calls and rejects pending work.
+
 In particular, JS callers pass 64-bit integers as `bigint`. The public entry
 point checks the manifest against the built-in version, runtime ABI, compiler
 and module identities. Each fetched module is checked against its SHA-256
@@ -59,12 +79,35 @@ before compilation. Redeploy the complete directory if any identity differs.
 These checks detect mixed builds. Use a trusted origin for the loader and
 its dependencies.
 
+## Optional Jco packaging
+
+The native compiler and the generated loader have no Jco dependency.
+To integrate with an existing component toolchain, emit the ordinary
+component and use [Jco instantiation mode](https://bytecodealliance.github.io/jco/transpiling.html).
+With the repository's full npm install, run from the repository root
+
+```sh
+(cd tests/browser/package && suss compile -n counter -w world.wit -o dist/library.wasm)
+npx --no-install jco transpile tests/browser/package/dist/library.wasm \
+  --instantiation async --bindgen-enable-wasm-exnref -o tests/browser/package/dist/optional
+```
+
+Use Jco's generated `instantiate` API as in the [interoperability
+test](../../tests/browser/jco.test.mjs). That test compares the source
+component digest with the direct package and executes the same synchronous
+library through Jco. The direct loader's manifest, initialization checks
+and capability API belong to the Suss package.
+
 ## Test the package
 
 ```sh
 cargo build --locked --profile test -p suss-cli --bin suss
-npm ci --ignore-scripts
+npm ci --ignore-scripts --omit=optional
 npx playwright install --with-deps chromium firefox webkit
+npm run test:browser-direct
+
+# Include the optional Jco interoperability check.
+npm ci --ignore-scripts
 npm run test:browser-package
 ```
 

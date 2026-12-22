@@ -28,6 +28,11 @@ export async function initialize(imports = {}) {
       throw new Error(`Suss package mismatch for ${key}. Deploy the complete build together.`);
     }
   }
+  for (const name of expected.imports) {
+    if (imports == null || !Object.hasOwn(imports, name) || imports[name] == null) {
+      throw new Error(`Missing Suss host capability ${name}`);
+    }
+  }
   const bindings = await import("./bindings.js");
   if (bindings.sussPackageId !== "__SUSS_ID__") throw new Error("Suss binding version mismatch");
   return bindings.instantiate(compile, imports);
