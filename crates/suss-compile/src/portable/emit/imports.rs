@@ -284,7 +284,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                             names.insert("constructor-descriptor");
                             names.insert("protocol-marker-set");
                         }
-                        Nominal::Set => {
+                        Nominal::InlineMarker | Nominal::Set => {
                             names.insert("constructor-descriptor");
                             names.insert("protocol-method-set");
                         }

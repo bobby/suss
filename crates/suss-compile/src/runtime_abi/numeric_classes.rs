@@ -219,7 +219,7 @@ pub(super) fn protocol_descriptor_function(b: &mut Builder) {
         LocalGet(0),
         Call(b.names["numeric-value-class"]),
         LocalTee(1),
-        I32Const(8),
+        I32Const(NAMES.len() as i32),
         I32LtU,
         If(BlockType::Empty),
         LocalGet(1),

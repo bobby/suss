@@ -82,7 +82,7 @@ pub(super) fn functions(b: &mut Builder) -> Vec<u32> {
     let field_supported = names::field_supported(b);
     let find = names::find(b, equal, field_supported);
     access::guards(b, equal, find);
-    storage::properties(b, equal, normalize, find);
+    callbacks.extend(storage::properties(b, equal, normalize, find));
     storage::cached_members(b, normalize, find);
     callbacks.extend(callable_properties::functions(b, equal));
     callbacks

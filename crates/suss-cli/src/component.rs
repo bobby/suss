@@ -213,8 +213,10 @@ fn run_bytes(
     wasmtime_wasi::p3::add_to_linker(&mut linker)
         .map_err(|e| format!("Failed to add asynchronous WASI to linker: {e}"))?;
 
-    // Instantiate component
-    let runtime = if asynchronous {
+    // Instantiate component: use async instantiation/call whenever either the
+    // selected export or any component import (e.g. WASI 0.3.1 clocks) is async (#802).
+    let needs_async = component_needs_async(&engine, &component, asynchronous);
+    let runtime = if needs_async {
         Some(
             tokio::runtime::Builder::new_current_thread()
                 .enable_all()
@@ -296,6 +298,21 @@ fn run_bytes(
     }
 
     Ok(())
+}
+
+/// Returns true when the selected export is async or the component imports a
+/// WASI 0.3 interface (linked via `wasmtime_wasi::p3::add_to_linker`), which
+/// requires Wasmtime's `*_async` instantiation and call APIs (#802).
+fn component_needs_async(
+    engine: &wasmtime::Engine,
+    component: &wasmtime::component::Component,
+    export_async: bool,
+) -> bool {
+    export_async
+        || component
+            .component_type()
+            .imports(engine)
+            .any(|(name, _)| name.starts_with("wasi:") && name.contains("@0.3."))
 }
 
 /// Parse against the component's declared parameter type, with no fallback value.

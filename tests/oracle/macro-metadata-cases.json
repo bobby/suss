@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "64b7887576acb599767c2c70976c412b68218042b6a1af539cf470510c345c9f",
+  "cases-sha256": "dc866e6416700762e44424d63249c559ef2d0190f24c66838fed8afd3887ada5",
   "cases": [
     {
       "id": "symbol-map",
@@ -239,7 +239,7 @@
     },
     {
       "id": "callable-captured-method",
-      "source": "(do (deftype MetadataCapturedCall [] IFn (-invoke [_ x] x)) (def metadata-captured-call (MetadataCapturedCall.)) (metadata-captured-call (do (extend-type MetadataCapturedCall IFn (-invoke ([_ x] 99))) 17)))",
+      "source": "(do (deftype MetadataCapturedCall []) (extend-type MetadataCapturedCall IFn (-invoke ([_ x] x))) (def metadata-captured-call (MetadataCapturedCall.)) (metadata-captured-call (do (extend-type MetadataCapturedCall IFn (-invoke ([_ x] 99))) 17)))",
       "oracle": "suss",
       "why": "IFn, -invoke are ClojureScript core names that Suss keeps; JVM Clojure lacks them, or has Java classes and interfaces in their place.",
       "expected": "99"

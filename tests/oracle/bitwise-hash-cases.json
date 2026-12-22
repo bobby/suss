@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "2c0a55c4ada08470c3698adee15760a5fcfcf1fffc4a7092e03cc378a13427c5",
+  "cases-sha256": "b7a6de520d435dbc04616adc03d9c618b7e97577ab1961ae851161f9b3c83cd9",
   "cases": [
     {
       "id": "int-wrap",
@@ -51,7 +51,9 @@
     {
       "id": "int-utf16-invalid",
       "source": "(int \"\\uD800\")",
-      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Character (java.lang.String and java.lang.Character are in module java.base of loader 'bootstrap')"
+      "oracle": "suss",
+      "why": "One-unit strings double as characters in Suss, so (int \"\\uD800\") returns the UTF-16 code unit 55296.",
+      "expected": "55296"
     },
     {
       "id": "xor",

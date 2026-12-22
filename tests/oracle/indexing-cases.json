@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "cfae27fbb76a43e3426b4c2d85017fb51848faabebcb3334fe1fb2bce4fb0ad0",
+  "cases-sha256": "9c4ef34300129f43178526249290984565c2b714be8c35fc6dc1e8ab58e9a423",
   "cases": [
     {
       "id": "nth-list",
@@ -265,7 +265,7 @@
     },
     {
       "id": "nth-error-before-nil",
-      "source": "(try (nth nil \"0\") false (catch :default e true))",
+      "source": "(try (nth nil \"bad\") false (catch :default e true))",
       "expected": "true"
     },
     {
@@ -352,7 +352,7 @@
     },
     {
       "id": "nth-invalid-index",
-      "source": "(mapv (fn [i] (try (nth [1] i :missing) (catch :default e :threw))) [nil false \"0\" 2147483648 -2147483649 0.9 1.2 -1.1 ##NaN ##Inf ##-Inf])",
+      "source": "(mapv (fn [i] (try (nth [1] i :missing) (catch :default e :threw))) [nil false \"bad\" 2147483648 -2147483649 0.9 1.2 -1.1 ##NaN ##Inf ##-Inf])",
       "expected": "[:threw :threw :threw :threw :threw 1 :missing :missing 1 :threw :threw]"
     }
   ]

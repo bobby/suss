@@ -158,6 +158,57 @@ fn official_wasi_application_resumes_timer_and_observes_arguments_and_random_byt
 }
 
 #[test]
+fn synchronous_export_importing_wasi_monotonic_clock_runs_through_cli() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(
+        root.path().join("api.wit"),
+        "package example:bench;\nworld api {\n  import wasi:clocks/monotonic-clock@0.3.1;\n  export run: func() -> string;\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.path().join("app.sus"),
+        "(ns app (:require [host]))\n(defn run []\n  (let [t (host/now) s (reduce + (range 1024))]\n    (str \"samples \" s \" \" (- (host/now) t))))\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.path().join("deps.sus"),
+        r#"{:src-paths ["."]
+ :worlds
+ {:clock
+  {:namespace app
+   :wit "api.wit"
+   :wit-world "api"
+   :imports {"wasi:clocks/monotonic-clock@0.3.1#now" host/now
+             "wasi:clocks/monotonic-clock@0.3.1#get-resolution" host/resolution
+             "wasi:clocks/monotonic-clock@0.3.1#wait-for" host/wait-for
+             "wasi:clocks/monotonic-clock@0.3.1#wait-until" host/wait-until}
+   :exports {"run" app/run}
+   :output "clock.wasm"}}}
+"#,
+    )
+    .unwrap();
+    let invoke = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root.path())
+            .env("SUSS_BUILD_DIR", root.path().join("cache"))
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let output = invoke(&["compile", "--config", "deps.sus"]);
+    assert!(output.status.success(), "{output:?}");
+    let output = invoke(&["run", "clock.wasm", "--invoke", "run"]);
+    assert!(output.status.success(), "{output:?}");
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let parts: Vec<&str> = stdout.trim().split_whitespace().collect();
+    assert_eq!(parts.len(), 3, "unexpected output: {stdout:?}");
+    assert_eq!(parts[0], "samples");
+    assert_eq!(parts[1], "523776");
+    let elapsed: i64 = parts[2].parse().unwrap_or_else(|e| panic!("{stdout:?}: {e}"));
+    assert!(elapsed >= 0, "expected nonnegative elapsed ns, got {elapsed}");
+}
+
+#[test]
 fn doctor_links_every_stable_official_world_and_identifies_optional_timezone() {
     let root = tempfile::tempdir().unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_suss"))

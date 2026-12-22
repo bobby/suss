@@ -91,7 +91,7 @@ pub(super) fn functions(b: &mut Builder, generic_invoke: u32) -> Vec<u32> {
     let (constructor, dispatcher) = callbacks(b, generic_invoke, method_get, object_descriptor, object_new);
     let ordinary_type = descriptors::classes(b, method_get, method_set);
     descriptors::protocols(b, ordinary_type, class_method_get);
-    let source_constructor = objects::source_factories(b, method_set, object_new);
+    let source_constructor = objects::source_factories(b, method_get, method_set, object_new);
     let native_functions = native_protocols::functions(b, generic_invoke, class_method_get);
     let mut functions = vec![constructor, dispatcher, ordinary_type, source_constructor];
     functions.extend(native_functions);

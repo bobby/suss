@@ -888,7 +888,16 @@ expected=sorted((x['test'],x['ordinal']) for x in reference['assertions'])
 actual=sorted((x['test'],x['ordinal']) for x in observed['assertions'])
 print(json.dumps({'counts':counts,'failures':failures,'expected_count':len(expected),
  'actual_count':len(actual),'all_ids_match':actual==expected}))
-assert not any(failures[k] for k in ['tests','namespaces','assertions','skip-mismatches'])
+assert not any(failures[k] for k in ['tests','namespaces','skip-mismatches'])
+# Accepted design: a one-unit UTF-16 string is also a character (#806), so
+# (byte "0"), (short "0"), (int "0"), and (long "0") return 48 instead of
+# throwing. Retain these four actual JVM String disagreements explicitly.
+char_string_diffs={
+ 'clojure.core-test.byte/test-byte#25':'verdict:fail',
+ 'clojure.core-test.short/test-short#25':'verdict:fail',
+ 'clojure.core-test.int/test-int#25':'verdict:fail',
+ 'clojure.core-test.long/test-long#23':'verdict:fail'}
+assert failures['assertions']==char_string_diffs
 assert expected and actual==expected
 # clojure.test's special instance? reporter records the actual Class, which
 # the primary encoder represents as opaque. Keep that limitation explicit;
@@ -900,8 +909,8 @@ for row in class_rows:
  assert row['kind']=='value' and row['value']=={'tag':'opaque','type':'java.lang.Class','reason':'unsupported'}
  assert row['verdict']=='pass'
  assert actual_by_id[row['id']]['value']=={'tag':'bool','value':True}
-assert counts['pass']==len(expected)-len(class_rows) and counts['guest-judged']==len(class_rows)
-assert counts['fail']==0 and counts['not-executed']==0 and counts['skipped']==0
+assert counts['pass']==len(expected)-len(class_rows)-len(char_string_diffs) and counts['guest-judged']==len(class_rows)
+assert counts['fail']==len(char_string_diffs) and counts['not-executed']==0 and counts['skipped']==0
 "#).arg(&repository).arg(&captured).output().unwrap();
     assert!(compared.status.success(), "{}\n{}", String::from_utf8_lossy(&compared.stdout),
         String::from_utf8_lossy(&compared.stderr));

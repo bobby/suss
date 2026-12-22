@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "f7cd7dea50e4e9c9fc7b14341a6d0c7bcc45024555e7f35cefbe9e21cd867010",
+  "cases-sha256": "7fb25339881da003e00bce739ef06f7931b3fce7d10bdde609a1aeaed1435561",
   "cases": [
     {
       "id": "source-adapter-initial-direct-marker",
@@ -250,7 +250,7 @@
     },
     {
       "id": "operations-source-declarations",
-      "source": "(do (deftype OperationProbe [value] cljs.core/IStack (-peek [this] value) (-pop [this] (OperationProbe. (- value 1))) cljs.core/IReduce (-reduce [this f] (f value value)) (-reduce [this f start] (f start value)) cljs.core/IReversible (-rseq [this] this) cljs.core/IIterable (-iterator [this] this) cljs.core/IDrop (-drop [this n] (if (> n 0) (OperationProbe. (+ value n)) this))) (def operation-probe (OperationProbe. 17)) (implements? cljs.core/IStack operation-probe))",
+      "source": "(do (deftype OperationProbe [value] cljs.core/IStack (-peek [this] value) (-pop [this] (OperationProbe. (- value 1))) cljs.core/IReversible (-rseq [this] this) cljs.core/IIterable (-iterator [this] this) cljs.core/IDrop (-drop [this n] (if (> n 0) (OperationProbe. (+ value n)) this))) (extend-type OperationProbe cljs.core/IReduce (-reduce ([this f] (f (.-value this) (.-value this))) ([this f start] (f start (.-value this))))) (def operation-probe (OperationProbe. 17)) (implements? cljs.core/IStack operation-probe))",
       "oracle": "suss",
       "why": "Suss core implements its collection interfaces as the ClojureScript-derived protocols (cljs.core/ISeq, -first and so on); this probes those internals, which JVM Clojure has as Java interfaces instead.",
       "expected": "true"
@@ -439,7 +439,7 @@
     },
     {
       "id": "review-reduce-live-extension-during-argument",
-      "source": "(do (deftype ReviewReduce [value] cljs.core/IReduce (-reduce [this f] (f value 2)) (-reduce [this f start] (f start value))) (def review-object (ReviewReduce. 7)) (def review-dispatch cljs.core/-reduce) (review-dispatch review-object (do (extend-type ReviewReduce cljs.core/IReduce (-reduce ([this f] (f 80 2)) ([this f start] (f start 90)))) (fn [a b] (+ a b))) 10))",
+      "source": "(do (deftype ReviewReduce [value]) (extend-type ReviewReduce cljs.core/IReduce (-reduce ([this f] (f (.-value this) 2)) ([this f start] (f start (.-value this))))) (def review-object (ReviewReduce. 7)) (def review-dispatch cljs.core/-reduce) (review-dispatch review-object (do (extend-type ReviewReduce cljs.core/IReduce (-reduce ([this f] (f 80 2)) ([this f start] (f start 90)))) (fn [a b] (+ a b))) 10))",
       "oracle": "suss",
       "why": "Suss core implements its collection interfaces as the ClojureScript-derived protocols (cljs.core/ISeq, -first and so on); this probes those internals, which JVM Clojure has as Java interfaces instead.",
       "expected": "100"

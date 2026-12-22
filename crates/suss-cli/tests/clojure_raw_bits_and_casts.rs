@@ -57,6 +57,11 @@ const CASES: &[(&str, &str)] = &[
     ("(let [^double x (identity 127.1)] [(try (byte x) (catch :default e :error)) ((identity byte) x)])", "[:error 127]"),
     ("(let [events (atom [])] [(byte (do (swap! events conj :value) (identity 127.1))) @events])", "[127 [:value]]"),
     ("(let [events (atom [])] [(try (byte (do (swap! events conj :value) (identity 128.9))) (catch :default e :error)) @events])", "[:error [:value]]"),
+    ("[(long \\a) (int \\a) (short \\a) (byte \\a) (unchecked-long \\a) (unchecked-int \\a) (unchecked-short \\a) (unchecked-byte \\a)]", "[97 97 97 97 97 97 97 97]"),
+    ("[(long (identity \\a)) (int (identity \\a)) ((identity long) \\a) ((identity int) \\a)]", "[97 97 97 97]"),
+    ("[(unchecked-short \\uFFFF) (unchecked-byte \\u00FF) (try (short \\uFFFF) (catch :default e :error)) (try (byte \\u0100) (catch :default e :error))]", "[-1 -1 :error :error]"),
+    ("[(try (long \"\") (catch :default e :error)) (try (long \"ab\") (catch :default e :error)) (try (int :bad) (catch :default e :error)) (try (long nil) (catch :default e :error))]", "[:error :error :error :error]"),
+    ("[(try (double \\a) (catch :default e :error)) (try (float \\a) (catch :default e :error)) (let [^long x (identity \\a)] (long x))]", "[:error :error 97]"),
 
 ];
 

@@ -81,10 +81,16 @@ pub(super) fn guards(b: &mut Builder, equal: u32, find: u32) {
             &[VALUE, VALUE, VALUE], &[VALUE], &[(2, VALUE)], &body,
         );
     }
-    // Class value -> class value; built-in classes reject user extension of
-    // core protocols and Object methods.
-    let mut body = vec![LocalGet(0), RefTestNonNull(HeapType::Concrete(CLOSURE)), If(BlockType::Empty),
-        LocalGet(0), Call(b.names["closure-environment"]), LocalSet(1)];
+    // Class value -> class value; built-in classes (including portable numeric,
+    // String, Boolean, and Class descriptors) reject user extension of core
+    // protocols and Object methods.
+    let mut body = vec![
+        LocalGet(0), Call(b.names["numeric-class-index"]), I32Const(0), I32GeS,
+        If(BlockType::Empty),
+    ];
+    throw_error(&mut body, "Core protocols of built-in types cannot be extended outside suss.core");
+    body.extend([End, LocalGet(0), RefTestNonNull(HeapType::Concrete(CLOSURE)), If(BlockType::Empty),
+        LocalGet(0), Call(b.names["closure-environment"]), LocalSet(1)]);
     flag(&mut body, 1, nominal::CORE_CLOSED_BIT);
     runtime_built(&mut body, 1);
     body.push(I32Or);

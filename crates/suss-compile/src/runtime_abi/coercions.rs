@@ -88,20 +88,21 @@ pub(super) fn functions(b: &mut Builder) -> [u32; 3] {
         LocalGet(0),
         Return,
         End,
-        // Function conversion remains unsupported by the prototype. Preserve
-        // the existing numeric diagnostic instead of leaking a property-kernel
-        // nominal error. Own conversion hooks are not supported on Functions;
-        // ordinary object hooks below retain their ordered lookup/invocation.
+        // Function conversion: numeric hint preserves the existing numeric
+        // diagnostic; string hint returns a function string (#807) instead of
+        // leaking a property-kernel nominal error from inherited toString.
         LocalGet(0),
         RefTestNonNull(HeapType::Concrete(CLOSURE)),
+        If(BlockType::Empty),
         LocalGet(1),
         I32Eqz,
-        I32And,
         If(BlockType::Empty),
     ];
     code.extend(numeric::unsupported_object_error());
+    code.push(Else);
+    text(&mut code, "#object[Function]");
+    code.extend([Return, End, End]);
     code.extend([
-        End,
         LocalGet(0),
         RefTestNonNull(HeapType::Concrete(7)),
         LocalGet(0),

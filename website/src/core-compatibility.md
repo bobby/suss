@@ -160,7 +160,7 @@ The public JVM namespace contributes 204 more names after accounting for the dec
 
 The [reviewed list](https://github.com/bobby/suss/blob/main/docs/compatibility/suite-differences.json) links individual assertions and failed namespace loads to the following decisions and open questions. A matching baseline includes these failures.
 
-- One-unit strings double as characters. This affects predicates, printing, sequence operations, parsing, replacement and escaping. [Design decision](https://github.com/bobby/suss/blob/main/docs/design/suss-0.3.1.md#4-observable-language-semantics)
+- One-unit strings double as characters. This affects integer casts, predicates, printing, sequence operations, parsing and replacement. [Design decision](https://github.com/bobby/suss/blob/main/docs/design/suss-0.3.1.md#4-observable-language-semantics)
 
 - The result of float has binary32 precision and retains the double representation. [Design decision](https://github.com/bobby/suss/blob/main/docs/adr/0003-clojure-numeric-tower.md)
 

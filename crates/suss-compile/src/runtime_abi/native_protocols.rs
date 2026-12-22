@@ -81,9 +81,9 @@ pub(super) fn functions(
 
 fn receiver_kinds(b: &mut Builder) -> (u32, u32) {
     use Instruction::*;
-    // Typed numeric/class receivers cannot reuse a general number/object site.
+    // Typed numeric/class/String/Boolean receivers cannot reuse a general native site.
     let mut body = vec![LocalGet(0), Call(b.names["numeric-value-class"]), LocalTee(1),
-        I32Const(8), I32LtU, If(BlockType::Empty), LocalGet(1), I32Const(8), I32Add, Return, End];
+        I32Const(numeric_classes::NAMES.len() as i32), I32LtU, If(BlockType::Empty), LocalGet(1), I32Const(8), I32Add, Return, End];
     body.extend([LocalGet(0), RefTestNonNull(HeapType::Concrete(CLOSURE)), If(BlockType::Empty),
         LocalGet(0), Call(b.names["class-value-is"]), LocalGet(0), Call(b.names["class-value-name"]), RefIsNull, I32Eqz, I32Or,
         If(BlockType::Empty), I32Const(15), Return, End, End]);
@@ -145,7 +145,12 @@ fn receiver_kinds(b: &mut Builder) -> (u32, u32) {
     let base_kind = b.function("protocol-native-base-kind", &[ValType::I32], &[ValType::I32], &[
         LocalGet(0), I32Const(8), I32GeS, If(BlockType::Result(ValType::I32)),
         LocalGet(0), I32Const(15), I32Eq, If(BlockType::Result(ValType::I32)),
-        I32Const(5), Else, I32Const(2), End, Else, LocalGet(0), End,
+        I32Const(5), Else,
+        LocalGet(0), I32Const(16), I32Eq, If(BlockType::Result(ValType::I32)),
+        I32Const(3), Else,
+        LocalGet(0), I32Const(17), I32Eq, If(BlockType::Result(ValType::I32)),
+        I32Const(1), Else,
+        I32Const(2), End, End, End, Else, LocalGet(0), End,
     ]);
     (kind, base_kind)
 }
