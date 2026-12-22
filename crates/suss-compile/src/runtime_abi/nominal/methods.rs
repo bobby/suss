@@ -30,6 +30,10 @@ pub(super) fn register(b: &mut Builder) -> (u32, u32, u32) {
                 LocalGet(2),
                 GlobalGet(SENTINEL_GLOBAL),
                 RefEq,
+                LocalGet(2),
+                sentinel_value(TRUE),
+                RefEq,
+                I32Or,
                 I32Eqz,
                 If(BlockType::Empty),
             ]);

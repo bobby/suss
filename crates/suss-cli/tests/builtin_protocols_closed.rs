@@ -20,6 +20,8 @@ const REJECTED: &[&str] = &[
     "(extend-type default IHash (-hash [_] 91))",
     "(extend-type nil ICounted (-count [_] 7))",
     "(extend-type string Object (toString [_] \"s\"))",
+    "(extend-type String ICounted (-count [_] 999))",
+    "(extend-type Boolean IEquiv (-equiv [_ _] true))",
 ];
 
 fn sessions() -> [(&'static str, Session); 2] {
@@ -43,6 +45,17 @@ fn core_protocols_of_builtin_types_are_closed_in_both_phases() {
         for source in REJECTED {
             let error = session.eval(source).map(|_| ()).expect_err(source).to_string();
             assert!(error.contains(CLOSED), "{phase} {source}: {error}");
+        }
+        // Aliased / dynamic built-in class references are rejected at runtime too.
+        for source in [
+            "(try (let [c String] (extend-type c ICounted (-count [_] 999))) (catch :default e (ex-message e)))",
+            "(try (let [c Boolean] (extend-type c IEquiv (-equiv [_ _] true))) (catch :default e (ex-message e)))",
+        ] {
+            assert_eq!(
+                observe(&mut session, source),
+                Observation::String(CLOSED.encode_utf16().collect()),
+                "{phase} {source}"
+            );
         }
         // Rejection happens before any installation: behavior is unchanged.
         assert_eq!(observe(&mut session, "[(hash :k) (hash {:a 1}) (= [1] [2]) (count nil)]"), before, "{phase}");

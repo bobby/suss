@@ -125,7 +125,7 @@ pub(super) fn fields(b: &mut Builder) {
 }
 
 /// Source constructors evaluate all arguments, ignore excess values and fill missing fields with nil.
-pub(super) fn source_factories(b: &mut Builder, method_set: u32, object_new: u32) -> u32 {
+pub(super) fn source_factories(b: &mut Builder, method_get: u32, method_set: u32, object_new: u32) -> u32 {
     use Instruction::*;
     let mut body = vec![];
     get(&mut body, 0, DESCRIPTOR, DESCRIPTOR_SCHEMA);
@@ -162,18 +162,24 @@ pub(super) fn source_factories(b: &mut Builder, method_set: u32, object_new: u32
         LocalGet(4),
         Call(object_new),
     ]);
-    b.function(
-        "protocol-marker-set",
-        &[VALUE, VALUE],
-        &[VALUE],
-        &[
-            LocalGet(0),
-            LocalGet(1),
-            GlobalGet(SENTINEL_GLOBAL),
-            Call(method_set),
-            GlobalGet(SENTINEL_GLOBAL),
-        ],
-    );
+    let mut marker_set = vec![
+        LocalGet(0),
+        LocalGet(1),
+        Call(method_get),
+        sentinel_value(TRUE),
+        RefEq,
+        If(BlockType::Empty),
+    ];
+    throw_error(&mut marker_set, "Type already directly implements protocol");
+    marker_set.extend([
+        End,
+        LocalGet(0),
+        LocalGet(1),
+        GlobalGet(SENTINEL_GLOBAL),
+        Call(method_set),
+        GlobalGet(SENTINEL_GLOBAL),
+    ]);
+    b.function("protocol-marker-set", &[VALUE, VALUE], &[VALUE], &marker_set);
     // The compiler bridge may use a validated descriptor plan instead of
     // allocating a closure. Share the exact padding/copying/normalization body.
     b.function_with_locals(

@@ -240,13 +240,38 @@ fn cast(b: &Builder, name: &str, kind: Cast, raw: bool) -> Vec<Instruction<'stat
     let unbox = b.names["long-unbox"];
     let boxed = b.names["long-box"];
     let double = b.names["number-unbox"];
-    let mut code = vec![LocalGet(0), Call(b.names["number-test"]), I32Eqz, If(BlockType::Empty)];
+    let mut code = Vec::new();
+    let range = format!("Value out of range for {}: ", name.trim_start_matches("unchecked-"));
+    // Clojure integer casts accept characters (represented as one-unit UTF-16 strings, #806).
+    if let Cast::Checked(bits) | Cast::ObjectChecked(bits) | Cast::Unchecked(bits) = kind {
+        code.extend([
+            LocalGet(0), RefTestNonNull(HeapType::Concrete(STRING)), If(BlockType::Empty),
+            LocalGet(0), RefCastNonNull(HeapType::Concrete(STRING)), ArrayLen,
+            I32Const(1), I32Eq, If(BlockType::Empty),
+            LocalGet(0), RefCastNonNull(HeapType::Concrete(STRING)), I32Const(0),
+            ArrayGetU(STRING), I64ExtendI32U, LocalSet(1),
+        ]);
+        if bits < 32 {
+            let shift = I64Const(i64::from(64 - bits));
+            code.extend([LocalGet(1), shift.clone(), I64Shl, shift, I64ShrS]);
+            if !matches!(kind, Cast::Unchecked(_)) {
+                code.extend([LocalGet(1), I64Ne, If(BlockType::Empty),
+                    LocalGet(1), Call(b.names["long-string"]), LocalSet(3)]);
+                code.extend(throw_with_value(b, &range, 3));
+                code.extend([End, LocalGet(1)]);
+            }
+        } else {
+            code.push(LocalGet(1));
+        }
+        if !raw { code.push(Call(boxed)); }
+        code.extend([Return, End, End]);
+    }
+    code.extend([LocalGet(0), Call(b.names["number-test"]), I32Eqz, If(BlockType::Empty)]);
     code.extend(numeric::error(
         &format!("{name} requires a number operand"),
         nominal::ERROR_GLOBAL,
     ));
     code.push(End);
-    let range = format!("Value out of range for {}: ", name.trim_start_matches("unchecked-"));
     // Decimal's checked Object casts first use RT.longCast(doubleValue),
     // including that stage's Double diagnostic. Unchecked Number casts use
     // exact low integer bits instead, with no binary64 saturation.

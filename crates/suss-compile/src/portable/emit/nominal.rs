@@ -1006,6 +1006,15 @@ impl FunctionPlan<'_> {
                     .instruction(&LocalGet(arguments[1].0 as u32 + offset))
                     .instruction(&Call(index("instance-site-test")));
             }
+            Nominal::InlineMarker => {
+                function
+                    .instruction(&LocalGet(arguments[0].0 as u32 + offset))
+                    .instruction(&Call(index("constructor-descriptor")))
+                    .instruction(&LocalGet(arguments[1].0 as u32 + offset))
+                    .instruction(&runtime_abi::sentinel_in(runtime_abi::TRUE, sentinels))
+                    .instruction(&Call(index("protocol-method-set")))
+                    .instruction(&runtime_abi::sentinel_in(runtime_abi::TRUE, sentinels));
+            }
             Nominal::Set | Nominal::Marker => {
                 function
                     .instruction(&LocalGet(arguments[0].0 as u32 + offset))

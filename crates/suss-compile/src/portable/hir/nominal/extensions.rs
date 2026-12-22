@@ -21,7 +21,7 @@ impl Analyzer<'_> {
         // example by evaluating core source) defines ordinary user types.
         let runtime_class = |analyzer: &Self| matches!(&class.kind, Kind::Symbol(symbol)
             if analyzer.environment.resolve(analyzer.phase, symbol, class.span.clone())
-                .is_ok_and(|binding| matches!(binding, ResolvedBinding::Core { .. })));
+                .is_ok_and(|binding| matches!(binding, ResolvedBinding::Core { .. } | ResolvedBinding::NumericClass { .. })));
         let builtin = NativeKind::from_form(class).is_some()
             || matches!(&class.kind, Kind::Symbol(symbol) if symbol.namespace.is_some() || !self.locals.contains_key(&symbol.name))
                 && (self.named_global(class).is_ok_and(|global| self.privileged_definition(&global)) || runtime_class(self));
@@ -379,12 +379,17 @@ impl Analyzer<'_> {
                 ty: Type::Value,
                 kind: std::sync::Arc::new(Expression::Global(global.clone())),
             };
+            let marker_op = if context == MethodContext::Extension {
+                Nominal::Marker
+            } else {
+                Nominal::InlineMarker
+            };
             let marker = self.nominal(protocol_name, Nominal::Key(0), vec![protocol.clone()]);
-            effects.push(self.nominal(protocol_name, Nominal::Marker, vec![class.clone(), marker]));
+            effects.push(self.nominal(protocol_name, marker_op, vec![class.clone(), marker]));
             // Validate the live protocol value before publishing name membership.
             if global.namespace() != "suss.core" {
                 let marker = self.direct_marker(protocol_name, &global);
-                effects.push(self.nominal(protocol_name, Nominal::Marker, vec![class.clone(), marker]));
+                effects.push(self.nominal(protocol_name, marker_op, vec![class.clone(), marker]));
             }
             while index < args.len() && matches!(args[index].kind, Kind::List(_)) {
                 let method_form = &args[index];

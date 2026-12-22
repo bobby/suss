@@ -260,3 +260,46 @@ fn qualified_native_extension_updates_captured_dispatcher_across_namespaces_and_
         RuntimeNumber::Long(9)
     );
 }
+
+#[test]
+fn extend_type_rejects_protocol_already_implemented_inline_by_deftype() {
+    let mut session = Session::new().unwrap();
+    session
+        .eval(
+            "(defprotocol Shape (area [s]))
+             (defprotocol Extra (tag [s]))
+             (deftype Sq [n] Shape (area [_] (+ n 10)))
+             (deftype Rect [n])",
+        )
+        .unwrap();
+    assert!(eval_bool(&mut session, "(satisfies? Shape (Sq. 1))"));
+    assert_eq!(eval_number(&mut session, "(area (Sq. 1))"), RuntimeNumber::Long(11));
+
+    // Extending a protocol that deftype already implements inline must throw
+    // and leave the inline method intact (#810).
+    let err = session
+        .eval("(extend-type Sq Shape (area [s] (+ (.-n s) 20)))")
+        .unwrap_err();
+    assert!(
+        matches!(err, SessionError::Language(_)),
+        "expected language error when extending inline deftype protocol, got: {err:?}"
+    );
+    assert_eq!(eval_number(&mut session, "(area (Sq. 1))"), RuntimeNumber::Long(11));
+
+    // Extending a different protocol on Sq still works.
+    session
+        .eval("(extend-type Sq Extra (tag [s] (+ (.-n s) 100)))")
+        .unwrap();
+    assert!(eval_bool(&mut session, "(satisfies? Extra (Sq. 1))"));
+    assert_eq!(eval_number(&mut session, "(tag (Sq. 1))"), RuntimeNumber::Long(101));
+
+    // Re-extending a non-inline protocol still replaces its method.
+    session
+        .eval("(extend-type Rect Shape (area [s] (+ (.-n s) 1)))")
+        .unwrap();
+    assert_eq!(eval_number(&mut session, "(area (Rect. 5))"), RuntimeNumber::Long(6));
+    session
+        .eval("(extend-type Rect Shape (area [s] (+ (.-n s) 2)))")
+        .unwrap();
+    assert_eq!(eval_number(&mut session, "(area (Rect. 5))"), RuntimeNumber::Long(7));
+}

@@ -34,6 +34,8 @@ fn str_keeps_its_results() {
             (r#"(str "héllo" "→" "𝄞")"#, r#""héllo→𝄞""#),
             ("[(str 0) (str 7) (str -7) (str 1234567890) (str -1073741824) (str 9223372036854775807) (str -9223372036854775808) (str 10) (str -10)]",
              r#"["0" "7" "-7" "1234567890" "-1073741824" "9223372036854775807" "-9223372036854775808" "10" "-10"]"#),
+            ("[(string? (str inc)) (string? (str (fn [] 1))) (str \"fn=\" (fn [] 1))]",
+             r#"[true true "fn=#object[Function]"]"#),
         ] {
             assert_eq!(printed(&mut session, source), expected, "{source}");
         }

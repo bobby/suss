@@ -98,5 +98,9 @@
   {
     "source": "[(= Long Double) (= clojure.lang.BigInt BigInteger) (count #{Long Double clojure.lang.BigInt BigInteger clojure.lang.Ratio Number Class BigDecimal}) (get {Long :long Double :double clojure.lang.BigInt :bigint} (class 1N))]",
     "expected": "[false false 8 :bigint]"
+  },
+  {
+    "source": "(do (defprotocol Shape809 (area809 [s])) (extend-type String Shape809 (area809 [s] [:str s])) (extend-type Boolean Shape809 (area809 [b] [:bool b])) [(area809 \"s\") (satisfies? Shape809 \"s\") (area809 true) (satisfies? Shape809 false)])",
+    "expected": "[[:str \"s\"] true [:bool true] true]"
   }
 ]

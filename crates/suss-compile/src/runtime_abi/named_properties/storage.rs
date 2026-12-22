@@ -2,7 +2,20 @@
 use super::*;
 use Instruction::*;
 
-pub(super) fn properties(b: &mut Builder, equal: u32, normalize: u32, find: u32) {
+pub(super) fn properties(b: &mut Builder, equal: u32, normalize: u32, find: u32) -> Vec<u32> {
+    // Function.toString returns "#object[Function]" (#807) without exposing
+    // JS host reflection properties.
+    let fn_to_string = b.count;
+    b.functions.function(INVOKE);
+    let mut to_string_body = vec![];
+    name(&mut to_string_body, "#object[Function]");
+    let mut to_string_fn = Function::new([]);
+    for instruction in &to_string_body {
+        to_string_fn.instruction(instruction);
+    }
+    to_string_fn.instruction(&End);
+    b.code.function(&to_string_fn);
+    b.count += 1;
     for writing in [false, true] {
         // owner/name/(assigned value); payload/schema/index/fresh follow.
         let payload = if writing { 3 } else { 2 };
@@ -59,6 +72,21 @@ pub(super) fn properties(b: &mut Builder, equal: u32, normalize: u32, find: u32)
             body.push(Call(b.names["closure-property-get"]));
         }
         body.extend([Return, End]);
+        if !writing {
+            body.push(LocalGet(1));
+            name(&mut body, "toString");
+            body.extend([
+                Call(equal),
+                If(BlockType::Empty),
+                sentinel_value(NIL),
+                RefFunc(fn_to_string),
+                I32Const(0),
+                I32Const(0),
+                Call(b.names["closure-new"]),
+                Return,
+                End,
+            ]);
+        }
         reject_host_names(&mut body, equal, INHERITED_NAMES);
         reject_host_names(
             &mut body,
@@ -280,6 +308,7 @@ pub(super) fn properties(b: &mut Builder, equal: u32, normalize: u32, find: u32)
             &body,
         );
     }
+    vec![fn_to_string]
 }
 
 /// Check the descriptor and payload together before permitting a storage operation.
