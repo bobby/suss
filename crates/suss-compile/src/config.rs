@@ -44,6 +44,8 @@ pub struct SussConfig {
 /// Configuration for a single world
 #[derive(Debug, Clone)]
 pub struct WorldConfig {
+    /// Package this world as a browser module directory.
+    pub browser: bool,
     /// Path to the WIT file (relative to base_dir)
     pub wit: PathBuf,
     /// Output path for compiled component (relative to base_dir)
@@ -237,6 +239,7 @@ impl SussConfig {
             _ => return Err(CompileError::Config("World config must be a map".into())),
         };
 
+        let mut browser = false;
         let mut wit: Option<PathBuf> = None;
         let mut output: Option<PathBuf> = None;
         let mut namespace = None;
@@ -249,6 +252,11 @@ impl SussConfig {
         for (key, val) in map {
             match key {
                 Edn::Keyword(kw) => match kw.name.as_str() {
+                    "target" => match val {
+                        Edn::Keyword(k) if k.namespace.is_none() && k.name == "browser" => browser = true,
+                        Edn::Keyword(k) if k.namespace.is_none() && k.name == "component" => browser = false,
+                        _ => return Err(CompileError::Config("World :target must be :component or :browser".into())),
+                    },
                     "wit" => {
                         wit = Some(Self::parse_path(val)?);
                     }
@@ -294,6 +302,7 @@ impl SussConfig {
             return Err(CompileError::Config("Choose either :imports :wasi or an explicit import map".into()));
         }
         Ok(WorldConfig {
+            browser,
             wit: wit.ok_or_else(|| CompileError::Config("World config missing :wit".into()))?,
             output: output
                 .ok_or_else(|| CompileError::Config("World config missing :output".into()))?,

@@ -3,6 +3,8 @@
 //! Uses WASM compilation + wasmtime for all expression evaluation.
 
 mod args;
+#[cfg(not(target_family = "wasm"))]
+mod browser;
 mod component;
 #[cfg(unix)]
 mod terminal_input;
@@ -106,8 +108,8 @@ fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
         args::Command::RunFile { path } => {
             run_file(&path);
         }
-        args::Command::CompileFile { source, world_wit, wit_world, src_paths, exports, imports, output, optimize, compile_fuel } => {
-            compile_source(Some(&source), None, &world_wit, wit_world.as_deref(), &src_paths, &exports, &imports, &output, optimize, compile_fuel);
+        args::Command::CompileFile { browser, source, world_wit, wit_world, src_paths, exports, imports, output, optimize, compile_fuel } => {
+            compile_source(browser, Some(&source), None, &world_wit, wit_world.as_deref(), &src_paths, &exports, &imports, &output, optimize, compile_fuel);
         }
         args::Command::Main { namespace, args } => {
             let wasm = build_main(&flags, None, &namespace, &[], None);
@@ -133,11 +135,11 @@ fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
             println!("Compiled {} -> {output} ({} bytes)", source.as_ref().unwrap_or(&namespace), wasm.len());
             println!("Run with: suss run {output}");
         }
-        args::Command::CompileNamespace { namespace, src_paths, world_wit, wit_world, exports, imports, output, optimize, compile_fuel } => {
-            compile_source(None, Some(&namespace), &world_wit, wit_world.as_deref(), &src_paths, &exports, &imports, &output, optimize, compile_fuel);
+        args::Command::CompileNamespace { browser, namespace, src_paths, world_wit, wit_world, exports, imports, output, optimize, compile_fuel } => {
+            compile_source(browser, None, Some(&namespace), &world_wit, wit_world.as_deref(), &src_paths, &exports, &imports, &output, optimize, compile_fuel);
         }
-        args::Command::CompileProject { world, config_path, optimize, compile_fuel, check } => {
-            compile_project(&flags, world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
+        args::Command::CompileProject { browser, world, config_path, optimize, compile_fuel, check } => {
+            compile_project(browser, &flags, world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
         }
         args::Command::Cache { action } => cache_command(action),
         args::Command::Analyze { file, namespace, src_paths, emit, pretty, compile_fuel } => {
@@ -242,6 +244,7 @@ fn run_file(path: &str) {
 
 /// Compile native file or namespace input through the shared portable pipeline.
 fn compile_source(
+    browser: bool,
     source_path: Option<&str>,
     namespace: Option<&str>,
     wit_path: &str,
@@ -345,6 +348,11 @@ fn compile_source(
     );
     match result {
         Ok(wasm) => {
+            #[cfg(not(target_family = "wasm"))]
+            if browser {
+                browser::publish(std::path::Path::new(output_path), &wasm);
+                return;
+            }
             if let Err(error) = build_cache::write_output(std::path::Path::new(output_path), &wasm) {
                 eprintln!("Error writing output file '{output_path}': {error}");
                 std::process::exit(1);
@@ -420,6 +428,7 @@ fn build_main(
 
 /// Compile a project from deps.sus configuration
 fn compile_project(
+    browser: bool,
     flags: &args::GlobalFlags,
     world: Option<&str>,
     config_path: Option<&str>,
@@ -453,6 +462,9 @@ fn compile_project(
             let engine = component::engine()?;
             for (name, bytes) in worlds {
                 config.output_path(&name).map_err(|e| e.to_string())?;
+                if browser || config.worlds[&name].browser {
+                    browser::package(&bytes)?;
+                }
                 wasmtime::component::Component::new(&engine, bytes)
                     .map_err(|e| format!("Invalid component {name}: {e:#}"))?;
                 println!("Checked {name}");
@@ -514,6 +526,11 @@ fn compile_project(
                 // Get the output path from config
                 match config.output_path(world_name) {
                     Ok(output_path) => {
+                        #[cfg(not(target_family = "wasm"))]
+                        if browser || config.worlds[world_name].browser {
+                            browser::publish(&output_path, wasm);
+                            continue;
+                        }
                         // Create parent directories if needed
                         if let Some(parent) = output_path.parent() {
                             if !parent.exists() {

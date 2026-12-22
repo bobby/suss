@@ -1,0 +1,10 @@
+Generated with Suss (MIT OR Apache-2.0).
+https://github.com/bobby/suss
+
+The Suss runtime includes adapted Clojure and ClojureScript core code
+under the Eclipse Public License 1.0. See LICENSE-EPL and the source
+provenance in https://github.com/bobby/suss/tree/main/runtime/core-import.
+
+JavaScript bindings generated with Bytecode Alliance js-component-bindgen
+(Apache-2.0 WITH LLVM-exception).
+https://github.com/bytecodealliance/jco
