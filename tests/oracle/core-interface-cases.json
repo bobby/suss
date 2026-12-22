@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "f7cd7dea50e4e9c9fc7b14341a6d0c7bcc45024555e7f35cefbe9e21cd867010",
+  "cases-sha256": "7fb25339881da003e00bce739ef06f7931b3fce7d10bdde609a1aeaed1435561",
   "cases": [
     {
       "id": "source-adapter-initial-direct-marker",
