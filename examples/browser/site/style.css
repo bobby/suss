@@ -28,7 +28,7 @@ button:hover, select:hover, .open:hover { background: #f0f7f4 }
 button:focus-visible, select:focus-visible, .open:focus-within, summary:focus-visible {
   outline: 3px solid #339fbd; outline-offset: 2px;
 }
-.open { margin-left: auto; position: relative }
+.open { margin-left: auto; position: relative; overflow: hidden }
 .open input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer }
 .heading, .time { justify-content: space-between }
 .heading { margin: 26px 0 18px }

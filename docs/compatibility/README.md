@@ -8,6 +8,20 @@ WASI monotonic waits, UTF-8 streaming, explicit close and instance disposal
 with a local HTTP server. [The host API](../runtime/browser.md#browser-host-capabilities)
 lists its grant and error policies.
 
+The [browser corpus](../../tests/browser/cases.json) reuses portable and
+ordered-effect JVM cases and adds numeric and channel lifecycle examples.
+The [package test](../../tests/browser/package.test.mjs) compiles one WIT
+world, checks the component digest, calls each export on Wasmtime and compares
+typed results on each browser. A lone surrogate crosses as its UTF-16 code
+units packed into a long. Floating point checks preserve signed zero.
+Explicit projections extract the selected components of ratios, collections,
+errors and effect traces without calling guest equality or a guest printer.
+The async stress case counts allocations and releases at the core memory
+boundary and reads the guest's private operation, retirement and wake counters
+after every pair of calls. This covers canonical allocations and scheduler
+ownership, not the host engine's GC heap size. See the
+[supported profile](../runtime/browser.md#supported-test-profile).
+
 [Channel and go compatibility](../runtime/csp.md#scope-and-verification)
 maps the supported API to selected core.async 1.9.865 tests. The native
 scheduler cases exercise parking, selection and cancellation. The typed

@@ -186,3 +186,23 @@ try {
 Run `npm run test:browser-bridge` with the same prerequisites as the direct
 suite. The test uses a local HTTP server and checks the connection closes
 when the consumer stops reading.
+
+## Supported test profile
+
+Use a browser with WasmGC, typed function references, tail calls, Wasm
+exceptions, bigint, UTF-16 decoding, well-formed string checks and Web
+Crypto on a secure origin. The request host also uses Fetch, streaming
+decoders and AbortController. Browser CI installs the three engines selected
+by the Playwright lockfile. Run `npm run test:browser` after the full install.
+The runner prints actual engine versions, including a locally selected
+Chromium binary, and fails if any selected browser cannot launch.
+
+The locally tested profile on Linux x86-64 is Chromium 154.0.8037.97,
+Firefox 162.0.1 and Playwright WebKit 27.2. These versions identify known
+test configurations. Older releases, shipping Safari and mobile OS builds
+remain unassessed. A narrow viewport test covers layout only.
+
+[Relay](../../examples/browser/README.md) demonstrates the two deployment
+modes with shared analysis code. Its
+[comparison with ClojureScript](../../experiments/runtime-comparison/browser.md)
+uses the same capture and measures startup and DOM update costs separately.

@@ -19,7 +19,11 @@ test("Relay replay and import-free library use the same trace model", { timeout:
   const server = run(cli, ["run", "library.wasm", "--invoke", "trace-p95", "--", text], dir);
   assert.equal(server.trim(), "935");
 
-  const url = await serve(t, dir);
+  // A separate web root contains only the static distribution and transpiled consumer.
+  const root = await stage(t);
+  await cp(join(dir, "site"), join(root, "site"), { recursive: true });
+  await cp(join(dir, "consumer.js"), join(root, "consumer.js"));
+  const url = await serve(t, root);
   await browsers(t, url, async page => {
     const summary = await page.evaluate(async text => (await import("/consumer.js")).analyze(text), text);
     assert.deepEqual(summary, { rejected: 0, total: 96, checkoutErrors: 9, p95: 935, slowest: "9007199254741053" });
