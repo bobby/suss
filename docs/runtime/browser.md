@@ -123,3 +123,64 @@ The suite uses the test-profile binary under `target/debug` or
 `SUSS_CHROMIUM` selects a local Chromium executable. The package suite
 also exercises standalone Jco CLI transpilation of the same component,
 with `--instantiation async --bindgen-enable-wasm-exnref`.
+
+## Browser host capabilities
+
+Use the [browser interfaces](../../runtime/browser/browser.wit) in a
+`wit/deps/` directory. Import the interfaces the application uses in its
+[world](../../tests/browser/bridge/wit/app.wit). Map their functions to
+qualified source vars in [deps.sus](../../tests/browser/bridge/deps.sus).
+The compiler resolves `wasi:clocks/monotonic-clock@0.3.1` from the pinned
+release. The browser host handles timing with the browser's actual clock
+precision and scheduling delays. Filesystem and socket interfaces are
+unsupported browser capabilities.
+
+To grant access to the [bridge example](../../tests/browser/bridge/app.sus),
+create one host per instance. Only grant elements the guest may read and
+replace with plain text. Use a fresh host when remounting.
+
+```js
+import { initialize } from "./pkg/index.js";
+import { createBrowserHost } from "./pkg/host.js";
+
+const host = createBrowserHost({
+  elements: {
+    start: document.querySelector("button"),
+    field: document.querySelector("input"),
+    status: document.querySelector("output")
+  },
+  requests: { data: "/events" },
+  log: message => console.log(message),
+  timers: true
+});
+const app = await initialize(host.imports);
+try {
+  const [label, text] = await Promise.all([app.listen(), app.load("data")]);
+  console.log(label, text);
+} finally {
+  app._util.stop();
+}
+```
+
+- A subscription uses an instance-local handle. `next` returns the granted
+  element's value on click, input or change. A closed subscription returns
+  None. The queue holds the most recent 32 events by default. Override
+  `eventLimit` to change the bound. Only one read may wait per subscription.
+- Requests are GETs to named HTTP(S) URLs. Credentials are omitted, redirects
+  fail and normal browser origin policy applies. The first pull starts the
+  request. Each subsequent pull returns the next decoded UTF-8 chunk.
+  EOF is Ok(None). HTTP, read and cancellation errors are ordinary Err
+  values. Close the handle in a source `finally` when leaving early.
+- Explicitly closing a handle releases the listener or aborts the request.
+  Stopping an instance rejects pending calls with `AbortError` and disposes
+  the host. A rejected provider Promise invalidates the instance and rejects
+  outstanding calls. Use a WIT result for recoverable failures.
+- Custom async providers receive an additional `AbortSignal` after the WIT
+  arguments. A provider can use it to release work on cancellation. Async
+  import results can include options and tagged results. Use `undefined` for
+  None and `{tag: "ok", val: ...}` or `{tag: "err", val: ...}` for results.
+  Directly nested options are unsupported.
+
+Run `npm run test:browser-bridge` with the same prerequisites as the direct
+suite. The test uses a local HTTP server and checks the connection closes
+when the consumer stops reading.
