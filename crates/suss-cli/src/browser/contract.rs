@@ -42,6 +42,53 @@ fn value(resolve: &Resolve, ty: Type) -> Result<(&'static str, &'static str), St
     })
 }
 
+// Async imports always receive a result pointer. Derive discriminant payload
+// offsets from the same wasm32 canonical layouts as the component compiler.
+fn completion(
+    resolve: &Resolve,
+    sizes: &wit_parser::SizeAlign,
+    ty: Option<Type>,
+) -> Result<(Value, String), String> {
+    use wit_parser::Int;
+    if let Some(Type::Id(id)) = ty {
+        match &resolve.types[id].kind {
+            TypeDefKind::Type(inner) => return completion(resolve, sizes, Some(*inner)),
+            TypeDefKind::Option(inner) => {
+                let (item, ts) = completion(resolve, sizes, Some(*inner))?;
+                if item.get("option").is_some() {
+                    return Err(
+                        "Nested optional browser host responses require an explicit tag".into(),
+                    );
+                }
+                let offset = sizes
+                    .payload_offset(Int::U8, [None, Some(inner)])
+                    .size_wasm32();
+                return Ok((
+                    json!({"option":item,"offset":offset}),
+                    format!("{ts} | undefined"),
+                ));
+            }
+            TypeDefKind::Result(r) => {
+                let (ok, ot) = completion(resolve, sizes, r.ok)?;
+                let (err, et) = completion(resolve, sizes, r.err)?;
+                let offset = sizes
+                    .payload_offset(Int::U8, [r.ok.as_ref(), r.err.as_ref()])
+                    .size_wasm32();
+                return Ok((
+                    json!({"ok":ok,"err":err,"offset":offset}),
+                    format!(r#"{{tag: "ok", val: {ot}}} | {{tag: "err", val: {et}}}"#),
+                ));
+            }
+            _ => (),
+        }
+    }
+    let (kind, ts) = ty
+        .map(|t| value(resolve, t))
+        .transpose()?
+        .unwrap_or(("void", "void"));
+    Ok((json!(kind), ts.into()))
+}
+
 fn function(
     resolve: &Resolve,
     f: &Function,
@@ -68,12 +115,20 @@ fn function(
         params.push(kind);
         args.push(format!("arg{i}: {ty}"));
     }
-    let (result, ty) = f
-        .result
-        .map(|t| value(resolve, t))
-        .transpose()?
-        .unwrap_or(("void", "void"));
     let asynchronous = f.kind.is_async();
+    let (result, ty) = if asynchronous && import {
+        args.push("signal: AbortSignal".into());
+        let mut sizes = wit_parser::SizeAlign::default();
+        sizes.fill(resolve);
+        completion(resolve, &sizes, f.result)?
+    } else {
+        let (kind, ty) = f
+            .result
+            .map(|t| value(resolve, t))
+            .transpose()?
+            .unwrap_or(("void", "void"));
+        (json!(kind), ty.to_owned())
+    };
     let ret = if asynchronous {
         format!("Promise<{ty}>")
     } else {
@@ -94,6 +149,9 @@ pub(super) fn decode(bytes: &[u8], files: &mut Files) -> Result<Value, String> {
     let mut imports = json!({});
     for (key, item) in &world.imports {
         let name = resolve.name_world_key(key);
+        if name.starts_with("wasi:filesystem/") || name.starts_with("wasi:sockets/") {
+            return Err(format!("Unsupported browser capability {name}"));
+        }
         match item {
             WorldItem::Function(f) => imports[&name] = function(&resolve, f, &name, true, &mut ts)?,
             WorldItem::Interface { id, .. } => {

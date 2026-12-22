@@ -17,6 +17,21 @@ fn digest(bytes: &[u8]) -> String {
 pub(super) fn package(component: &[u8]) -> Result<Files, String> {
     let mut files = Files::new();
     let contract = contract::decode(component, &mut files)?;
+    if contract["imports"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .any(|key| key.starts_with("suss:browser/") || key.starts_with("wasi:clocks/"))
+    {
+        files.insert(
+            "host.js".into(),
+            include_bytes!("../../../runtime/browser/host.js").to_vec(),
+        );
+        files.insert(
+            "host.d.ts".into(),
+            include_bytes!("../../../runtime/browser/host.d.ts").to_vec(),
+        );
+    }
     let links = plan::extract(component, &mut files)?;
     let js = [
         include_str!("browser/values.js"),

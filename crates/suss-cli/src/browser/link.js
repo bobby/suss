@@ -4,7 +4,7 @@ const world = __SUSS_WORLD__;
 export async function instantiate(compile, imports) {
   const modules = await Promise.all(links.filter(([op]) => op === "module").map(([, name]) => compile(name)));
   const instances = [], functions = [], memories = [], interfaces = [], components = [];
-  const tasks = taskHost();
+  const tasks = taskHost(imports[Symbol.for("suss.browser.dispose")]);
   const root = Object.create(null);
   root._util = { stop: tasks.stop };
 
@@ -22,7 +22,7 @@ export async function instantiate(compile, imports) {
       const args = spec.params.map(kind => pair(kind)
         ? values.lift(kind, raw[i++], raw[i++]) : values.lift(kind, raw[i++]));
       const save = value => values.store(spec.result, value, raw[i]);
-      if (options.async) return tasks.start(() => call(...args), save);
+      if (options.async) return tasks.start(signal => call(...args, signal), save);
       return save(call(...args));
     };
   }

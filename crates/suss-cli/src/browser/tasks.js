@@ -1,6 +1,6 @@
 // Canonical callback adapter for Suss's async driver. The guest owns the
 // scheduler, continuations, task scopes and cancellation of descendants.
-function taskHost() {
+function taskHost(dispose) {
   const pending = new Set(), handles = new Map();
   let current, next = 1, stopped = false;
   function check() {
@@ -29,9 +29,12 @@ function taskHost() {
     else task.resolve(task.value);
   }
   function stop(error = new DOMException("Suss instance stopped", "AbortError")) {
+    if (stopped) return;
     stopped = true;
+    for (const item of handles.values()) item.controller?.abort();
     for (const task of pending) finish(task, error);
     handles.clear();
+    dispose?.();
   }
   function dispatch(task, call) {
     if (!pending.has(task)) return;
@@ -78,10 +81,10 @@ function taskHost() {
   }
   function start(call, save) {
     const owner = current;
-    const item = { owner, status: 1 };
+    const item = { owner, status: 1, controller: new AbortController() };
     const id = allocate(item);
     Promise.resolve().then(() => {
-      if (handles.has(id)) return call();
+      if (handles.has(id)) return call(item.controller.signal);
     }).then(value => {
       if (!handles.has(id)) return;
       save(value);
@@ -103,7 +106,12 @@ function taskHost() {
       notify(id);
     },
     drop: id => handles.delete(id),
-    cancel: id => handles.get(id).status === 2 ? 2 : 4,
+    cancel(id) {
+      const item = handles.get(id);
+      if (item.status === 2) return 2;
+      item.controller.abort();
+      return 4;
+    },
     cancelTask() {
       current.returned = true;
       current.failure = new DOMException("Suss task cancelled", "AbortError");

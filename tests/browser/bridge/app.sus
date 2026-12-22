@@ -1,0 +1,37 @@
+(ns app (:require [host] [suss.async] [suss.result :as result])
+  (:require-macros [suss.async :refer [future await]]))
+
+(def subscription (atom nil))
+(def request (atom nil))
+
+(defn listen []
+  (future
+    (let [handle (host/listen "start" "click")]
+      (reset! subscription handle)
+      (try
+        (if-some [value (await (host/next-event handle))]
+          (let [label (str value ":" (host/value "field"))]
+            (await (host/wait-for 1000000))
+            (host/log label)
+            (host/set-text "status" label)
+            label)
+          "closed")
+        (finally (host/unlisten handle))))))
+
+(defn load [key]
+  (future
+    (let [id (host/open key)]
+      (reset! request id)
+      (try
+        (loop [text ""]
+          (let [response (await (host/read id))]
+            (if (result/err? response)
+              (result/match response identity (fn [e] (str "error:" e)))
+              (if-some [chunk (result/unwrap! response)]
+                (recur (str text chunk)) text))))
+        (finally (host/close id))))))
+
+(defn stop []
+  (when-some [id @subscription] (host/unlisten id))
+  (when-some [id @request] (host/close id))
+  nil)
