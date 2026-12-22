@@ -34,7 +34,7 @@ fn packed_aget_and_aset_keep_their_results() {
             (r#"(let [a (double-array 2)] (try (aset a 5 1.0) (catch :default e (ex-message e))))"#, r#""Index 5 out of bounds for length 2""#),
             (r#"(let [a (int-array 2)] (try (aset a 0 3000000000) (catch :default e (ex-message e))))"#, r#""integer overflow""#),
             (r#"(let [a (byte-array 2)] (try (aset a 0 200) (catch :default e (ex-message e))))"#, r#""Value out of range for byte: 200""#),
-            (r#"(let [a (long-array 2)] (try (aset a 0 "x") (catch :default e (ex-message e))))"#, r#""long requires a number operand""#),
+            (r#"(let [a (long-array 2)] (try (aset a 0 "bad") (catch :default e (ex-message e))))"#, r#""long requires a number operand""#),
             (r#"(let [a (double-array 2)] (try (aset a 0 nil) (catch :default e (ex-message e))))"#, r#""double requires a number operand""#),
             (r#"(let [a (long-array 3)] (try (aget a 3000000000) (catch :default e (ex-message e))))"#, r#""integer overflow""#),
             (r#"(let [a (to-array [1 2 3])] [(aget a 1) (aset a 1 :x) (vec a)])"#, r#"[2 :x [1 :x 3]]"#),
