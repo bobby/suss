@@ -1,0 +1,56 @@
+(ns trace.model (:require [clojure.string :as string]))
+
+;; An immutable capture. Keep IDs as strings, including leading zeros and
+;; integers beyond JavaScript's exact range. Input order breaks latency ties.
+(defn decode [line]
+  (let [fields (string/split line #"\t" -1)]
+    (when (= 6 (count fields))
+      (let [[time service path code ms id] fields
+            status (parse-long code)
+            latency (parse-long ms)]
+        (when (and (re-matches #"[0-9][0-9]:[0-5][0-9]:[0-5][0-9]" time)
+                   (< (parse-long (subs time 0 2)) 24)
+                   (not (string/blank? service)) (not (string/blank? id))
+                   (string/starts-with? path "/")
+                   status (<= 100 status 599) latency (<= 0 latency 3600000))
+          {:time time :service service :path path :status status
+           :ms latency :id id :error (>= status 400)})))))
+
+(defn parse [text]
+  (reduce (fn [capture line]
+            (if (string/blank? line) capture
+                (if-let [row (decode line)]
+                  (update capture :rows conj row)
+                  (update capture :invalid inc))))
+          {:rows [] :invalid 0} (string/split-lines text)))
+
+(defn select-rows [rows service outcome]
+  (filterv (fn [row]
+             (and (or (= service "") (= (:service row) service))
+                  (case outcome
+                    "error" (:error row)
+                    "ok" (not (:error row))
+                    "" true
+                    false)))
+           rows))
+
+(defn ordered [rows order]
+  (case order
+    "slow" (vec (sort-by :ms > rows))
+    "fast" (vec (sort-by :ms rows))
+    (vec (reverse rows))))
+
+;; Nearest rank on a latency-ordered sample. Zero denotes an empty selection.
+(defn percentile [ascending rank]
+  (let [n (count ascending)]
+    (if (pos? n)
+      (:ms (nth ascending (quot (dec (* (min 100 (max 1 rank)) n)) 100)))
+      0)))
+
+(defn summary [rows]
+  (let [ascending (ordered rows "fast")]
+    {:count (count rows)
+     :errors (count (filter :error rows))
+     :p50 (percentile ascending 50)
+     :p95 (percentile ascending 95)
+     :max (percentile ascending 100)}))

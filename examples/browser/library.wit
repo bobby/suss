@@ -1,0 +1,9 @@
+package relay:trace@0.1.0;
+
+world library {
+  export ingest: func(text: string) -> u32;
+  export trace-p95: func(text: string) -> u32;
+  export matching: func(service: string, outcome: string) -> u32;
+  export percentile: func(service: string, outcome: string, rank: u32) -> u32;
+  export slowest-id: func(service: string, outcome: string) -> string;
+}

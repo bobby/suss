@@ -45,3 +45,7 @@ __pycache__/
 /node_modules/
 
 /tests/browser/package/dist/
+
+# Generated packages for the browser examples
+/examples/browser/site/app/
+/examples/browser/site/library/

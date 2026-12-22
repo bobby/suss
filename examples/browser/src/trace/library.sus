@@ -1,0 +1,23 @@
+(ns trace.library (:require [trace.model :as model]))
+
+(def capture (atom []))
+
+(defn ^:export ingest [text]
+  (let [data (model/parse text)]
+    (reset! capture (:rows data))
+    (:invalid data)))
+
+(defn selected [service outcome]
+  (model/select-rows @capture service outcome))
+
+(defn ^:export matching [service outcome]
+  (count (selected service outcome)))
+
+(defn ^:export percentile [service outcome rank]
+  (model/percentile (model/ordered (selected service outcome) "fast") rank))
+
+(defn ^:export slowest-id [service outcome]
+  (or (:id (first (model/ordered (selected service outcome) "slow"))) ""))
+
+(defn ^:export trace-p95 [text]
+  (model/percentile (model/ordered (:rows (model/parse text)) "fast") 95))

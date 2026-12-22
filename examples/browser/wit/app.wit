@@ -1,0 +1,20 @@
+package relay:viewer@0.1.0;
+
+interface display {
+  services: func(names: string);
+  bar: func(slot: u32, latency: u32, maximum: u32, failed: bool);
+  row: func(slot: u32, time: string, service: string, route: string,
+            status: u32, latency: u32, selected: bool);
+}
+
+world app {
+  import display;
+  import suss:browser/dom@0.1.0;
+  import suss:browser/events@0.1.0;
+  import suss:browser/requests@0.1.0;
+  import suss:browser/console@0.1.0;
+  import wasi:clocks/monotonic-clock@0.3.1;
+  export start: async func();
+  export inspect: func(text: string);
+  export watch: async func(control: string, event: string);
+}

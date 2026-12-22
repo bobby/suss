@@ -1,0 +1,22 @@
+{:src-paths ["src"]
+ :worlds {:app {:namespace trace.app :wit "wit" :wit-world "app"
+                :imports {"suss:browser/dom@0.1.0#set-text" host/set-text
+                          "relay:viewer/display@0.1.0#bar" view/bar
+                          "relay:viewer/display@0.1.0#services" view/services
+                          "relay:viewer/display@0.1.0#row" view/row
+                          "suss:browser/dom@0.1.0#value" host/value
+                          "suss:browser/events@0.1.0#listen" host/listen
+                          "suss:browser/events@0.1.0#next" host/next-event
+                          "suss:browser/events@0.1.0#close" host/unlisten
+                          "suss:browser/requests@0.1.0#open" host/open
+                          "suss:browser/requests@0.1.0#read" host/read
+                          "suss:browser/requests@0.1.0#close" host/close
+                          "suss:browser/console@0.1.0#log" host/log
+                          "wasi:clocks/monotonic-clock@0.3.1#now" host/now
+                          "wasi:clocks/monotonic-clock@0.3.1#get-resolution" host/resolution
+                          "wasi:clocks/monotonic-clock@0.3.1#wait-for" host/wait-for
+                          "wasi:clocks/monotonic-clock@0.3.1#wait-until" host/wait-until}
+                :exports {"start" trace.app/start "inspect" trace.app/inspect "watch" trace.app/watch}
+                :target :browser :output "site/app"}
+          :library {:namespace trace.library :wit "library.wit"
+                    :target :browser :output "site/library"}}}
