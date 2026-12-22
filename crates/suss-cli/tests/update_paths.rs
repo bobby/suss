@@ -1,6 +1,5 @@
-//! assoc replaces a hash map's value through the runtime (#443) and adds a
-//! key in two places of its trie (#801), and anything else goes through
-//! core; multiplication of two small longs, bit-count and
+//! assoc replaces a hash map's value through the runtime, and anything else
+//! through core (#443); multiplication of two small longs, bit-count and
 //! vector-of's conj take shorter paths too. All answer as Clojure does.
 use suss_cli::portable_session::Session;
 
@@ -42,18 +41,7 @@ fn updates_answer_as_clojure_does() {
             // Equality, hashing and metadata of an updated map.
             ("(let [n (assoc m 1 :one)] [(= n (assoc (into {} m) 1 :one)) (= (hash n) (hash (assoc (into {} m) 1 :one)))])", "[true true]"),
             ("(meta (assoc (with-meta m {:tag 1}) 2 :two))", "{:tag 1}"),
-            // New keys of the runtime's two places (#801), against the maps
-            // transients build: count, equality, hash, order and old maps.
-            ("(let [ks (map (fn [i] (keyword (str \"w\" i))) (range 3000)) a (reduce (fn [m k] (assoc m k (name k))) {} ks) t (persistent! (reduce (fn [m k] (assoc! m k (name k))) (transient {}) ks))] [(count a) (= a t) (= (hash a) (hash t)) (= (seq a) (seq t)) (get a :w2999)])", "[3000 true true true \"w2999\"]"),
-            ("(let [ks (map (fn [i] (* i 7919)) (range -1500 1500)) a (reduce (fn [m k] (assoc m k (- k))) {} ks) t (into {} (map (fn [k] [k (- k)])) ks)] [(count a) (= a t) (= (hash a) (hash t)) (= (seq a) (seq t)) (get a -7919)])", "[3000 true true true 7919]"),
-            ("(let [a (assoc m 5000 1) b (assoc m 6000 2)] [(count m) (count a) (count b) (contains? a 6000) (contains? m 5000) (get b 6000) (= (dissoc a 5000) m)])", "[1024 1025 1025 false false 2 true]"),
-            ("(let [n (assoc (with-meta (assoc m nil 0) {:tag 1}) 7000 :new)] [(meta n) (count n) (get n nil) (get n 7000)])", "[{:tag 1} 1026 0 :new]"),
-            // A bitmap node's last bit, which takes its bitmap past an i31.
-            ("(let [base (zipmap (range 100 109) (range 9)) ks (take 12 (filter (fn [k] (= 31 (bit-and (hash k) 31))) (range 200 100000))) a (reduce (fn [m k] (assoc m k k)) base ks) t (into base (map (fn [k] [k k])) ks)] [(count ks) (count a) (= a t) (= (seq a) (seq t)) (every? (fn [k] (= k (get a k))) ks)])", "[12 21 true true true]"),
-            // Other keys beside them, a node that becomes an array node and
-            // a slot two keys share: core's paths, in one map.
-            ("(let [ks (concat (range 40) [\"s\" 1.5 nil [1 2] 'sym 4294967296] (map (fn [i] (keyword (str \"m\" i))) (range 200))) a (reduce (fn [m k] (assoc m k [k])) {} ks) t (into {} (map (fn [k] [k [k]])) ks)] [(count a) (= a t) (= (hash a) (hash t)) (= (seq a) (seq t))])", "[246 true true true]"),
-            // Other keys and other collections: core's paths.
+            // New keys, other keys and other collections: core's paths.
             ("(let [n (assoc m 5000 :new)] [(count n) (get n 5000) (count m)])", "[1025 :new 1024]"),
             ("(let [n (assoc m nil :nil)] [(count n) (get n nil) (contains? m nil)])", "[1025 :nil false]"),
             ("(let [n (assoc m \"s\" 1 1.5 2)] [(count n) (get n \"s\") (get n 1.5)])", "[1026 1 2]"),

@@ -63,7 +63,7 @@ identical-value ifn-apply-method ifn-call-method ifn-live-dispatcher-new instanc
 integer-bigint-base integer-compare integer-float integer-test invoke invoke-arithmetic-add
 invoke-arithmetic-divide invoke-arithmetic-multiply invoke-arithmetic-subtract js-method-invoke
 keyword-intern language-error-canonical? language-exception list-captured list-owner-env
-long-box-f64 long-box-i32 long-box-u32 long-string long-test map-assoc-add map-assoc-node map-lookup
+long-box-f64 long-box-i32 long-box-u32 long-string long-test map-assoc-node map-lookup
 named-field-slot named-property-get named-property-set named-site-get named-site-set
 native-identical-test native-local-field-set native-satisfies-function native-value-kind
 native-var-metadata-define nil nominal-source-constructor-new nominal-source-constructor-plan
