@@ -122,8 +122,8 @@ work measured `word-frequencies` at
 and
 [5.46× on a Xeon 6975P-C](https://github.com/bobby/suss/actions/runs/50943504473).
 The program closest to 5× also changes with the CPU. The comparison
-therefore fails a program only past 6× and reports any program between 5×
-and 6× as short of the target. The check that no program regresses beyond
+therefore fails a required program only past 6× and reports every program
+over 5× as short of the target. The check that no program regresses beyond
 the two revisions' timing spreads is unchanged.
 
 ## Five Clojure Runtimes

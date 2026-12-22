@@ -22,9 +22,9 @@ on each side of its guest heap. An out-of-range heap reference then faults
 instead of needing a compiled bounds check before every object access. This
 guard is never resident and does not raise `SUSS_GC_MAX_MIB`.
 
-A Linux process with a limit on its address space (`ulimit -v`) reserves no
-guard and keeps the bounds checks, so it starts within the same limit as
-before and runs heap-heavy code more slowly.
+A Linux process with a limit on its address space (`ulimit -v`) reserves only
+Wasmtime's default guard and keeps the bounds checks, so it starts within the
+same limit as before and runs heap-heavy code more slowly.
 
 ```sh
 SUSS_COMPILER_MIB=128 suss check --config deps.sus
