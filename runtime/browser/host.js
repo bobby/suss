@@ -10,6 +10,9 @@ export function createBrowserHost({ elements, requests, log, timers = false, eve
     if (!Object.hasOwn(table, name)) throw new Error("Missing browser capability " + name);
     return table[name];
   }
+  function textValue(element) {
+    return String(element.value ?? "");
+  }
   function allocate(table, item) {
     if (next > 0xffffffff) throw new RangeError("Browser handles exhausted");
     table.set(next, item);
@@ -20,7 +23,7 @@ export function createBrowserHost({ elements, requests, log, timers = false, eve
   if (elements) {
     imports["suss:browser/dom@0.1.0"] = {
       setText(name, text) { grant(elements, name).textContent = text; },
-      value(name) { return grant(elements, name).value; }
+      value(name) { return textValue(grant(elements, name)); }
     };
     imports["suss:browser/events@0.1.0"] = {
       listen(name, event) {
@@ -29,7 +32,7 @@ export function createBrowserHost({ elements, requests, log, timers = false, eve
         const queue = [];
         const item = { queue, close };
         function receive() {
-          const value = element.value ?? "";
+          const value = textValue(element);
           if (item.resolve) {
             const resolve = item.resolve;
             item.resolve = undefined;
@@ -51,9 +54,10 @@ export function createBrowserHost({ elements, requests, log, timers = false, eve
       async next(id, signal) {
         const item = events.get(id);
         if (!item) return undefined;
-        if (item.queue.length) return item.queue.shift();
         if (item.resolve) throw new Error("Concurrent event read");
         const abort = () => { item.close(); events.delete(id); };
+        if (signal?.aborted) { abort(); return undefined; }
+        if (item.queue.length) return item.queue.shift();
         signal?.addEventListener("abort", abort, { once: true });
         try { return await new Promise(resolve => { item.resolve = resolve; }); }
         finally { signal?.removeEventListener("abort", abort); }
@@ -78,6 +82,10 @@ export function createBrowserHost({ elements, requests, log, timers = false, eve
         const item = bodies.get(id);
         if (!item) return { tag: "err", val: "closed" };
         if (item.reading) return { tag: "err", val: "busy" };
+        if (signal?.aborted) {
+          closeRequest(id);
+          return { tag: "err", val: "closed" };
+        }
         item.reading = true;
         const abort = () => closeRequest(id);
         signal?.addEventListener("abort", abort, { once: true });
@@ -115,11 +123,13 @@ export function createBrowserHost({ elements, requests, log, timers = false, eve
   }
 
   if (timers) {
-    const now = () => BigInt(Math.floor(performance.now() * 1e6));
-    function waitUntil(mark, signal) {
+    const tick = 1000000n;
+    const now = () => BigInt(Math.floor(performance.now())) * tick;
+    const precise = () => BigInt(Math.floor(performance.now() * 1e6));
+    function waitUntil(mark, signal, clock = now) {
       return new Promise((resolve, reject) => {
         function schedule() {
-          const remaining = mark - now();
+          const remaining = mark - clock();
           if (remaining <= 0n) {
             signal?.removeEventListener("abort", cancel);
             waits.delete(cancel);
@@ -135,6 +145,7 @@ export function createBrowserHost({ elements, requests, log, timers = false, eve
           reject(new DOMException("Timer cancelled", "AbortError"));
         }
         let timer;
+        if (stopped || signal?.aborted) return cancel();
         waits.add(cancel);
         signal?.addEventListener("abort", cancel, { once: true });
         schedule();
@@ -142,7 +153,8 @@ export function createBrowserHost({ elements, requests, log, timers = false, eve
     }
     imports["wasi:clocks/types@0.3.1"] = {};
     imports["wasi:clocks/monotonic-clock@0.3.1"] = {
-      now, getResolution: () => 1000000n, waitUntil, waitFor: (duration, signal) => waitUntil(now() + duration, signal)
+      now, getResolution: () => tick, waitUntil,
+      waitFor: (duration, signal) => waitUntil(precise() + duration, signal, precise)
     };
   }
 

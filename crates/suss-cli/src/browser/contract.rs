@@ -91,6 +91,7 @@ fn completion(
 
 fn function(
     resolve: &Resolve,
+    sizes: &wit_parser::SizeAlign,
     f: &Function,
     key: &str,
     import: bool,
@@ -118,9 +119,7 @@ fn function(
     let asynchronous = f.kind.is_async();
     let (result, ty) = if asynchronous && import {
         args.push("signal: AbortSignal".into());
-        let mut sizes = wit_parser::SizeAlign::default();
-        sizes.fill(resolve);
-        completion(resolve, &sizes, f.result)?
+        completion(resolve, sizes, f.result)?
     } else {
         let (kind, ty) = f
             .result
@@ -144,6 +143,8 @@ pub(super) fn decode(bytes: &[u8], files: &mut Files) -> Result<Value, String> {
     else {
         return Err("Expected a compiled Suss component".into());
     };
+    let mut sizes = wit_parser::SizeAlign::default();
+    sizes.fill(&resolve);
     let world = &resolve.worlds[world];
     let mut ts = String::from("export interface ImportObject {\n");
     let mut imports = json!({});
@@ -153,13 +154,15 @@ pub(super) fn decode(bytes: &[u8], files: &mut Files) -> Result<Value, String> {
             return Err(format!("Unsupported browser capability {name}"));
         }
         match item {
-            WorldItem::Function(f) => imports[&name] = function(&resolve, f, &name, true, &mut ts)?,
+            WorldItem::Function(f) => {
+                imports[&name] = function(&resolve, &sizes, f, &name, true, &mut ts)?
+            }
             WorldItem::Interface { id, .. } => {
                 ts.push_str(&format!("  {name:?}: {{\n"));
                 let mut methods = json!({});
                 for (method, f) in &resolve.interfaces[*id].functions {
                     ts.push_str("  ");
-                    methods[method] = function(&resolve, f, &camel(method), true, &mut ts)?;
+                    methods[method] = function(&resolve, &sizes, f, &camel(method), true, &mut ts)?;
                 }
                 imports[&name] = methods;
                 ts.push_str("  };\n");
@@ -179,7 +182,7 @@ pub(super) fn decode(bytes: &[u8], files: &mut Files) -> Result<Value, String> {
                             .into(),
                     );
                 }
-                exports[&name] = function(&resolve, f, &camel(&name), false, &mut ts)?
+                exports[&name] = function(&resolve, &sizes, f, &camel(&name), false, &mut ts)?
             }
             WorldItem::Type { .. } => (),
             _ => {

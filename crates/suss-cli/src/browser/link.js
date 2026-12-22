@@ -45,37 +45,44 @@ export async function instantiate(compile, imports) {
     };
   }
 
-  for (const [op, a, b] of links) {
-    switch (op) {
-      case "module": break;
-      case "instance": {
-        const args = Object.fromEntries(b.map(([key, i]) => [key, instances[i]]));
-        instances.push(new WebAssembly.Instance(modules[a], args).exports);
-        break;
+  try {
+    for (const [op, a, b] of links) {
+      switch (op) {
+        case "module": break;
+        case "instance": {
+          const args = Object.fromEntries(b.map(([key, i]) => [key, instances[i]]));
+          instances.push(new WebAssembly.Instance(modules[a], args).exports);
+          break;
+        }
+        case "functions": instances.push(Object.fromEntries(a.map(([k, i]) => [k, functions[i]]))); break;
+        case "function": functions.push(instances[a][b]); break;
+        case "memory": memories.push(instances[a][b]); break;
+        case "interface": interfaces.push(a); break;
+        case "host": components.push(host(imports, world.imports[a], a)); break;
+        case "method": {
+          const name = interfaces[a];
+          components.push(host(imports[name], world.imports[name][b], name + "#" + b));
+          break;
+        }
+        case "intrinsic": functions.push(tasks.intrinsics[a]); break;
+        case "return": functions.push(tasks.returning(codec(a, memories, functions))); break;
+        case "lower": functions.push(lower(components[a], b)); break;
+        case "lift": components.push({ entry: functions[a], options: b }); break;
+        case "export": {
+          const spec = world.exports[b];
+          const fn = lift(components[a], spec);
+          root[spec.key] = spec.async ? async (...args) => fn(...args) : fn;
+          components.push(components[a]);
+          break;
+        }
+        default: throw new Error("Unsupported Suss link operation " + op);
       }
-      case "functions": instances.push(Object.fromEntries(a.map(([k, i]) => [k, functions[i]]))); break;
-      case "function": functions.push(instances[a][b]); break;
-      case "memory": memories.push(instances[a][b]); break;
-      case "interface": interfaces.push(a); break;
-      case "host": components.push(host(imports, world.imports[a], a)); break;
-      case "method": {
-        const name = interfaces[a];
-        components.push(host(imports[name], world.imports[name][b], name + "#" + b));
-        break;
-      }
-      case "intrinsic": functions.push(tasks.intrinsics[a]); break;
-      case "return": functions.push(tasks.returning(codec(a, memories, functions))); break;
-      case "lower": functions.push(lower(components[a], b)); break;
-      case "lift": components.push({ entry: functions[a], options: b }); break;
-      case "export": {
-        const spec = world.exports[b];
-        const fn = lift(components[a], spec);
-        root[spec.key] = spec.async ? async (...args) => fn(...args) : fn;
-        components.push(components[a]);
-        break;
-      }
-      default: throw new Error("Unsupported Suss link operation " + op);
     }
+  } catch (error) {
+    // A synchronous initializer may have acquired host resources before
+    // failure. The caller cannot stop an instance it never received.
+    tasks.stop(error);
+    throw error;
   }
   return root;
 }

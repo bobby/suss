@@ -1,5 +1,5 @@
-import { initialize } from "./pkg/index.js";
-import { createBrowserHost } from "./pkg/host.js";
+import { initialize } from "bridge-app";
+import { createBrowserHost } from "bridge-app/host.js";
 
 const host = createBrowserHost({
   elements: { start: document.createElement("button") },

@@ -131,12 +131,13 @@ Use the [browser interfaces](../../runtime/browser/browser.wit) in a
 [world](../../tests/browser/bridge/wit/app.wit). Map their functions to
 qualified source vars in [deps.sus](../../tests/browser/bridge/deps.sus).
 The compiler resolves `wasi:clocks/monotonic-clock@0.3.1` from the pinned
-release. The browser host handles timing with the browser's actual clock
-precision and scheduling delays. Filesystem and socket interfaces are
+release. The browser host reports a one-millisecond tick for monotonic marks.
+Browser scheduling and privacy settings may delay waits or reduce precision. Filesystem and socket interfaces are
 unsupported browser capabilities.
 
 To grant access to the [bridge example](../../tests/browser/bridge/app.sus),
-create one host per instance. Only grant elements the guest may read and
+create one host per instance. For installed packages, use the exported
+`./host.js` subpath. Only grant elements the guest may read and
 replace with plain text. Use a fresh host when remounting.
 
 ```js
@@ -173,7 +174,8 @@ try {
   values. Close the handle in a source `finally` when leaving early.
 - Explicitly closing a handle releases the listener or aborts the request.
   Stopping an instance rejects pending calls with `AbortError` and disposes
-  the host. A rejected provider Promise invalidates the instance and rejects
+  the host. An initialization failure during guest startup releases acquired
+  listeners and requests. A rejected provider Promise invalidates the instance and rejects
   outstanding calls. Use a WIT result for recoverable failures.
 - Custom async providers receive an additional `AbortSignal` after the WIT
   arguments. A provider can use it to release work on cancellation. Async
