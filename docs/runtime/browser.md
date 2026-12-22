@@ -59,7 +59,9 @@ Import keys preserve interface versions. For example,
 requires `suss:browser-fixture/host@1.0.0`. A missing interface or the wrong
 version fails before initialization. Its [typed host](../../tests/browser/package/async/consumer.ts)
 implements an asynchronous WIT function with a Promise. WIT selects async
-dispatch for explicit freestanding function mappings. The adapter delivers
+dispatch for explicit freestanding function mappings in CLI flags and project
+files. Rust callers using `AotOptions` keep separate `imports` and
+`async_imports` unless they select `infer_async_imports`. The adapter delivers
 completion events through the compiled Suss callback driver. This path
 requires neither JSPI nor an ambient WASI implementation.
 

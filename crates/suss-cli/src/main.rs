@@ -302,6 +302,7 @@ fn compile_source(
         let options = suss_cli::portable_aot::AotOptions {
             exports: mappings,
             imports: host_mappings,
+            infer_async_imports: true,
             compile_fuel,
             optimize: optimize.is_some(),
             optimize_config: optimize,

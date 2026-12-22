@@ -119,10 +119,9 @@ pub(super) fn bindings<'a>(
     let release = Release::load().map_err(|e| CompileError::Wit(e.message))?;
     let mut mapped = Cow::Borrowed(options);
     let mut pending = BTreeSet::new();
-    // Explicit CLI maps can also name asynchronous browser interfaces.
-    // Resource members and split Rust mappings keep their existing ownership
-    // and authority checks. Never derive non-WASI host permissions.
-    if !derive_imports && options.async_imports.is_empty() {
+    // Empty async_imports can also mean a strictly synchronous Rust mapping.
+    // Only classify explicit single-table imports. Never derive host grants.
+    if !derive_imports && options.infer_async_imports {
         for selected in crate::portable::aot::async_world::functions(resolve, world, true) {
             if matches!(selected.wit.kind, wit_parser::FunctionKind::AsyncFreestanding) {
                 pending.insert(selected.path);

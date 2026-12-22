@@ -289,6 +289,7 @@ fn compile_project_typed_with_compile_fuel(
             &portable_aot::AotOptions {
                 exports: world.exports.clone(),
                 imports: world.imports.clone(),
+                infer_async_imports: true,
                 compile_fuel,
                 optimize: world_opt.is_some(),
                 optimize_config: world_opt,

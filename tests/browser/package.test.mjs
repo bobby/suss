@@ -69,6 +69,16 @@ test("project resolves a versioned asynchronous host interface", { timeout: 420_
   run(cli, ["check", "--world", ":app"], dir);
   await assert.rejects(readFile(join(dir, "pkg", "index.js")), { code: "ENOENT" });
   run(cli, ["compile", "--world", ":app"], dir);
+  // Both single-table entry points infer suspension. The split Rust API
+  // rejects these async imports in its synchronous table before macro expansion.
+  const members = ["increment", "echo", "check"];
+  run(cli, ["compile", "--target", "browser", "-n", "app", "--src", ".", "-w", "api.wit",
+    "--wit-world", "app", "-o", "explicit",
+    ...members.flatMap(name => ["--import", `suss:browser-fixture/host@1.0.0#${name}=host/${name}`]),
+    ...["run", "roundtrip", "probe"].flatMap(name => ["--export", `${name}=app/${name}`])], dir);
+  const component = async path =>
+    JSON.parse(await readFile(join(dir, path, "suss-package.json"))).component;
+  assert.equal(await component("explicit"), await component("pkg"));
   run("tsc", ["--strict", "--noEmit", "--target", "es2022", "--module", "esnext",
     "--moduleResolution", "bundler", "consumer.ts"], dir);
   await browsers(t, await serve(t, dir), async page => {
