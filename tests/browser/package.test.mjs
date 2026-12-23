@@ -380,7 +380,7 @@ if (!optimization.length) test("core reachability follows dependency changes and
   for (const cell of ["suss.core/group-by", "suss.core/juxt"]) {
     assert.ok(second.bindings.has(cell), cell);
   }
-  const rejected = "(ns buckets) (def unused (throw (ex-info \"initializer\" {}))) (defn size [] 99)";
+  const rejected = "(ns buckets) (defn size [] 99) (def unused (throw (ex-info \"initializer\" {})))";
   await writeFile(dependency, rejected);
   await build("full", "fails-full");
   await build("pruned", "fails-pruned");
