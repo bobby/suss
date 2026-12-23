@@ -363,6 +363,11 @@ pub(crate) fn compile_inputs_with_options(
     let separate = options.browser && requested.is_some() &&
         (!options.async_imports.is_empty() || !options.imports.is_empty() ||
             !resource_symbols.is_empty() || portable::aot::has_async_exports(&resolve, world));
+    if separate && requested.is_some_and(|config| config.closed_world) {
+        return Err(CompileError::Unsupported(
+            "--closed-world requires merged modules and cannot optimize separate browser modules".into(),
+        ));
+    }
     let opt_config = requested.filter(|_| !separate);
     let finish = |bytes| match requested.filter(|_| options.browser) {
         Some(config) => portable::aot::optimize::browser::finish(bytes, config, separate)

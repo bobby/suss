@@ -207,7 +207,7 @@ fn exports_with(
     use wasmparser::{ExternalKind, Parser, Payload};
     let invalid =
         |failure: wasmparser::BinaryReaderError| error(format!("Invalid module: {failure}"));
-    let mut output = module[..8].to_vec();
+    let mut output = module.get(..8).ok_or_else(|| error("Truncated module header"))?.to_vec();
     for payload in Parser::new(0).parse_all(module) {
         let payload = payload.map_err(invalid)?;
         let Some((id, range)) = payload.as_section() else {
@@ -241,7 +241,9 @@ fn exports_with(
             let range = range.start as usize..range.end as usize;
             output.push(id);
             wasm_encoder::Encode::encode(&(range.len() as u32), &mut output);
-            output.extend_from_slice(&module[range]);
+            // CodeSectionStart is reported before the parser has read
+            // the bodies. A tool may have truncated the output mid-body.
+            output.extend_from_slice(module.get(range).ok_or_else(|| error("Truncated module section"))?);
         }
     }
     if let Some(pins) = extra && !pins.is_empty() {
@@ -261,7 +263,7 @@ pub(crate) fn rename_import_modules(
     use wasmparser::{Parser, Payload};
     let invalid =
         |failure: wasmparser::BinaryReaderError| error(format!("Invalid module: {failure}"));
-    let mut output = module[..8].to_vec();
+    let mut output = module.get(..8).ok_or_else(|| error("Truncated module header"))?.to_vec();
     for payload in Parser::new(0).parse_all(module) {
         let payload = payload.map_err(invalid)?;
         let Some((id, range)) = payload.as_section() else {
@@ -282,7 +284,9 @@ pub(crate) fn rename_import_modules(
             let range = range.start as usize..range.end as usize;
             output.push(id);
             wasm_encoder::Encode::encode(&(range.len() as u32), &mut output);
-            output.extend_from_slice(&module[range]);
+            // CodeSectionStart is reported before the parser has read
+            // the bodies. A tool may have truncated the output mid-body.
+            output.extend_from_slice(module.get(range).ok_or_else(|| error("Truncated module section"))?);
         }
     }
     Ok(output)

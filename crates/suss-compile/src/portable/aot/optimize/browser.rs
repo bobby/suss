@@ -13,9 +13,6 @@ pub(crate) fn finish(
     separate: bool,
 ) -> Result<Vec<u8>, String> {
     let strategy = if separate {
-        if config.closed_world {
-            return Err("--closed-world requires merged modules and cannot optimize separate browser modules".into());
-        }
         bytes = super::optimize_sections(&bytes, config, true)?;
         "per-module"
     } else {
@@ -138,6 +135,16 @@ mod tests {
                 .exports
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn reject_truncated_optimizer_output_before_copying_code() {
+        let module = wat::parse_str("(module (func))").unwrap();
+        let mut truncated = module.clone();
+        truncated.pop();
+        let err = transform(&module, |_| Ok(truncated)).unwrap_err();
+        assert!(err.contains("Truncated module section"), "{err}");
+        assert!(rewrite_exports(&[0; 7], |_| None).is_err());
     }
 
     #[test]
