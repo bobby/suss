@@ -2,6 +2,7 @@
 //! initializer is sliced. A reachable closure retains every method, branch,
 //! nested closure and continuation, including targets of indirect calls.
 use super::*;
+use crate::portable::hir::Nominal as N;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
@@ -23,28 +24,49 @@ struct Graph {
 }
 
 impl Graph {
-    fn index(&mut self, f: &Function, roots: &Roots) {
+    fn index(&mut self, f: &Function, defs: &[Option<&Operation>], roots: &Roots) {
         use Operation::*;
-        let mut defs = vec![None; f.values.len()];
         for block in &f.blocks {
             match &block.terminator {
                 Terminator::Jump { arguments, .. } => self.work.extend(arguments),
                 Terminator::Branch { condition, .. } => self.work.push(*condition),
                 Terminator::Throw(v) | Terminator::Return(v) => self.work.push(*v),
             }
-            for inst in &block.instructions {
-                defs[inst.result.0] = Some(&inst.operation);
-            }
         }
         for inst in f.blocks.iter().flat_map(|b| &b.instructions) {
             let id = inst.result;
             match &inst.operation {
                 Literal(_) | MakeClosure { .. } | MakeGeneralClosure { .. } | GlobalCell(_) => {}
+                // The descriptor and class are private allocations. A method
+                // installation can be dropped only with its fresh owner.
+                // Extensions through a cell or a computed receiver are roots.
+                Nominal {
+                    operation:
+                        N::CoreDescriptor
+                        | N::CoreStaticsDescriptor
+                        | N::CoreConstructibleDescriptor
+                        | N::CoreClosedDescriptor
+                        | N::Class,
+                    ..
+                } => {}
+                Nominal {
+                    operation: N::InlineMarker | N::Set | N::ObjectSet,
+                    arguments,
+                } if matches!(
+                    defs[arguments[0].0],
+                    Some(Nominal {
+                        operation: N::Class,
+                        ..
+                    })
+                ) =>
+                {
+                    self.installs.entry(arguments[0]).or_default().push(id);
+                }
                 GlobalWrite { global, .. } if global.core_var_of_link().is_some() => {
                     self.cells.entry(global.clone()).or_default().push(id);
                 }
                 Nominal {
-                    operation: super::Nominal::BindingRootSet,
+                    operation: N::BindingRootSet,
                     arguments,
                 } => {
                     if let Some(GlobalCell(g)) = defs[arguments[0].0] {
@@ -54,7 +76,7 @@ impl Graph {
                     }
                 }
                 Nominal {
-                    operation: super::Nominal::DirectLinkDefine(link),
+                    operation: N::DirectLinkDefine(link),
                     ..
                 } => {
                     let (slot, definition) = crate::portable::hir::link_parts(*link);
@@ -64,7 +86,7 @@ impl Graph {
                     }
                 }
                 Nominal {
-                    operation: super::Nominal::CoreNamedSet,
+                    operation: N::CoreNamedSet,
                     arguments,
                 } if matches!(
                     defs[arguments[0].0],
@@ -105,8 +127,7 @@ impl Graph {
                     }
                 }
                 Nominal {
-                    operation:
-                        super::Nominal::DirectLinkRead(link) | super::Nominal::DirectLinkDefine(link),
+                    operation: N::DirectLinkRead(link) | N::DirectLinkDefine(link),
                     ..
                 } => {
                     let (slot, _) = crate::portable::hir::link_parts(*link);
@@ -138,11 +159,11 @@ fn operations(f: &Function) -> impl Iterator<Item = &Operation> {
 
 pub(crate) fn retain(f: &mut Function, roots: &Roots) -> Result<(), Diagnostic> {
     let mut graph = Graph::default();
-    graph.index(f, roots);
     let mut defs = vec![None; f.values.len()];
     for inst in f.blocks.iter().flat_map(|b| &b.instructions) {
         defs[inst.result.0] = Some(&inst.operation);
     }
+    graph.index(f, &defs, roots);
     let mut live = vec![false; f.values.len()];
     while let Some(id) = graph.work.pop() {
         if std::mem::replace(&mut live[id.0], true) {

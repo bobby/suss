@@ -225,7 +225,7 @@ pub(super) fn assemble(
         )?);
     }
     if prune {
-        prune::specialize(&mut fragments, &[], exports.iter().map(|e| &e.global)
+        prune::specialize(&mut fragments, &mut [], exports.iter().map(|e| &e.global)
             .chain(&import_globals).chain(&resource_bindings).chain(&error_context_bindings))?;
     }
     // Reject every artifact before assembling any initialization start function.

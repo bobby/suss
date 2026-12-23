@@ -106,7 +106,7 @@ pub(super) fn prepare(
         )?);
     }
     if prune {
-        crate::portable::aot::prune::specialize(fragments, &schemas, cells.iter())?;
+        crate::portable::aot::prune::specialize(fragments, &mut schemas, cells.iter())?;
     }
     for fragment in fragments.iter().chain(&schemas) {
         cells.extend(fragment.cells.iter().cloned());

@@ -30,7 +30,7 @@ fn imports(bytes: &[u8], roots: &mut world::Roots) -> Result<(), Diagnostic> {
 
 pub(crate) fn specialize<'a>(
     fragments: &mut [PreparedFragment],
-    schemas: &[PreparedFragment],
+    schemas: &mut [PreparedFragment],
     mapped: impl Iterator<Item = &'a Global>,
 ) -> Result<(), Diagnostic> {
     let (core, sources) = fragments
@@ -41,11 +41,33 @@ pub(crate) fn specialize<'a>(
     }
     let mut roots = world::Roots::default();
     roots.cells.extend(mapped.map(Global::import_name));
-    for fragment in sources.iter().chain(schemas) {
+    for fragment in sources.iter().chain(schemas.iter()) {
         imports(&fragment.wasm, &mut roots)?;
     }
     let mut ir = bootstrap::runtime_ir()?;
     world::retain(&mut ir, &roots)?;
-    core.wasm = bootstrap::emit_image(Phase::Runtime, &ir)?;
+    let raw = crate::portable::compile_ir(&ir)?;
+    // Direct calls within the image still need their functions and slots,
+    // but only consumers in other modules need exports for them.
+    let wasm = super::optimize::rewrite_exports(&raw, |name| {
+        let mut parts = name.split('.');
+        let family = parts.next()?;
+        let keep = match (family, parts.next().and_then(|n| n.parse().ok())) {
+            ("link", Some(n)) => roots.links.contains(&n),
+            ("slot", Some(n)) => roots.slots.contains(&n),
+            _ => true,
+        };
+        keep.then(|| name.to_owned())
+    })?;
+    core.wasm = bootstrap::identify_image(Phase::Runtime, &wasm)?;
+    // Each fragment carries a snapshot of the entire environment. Recompute
+    // the union from actual uses, including the image's own surviving writes.
+    // The bindings module adds its intrinsic and scheduler cells separately.
+    imports(&core.wasm, &mut roots)?;
+    for fragment in fragments.iter_mut().chain(schemas) {
+        fragment
+            .cells
+            .retain(|cell| roots.cells.contains(&cell.import_name()));
+    }
     Ok(())
 }

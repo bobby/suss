@@ -189,7 +189,7 @@ pub fn analyze_core_source(
 pub fn generate(phase: Phase) -> Result<(Vec<u8>, Manifest), Diagnostic> {
     let analyzed = catalog(phase)?;
     let ir = super::ir::lower(&analyzed.hir)?;
-    let wasm = emit_image(phase, &ir)?;
+    let wasm = identify_image(phase, &super::compile_ir(&ir)?)?;
     let manifest = manifest(phase, &wasm, &analyzed.cells);
     Ok((wasm, manifest))
 }
@@ -203,11 +203,10 @@ pub(super) fn runtime_ir() -> Result<super::ir::Function, Diagnostic> {
     })
 }
 
-pub(super) fn emit_image(phase: Phase, ir: &super::ir::Function) -> Result<Vec<u8>, Diagnostic> {
-    let wasm = super::compile_ir(ir)?;
+pub(super) fn identify_image(phase: Phase, wasm: &[u8]) -> Result<Vec<u8>, Diagnostic> {
     let dependencies = vec![("core-import-manifest".into(), sha256(DEPENDENCIES))];
     let wasm = super::artifact_identity::annotate_source(
-        &wasm, phase, Some(&super::SourceOrigin::new(SOURCE, None)), Some(&dependencies),
+        wasm, phase, Some(&super::SourceOrigin::new(SOURCE, None)), Some(&dependencies),
     ).map_err(error)?;
     Ok(wasm)
 }
