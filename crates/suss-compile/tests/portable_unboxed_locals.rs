@@ -467,7 +467,7 @@ fn raw_numeric_helpers_return_scalars_without_numeric_boxes() {
 fn disjoint_temporaries_share_typed_locals_and_preserve_effects() {
     // A sequence of calls with independent arguments keeps only the atom live.
     let work = "(swap! a inc) ".repeat(256);
-    let source = format!("(defn ^:export bound [] (let [a (atom 0)] {work} (+ 4567891 @a)))");
+    let source = format!("(defn ^:export bound [] (let [a (atom 0)] {work} (+ 4567891 (long @a))))");
     let bytes = Compiler::new().compile(&source,
         "package test:slots; world api { export bound: func() -> s64; }").unwrap();
     let mut found = false;

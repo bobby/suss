@@ -11,14 +11,9 @@ struct Interval {
     last: usize,
     // A definition dominates later uses until its enclosing arm ends.
     scope: usize,
+    loop_depth: usize,
     // A value entering a loop must survive a back edge after its last read.
     carried: Option<usize>,
-}
-
-#[derive(Clone, Copy)]
-struct Scope {
-    id: usize,
-    outer_loop: Option<usize>,
 }
 
 pub(super) fn assign(
@@ -35,10 +30,8 @@ pub(super) fn assign(
         .flat_map(|&(n, ty)| std::iter::repeat_n(ty, n as usize))
         .collect();
     let mut intervals: Vec<Option<Interval>> = (0..types.len()).map(|_| None).collect();
-    let mut scopes = vec![Scope {
-        id: 0,
-        outer_loop: None,
-    }];
+    let mut scopes = vec![0];
+    let mut loops = Vec::new();
     let mut ends = vec![bytes.len()];
     let mut patches = Vec::new();
     while !reader.eof() {
@@ -52,18 +45,21 @@ pub(super) fn assign(
             | Operator::TryTable { .. }
             | Operator::Else => {
                 if matches!(op, Operator::Else) {
-                    ends[scope.id] = pos;
+                    ends[scope] = pos;
                     scopes.pop();
                 }
                 let id = ends.len();
                 ends.push(bytes.len());
-                let outer_loop = scope
-                    .outer_loop
-                    .or_else(|| matches!(op, Operator::Loop { .. }).then_some(id));
-                scopes.push(Scope { id, outer_loop });
+                if matches!(op, Operator::Loop { .. }) {
+                    loops.push(id);
+                }
+                scopes.push(id);
             }
             Operator::End => {
-                ends[scope.id] = pos;
+                if loops.last() == Some(&scope) {
+                    loops.pop();
+                }
+                ends[scope] = pos;
                 scopes.pop();
             }
             Operator::LocalGet { local_index }
@@ -81,14 +77,19 @@ pub(super) fn assign(
                         pos
                     },
                     last: pos,
-                    scope: scope.id,
+                    scope,
+                    loop_depth: loops.len(),
                     carried: None,
                 });
                 if pos > ends[span.scope] {
                     span.first = 0;
                 }
                 span.last = pos;
-                span.carried = scope.outer_loop;
+                // Writes inside the loop that dominate every use run on
+                // each iteration. Only extend through loops entered after
+                // the definition, or all loops if we need the default value.
+                let depth = if span.first == 0 { 0 } else { span.loop_depth };
+                span.carried = loops.get(depth).copied();
                 patches.push((pos, reader.original_position() as usize, i));
             }
             _ => {}
@@ -144,4 +145,72 @@ pub(super) fn assign(
     }
     result.raw(bytes[cursor..].iter().copied());
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use wasm_encoder::{BlockType, Instruction::*};
+
+    // Return the physical local indices in access order. These tests cover
+    // join and loop patterns where assigning by last textual read is unsound.
+    fn indices(ops: &[wasm_encoder::Instruction<'_>]) -> Vec<u32> {
+        let decls = [(3, ValType::I32)];
+        let mut f = Function::new(decls);
+        for op in ops {
+            f.instruction(op);
+        }
+        f.instruction(&End);
+        let bytes = assign(f, 1, &decls).unwrap().into_raw_body();
+        let body = FunctionBody::new(BinaryReader::new(&bytes, 0));
+        body.get_operators_reader()
+            .unwrap()
+            .into_iter()
+            .filter_map(|op| match op.unwrap() {
+                Operator::LocalGet { local_index }
+                | Operator::LocalSet { local_index }
+                | Operator::LocalTee { local_index } => Some(local_index),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn skipped_definition_preserves_default_at_join() {
+        let slots = indices(&[
+            I32Const(7),
+            LocalSet(1),
+            LocalGet(0),
+            If(BlockType::Empty),
+            I32Const(42),
+            LocalSet(2),
+            End,
+            LocalGet(2),
+            Drop,
+        ]);
+        assert_eq!(slots[1], 0);
+        assert_ne!(slots[0], slots[3]);
+        assert_eq!(slots[2], slots[3]);
+    }
+
+    #[test]
+    fn loop_input_survives_while_iteration_temporaries_share() {
+        let slots = indices(&[
+            I32Const(42),
+            LocalSet(1),
+            Loop(BlockType::Empty),
+            LocalGet(1),
+            Drop,
+            I32Const(12),
+            LocalTee(2),
+            Drop,
+            I32Const(2),
+            LocalSet(3),
+            LocalGet(0),
+            BrIf(0),
+            End,
+        ]);
+        assert_ne!(slots[1], slots[2]);
+        assert_eq!(slots[2], slots[3]);
+    }
 }
