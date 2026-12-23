@@ -41,6 +41,9 @@ pub struct AotOptions {
     /// Generate browser output. Imported and suspending worlds retain their
     /// module boundaries under optimization, including async continuations.
     pub browser: bool,
+    /// Specialize the Runtime bootstrap for this WIT world. Defaults to
+    /// enabled for browser output and disabled for other targets.
+    pub prune_core: Option<bool>,
     /// Optional explicit Binaryen settings (`--opt-level`, `--closed-world`, `#379`).
     /// When `Some`, takes precedence over `optimize`.
     pub optimize_config: Option<portable::aot::optimize::OptimizeConfig>,
@@ -359,6 +362,7 @@ pub(crate) fn compile_inputs_with_options(
             )));
         }
     }
+    let prune = options.prune_core.unwrap_or(options.browser);
     let requested = options.effective_optimize();
     let separate = options.browser && requested.is_some() &&
         (!options.async_imports.is_empty() || !options.imports.is_empty() ||
@@ -423,8 +427,8 @@ pub(crate) fn compile_inputs_with_options(
             .map_err(|error| CompileError::Semantic(error.to_string()))?;
         let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
             .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
-        return finish(portable::aot::component_with_imports_and_optimize(
-            &fragments, &resolve, world, &mappings, &options.imports, opt_config,
+        return finish(portable::aot::component::assemble(
+            &fragments, &resolve, world, &mappings, &options.imports, opt_config, prune,
         )
         .map_err(|error| CompileError::Component(error.to_string()))?);
     }
@@ -514,7 +518,7 @@ pub(crate) fn compile_inputs_with_options(
         }
     }
     imported.extend(resource_symbols.iter().cloned());
-    let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, Default::default(), Some((&resolve, world)))
+    let mut fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, Default::default(), Some((&resolve, world)))
         .map_err(|error| CompileError::Semantic(error.to_string()))?;
     if standalone_ordinary {
         let inferred = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
@@ -533,21 +537,21 @@ pub(crate) fn compile_inputs_with_options(
     }
     let import_globals = mappings.iter().map(|source| fragments[0].cells.iter().find(|cell| {
         cell.phase() == Phase::Runtime && Some(cell.namespace()) == source.namespace.as_deref() && cell.name() == source.name
-    }).ok_or_else(|| CompileError::Semantic("Predeclared async import cell is missing".into())))
+    }).cloned().ok_or_else(|| CompileError::Semantic("Predeclared async import cell is missing".into())))
         .collect::<Result<Vec<_>, _>>()?;
     let export_globals = export_symbols.iter().map(|source| {
         fragments.iter().rev().flat_map(|fragment| fragment.cells.iter())
             .find(|cell| cell.phase() == Phase::Runtime && Some(cell.namespace()) == source.namespace.as_deref() && cell.name() == source.name)
-            .ok_or_else(|| CompileError::ExportMismatch("Async export requires a literal source namespace definition".into()))
+            .cloned().ok_or_else(|| CompileError::ExportMismatch("Async export requires a literal source namespace definition".into()))
     }).collect::<CompileResult<Vec<_>>>()?;
     finish(portable::command::async_component::component_in_world(
-        &fragments,
+        &mut fragments, prune,
         &resolve,
         world,
-        &selected.imports.iter().zip(import_globals).map(|(import, global)| portable::command::async_component::ImportMapping {
+        &selected.imports.iter().zip(&import_globals).map(|(import, global)| portable::command::async_component::ImportMapping {
             function: import.wit, global,
         }).collect::<Vec<_>>(),
-        &selected.exports.iter().zip(export_globals).map(|(export, global)| portable::command::async_component::ExportMapping {
+        &selected.exports.iter().zip(&export_globals).map(|(export, global)| portable::command::async_component::ExportMapping {
             function: export.wit, global,
         }).collect::<Vec<_>>(),
     )

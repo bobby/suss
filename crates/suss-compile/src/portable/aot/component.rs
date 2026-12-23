@@ -29,6 +29,18 @@ pub fn component_with_imports_and_optimize(
     import_mappings: &[(String, Symbol)],
     optimize: Option<optimize::OptimizeConfig>,
 ) -> Result<Vec<u8>, Diagnostic> {
+    assemble(fragments, resolve, world, mappings, import_mappings, optimize, false)
+}
+
+pub(super) fn assemble(
+    fragments: &[PreparedFragment],
+    resolve: &Resolve,
+    world: WorldId,
+    mappings: &[(String, Symbol)],
+    import_mappings: &[(String, Symbol)],
+    optimize: Option<optimize::OptimizeConfig>,
+    prune: bool,
+) -> Result<Vec<u8>, Diagnostic> {
     validate_import_boundary(resolve, world, import_mappings)?;
     let host_imports = if import_mappings.is_empty() {
         Vec::new()
@@ -211,6 +223,10 @@ pub fn component_with_imports_and_optimize(
             environment,
             Phase::Runtime,
         )?);
+    }
+    if prune {
+        prune::specialize(&mut fragments, &[], exports.iter().map(|e| &e.global)
+            .chain(&import_globals).chain(&resource_bindings).chain(&error_context_bindings))?;
     }
     // Reject every artifact before assembling any initialization start function.
     let mut source_manifests = Vec::with_capacity(fragments.len());

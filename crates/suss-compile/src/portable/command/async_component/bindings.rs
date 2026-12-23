@@ -2,7 +2,8 @@
 use super::*;
 
 pub(super) fn prepare(
-    fragments: &[PreparedFragment],
+    fragments: &mut [PreparedFragment],
+    prune: bool,
     imports: &[ImportMapping<'_>],
     exports: &[ExportMapping<'_>],
     sync: Option<&sync_imports::Plan<'_>>,
@@ -68,7 +69,7 @@ pub(super) fn prepare(
         }
     }
     let mut cells = Vec::new();
-    for fragment in fragments {
+    for fragment in fragments.iter() {
         artifact_identity::verify(
             &fragment.wasm,
             artifact_identity::Expected {
@@ -77,7 +78,6 @@ pub(super) fn prepare(
             },
         )
         .map_err(diagnostic)?;
-        cells.extend(fragment.cells.iter().cloned());
     }
     cells.extend(imports.iter().map(|import| import.global.clone()));
     cells.extend(transfers.iter().cloned());
@@ -105,8 +105,11 @@ pub(super) fn prepare(
             Phase::Runtime,
         )?);
     }
-    for schema in &schemas {
-        cells.extend(schema.cells.iter().cloned());
+    if prune {
+        crate::portable::aot::prune::specialize(fragments, &schemas, cells.iter())?;
+    }
+    for fragment in fragments.iter().chain(&schemas) {
+        cells.extend(fragment.cells.iter().cloned());
     }
     cells.sort();
     cells.dedup();

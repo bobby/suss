@@ -189,13 +189,27 @@ pub fn analyze_core_source(
 pub fn generate(phase: Phase) -> Result<(Vec<u8>, Manifest), Diagnostic> {
     let analyzed = catalog(phase)?;
     let ir = super::ir::lower(&analyzed.hir)?;
-    let wasm = super::compile_ir(&ir)?;
+    let wasm = emit_image(phase, &ir)?;
+    let manifest = manifest(phase, &wasm, &analyzed.cells);
+    Ok((wasm, manifest))
+}
+
+/// A private lowering of the same catalog used to verify the shipped image.
+/// Never mutate the shared bootstrap or run its initializers at compile time.
+pub(super) fn runtime_ir() -> Result<super::ir::Function, Diagnostic> {
+    super::analysis_record::internal_setup(|| {
+        let analyzed = catalog(Phase::Runtime)?;
+        super::ir::lower(&analyzed.hir)
+    })
+}
+
+pub(super) fn emit_image(phase: Phase, ir: &super::ir::Function) -> Result<Vec<u8>, Diagnostic> {
+    let wasm = super::compile_ir(ir)?;
     let dependencies = vec![("core-import-manifest".into(), sha256(DEPENDENCIES))];
     let wasm = super::artifact_identity::annotate_source(
         &wasm, phase, Some(&super::SourceOrigin::new(SOURCE, None)), Some(&dependencies),
     ).map_err(error)?;
-    let manifest = manifest(phase, &wasm, &analyzed.cells);
-    Ok((wasm, manifest))
+    Ok(wasm)
 }
 /// A manifest as its canonical EDN, as the artifacts record it.
 pub fn manifest_edn(manifest: &Manifest) -> Result<String, String> {
