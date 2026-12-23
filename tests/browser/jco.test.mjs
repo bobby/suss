@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { browsers, cli, run, serve, stage } from "./runner.mjs";
+import { browsers, cli, referenceEnv, run, serve, stage } from "./runner.mjs";
 
 const fixture = "tests/browser/package";
 test("separate Jco CLI route executes a Suss component", { timeout: 420_000 }, async t => {
   const dir = await stage(t);
   const component = join(dir, "library.wasm");
-  run(cli, ["compile", "-n", "counter", "-w", "world.wit", "-o", component], fixture);
+  run(cli, ["compile", "-n", "counter", "-w", "world.wit", "-o", component], fixture, referenceEnv);
   const dist = join(dir, "direct");
   run(cli, ["compile", "--target", "browser", "-n", "counter", "-o", dist], fixture);
   const manifest = JSON.parse(await readFile(join(dist, "suss-package.json")));

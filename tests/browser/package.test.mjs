@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { browsers, cli, optimization, run, serve, stage } from "./runner.mjs";
+import { browsers, cli, optimization, referenceEnv, run, serve, stage } from "./runner.mjs";
 
 const fixture = "tests/browser/package";
 test("distributable ESM, declarations, isolation and mixed deployments", { timeout: 480_000 }, async t => {
@@ -287,6 +287,7 @@ test("shared JVM oracle projections and async lifecycle on Wasmtime and browsers
     assert.equal(typeof c.expected, "string", c.id);
     const body = c.project ? "(let [x " + c.source + "] " + c.project + ")" : c.source;
     declarations.push(`  export ${c.id}: ${c.async ? "async " : ""}func() -> ${c.type};`);
+    if (c.setup) functions.push(c.setup);
     functions.push(`(defn ^:export ${c.id} [] ${body})`);
   }
   await writeFile(join(dir, "world.wit"), "package test:shared;\nworld suite {\n" + declarations.join("\n") + "\n}\n");
@@ -296,7 +297,7 @@ test("shared JVM oracle projections and async lifecycle on Wasmtime and browsers
     (:require-macros [suss.async :refer [future await]] [suss.core.async :refer [go <!]]))
 ${functions.join("\n")}
 `);
-  run(cli, ["compile", "-n", "shared", "-w", "world.wit", "-o", "suite.wasm"], dir);
+  run(cli, ["compile", "-n", "shared", "-w", "world.wit", "-o", "suite.wasm"], dir, referenceEnv);
   run(cli, ["compile", ...optimization, "--target", "browser", "-n", "shared", "-o", "dist"], dir);
   const metadata = JSON.parse(await readFile(join(dir, "dist/suss-package.json")));
   const reference = createHash("sha256").update(await readFile(join(dir, "suite.wasm"))).digest("hex");
@@ -334,5 +335,73 @@ ${functions.join("\n")}
     assert.equal(observed.length, cases.length);
     cases.forEach(({id}, i) => assert.equal(observed[i], server[i], engine + " " + id));
     t.diagnostic(engine + " shared cases passed " + cases.length);
+  });
+});
+
+if (!optimization.length) test("core reachability follows dependency changes and preserves initialization", {timeout: 540_000}, async t => {
+  const dir = await stage(t);
+  await cp(join(fixture, "src"), join(dir, "src"), { recursive: true });
+  await copyFile(join(fixture, "world.wit"), join(dir, "world.wit"));
+  const build = async (mode, name) => {
+    run(cli, ["--build-dir", join(dir, "cache"), "compile", "--target", "browser",
+      "-n", "counter", "-o", "pkg"], dir, {...process.env, SUSS_AOT_CORE: mode});
+    const path = join(dir, "pkg");
+    const manifest = JSON.parse(await readFile(join(path, "suss-package.json")));
+    await cp(path, join(dir, name), {recursive: true});
+    const bindings = new Set();
+    for (const file of Object.keys(manifest.modules)) {
+      const module = await WebAssembly.compile(await readFile(join(path, file)));
+      for (const item of WebAssembly.Module.imports(module)) {
+        if (item.module === "suss.bindings.runtime") bindings.add(item.name);
+      }
+    }
+    return {bindings, digest: manifest.component};
+  };
+  const full = await build("full", "unpruned");
+  const reduced = await build("pruned", "counter");
+  assert.notEqual(full.digest, reduced.digest);
+  for (const cell of ["suss.core/group-by", "suss.core/juxt"]) {
+    assert.ok(full.bindings.has(cell), cell);
+    assert.ok(!reduced.bindings.has(cell), cell);
+  }
+  const source = join(dir, "src/counter.sus");
+  const dependency = join(dir, "src/buckets.sus");
+  await writeFile(source, (await readFile(source, "utf8"))
+    .replace("(ns counter)", "(ns counter (:require [buckets :as b]))")
+    .replace("(swap! calls inc)", "(+ (b/size) (swap! calls inc))"));
+  await writeFile(dependency, "(ns buckets) (defn size [] 5)");
+  const first = await build("pruned", "first");
+  await writeFile(dependency, `(ns buckets)
+    (def group group-by)
+    (def project juxt)
+    (defn size [] (count (group (project identity) [2 3 2])))`);
+  const second = await build("pruned", "second");
+  assert.notEqual(second.digest, first.digest);
+  for (const cell of ["suss.core/group-by", "suss.core/juxt"]) {
+    assert.ok(second.bindings.has(cell), cell);
+  }
+  const rejected = "(ns buckets) (def unused (throw (ex-info \"initializer\" {}))) (defn size [] 99)";
+  await writeFile(dependency, rejected);
+  await build("full", "fails-full");
+  await build("pruned", "fails-pruned");
+
+  await browsers(t, await serve(t, dir), async page => {
+    const values = await page.evaluate(async () => {
+      const out = [];
+      for (const name of ["unpruned", "counter", "first", "second"]) {
+        const pkg = await import("/" + name + "/index.js");
+        const a = await pkg.initialize(), b = await pkg.initialize();
+        try { out.push([a.tick(), a.tick(), b.tick()]); }
+        finally { a._util.stop(); b._util.stop(); }
+      }
+      for (const name of ["fails-full", "fails-pruned"]) {
+        const pkg = await import("/" + name + "/index.js");
+        out.push(await pkg.initialize().then(() => "unexpected success", e => e.constructor.name));
+      }
+      return out;
+    });
+    assert.deepEqual(values.slice(0, 4), [[1,2,1], [1,2,1], [6,7,6], [3,4,3]]);
+    assert.notEqual(values[4], "unexpected success");
+    assert.equal(values[4], values[5]);
   });
 });
