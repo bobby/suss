@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 import { browsers, cli, run, serve, stage } from "./runner.mjs";
 
 const fixture = "tests/browser/package";
@@ -23,8 +24,18 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
     "--moduleResolution", "bundler", "consumer.ts"], dir);
   const manifest = JSON.parse(await readFile(join(dist, "suss-package.json")));
   assert.ok(Object.keys(manifest.modules).length > 0);
-  for (const file of ["LICENSE-MIT", "LICENSE-APACHE", "LICENSE-EPL", "NOTICE", "licenses/NOTICE"]) {
-    assert.ok((await readFile(join(dist, file))).length);
+  for (const [file, source] of Object.entries({
+    "LICENSE-MIT": "LICENSE-MIT",
+    "LICENSE-APACHE": "LICENSE-APACHE",
+    "LICENSE-EPL": "runtime/core-import/LICENSE",
+    "NOTICE": "crates/suss-cli/src/browser/NOTICE",
+    "licenses/NOTICE": "runtime/numeric/NOTICE",
+    "licenses/epl-v10.html": "runtime/core-import/epl-v10.html",
+    "licenses/Rust-1.98.0-COPYRIGHT-library.html": "runtime/numeric/licenses/Rust-1.98.0-COPYRIGHT-library.html",
+    "licenses/ryu-js-APACHE.txt": "runtime/numeric/licenses/ryu-js-APACHE.txt",
+    "licenses/ryu-js-BOOST.txt": "runtime/numeric/licenses/ryu-js-BOOST.txt"
+  })) {
+    assert.ok((await readFile(join(dist, file))).equals(await readFile(source)), file);
   }
   const url = await serve(t, dir);
   await browsers(t, url, async page => {
@@ -54,6 +65,13 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
       await assert.rejects(page.evaluate(() => pkg.initialize()), new RegExp(key));
       await page.unroute("**/suss-package.json");
     }
+    await assert.rejects(page.evaluate(async () => {
+      const compile = WebAssembly.compile;
+      try {
+        WebAssembly.compile = async () => { throw new WebAssembly.CompileError("unsupported feature"); };
+        await pkg.initialize();
+      } finally { WebAssembly.compile = compile; }
+    }), /Suss requires WasmGC.*unsupported feature/);
     const asset = "**/" + Object.keys(manifest.modules)[0];
     await page.route(asset, route => route.fulfill({ body: "wrong module" }));
     await assert.rejects(page.evaluate(() => pkg.initialize()), /module mismatch/);
@@ -129,9 +147,76 @@ test("project resolves a versioned asynchronous host interface", { timeout: 420_
       return [...errors, await pending];
     });
     assert.deepEqual(failures, ["provider fault", "Suss instance stopped", "provider fault"]);
+    // Exercise original runtime code with test-only observation at the private
+    // core import boundary. Keep these counters out of the public WIT world.
+    const stress = await page.evaluate(async () => {
+      const { initialize } = await import("/pkg/index.js");
+      const Native = WebAssembly.Instance;
+      const live = new Set(), observers = new Map();
+      let allocated = 0, peak = 0;
+      WebAssembly.Instance = new Proxy(Native, {
+        construct(target, args) {
+          const instance = Reflect.construct(target, args);
+          const exports = instance.exports;
+          for (const kind of ["retirement", "ownership", "wake"]) {
+            const read = exports["suss.async." + kind + "-stats"];
+            if (read) observers.set(read, kind);
+          }
+          if (!exports.cabi_realloc || !exports.release) return instance;
+          return { exports: { ...exports,
+            cabi_realloc(old, size, alignment, next) {
+              const ptr = exports.cabi_realloc(old, size, alignment, next);
+              if (old && !live.delete(old)) throw new Error("unobserved reallocation");
+              if (ptr) {
+                if (live.has(ptr)) throw new Error("duplicate live canonical allocation");
+                live.add(ptr);
+                allocated++;
+                peak = Math.max(peak, live.size);
+              }
+              return ptr;
+            },
+            release(ptr, size) {
+              exports.release(ptr, size);
+              if (ptr && !live.delete(ptr)) throw new Error("unobserved release");
+            }
+          }};
+        }
+      });
+      let app;
+      try {
+        app = await initialize({
+          "suss:browser-fixture/host@1.0.0": {
+            check() { return 1; },
+            async echo(text) { return text; },
+            async increment(n) { return n + 1n; }
+          }
+        });
+      } finally { WebAssembly.Instance = Native; }
+      function idle() {
+        if (live.size !== 0) throw new Error("unreleased canonical allocations " + live.size);
+        for (const [read, kind] of observers) {
+          const value = read();
+          const roots = kind === "ownership" ? Number(value & 0xffffffffn) : value;
+          if (roots !== 0) throw new Error("live " + kind + " roots " + roots);
+        }
+      }
+      try {
+        idle();
+        for (let i = 0; i < 5000; i++) {
+          const text = "λ🚲".repeat(i % 17) + "\0" + i;
+          const n = 9007199254740993n + BigInt(i);
+          const [message, answer] = await Promise.all([app.roundtrip(text), app.run(n)]);
+          if (message !== text || answer !== n + 1n) throw new Error("wrong result at pair " + i);
+          idle();
+        }
+        return { allocated, peak, observed: [...new Set(observers.values())].sort() };
+      } finally { app._util.stop(); }
+    });
+    assert.deepEqual(stress.observed, ["ownership", "retirement", "wake"]);
+    assert.ok(stress.allocated >= 10000 && stress.peak > 1);
+    t.diagnostic("10,000 async calls, " + stress.allocated + " allocations, peak live " + stress.peak);
   });
 });
-
 
 test("a later unsupported browser world cannot replace earlier output", { timeout: 420_000 }, async t => {
   const dir = await stage(t);
@@ -145,4 +230,73 @@ test("a later unsupported browser world cannot replace earlier output", { timeou
   await writeFile(join(dir, "first"), "prior artifact");
   assert.throws(() => run(cli, ["compile"], dir), /thenable/);
   assert.equal(await readFile(join(dir, "first"), "utf8"), "prior artifact");
+});
+
+test("shared JVM oracle projections and async lifecycle on Wasmtime and browsers", {timeout: 720_000}, async t => {
+  const dir = await stage(t);
+  const cases = JSON.parse(await readFile("tests/browser/cases.json"));
+  assert.ok(cases.length);
+  assert.equal(new Set(cases.map(c => c.id)).size, cases.length);
+  const declarations = [], functions = [];
+  for (const c of cases) {
+    if (c.oracle) {
+      const [file, id] = c.oracle.split("/");
+      const corpus = JSON.parse(await readFile("tests/oracle/" + file + "-cases.json"));
+      const original = corpus.cases.find(item => item.id === id);
+      assert.ok(original, c.oracle);
+      c.source = original.source;
+      if (c.expected === "utf16") {
+        // Oracle records surround the literal with quote code units.
+        const units = original["expected-utf16"];
+        assert.equal(units.at(0), 34);
+        assert.equal(units.at(-1), 34);
+        c.expected = units.slice(1, -1).reduce((n, u) => n * 65536n + BigInt(u), 0n).toString();
+      }
+      c.expected ??= original.expected;
+    }
+    assert.equal(typeof c.expected, "string", c.id);
+    const body = c.project ? "(let [x " + c.source + "] " + c.project + ")" : c.source;
+    declarations.push(`  export ${c.id}: ${c.async ? "async " : ""}func() -> ${c.type};`);
+    functions.push(`(defn ^:export ${c.id} [] ${body})`);
+  }
+  await writeFile(join(dir, "world.wit"), "package test:shared;\nworld suite {\n" + declarations.join("\n") + "\n}\n");
+  await mkdir(join(dir, "src"));
+  await writeFile(join(dir, "src/shared.sus"), `(ns shared
+    (:require [suss.async] [suss.core.async :as a] [clojure.string :as string])
+    (:require-macros [suss.async :refer [future await]] [suss.core.async :refer [go <!]]))
+${functions.join("\n")}
+`);
+  run(cli, ["compile", "-n", "shared", "-w", "world.wit", "-o", "suite.wasm"], dir);
+  run(cli, ["compile", "--target", "browser", "-n", "shared", "-o", "dist"], dir);
+  const metadata = JSON.parse(await readFile(join(dir, "dist/suss-package.json")));
+  assert.equal(metadata.component, createHash("sha256").update(await readFile(join(dir, "suite.wasm"))).digest("hex"));
+  const server = [];
+  const decode = (type, value) => {
+    if (type === "s64") return BigInt(value);
+    if (type === "f64") {
+      assert.ok(Number.isFinite(Number(value)) && value.length > 0);
+      return Number(value);
+    }
+    assert.equal(type, "string");
+    return value;
+  };
+  for (const c of cases) {
+    const value = run(cli, ["run", "suite.wasm", "--invoke", c.id], dir).replace(/\r?\n$/, "");
+    const actual = decode(c.type, value);
+    assert.equal(actual, decode(c.type, c.expected), "Wasmtime " + c.id);
+    server.push(actual);
+  }
+  await browsers(t, await serve(t, dir), async (page, engine) => {
+    const observed = await page.evaluate(async ids => {
+      const { initialize } = await import("/dist/index.js");
+      const lib = await initialize(), values = [];
+      try {
+        for (const id of ids) values.push(await lib[id]());
+        return values;
+      } finally { lib._util.stop(); }
+    }, cases.map(c => c.id));
+    assert.equal(observed.length, cases.length);
+    cases.forEach(({id}, i) => assert.equal(observed[i], server[i], engine + " " + id));
+    t.diagnostic(engine + " shared cases passed " + cases.length);
+  });
 });

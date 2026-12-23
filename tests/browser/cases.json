@@ -1,0 +1,16 @@
+[
+  {"id":"wide","oracle":"portable/rounding","type":"s64"},
+  {"id":"negative","oracle":"portable/fn-nested-negative-zero","type":"f64"},
+  {"id":"ratio","oracle":"portable/unary-divide","type":"s64","project":"(long (+ (* 100 (numerator x)) (denominator x)))","expected":"104"},
+  {"id":"big","source":"(-' (*' 9223372036854775807 3) (*' 9223372036854775807 2))","type":"s64","project":"(long x)","expected":"9223372036854775807"},
+  {"id":"decimal","source":"(long (* 100M (+ 0.10M 0.20M)))","type":"s64","expected":"30"},
+  {"id":"units","oracle":"portable/selected-surrogate","type":"s64","project":"(reduce (fn [v i] (+ (* v 65536) (.charCodeAt x i))) 0 (range (count x)))","expected":"utf16"},
+  {"id":"pair","oracle":"expression-effects/utf16-pair","type":"string","expected":"😀"},
+  {"id":"branch","oracle":"expression-effects/condition-once","type":"string","project":"(str (first x) \"/\" (string/join \",\" (map name (second x))))","expected":"1/condition"},
+  {"id":"ordered","oracle":"expression-effects/argument-order","type":"string","project":"(str (first x) \"/\" (string/join \",\" (map name (second x))))","expected":"3/left,right"},
+  {"id":"exception","oracle":"expression-effects/exception-effect","type":"string","project":"(let [[[message data cause] trace] x] (str message \"/\" (name (:reason data)) \"/\" (nil? cause) \"/\" (string/join \",\" (map name trace))))","expected":"probe/expected/true/before-throw"},
+  {"id":"collection","oracle":"expression-effects/nested-values","type":"string","project":"(let [[[a b n] members xs] x] (str (nil? a) \"/\" b \"/\" n \"/\" members \"/\" (first xs) \"/\" (second xs)))","expected":"true/false/42/true/3/4"},
+  {"id":"park","async":true,"source":"(future (let [ch (a/chan) worker (go (inc (<! ch)))] (await (a/put-completion! ch 9007199254740993)) (await (a/chan->future worker))))","type":"s64","expected":"9007199254740994"},
+  {"id":"cancel","async":true,"source":"(future (let [ch (a/chan) parked (a/take-completion! ch) cancelled (suss.async/cancel! parked) orphan (a/offer! ch 42)] (a/close! ch) (str cancelled \"/\" (nil? orphan) \"/\" (nil? (await (a/take-completion! ch))))))","type":"string","expected":"true/true/true"},
+  {"id":"cleanup","async":true,"source":"(future (let [trace (atom []) ch (a/chan 1)] (a/offer! ch 41) (try (swap! trace conj \"enter\") (let [n (await (a/take-completion! ch))] (swap! trace conj (inc n)) (throw (ex-info \"caught\" {}))) (catch :default e (swap! trace conj (ex-message e))) (finally (a/close! ch) (swap! trace conj \"closed\"))) (string/join \"/\" @trace)))","type":"string","expected":"enter/42/caught/closed"}
+]

@@ -1,0 +1,80 @@
+(ns trace.screen (:require [trace.model :as model] [clojure.string :as string] [host] [view]))
+
+(def page-size 7)
+(def slots 32)
+(def capture (atom []))
+(def page (atom 0))
+(def focus (atom 0))
+
+(defn draw-bars [rows maximum]
+  ;; At most 32 buckets, ordered by arrival, showing the peak in each.
+  (let [n (count rows)
+        peaks (reduce (fn [bins i]
+                        (let [slot (quot (* i slots) n)
+                              row (nth rows i)
+                              old (get bins slot)]
+                          (if (or (nil? old) (> (:ms row) (:ms old)))
+                            (assoc bins slot row) bins)))
+                      {} (range n))]
+    (doseq [i (range slots)]
+      (let [row (get peaks i)]
+        (view/bar i (get row :ms 0) maximum (boolean (:error row)))))
+    (host/set-text "from" (or (:time (first rows)) "—"))
+    (host/set-text "to" (or (:time (last rows)) "—"))))
+
+(defn draw-detail [row]
+  (host/set-text "route" (or (:path row) "No matching requests"))
+  (host/set-text "trace-id" (or (:id row) "—"))
+  (host/set-text "origin" (or (:service row) "—"))
+  (host/set-text "response" (if row (str "HTTP " (:status row)) "—"))
+  (host/set-text "elapsed" (if row (str (:ms row) " ms") "—"))
+  (host/set-text "timestamp" (or (:time row) "—")))
+
+(defn render []
+  (let [rows (model/select-rows @capture (host/value "service") (host/value "outcome"))
+        ordered (model/ordered rows (host/value "sort"))
+        summary (model/summary rows)
+        n (:count summary)
+        pages (max 1 (quot (+ n (dec page-size)) page-size))
+        index (min @page (dec pages))
+        offset (* index page-size)
+        selected (if (< @focus (- n offset)) @focus 0)]
+    (reset! page index)
+    (host/set-text "count" (str n))
+    (host/set-text "errors" (str (:errors summary)))
+    (doseq [k [:p50 :p95 :max]]
+      (host/set-text (name k) (if (pos? n) (str (get summary k)) "—")))
+    (draw-bars rows (:max summary))
+    (host/set-text "pages" (str (inc index) " / " pages))
+    (doseq [i (range page-size)]
+      (if-let [row (get ordered (+ offset i))]
+        (view/row i (:time row) (:service row) (:path row) (:status row) (:ms row) (= i selected))
+        (view/row i "" "" "" 0 0 false)))
+    (draw-detail (get ordered (+ offset selected)))
+    nil))
+
+(defn display [rows]
+  (reset! capture rows)
+  (render))
+
+(defn reset-selection []
+  (reset! page 0)
+  (reset! focus 0))
+
+(defn navigate [key]
+  (case key
+    "prev" (do (swap! page (fn [i] (max 0 (dec i)))) (reset! focus 0))
+    "next" (do (swap! page inc) (reset! focus 0))
+    (if (= (subs key 0 3) "row")
+      (reset! focus (parse-long (subs key 3)))
+      (reset-selection)))
+  (render))
+
+(defn prepare [rows]
+  (reset-selection)
+  (view/services (string/join "\n" (sort (set (map :service rows))))))
+
+(defn ready [data]
+  (display (:rows data))
+  (host/set-text "state"
+    (if (pos? (:invalid data)) (str (:invalid data) " malformed rows") "Complete")))

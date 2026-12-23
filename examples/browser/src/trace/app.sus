@@ -1,0 +1,84 @@
+(ns trace.app
+  (:require [trace.model :as model] [trace.screen :as screen] [host] [view]
+            [suss.async] [suss.result :as result])
+  (:require-macros [suss.async :refer [future await]]))
+
+(def active (atom nil))
+(def paused (atom false))
+
+(defn status [text] (host/set-text "state" text))
+
+(defn stop []
+  (when-some [id @active]
+    (reset! active nil)
+    (host/close id)
+    (status "Stopped"))
+  (reset! paused false)
+  (host/set-text "pause" "Pause"))
+
+(defn replay [id rows]
+  (future
+    (loop [i 0]
+      (when (and (= id @active) (< i (count rows)))
+        (let [end (if @paused i (min (count rows) (+ i 4)))]
+          ;; The caller draws the complete capture as the final frame.
+          (when (< end (count rows))
+            (when (> end i)
+              (screen/display (subvec rows 0 end))
+              (status (str "Replaying · " end " / " (count rows))))
+            (await (host/wait-for 250000000))
+            (recur end)))))))
+
+(defn load-trace [animate]
+  (future
+    (stop)
+    (let [id (host/open "trace")]
+      (reset! active id)
+      (status "Loading…")
+      (try
+        (loop [text ""]
+          (let [result (await (host/read id))]
+            (when (= @active id)
+              (if (result/err? result)
+                (status (result/match result identity (fn [error] (str error " · Retry replay"))))
+                (if-some [chunk (result/unwrap! result)]
+                  (recur (str text chunk))
+                  (let [data (model/parse text)
+                        rows (:rows data)]
+                    (host/set-text "filename" "sample.tsv")
+                    (screen/prepare rows)
+                    (when animate
+                      (view/playback true true)
+                      (await (replay id rows)))
+                    (when (= id @active)
+                      (host/log (str "Loaded " (count rows) " requests"))
+                      (screen/ready data))))))))
+        (finally
+          (host/close id)
+          (when animate (view/playback false false))
+          (when (= @active id) (reset! active nil)))))))
+
+(defn inspect [text]
+  (stop)
+  (let [data (model/parse text)]
+    (screen/prepare (:rows data))
+    (screen/ready data)))
+
+(defn start [] (load-trace false))
+
+(defn watch [key event]
+  (future
+    (let [handle (host/listen key event)]
+      (try
+        (loop []
+          (when-some [_ (await (host/next-event handle))]
+            (case key
+              "replay" (await (load-trace true))
+              "stop" (stop)
+              "pause" (when @active
+                        (if (swap! paused not)
+                          (do (host/set-text "pause" "Resume") (status "Paused"))
+                          (host/set-text "pause" "Pause")))
+              (screen/navigate key))
+            (recur)))
+        (finally (host/unlisten handle))))))

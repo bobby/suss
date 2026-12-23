@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Relay · Request explorer</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo"><svg width="33" height="30" viewBox="0 0 33 30" aria-hidden="true">
+    <path d="M2 18h5L12 4l8 22 5-14h6" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+  </svg> Relay</div>
+  <span class="brand">Trace workspace</span>
+  <label class="open">Open TSV<input type="file" accept=".tsv,text/tab-separated-values" id="file" disabled></label>
+</div></header>
+<main class="wrap">
+  <div class="heading">
+    <div><div id="filename">sample.tsv</div><h1>Request explorer</h1></div>
+    <div class="actions">
+      <output id="state" role="status">Starting…</output>
+      <button id="replay" class="main" disabled>Replay sample</button>
+      <button id="pause" disabled>Pause</button><button id="stop" disabled>Stop</button>
+    </div>
+  </div>
+  <div class="filters">
+    <label>Service<select id="service" disabled><option value="">All services</option></select></label>
+    <label>Outcome<select id="outcome" disabled><option value="">All outcomes</option><option value="error">Errors</option><option value="ok">Under 400</option></select></label>
+    <label>Order<select id="sort" disabled><option value="slow">Slowest first</option><option value="fast">Fastest first</option><option value="recent">Latest first</option></select></label>
+  </div>
+  <section class="telemetry" aria-label="Selection overview">
+    <dl class="metrics">
+      <div><dt>Requests</dt><dd id="count">—</dd></div>
+      <div><dt>Errors</dt><dd id="errors">—</dd></div>
+      <div><dt>Median</dt><dd><span id="p50">—</span> <small>ms</small></dd></div>
+      <div><dt>95th percentile</dt><dd><span id="p95">—</span> <small>ms</small></dd></div>
+      <div><dt>Peak</dt><dd><span id="max">—</span> <small>ms</small></dd></div>
+    </dl>
+    <div class="chart-title"><h2>Peak latency by arrival</h2><span class="key">Under 400</span><span class="key error">Error</span></div>
+    <div id="chart" role="img" aria-label="Peak request duration in consecutive groups of matching requests"></div>
+    <div class="time"><span id="from"></span><span id="to"></span></div>
+  </section>
+  <div class="split">
+    <section class="panel">
+      <div class="toolbar"><h2>Requests</h2>
+        <button id="prev" aria-label="Previous page" disabled>←</button>
+        <output id="pages">—</output>
+        <button id="next" aria-label="Next page" disabled>→</button>
+      </div>
+      <div class="line labels"><span>Time</span><span>Service</span><span>Route</span><span>Status</span><span>Latency</span></div>
+      <div id="rows"></div>
+      <p id="empty">No requests in this selection.</p>
+    </section>
+    <section class="panel inspector" aria-label="Request detail">
+      <h2>Request detail</h2>
+      <h3 id="route">—</h3>
+      <dl>
+        <div><dt>Service</dt><dd id="origin">—</dd></div>
+        <div><dt>Response</dt><dd id="response">—</dd></div>
+        <div><dt>Duration</dt><dd id="elapsed">—</dd></div>
+        <div><dt>Time</dt><dd id="timestamp">—</dd></div>
+        <div><dt>Trace ID</dt><dd id="trace-id">—</dd></div>
+      </dl>
+    </section>
+  </div>
+  <details><summary>Open your own trace</summary>
+    <p>Choose a UTF-8 TSV file up to 256 KiB. Use one request per line in arrival order, with no header. Separate time, service, route, status, duration in milliseconds and trace ID with tabs. Files stay in this tab.</p>
+    <pre>14:28:40    checkout    /v1/order    503    1842    9007199254741053</pre>
+    <a href="./sample.tsv" download>Download sample.tsv</a>
+  </details>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
