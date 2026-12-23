@@ -194,21 +194,7 @@ fn emit_utf16_literal(
     function.instruction(&GlobalGet(global)).instruction(&LocalSet(local));
     Ok(())
 }
-/// A string literal's global: immutable with a constant initializer for a small
-/// literal, or null until its first evaluation fills it.
-fn literal_global(units: &[u16]) -> (GlobalType, ConstExpr) {
-    let string = |nullable| ValType::Ref(RefType { nullable, heap_type: HeapType::Concrete(runtime_abi::STRING) });
-    if units.len() <= SMALL_LITERAL {
-        let mut init: Vec<_> = units.iter().map(|unit| Instruction::I32Const(i32::from(*unit))).collect();
-        init.push(Instruction::ArrayNewFixed { array_type_index: runtime_abi::STRING, array_size: units.len() as u32 });
-        (GlobalType { val_type: string(false), mutable: false, shared: false }, ConstExpr::extended(init))
-    } else {
-        (
-            GlobalType { val_type: string(true), mutable: true, shared: false },
-            ConstExpr::ref_null(HeapType::Concrete(runtime_abi::STRING)),
-        )
-    }
-}
+const NOT_CALLABLE: &str = "Not callable";
 pub fn emit(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
     ir::verify(ir)?;
     emit_verified(ir)

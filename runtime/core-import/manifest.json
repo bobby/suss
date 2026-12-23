@@ -7252,8 +7252,8 @@
       "extracted": "extracted/0233.cljs",
       "extracted-sha256": "e7a22ba6e898d3bcc527464d244eff634e39b19b37bc865c6dff3dbe831b17c0",
       "patch": "docs/compatibility/patches/hamt-BitmapIndexedNode.json",
-      "patch-sha256": "21b7a370f24baec5fa87cf0476f549155a3b3ac7ef2c266fbc547f69d358b445",
-      "adapted-form-sha256": "d56227b18443f032e9f23f78816e0fb843047d08a9659d34bbca58cd41f433eb",
+      "patch-sha256": "8b22d060c07fa92d6aebba7529fbe0efb7351bde969842570ab7cde941db44da",
+      "adapted-form-sha256": "f9fc9180fe56dcf0e6f5769d5d28d5b177620a6afae40f9798cb14315878e23f",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":implemented",
@@ -7345,8 +7345,8 @@
       "extracted": "extracted/0236.cljs",
       "extracted-sha256": "6b911458f799aea65ee3141b4838209d459f0e463788cd1d912e3a4b1ba939c8",
       "patch": "docs/compatibility/patches/hamt-ArrayNode.json",
-      "patch-sha256": "8ee25ba594ec0a6f2d3c7a22c9a390c5b8eb9d16de17aa6411a9094879184c2b",
-      "adapted-form-sha256": "0831243a40c1076bc984b36f0b87cea8574fc149cca19935bdfd56e2c51e0dc9",
+      "patch-sha256": "3f4bec648dd37c574c928655ef033f97fc8eb1195713bb35139ba7c175eb3c94",
+      "adapted-form-sha256": "da4fec0a9cd972dbf97f1b0e323f957382956ef6d42ca8be284c84941abaffc6",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":implemented",
@@ -7438,8 +7438,8 @@
       "extracted": "extracted/0239.cljs",
       "extracted-sha256": "1f9a5b47c21bf7daa191318ff0711da211d63ae9b620e5edcbf3809efad7a069",
       "patch": "docs/compatibility/patches/hamt-create-node.json",
-      "patch-sha256": "042333155aa8ec258ce73eef195bf2329482ceea7a13b48407c884e93dee737c",
-      "adapted-form-sha256": "550199cbfd237ba517706de0a7ff456bbf4f7554ff16ea0c071080dfbcc53973",
+      "patch-sha256": "4ebbf4dd5c2c4dae19205138cd1a5f885755464bac46c1e5a9352205d50eff35",
+      "adapted-form-sha256": "b03aa33ae853a7dc057e8b4d8ff0b40f36cb1e4505e50b400183928e6cd90142",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":in-progress",
@@ -18155,6 +18155,6 @@
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
     "extracted/0564.cljs": "5713a69f40bf65acb1f9a5a9074a95ae5a75032911f2910b2aa2c77692eb550e",
     "extracted/0565.cljs": "7607c8a899af02821ea659d637afca288dee0bf3ca1453ee9ebd790a5fe952cf",
-    "suss/core.sus": "a4efbd40c0074bb8f536bb23fcd51a2668045c99f8b11c2d55f2a128dd32ada6"
+    "suss/core.sus": "96d307ad88e1dcdaa17afbdc094f8b668eebec44757e11d7a39c3467154749f2"
   }
 }
