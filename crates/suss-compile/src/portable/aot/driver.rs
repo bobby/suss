@@ -38,6 +38,9 @@ pub struct AotOptions {
     /// Merge the component's modules and optimize them with Binaryen
     /// (ADR-0005). Needs a separately installed Binaryen.
     pub optimize: bool,
+    /// Generate browser output. Imported and suspending worlds retain their
+    /// module boundaries under optimization, including async continuations.
+    pub browser: bool,
     /// Optional explicit Binaryen settings (`--opt-level`, `--closed-world`, `#379`).
     /// When `Some`, takes precedence over `optimize`.
     pub optimize_config: Option<portable::aot::optimize::OptimizeConfig>,
@@ -356,7 +359,16 @@ pub(crate) fn compile_inputs_with_options(
             )));
         }
     }
-    let opt_config = options.effective_optimize();
+    let requested = options.effective_optimize();
+    let separate = options.browser && requested.is_some() &&
+        (!options.async_imports.is_empty() || !options.imports.is_empty() ||
+            !resource_symbols.is_empty() || portable::aot::has_async_exports(&resolve, world));
+    let opt_config = requested.filter(|_| !separate);
+    let finish = |bytes| match requested.filter(|_| options.browser) {
+        Some(config) => portable::aot::optimize::browser::finish(bytes, config, separate)
+            .map_err(CompileError::Component),
+        None => Ok(bytes),
+    };
     let standalone_owned = options.async_imports.is_empty()
         && portable::aot::has_owned_async_exports(&resolve, world)
             .map_err(|error| CompileError::Unsupported(error.to_string()))?;
@@ -406,10 +418,10 @@ pub(crate) fn compile_inputs_with_options(
             .map_err(|error| CompileError::Semantic(error.to_string()))?;
         let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
             .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
-        return portable::aot::component_with_imports_and_optimize(
+        return finish(portable::aot::component_with_imports_and_optimize(
             &fragments, &resolve, world, &mappings, &options.imports, opt_config,
         )
-        .map_err(|error| CompileError::Component(error.to_string()));
+        .map_err(|error| CompileError::Component(error.to_string()))?);
     }
     if opt_config.is_some() {
         return Err(CompileError::Unsupported(
@@ -523,7 +535,7 @@ pub(crate) fn compile_inputs_with_options(
             .find(|cell| cell.phase() == Phase::Runtime && Some(cell.namespace()) == source.namespace.as_deref() && cell.name() == source.name)
             .ok_or_else(|| CompileError::ExportMismatch("Async export requires a literal source namespace definition".into()))
     }).collect::<CompileResult<Vec<_>>>()?;
-    portable::command::async_component::component_in_world(
+    finish(portable::command::async_component::component_in_world(
         &fragments,
         &resolve,
         world,
@@ -534,7 +546,7 @@ pub(crate) fn compile_inputs_with_options(
             function: export.wit, global,
         }).collect::<Vec<_>>(),
     )
-    .map_err(|error| CompileError::Component(error.to_string()))
+    .map_err(|error| CompileError::Component(error.to_string()))?)
 }
 
 /// Prepare a complete source input and its Runtime dependencies without running

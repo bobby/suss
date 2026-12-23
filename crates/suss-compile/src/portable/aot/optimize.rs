@@ -6,6 +6,10 @@
 //! and `wasm-opt -O3` optimizes the result. Binaryen is a separately installed
 //! tool: `wasm-opt` from `SUSS_WASM_OPT` or `PATH`, with `wasm-merge` beside it.
 use super::Diagnostic;
+
+#[cfg(suss_host)]
+pub(crate) mod browser;
+pub const BROWSER_OPTIMIZATION: &str = "suss.browser-optimization";
 #[cfg(suss_host)]
 use std::path::{Path, PathBuf};
 #[cfg(suss_host)]
@@ -190,6 +194,16 @@ fn rewrite_exports(
     module: &[u8],
     rename: impl Fn(&str) -> Option<String>,
 ) -> Result<Vec<u8>, Diagnostic> {
+    exports_with(module, wasm_encoder::ExportSection::new(), rename)
+}
+
+#[cfg(suss_host)]
+fn exports_with(
+    module: &[u8],
+    extra: wasm_encoder::ExportSection,
+    rename: impl Fn(&str) -> Option<String>,
+) -> Result<Vec<u8>, Diagnostic> {
+    let mut extra = Some(extra);
     use wasmparser::{ExternalKind, Parser, Payload};
     let invalid =
         |failure: wasmparser::BinaryReaderError| error(format!("Invalid module: {failure}"));
@@ -200,7 +214,7 @@ fn rewrite_exports(
             continue;
         };
         if let Payload::ExportSection(reader) = payload {
-            let mut exports = wasm_encoder::ExportSection::new();
+            let mut exports = extra.take().ok_or_else(|| error("Repeated export section"))?;
             for export in reader {
                 let export = export.map_err(invalid)?;
                 let Some(name) = rename(export.name) else {
@@ -218,11 +232,20 @@ fn rewrite_exports(
             }
             wasm_encoder::Section::append_to(&exports, &mut output);
         } else {
+            if matches!(payload, Payload::StartSection { .. } | Payload::ElementSection(_)
+                | Payload::DataCountSection { .. } | Payload::CodeSectionStart { .. } | Payload::DataSection(_))
+                && let Some(pins) = extra.take() && !pins.is_empty()
+            {
+                wasm_encoder::Section::append_to(&pins, &mut output);
+            }
             let range = range.start as usize..range.end as usize;
             output.push(id);
             wasm_encoder::Encode::encode(&(range.len() as u32), &mut output);
             output.extend_from_slice(&module[range]);
         }
+    }
+    if let Some(pins) = extra && !pins.is_empty() {
+        wasm_encoder::Section::append_to(&pins, &mut output);
     }
     Ok(output)
 }
@@ -333,6 +356,11 @@ fn optimize_module(
     let input = directory.join("input.wasm");
     let output = directory.join("output.wasm");
     std::fs::write(&input, bytes).map_err(|e| error(format!("Writing module: {e}")))?;
+    // This directory is reused across modules. A tool that exits without
+    // writing output must never return a previous module.
+    if output.exists() {
+        std::fs::remove_file(&output).map_err(|e| error(format!("Clearing optimized module: {e}")))?;
+    }
     let mut cmd = Command::new(tool);
     cmd.args(FEATURES);
     if config.closed_world {
@@ -352,6 +380,11 @@ fn optimize_module(
 /// components retain their original bytes and own their internal modules.
 #[cfg(suss_host)]
 pub fn optimize_component(component: &[u8], config: OptimizeConfig) -> Result<Vec<u8>, String> {
+    optimize_sections(component, config, false)
+}
+
+#[cfg(suss_host)]
+fn optimize_sections(component: &[u8], config: OptimizeConfig, browser: bool) -> Result<Vec<u8>, String> {
     use wasm_encoder::Section;
     use wasmparser::{Parser, Payload};
 
@@ -377,8 +410,9 @@ pub fn optimize_component(component: &[u8], config: OptimizeConfig) -> Result<Ve
                     .ok_or("Truncated component section")?;
                 let optimized;
                 let data = if matches!(payload, Payload::ModuleSection { .. }) {
-                    optimized = optimize_module(directory.path(), &binaryen.opt, raw, config)
-                        .map_err(|d| d.message)?;
+                    let run = |bytes: &[u8]| optimize_module(directory.path(), &binaryen.opt, bytes, config)
+                        .map_err(|d| d.message);
+                    optimized = if browser { browser::transform(raw, run)? } else { run(raw)? };
                     optimized.as_slice()
                 } else {
                     raw

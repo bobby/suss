@@ -293,6 +293,7 @@ fn compile_project_typed_with_compile_fuel(
                 compile_fuel,
                 optimize: world_opt.is_some(),
                 optimize_config: world_opt,
+                browser: world.browser,
                 ..Default::default()
             },
             world.wasi_imports,

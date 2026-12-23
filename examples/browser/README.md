@@ -19,6 +19,10 @@ suss compile
 python3 -m http.server 8080 --bind 127.0.0.1 --directory site
 ```
 
+For a [size-optimized build](../../docs/runtime/browser.md#production-builds)
+with Binaryen 133 or later, run `suss compile --world :app --opt-level Os`
+from this directory. This rebuilds only the application.
+
 Open [Relay](http://127.0.0.1:8080/). Keep the WIT dependency symlink
 intact when checking out the repository. The two outputs are `site/app`
 and `site/library`. The page loads just the application. Deployment requires

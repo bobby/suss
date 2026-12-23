@@ -80,7 +80,7 @@ async function build(dir) {
             await readFile(join(cwd, "site/app/suss-package.json"), "utf8"));
           Object.assign(identity, { compilerSource, component, wasmTools });
           if (variant !== "default") {
-            identity.binaryen = run(process.env.SUSS_WASM_OPT ?? "wasm-opt", ["--version"]).trim();
+            identity.binaryen = run(process.env.SUSS_WASM_OPT || "wasm-opt", ["--version"]).trim();
           }
         }
         report({ name, ...identity, freshMs: times[0], unchangedMs: times[1] });

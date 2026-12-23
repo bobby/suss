@@ -55,7 +55,8 @@ fn canonical(f: Canon) -> Result<Value, String> {
     Ok(json!(["intrinsic", intrinsic]))
 }
 
-pub(super) fn extract(bytes: &[u8], files: &mut Files) -> Result<Value, String> {
+pub(super) fn extract(bytes: &[u8], files: &mut Files) -> Result<(Value, Option<String>), String> {
+    let mut optimization = None;
     let mut links = Vec::new();
     let mut modules = 0;
     let mut inside_core = false;
@@ -156,6 +157,9 @@ pub(super) fn extract(bytes: &[u8], files: &mut Files) -> Result<Value, String> 
                 }
             }
             Payload::ComponentInstanceSection(s) if s.count() == 0 => (),
+            Payload::CustomSection(s) if s.name() == suss_compile::portable::aot::optimize::BROWSER_OPTIMIZATION => {
+                optimization = Some(std::str::from_utf8(s.data()).map_err(|e| e.to_string())?.to_owned());
+            }
             Payload::Version { .. }
             | Payload::End(_)
             | Payload::CustomSection(_)
@@ -164,5 +168,5 @@ pub(super) fn extract(bytes: &[u8], files: &mut Files) -> Result<Value, String> 
             other => return Err(format!("Unsupported browser component structure {other:?}")),
         }
     }
-    Ok(json!(links))
+    Ok((json!(links), optimization))
 }

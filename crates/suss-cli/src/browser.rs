@@ -32,7 +32,7 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
             include_bytes!("../../../runtime/browser/host.d.ts").to_vec(),
         );
     }
-    let links = plan::extract(component, &mut files)?;
+    let (links, optimization) = plan::extract(component, &mut files)?;
     let js = [
         include_str!("browser/values.js"),
         include_str!("browser/tasks.js"),
@@ -54,7 +54,7 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
         .filter(|(key, _)| key.starts_with("host."))
         .map(|(key, bytes)| (key, digest(bytes)))
         .collect();
-    let manifest = json!({
+    let mut manifest = json!({
         "host": host,
         "format": 1,
         "compiler": abi.compiler,
@@ -66,6 +66,9 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
         "bindings": binding_digest,
         "imports": contract["imports"].as_object().unwrap().keys().collect::<Vec<_>>(),
     });
+    if let Some(settings) = optimization {
+        manifest["optimization"] = json!(settings);
+    }
     let id = digest(manifest.to_string().as_bytes());
     let loader = include_str!("browser/index.js")
         .replace("__SUSS_MANIFEST__", &manifest.to_string())

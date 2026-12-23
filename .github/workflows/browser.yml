@@ -30,3 +30,16 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
+      - name: Install Binaryen 133
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz" -o /tmp/binaryen.tar.gz
+          echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  /tmp/binaryen.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local"
+          tar -xzf /tmp/binaryen.tar.gz -C "$HOME/.local"
+          echo "$HOME/.local/binaryen-version_133/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/binaryen-version_133/bin/wasm-opt" --version
+      - name: Exercise optimized browser worlds
+        env:
+          SUSS_BROWSER_OPT_LEVEL: Os
+        run: node --test --test-concurrency=1 tests/browser/{bridge,examples,package}.test.mjs
