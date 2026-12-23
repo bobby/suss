@@ -1,0 +1,24 @@
+package suss:browser@0.1.0;
+
+/// The host grants individual named elements. Text never becomes markup.
+interface dom {
+  set-text: func(element: string, text: string);
+  value: func(element: string) -> string;
+}
+
+interface events {
+  listen: func(element: string, event: string) -> u32;
+  next: async func(subscription: u32) -> option<string>;
+  close: func(subscription: u32);
+}
+
+/// An allowlisted request name, with one pull at a time.
+interface requests {
+  open: func(name: string) -> u32;
+  read: async func(request: u32) -> result<option<string>, string>;
+  close: func(request: u32);
+}
+
+interface console {
+  log: func(message: string);
+}

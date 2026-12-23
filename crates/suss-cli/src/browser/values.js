@@ -70,6 +70,18 @@ function codec(options, memories, functions) {
     }
   }
   function store(kind, value, ptr) {
+    if (typeof kind === "object") {
+      const tag = kind.option ? Number(value !== undefined) : Number(value?.tag === "err");
+      new DataView(memory()).setUint8(ptr, tag);
+      const payload = ptr + kind.offset;
+      if (kind.option) {
+        if (tag) store(kind.option, value, payload);
+      } else {
+        if (value?.tag !== "ok" && value?.tag !== "err") throw new TypeError("Expected WIT result");
+        store(kind[value.tag], value.val, payload);
+      }
+      return;
+    }
     check(kind, value);
     if (kind === "void") return;
     const [raw, length] = lower(kind, value);

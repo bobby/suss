@@ -17,6 +17,21 @@ fn digest(bytes: &[u8]) -> String {
 pub(super) fn package(component: &[u8]) -> Result<Files, String> {
     let mut files = Files::new();
     let contract = contract::decode(component, &mut files)?;
+    if contract["imports"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .any(|key| key.starts_with("suss:browser/") || key.starts_with("wasi:clocks/"))
+    {
+        files.insert(
+            "host.js".into(),
+            include_bytes!("../../../runtime/browser/host.js").to_vec(),
+        );
+        files.insert(
+            "host.d.ts".into(),
+            include_bytes!("../../../runtime/browser/host.d.ts").to_vec(),
+        );
+    }
     let links = plan::extract(component, &mut files)?;
     let js = [
         include_str!("browser/values.js"),
@@ -34,7 +49,13 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
         .filter(|(name, _)| name.ends_with(".wasm"))
         .map(|(name, data)| (name, digest(data)))
         .collect();
+    let host: BTreeMap<_, _> = files
+        .iter()
+        .filter(|(key, _)| key.starts_with("host."))
+        .map(|(key, bytes)| (key, digest(bytes)))
+        .collect();
     let manifest = json!({
+        "host": host,
         "format": 1,
         "compiler": abi.compiler,
         "compilerSource": artifact_identity::compiler_source_sha256(),
@@ -62,17 +83,15 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
         "suss-package.json".into(),
         serde_json::to_vec_pretty(&manifest).unwrap(),
     );
+    let mut exports = json!({".": {"types":"./index.d.ts","default":"./index.js"}});
+    if files.contains_key("host.js") {
+        exports["./host.js"] = json!({"types":"./host.d.ts","default":"./host.js"});
+    }
+    let metadata = json!({"type":"module","private":true,"main":"./index.js",
+        "types":"./index.d.ts","exports":exports});
     files.insert(
         "package.json".into(),
-        br#"{
-  "type": "module",
-  "private": true,
-  "main": "./index.js",
-  "types": "./index.d.ts",
-  "exports": {".": {"types": "./index.d.ts", "default": "./index.js"}}
-}
-"#
-        .to_vec(),
+        serde_json::to_vec_pretty(&metadata).unwrap(),
     );
     for (name, data) in [
         (
@@ -126,7 +145,7 @@ pub(super) fn prepare(directory: &Path, component: &[u8]) -> Result<Files, Strin
                 && v["modules"].is_object()
                 && v["component"].as_str().is_some_and(|s| s.len() == 64)
         });
-    let updating = previous.is_some_and(|manifest| {
+    let updating = previous.as_ref().is_some_and(|manifest| {
         let id = digest(manifest.to_string().as_bytes());
         fs::read_to_string(directory.join("index.js")).is_ok_and(|loader| loader.contains(&id))
     });
@@ -138,7 +157,13 @@ pub(super) fn prepare(directory: &Path, component: &[u8]) -> Result<Files, Strin
                 return Err(format!("Refusing to replace symlink {}", path.display()));
             }
         }
-        if path.exists() && (!updating || !path.is_file()) {
+        let unowned_host = name.starts_with("host.")
+            && !previous.as_ref().is_some_and(|manifest| {
+                manifest["host"][name]
+                    .as_str()
+                    .is_some_and(|hash| fs::read(&path).is_ok_and(|bytes| digest(&bytes) == hash))
+            });
+        if path.exists() && (!updating || unowned_host || !path.is_file()) {
             return Err(format!(
                 "Browser asset {} already exists in an unrelated directory",
                 path.display()
