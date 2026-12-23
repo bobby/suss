@@ -462,3 +462,30 @@ fn raw_numeric_helpers_return_scalars_without_numeric_boxes() {
         }
     }
 }
+
+#[test]
+fn disjoint_temporaries_share_typed_locals_and_preserve_effects() {
+    // A sequence of calls with independent arguments keeps only the atom live.
+    let work = "(swap! a inc) ".repeat(256);
+    let source = format!("(defn ^:export bound [] (let [a (atom 0)] {work} (+ 4567891 @a)))");
+    let bytes = Compiler::new().compile(&source,
+        "package test:slots; world api { export bound: func() -> s64; }").unwrap();
+    let mut found = false;
+    for payload in Parser::new(0).parse_all(&bytes) {
+        let Payload::CodeSectionEntry(body) = payload.unwrap() else { continue };
+        let count: u32 = body.get_locals_reader().unwrap().into_iter()
+            .map(|decl| decl.unwrap().0).sum();
+        // Includes the shipped bootstrap initializer, formerly over 17,000.
+        assert!(count < 1024, "unexpectedly large frame: {count}");
+        if body.get_operators_reader().unwrap().into_iter()
+            .any(|op| matches!(op.unwrap(), Operator::I64Const { value: 4567891 })) {
+            assert!(count < 64, "disjoint temporaries retained {count} locals");
+            found = true;
+        }
+    }
+    assert!(found);
+    let (mut store, instance) = extrema_component(&bytes);
+    let run = instance.get_typed_func::<(), (i64,)>(&mut store, "bound").unwrap();
+    assert_eq!(run.call(&mut store, ()).unwrap().0, 4567891 + 256);
+    run.post_return(&mut store).unwrap();
+}
