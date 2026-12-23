@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "5d061374f89c765bd15bf1823cd876c2589cc20e5e66416fbc464bcf03a013d6",
+  "cases-sha256": "69092cf2e91b5b4599a6b38f563991ac527c11ae8dfd2cf1b8fc2a4fd62d309e",
   "cases": [
     {
       "id": "reduce-empty-list-zero-arity",
@@ -335,6 +335,21 @@
       "oracle": "suss",
       "why": "The probe is a deftype implementing ClojureScript's iterator shape, Object hasNext and next, which Suss keeps; JVM Clojure's is java.util.Iterator.",
       "expected": "true"
+    },
+    {
+      "id": "vector-initialized-stop-across-leaves",
+      "source": "(let [v (vec (range 66))] (mapv (fn [stop] (let [seen (atom []) result (reduce (fn [acc x] (swap! seen conj x) (if (= x stop) (reduced acc) (+ acc x))) 7 v)] [result (count @seen) (peek @seen)])) [0 31 32 63 64 65 66]))",
+      "expected": "[[7 1 0] [472 32 31] [503 33 32] [1960 64 63] [2023 65 64] [2087 66 65] [2152 66 65]]"
+    },
+    {
+      "id": "vector-kv-reduce-tail-indices",
+      "source": "(let [v (vec (range 100 166))] (mapv (fn [stop] (reduce-kv (fn [acc k x] (if (= stop k) (reduced [k x acc]) (+ acc x))) 3 v)) [0 31 32 63 64 65 66]))",
+      "expected": "[[0 100 3] [31 131 3568] [32 132 3699] [63 163 8256] [64 164 8419] [65 165 8583] 8748]"
+    },
+    {
+      "id": "into-vector-transducer-crosses-leaves",
+      "source": "(let [v (into (with-meta [nil] {:tag :v}) (map inc) (vec (range 65)))] [(meta v) (count v) (mapv #(nth v %) [0 1 31 32 33 63 64 65])])",
+      "expected": "[{:tag :v} 66 [nil 1 31 32 33 63 64 65]]"
     }
   ]
 }

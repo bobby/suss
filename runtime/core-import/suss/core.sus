@@ -2284,14 +2284,14 @@
   (-reduce [v f init]
     (loop [i 0 init init]
       (if (< i cnt)
-        (let [arr  (unchecked-array-for v i)
-              len  (alength arr)
+        (let [^objects arr (unchecked-array-for v i)
+              len (suss.bootstrap/long-cast (alength arr))
               init (loop [j 0 init init]
-                     (if (< j len)
+                     (if (suss.bootstrap/long-less j len)
                        (let [init (f init (aget arr j))]
                          (if (reduced? init)
                            init
-                           (recur (inc j) init)))
+                           (recur (suss.bootstrap/chunk-index-add j 1) init)))
                        init))]
           (if (reduced? init)
             @init
@@ -2302,14 +2302,14 @@
   (-kv-reduce [v f init]
     (loop [i 0 init init]
       (if (< i cnt)
-        (let [arr  (unchecked-array-for v i)
-              len  (alength arr)
+        (let [^objects arr (unchecked-array-for v i)
+              len (suss.bootstrap/long-cast (alength arr))
               init (loop [j 0 init init]
-                     (if (< j len)
+                     (if (suss.bootstrap/long-less j len)
                        (let [init (f init (+ j i) (aget arr j))]
                          (if (reduced? init)
                            init
-                           (recur (inc j) init)))
+                           (recur (suss.bootstrap/chunk-index-add j 1) init)))
                        init))]
           (if (reduced? init)
             @init
