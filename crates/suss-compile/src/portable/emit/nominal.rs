@@ -271,11 +271,11 @@ impl FunctionPlan<'_> {
                     Drop,
                     Br(1),
                     End,
-                    StructGet { struct_type_index: 7, field_index: 1 },
+                    LocalTee(object_local),
+                    StructGet { struct_type_index: runtime_abi::OBJECT, field_index: 1 },
                     LocalSet(storage),
-                    LocalGet(object),
-                    RefCastNonNull(HeapType::Concrete(7)),
-                    StructGet { struct_type_index: 7, field_index: 0 },
+                    LocalGet(object_local),
+                    StructGet { struct_type_index: runtime_abi::OBJECT, field_index: 0 },
                 ]);
                 }
                 code.extend(site(runtime_abi::SITE_DESCRIPTOR));

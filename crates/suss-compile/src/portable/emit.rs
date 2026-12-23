@@ -762,7 +762,7 @@ struct FunctionPlan<'a> {
     storage_locals: u32,
     object_local: u32,
     view_of: &'a HashMap<u32, u32>,
-    fields_of: &'a HashMap<u32, u32>,
+    fields_of: &'a std::collections::BTreeMap<u32, u32>,
     descriptors_of: &'a HashMap<u32, u32>,
     metadata_result_used: Option<&'a [bool]>,
     known: &'a HashMap<u32, (usize, bool)>,
@@ -933,7 +933,7 @@ fn emit_function(
     // take as their object, in a function no branch re-enters at its first
     // block, has its object's fields array read once on entry, into a
     // nullable local of the args type: null when it isn't an object.
-    let mut fields_of: std::collections::HashMap<u32, u32> = std::collections::HashMap::new();
+    let mut fields_of = std::collections::BTreeMap::new();
     let mut descriptors_of: std::collections::HashMap<u32, u32> = std::collections::HashMap::new();
     if continuation.is_none() && ir.blocks.first().is_some()
         && !ir.blocks.iter().any(|block| match &block.terminator {
@@ -994,26 +994,23 @@ fn emit_function(
     }
     }
     for (value, local) in &fields_of {
-        function
+        // Cast once. A miss leaves the parameter's field local at its null
+        // default. Only the immutable layout is retained across callbacks.
+        let object = RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::OBJECT) };
+        function.instruction(&Block(BlockType::Empty))
+            .instruction(&Block(BlockType::Result(ValType::Ref(object))))
             .instruction(&LocalGet(value + offset))
-            .instruction(&RefTestNonNull(HeapType::Concrete(7)))
-            .instruction(&If(BlockType::Result(ValType::Ref(RefType { nullable: true, heap_type: HeapType::Concrete(runtime_abi::ARGS) }))));
-        // Only the immutable layout is retained. Field array elements and
-        // site descriptors are still read at each original use, after any
-        // callbacks, mutations, protocol extension or garbage collection.
+            .instruction(&BrOnCast { relative_depth: 0, from_ref_type: RefType::EQREF, to_ref_type: object })
+            .instruction(&Drop).instruction(&Br(1)).instruction(&End);
         if let Some(descriptor) = descriptors_of.get(value) {
-            function.instruction(&LocalGet(value + offset))
-                .instruction(&RefCastNonNull(HeapType::Concrete(7)))
-                .instruction(&StructGet { struct_type_index: 7, field_index: 0 })
-                .instruction(&LocalSet(*descriptor));
+            function.instruction(&LocalTee(object_local))
+                .instruction(&StructGet { struct_type_index: runtime_abi::OBJECT, field_index: 0 })
+                .instruction(&LocalSet(*descriptor))
+                .instruction(&LocalGet(object_local));
         }
-        function.instruction(&LocalGet(value + offset))
-            .instruction(&RefCastNonNull(HeapType::Concrete(7)))
-            .instruction(&StructGet { struct_type_index: 7, field_index: 1 })
-            .instruction(&Else)
-            .instruction(&RefNull(HeapType::Concrete(runtime_abi::ARGS)))
-            .instruction(&End)
-            .instruction(&LocalSet(*local));
+        function.instruction(&StructGet { struct_type_index: runtime_abi::OBJECT, field_index: 1 })
+            .instruction(&LocalSet(*local))
+            .instruction(&End);
     }
     // Callees known statically (ADR-0004): closures this function makes, and
     // a method's own closure, its self reference. A call to one calls its
