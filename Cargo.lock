@@ -1863,6 +1863,7 @@ dependencies = [
  "nix",
  "rustyline",
  "serde_json",
+ "sha2",
  "suss-compile",
  "suss-reader",
  "suss-test-support",

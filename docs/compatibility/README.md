@@ -1,3 +1,9 @@
+[Browser packaging](../runtime/browser.md) runs compiled namespace exports through
+ES modules. The [package suite](../../tests/browser/package.test.mjs) exercises
+exact 64-bit calls, Unicode, isolated state, asset mismatches and Promise
+suspension. The [Jco test](../../tests/browser/jco.test.mjs) separately
+executes a byte-identical synchronous component.
+
 [Channel and go compatibility](../runtime/csp.md#scope-and-verification)
 maps the supported API to selected core.async 1.9.865 tests. The native
 scheduler cases exercise parking, selection and cancellation. The typed

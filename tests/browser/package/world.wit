@@ -1,0 +1,7 @@
+package suss:browser-test@0.1.0;
+
+world library {
+  export next-id: func(id: u64) -> u64;
+  export echo: func(text: string) -> string;
+  export tick: func() -> u32;
+}

@@ -40,3 +40,8 @@ __pycache__/
 *.bz2
 *.7z
 *.lz4
+
+# Browser development dependencies
+/node_modules/
+
+/tests/browser/package/dist/

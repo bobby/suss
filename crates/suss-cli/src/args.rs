@@ -32,6 +32,7 @@ pub enum Command {
     RunFile { path: String },
     /// Compile a source file to a WASM component (file mode with WIT)
     CompileFile {
+        browser: bool,
         source: String,
         world_wit: String,
         wit_world: Option<String>,
@@ -53,6 +54,7 @@ pub enum Command {
     },
     /// Compile from a namespace with multi-file support
     CompileNamespace {
+        browser: bool,
         /// Entry namespace (e.g., "myapp.core")
         namespace: String,
         /// Source directories to search
@@ -69,6 +71,7 @@ pub enum Command {
     },
     /// Compile a project from deps.sus
     CompileProject {
+        browser: bool,
         check: bool,
         /// Optional specific world to compile (if None, compile all)
         world: Option<String>,
@@ -213,6 +216,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     let mut entry_ns: Option<String> = None;
     let mut src_paths: Vec<String> = Vec::new();
     let mut output: Option<String> = None;
+    let mut browser = false;
     let mut world_target: Option<String> = None;
     let mut config_path: Option<String> = None;
     let mut optimize_enabled = false;
@@ -226,6 +230,13 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
 
     while let Some(arg) = parser.next()? {
         match arg {
+            Long("target") => {
+                let name = parser.value()?.string()?;
+                if name != "browser" || browser {
+                    return Err(lexopt::Error::Custom(format!("Unknown or repeated compilation target {name:?}, expected browser").into()));
+                }
+                browser = true;
+            }
             Short('w') | Long("wit") => {
                 // -w/--wit for WIT file in file mode
                 world_wit = Some(parser.value()?.string()?);
@@ -287,6 +298,13 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
         closed_world,
     });
 
+    if browser && main_ns.is_some() {
+        return Err(lexopt::Error::Custom("--target browser requires a library world and cannot use --main".into()));
+    }
+    if browser && (entry_ns.is_some() || (source.is_some() && world_wit.is_some())) {
+        world_wit.get_or_insert_with(|| "world.wit".into());
+        output.get_or_insert_with(|| "dist".into());
+    }
     if check && (entry_ns.is_some() || main_ns.is_some() || world_wit.is_some()) {
         return Err(lexopt::Error::Custom("check requires project mode".into()));
     }
@@ -340,6 +358,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
         });
 
         Ok(Command::CompileNamespace {
+            browser,
             namespace,
             src_paths,
             world_wit,
@@ -368,6 +387,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
         let source = source.unwrap();
         let output = output.unwrap_or_else(|| source.replace(".sus", ".wasm"));
         Ok(Command::CompileFile {
+            browser,
             source,
             world_wit: world_wit.unwrap(),
             wit_world,
@@ -400,6 +420,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
             optimize.map(Some)
         };
         Ok(Command::CompileProject {
+            browser,
             check,
             world: world_target,
             config_path,
@@ -590,6 +611,7 @@ Suss - A Clojure dialect for WASM
 
 USAGE:
     suss [GLOBAL OPTIONS] [OPTIONS] [FILE]
+    suss compile --target browser -n <NS> [-w <WORLD.wit>] [-o <DIR>]
     suss compile [OPTIONS]                              (project mode)
     suss compile <FILE> -w <WIT> --export <PATH=VAR> -o <OUTPUT.wasm>
     suss compile -n <NS> -w <WORLD.wit> [--src <DIR>]   (namespace mode)

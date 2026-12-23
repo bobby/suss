@@ -1,0 +1,6 @@
+(ns counter)
+
+(def calls (atom 0))
+(defn ^:export next-id [id] (inc id))
+(defn ^:export echo [text] text)
+(defn ^:export tick [] (swap! calls inc))

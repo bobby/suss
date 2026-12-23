@@ -22,16 +22,18 @@ pub struct AsyncImportMapping {
     pub wit_name: String,
     pub source: Symbol,
 }
-/// Explicit source mappings for AOT assembly. Empty async imports preserve the
-/// existing synchronous/non-suspending component route.
+/// Explicit source mappings for AOT assembly. By default the caller separates
+/// synchronous and asynchronous imports outside the pinned WASI interfaces.
 #[derive(Debug, Clone, Default)]
 pub struct AotOptions {
     /// None preserves the shipped compilation budget. Does not configure artifact execution.
     pub compile_fuel: Option<u64>,
     pub exports: Vec<(String, Symbol)>,
-    /// Explicit synchronous mappings. For pinned WASI interfaces the WIT
-    /// declaration selects synchronous or asynchronous dispatch.
+    /// Synchronous imports, except where WIT selects dispatch for pinned WASI.
     pub imports: Vec<(String, Symbol)>,
+    /// The CLI and project formats have one import table. Classify ordinary
+    /// freestanding functions by their WIT declarations in that table too.
+    pub infer_async_imports: bool,
     pub async_imports: Vec<AsyncImportMapping>,
     /// Merge the component's modules and optimize them with Binaryen
     /// (ADR-0005). Needs a separately installed Binaryen.
@@ -106,11 +108,7 @@ pub fn compile_file(
         source_paths,
         &AotOptions {
             exports: mappings.to_vec(),
-            imports: Vec::new(),
-            async_imports: Vec::new(),
-            compile_fuel: None,
-            optimize: false,
-            optimize_config: None,
+            ..Default::default()
         },
     )
 }
@@ -311,11 +309,7 @@ pub(crate) fn compile_inputs_typed(
         source_paths,
         &AotOptions {
             exports: mappings.to_vec(),
-            imports: Vec::new(),
-            async_imports: Vec::new(),
-            compile_fuel: None,
-            optimize: false,
-            optimize_config: None,
+            ..Default::default()
         },
         false,
     )
