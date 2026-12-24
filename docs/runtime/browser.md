@@ -92,6 +92,7 @@ point last, ideally by deploying the directory atomically. Serve
 `core-<sha256>.wasm`, `bindings-<package-id>.js` and `cache-<sha256>.js` with
 `Cache-Control: public, max-age=31536000, immutable` for public packages.
 The package ID covers the binding source and the complete manifest.
+The cache helper ID hashes its source template before embedding that ID.
 Revalidate `index.js`, `host.js` and `suss-package.json` with
 `Cache-Control: no-cache`. Retain older fingerprinted files while clients
 can still request them. Build into a clean staging directory to exclude
@@ -102,7 +103,8 @@ Concurrent initializations share pending verification. Each subsequent
 initialization revalidates the manifest, even on a warm cache. A page can
 reuse verified compiled modules from the same package directory across
 application edits with matching compiler, runtime and tool identities.
-The cache evicts least recently used entries beyond 128 modules or 32 MiB
+Concurrent starts share all requests that are still in flight. After they
+settle the cache evicts least recently used entries beyond 128 modules or 32 MiB
 of Wasm source. This bounds retained entries, independent of native code
 size or live instances. Failed loads can be retried. Every initialization
 still creates its own memory, guest state and scheduler. Supply a fresh

@@ -16,10 +16,12 @@ async function validate() {
 }
 
 // Browsers may remember a rejected import for the lifetime of its URL.
-function resource(path, packageId) {
+function resource(path, id, method) {
   let pending, attempts = 0;
   return () => pending ??= import(path + (attempts ? "?retry=" + attempts : "")).then(api => {
-    if (packageId && api.sussPackageId !== packageId) throw new Error("Suss binding version mismatch");
+    if (api.sussAssetId !== id || typeof api[method] !== "function") {
+      throw new Error("Suss " + (method === "compile" ? "cache" : "binding") + " version mismatch");
+    }
     return api;
   }).catch(error => {
     pending = undefined;
@@ -28,8 +30,8 @@ function resource(path, packageId) {
   });
 }
 
-const bindings = resource("./bindings-__SUSS_ID__.js", "__SUSS_ID__");
-const cache = resource(`./cache-${expected.cache}.js`);
+const bindings = resource("./bindings-__SUSS_ID__.js", "__SUSS_ID__", "instantiate");
+const cache = resource(`./cache-${expected.cache}.js`, expected.cache, "compile");
 let checking;
 
 export async function initialize(imports = {}) {

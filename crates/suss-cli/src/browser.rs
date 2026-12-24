@@ -42,9 +42,12 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
     .replace("__SUSS_LINKS__", &links.to_string())
     .replace("__SUSS_WORLD__", &contract.to_string());
     let binding_digest = digest(js.as_bytes());
-    let cache = include_bytes!("browser/cache.js");
-    let cache_digest = digest(cache);
-    files.insert(format!("cache-{cache_digest}.js"), cache.to_vec());
+    let cache = include_str!("browser/cache.js");
+    let cache_digest = digest(cache.as_bytes());
+    files.insert(
+        format!("cache-{cache_digest}.js"),
+        cache.replace("__SUSS_CACHE_ID__", &cache_digest).into_bytes(),
+    );
     let abi = runtime_abi::Manifest::default();
     let modules: BTreeMap<_, _> = files
         .iter()
@@ -78,7 +81,7 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
         .replace("__SUSS_ID__", &id);
     files.insert(
         format!("bindings-{id}.js"),
-        format!("{js}\nexport const sussPackageId = '{id}';\n").into_bytes(),
+        format!("{js}\nexport const sussAssetId = '{id}';\n").into_bytes(),
     );
     files.insert("index.js".into(), loader.into_bytes());
     files.insert(

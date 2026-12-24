@@ -109,8 +109,19 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
     // compile failure must each leave the same initialize function retryable.
     await page.goto(url);
     await page.evaluate(async () => { window.pkg = await import("/dist/index.js"); });
+    await page.route("**/cache-*.js", route => route.fulfill({
+      contentType: "text/javascript", body: "export const sussAssetId = 'other'; export function compile() {}"
+    }));
+    await assert.rejects(page.evaluate(() => pkg.initialize()), /cache version mismatch/);
+    await page.unroute("**/cache-*.js");
+    assert.equal(await page.evaluate(async () => {
+      const lib = await pkg.initialize();
+      try { return lib.tick(); } finally { lib._util.stop(); }
+    }), 1);
+    await page.goto(url);
+    await page.evaluate(async () => { window.pkg = await import("/dist/index.js"); });
     await page.route("**/bindings-*.js", route => route.fulfill({
-      contentType: "text/javascript", body: "export const sussPackageId = 'other';"
+      contentType: "text/javascript", body: "export const sussAssetId = 'other'; export function instantiate() {}"
     }));
     await assert.rejects(page.evaluate(() => pkg.initialize()), /binding version mismatch/);
     await page.unroute("**/bindings-*.js");
@@ -132,6 +143,25 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
       const lib = await pkg.initialize();
       try { return lib.tick(); } finally { lib._util.stop(); }
     }), 1);
+
+    // More outstanding keys than the completed cache can hold. Keep the
+    // module small and vary the compiler identity to exercise both limits.
+    const small = names[sizes.indexOf(Math.min(...sizes))];
+    const pressure = await page.evaluate(async ([cache, name, digest]) => {
+      const {compile} = await import("/dist/cache-" + cache + ".js?pressure");
+      const fetch = window.fetch;
+      const bytes = await (await fetch("/dist/" + name)).arrayBuffer();
+      let loads = 0;
+      window.fetch = async () => { loads++; return new Response(bytes); };
+      const batch = () => Array.from({length:129}, (_, id) => compile([id], name, digest));
+      try {
+        const [a, b] = await Promise.all([Promise.all(batch()), Promise.all(batch())]);
+        const pendingLoads = loads;
+        await Promise.all(batch());
+        return [pendingLoads, loads, a.every((module, i) => module === b[i])];
+      } finally { window.fetch = fetch; }
+    }, [manifest.cache, small, manifest.modules[small]]);
+    assert.deepEqual(pressure, [129, 130, true]);
   });
 });
 
