@@ -362,3 +362,17 @@ global/type indices. The [MapEntry receipts](../../results/m12-mapentries/README
 retain source reconstruction, execution and allocation/instruction evidence.
 
 [execution-archive]: https://github.com/bobby/suss/blob/915be2fb1b8892b99a830d15bdf8a405e479c5f6/docs/roadmap/handoff.md
+
+## Physical Wasm locals
+
+After lowering, [the slot allocator](../../crates/suss-compile/src/portable/emit/slots.rs)
+scans the generated function. This includes scratch locals, parallel block
+argument moves, boxing and continuation spills. It keeps parameter indices
+fixed and reuses a local only after its last use and only for the identical
+Wasm type, including heap type and nullability.
+
+An initial read or a use outside the first write's control arm reserves
+the local from entry to preserve its default value. Values entering a loop
+stay live through the back edge. A temporary defined and used within one
+iteration can release its slot earlier. The allocator rewrites local indices
+without moving instructions or changing continuation layout.

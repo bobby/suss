@@ -8,7 +8,7 @@ presentation code and 96-request capture. The Suss app calls typed WIT
 imports through the direct loader. The [ClojureScript adapter](browser/relay/browser.cljs)
 uses DOM events, Fetch, Promises, AbortController and timers directly.
 
-## Results
+## Historical results before local reuse
 
 Measured on Linux x86-64 (Intel i7-1165G7) with Node 26.8.2, JDK 21,
 Clojure CLI 1.12.6.1673, ClojureScript 1.12.145, and the test-profile Suss
@@ -72,13 +72,52 @@ and the development Clojure CLI and JDK. From the repository root run
 node experiments/runtime-comparison/browser.mjs
 ```
 
-The program builds both apps in a temporary directory. For each engine it
-alternates build order over five fresh browser contexts per app, reusing
-the browser process. Ready time measures navigation start to the first DOM
-observation of the ready flag, after the initial view and controls are set.
-The driver verifies the count, errors, p95 and selected ID. It alternates
-checkout and all services for 24 changes per context, discards four warmups,
-and checks the visible counts each time. Filter timing starts before dispatch
-and ends at the DOM mutation notification after rendering. It excludes paint.
-The reported filter median and nearest-rank p95 use 100 observations per
-engine and build.
+The program builds Relay and the three-export counter in clean temporary
+directories with default Suss, Binaryen `Os` and `O3`, and builds Relay with
+advanced ClojureScript. Set `SUSS_OPT_LEVELS=Os` for the size comparison or
+`SUSS_OPT_LEVELS=Os,O2,O3` for all levels. Set `SUSS_CLI` to compare a saved
+compiler. The harness revision identifies the fixtures and runner. Each
+Suss build reports the compiler source identity and component digest.
+Clean and unchanged build times are one invocation each, including process
+startup with dependencies already installed. Unsupported optimization modes
+are reported explicitly. Missing engines, incomplete samples, unexpected
+build errors and wrong results fail the run. Engines excluded via
+`SUSS_BROWSERS` are marked as omitted.
+
+### Reading the output
+
+* The runner rotates variant order over five fresh browser contexts per
+  variant and engine, reusing the browser process. Each context repeats the
+  navigation once. Repeat loads use the same local HTTP server and ordinary
+  browser cache policy. Neither load simulates a network or resets OS caches.
+  Responses are uncompressed.
+* Relay readiness runs from navigation start through the DOM ready flag after
+  data ingestion, rendering and control setup. Counter time starts at dynamic
+  import on an empty page and includes initialization and three checked calls
+  exercising state, Unicode and a 64-bit integer.
+* Each Relay load alternates checkout and all services for 24 changes,
+  discarding four warmups. The runner verifies count, errors, p95 and selected
+  ID. Filter latency starts before dispatch and ends at DOM mutation
+  notification after rendering, excluding paint. Each navigation class gives
+  100 hot samples per engine and build. Summaries use median, nearest-rank p95
+  and range. A zero CLJS median makes the ratio indeterminate.
+* Five separate instrumented loads per Suss Relay build measure elapsed spans
+  from the first start to the last finish for Wasm fetch through body read,
+  SHA-256 verification and compilation. These overlap. `loadMs` covers all
+  three together. `instanceMs` sums synchronous instance construction.
+  `coreMs` sums calls through the core evaluator import when independently
+  observable. It can be nested in other intervals. `postInstanceMs` runs from
+  the last construction through readiness, including application data and
+  setup. `renderMs` measures the first full view from the count write through
+  the final detail timestamp write, including intervening computation.
+  Instrumentation changes JS boundary costs. Use uninstrumented readiness for
+  comparisons.
+* Request counts include repeated responses and the shared sample, excluding
+  the blank harness and favicon. Byte totals count each requested URL once
+  with per-file gzip level 9 and Node default Brotli. The Wasm group counts
+  modules. The package total includes JS, manifests, HTML and CSS as requested,
+  excluding the separately reported sample. Keep notices and declarations in
+  the distributed package even though the browser does not request them.
+* The proposed budgets are 200,000 Brotli bytes for Relay, 75,000 for the
+  counter, 200 ms median Relay readiness and twice the matched CLJS filter
+  median per engine. These are diagnostic comparisons outside correctness CI.

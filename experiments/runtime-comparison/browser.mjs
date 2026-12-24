@@ -3,70 +3,155 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cp, mkdir, readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { arch, cpus, platform } from "node:os";
 import { join } from "node:path";
 import { gzipSync, brotliCompressSync } from "node:zlib";
 import { browsers, cli, run, serve, stage } from "../../tests/browser/runner.mjs";
+import { instrument } from "./browser-phases.mjs";
 
-const median = xs => xs.toSorted((a, b) => a - b)[Math.floor(xs.length / 2)];
 const report = data => console.log(JSON.stringify(data));
 const fixture = "examples/browser";
 const reference = "experiments/runtime-comparison";
+const repeats = 5;
+const levels = (process.env.SUSS_OPT_LEVELS ?? "Os,O3").split(",");
+assert.ok(levels.every(level => ["Os","O2","O3"].includes(level)));
+assert.equal(new Set(levels).size, levels.length);
+
+function stats(xs) {
+  assert.ok(xs.length && xs.every(Number.isFinite), "missing or invalid measurement");
+  const sorted = xs.toSorted((a,b) => a-b);
+  const mid = Math.floor(xs.length / 2);
+  return { n: xs.length, min: sorted[0], median: (sorted[mid] + sorted[(xs.length-1)-mid]) / 2,
+    p95: sorted[Math.ceil(0.95 * xs.length)-1], max: sorted.at(-1) };
+}
 
 async function build(dir) {
-  const suss = join(dir, "suss"), cljs = join(dir, "cljs");
-  for (const dest of [suss, cljs]) {
-    await mkdir(join(dest, "site"), { recursive: true });
-    for (const file of ["index.html", "display.js", "sample.tsv", "style.css"]) {
-      await cp(join(fixture, "site", file), join(dest, "site", file));
+  const builds = [];
+  for (const variant of ["default", ...levels, "cljs"]) {
+    for (const counter of variant === "cljs" ? [false] : [false, true]) {
+      const name = counter ? "counter-" + variant : variant;
+      const cwd = join(dir, name);
+      const cljs = variant === "cljs";
+      await mkdir(join(cwd, "site"), { recursive: true });
+      if (counter) {
+        for (const file of ["src", "world.wit"]) {
+          await cp(join("tests/browser/package", file), join(cwd, file), { recursive: true });
+        }
+      } else {
+        for (const file of ["index.html", "display.js", "sample.tsv", "style.css"]) {
+          await cp(join(fixture, "site", file), join(cwd, "site", file));
+        }
+      }
+      if (cljs) {
+        await cp(join(reference, "deps.edn"), join(cwd, "deps.edn"));
+        await cp(join(reference, "browser"), join(cwd, "src"), { recursive: true });
+        await cp(join(reference, "browser/main.js"), join(cwd, "site/main.js"));
+        for (const part of ["model", "screen"]) {
+          await cp(join(fixture, "src/trace", part + ".sus"), join(cwd, "src/trace", part + ".cljs"));
+        }
+      } else if (!counter) {
+        for (const file of ["src", "wit", "deps.sus", "site/main.js"]) {
+          await cp(join(fixture, file), join(cwd, file), { recursive: true, dereference: true });
+        }
+      }
+      const args = cljs
+        ? ["-J-Xmx1536m", "-M", "-m", "cljs.main", "-O", "advanced", "-o", "site/bundle.js", "-c", "relay.browser"]
+        : ["--build-dir", join(cwd, "target"), "compile",
+          ...(counter ? ["--target", "browser", "-n", "counter", "-o", "site/app"] : ["--world", ":app"]),
+          ...(variant === "default" ? [] : ["--opt-level", variant])];
+      const times = [];
+      for (const build of ["fresh", "unchanged"]) {
+        const start = performance.now();
+        try { run(cljs ? "clojure" : cli, args, cwd); }
+        catch (error) {
+          const reason = String(error.stderr).trim();
+          if (build !== "fresh" || cljs || variant === "default" ||
+              !/--optimize (doesn't support async imports yet|needs Binaryen)/.test(reason)) throw error;
+          report({ name, unsupported: reason });
+          break;
+        }
+        times.push(performance.now() - start);
+      }
+      if (times.length) {
+        const identity = {};
+        if (!cljs) {
+          const {compilerSource, component, wasmTools} = JSON.parse(
+            await readFile(join(cwd, "site/app/suss-package.json"), "utf8"));
+          Object.assign(identity, { compilerSource, component, wasmTools });
+          if (variant !== "default") {
+            identity.binaryen = run(process.env.SUSS_WASM_OPT ?? "wasm-opt", ["--version"]).trim();
+          }
+        }
+        report({ name, ...identity, freshMs: times[0], unchangedMs: times[1] });
+        builds.push({ name, counter, cljs });
+      }
     }
   }
-  for (const file of ["src", "wit", "deps.sus", "site/main.js"]) {
-    await cp(join(fixture, file), join(suss, file), { recursive: true, dereference: true });
-  }
-  await cp(join(reference, "deps.edn"), join(cljs, "deps.edn"));
-  await cp(join(reference, "browser"), join(cljs, "src"), { recursive: true });
-  await cp(join(reference, "browser/main.js"), join(cljs, "site/main.js"));
-  for (const name of ["model", "screen"]) {
-    await cp(join(fixture, "src/trace", name + ".sus"), join(cljs, "src/trace", name + ".cljs"));
-  }
-
-  for (const [name, cwd, tool, args] of [
-    ["suss", suss, cli, ["--build-dir", join(suss, "target"), "compile", "--world", ":app"]],
-    ["cljs", cljs, "clojure", ["-J-Xmx1536m", "-M", "-m", "cljs.main", "-O", "advanced", "-o", "site/bundle.js", "-c", "relay.browser"]]
-  ]) {
-    for (const build of ["fresh", "unchanged"]) {
-      const start = performance.now();
-      run(tool, args, cwd);
-      report({ name, build, ms: performance.now() - start });
-    }
-  }
+  return builds;
 }
 
-async function size(dir, name, paths) {
-  const groups = {};
+const sizes = new Map();
+async function size(dir, {name, counter}, paths) {
+  const groups = {}, total = { count: 0, raw: 0, gzip: 0, brotli: 0 };
   for (const path of paths) {
+    assert.ok(path.startsWith(name + "/site/"), path);
     const bytes = await readFile(join(dir, path));
+    const key = createHash("sha256").update(bytes).digest("hex");
+    if (!sizes.has(key)) sizes.set(key, { count: 1, raw: bytes.length,
+      gzip: gzipSync(bytes, {level: 9}).length, brotli: brotliCompressSync(bytes).length });
     const kind = path.endsWith(".wasm") ? "wasm" : path.endsWith(".tsv") ? "fixture" :
       path.endsWith(".js") || path.endsWith(".json") ? "bindingsAndCode" : "htmlAndCss";
-    const totals = groups[kind] ??= { count: 0, raw: 0, gzip: 0, brotli: 0 };
-    totals.count++;
-    totals.raw += bytes.length;
-    totals.gzip += gzipSync(bytes, {level: 9}).length;
-    totals.brotli += brotliCompressSync(bytes).length;
+    const group = groups[kind] ??= { count: 0, raw: 0, gzip: 0, brotli: 0 };
+    for (const [field, amount] of Object.entries(sizes.get(key))) {
+      group[field] += amount;
+      if (kind !== "fixture") total[field] += amount;
+    }
   }
-  report({name, groups});
+  const target = counter ? 75000 : 200000;
+  report({name, groups, total, brotliTarget: target, withinTarget: total.brotli <= target});
 }
 
-async function measure(browser, url, name) {
+async function interact() {
+  const text = id => document.getElementById(id).textContent;
+  const timings = [];
+  for (let i = 0; i < 24; i++) {
+    await new Promise((resolve,reject) => {
+      const timeout = setTimeout(() => reject(Error("Filter did not update")), 5000);
+      const observer = new MutationObserver(() => {
+        if (text("count") === (i % 2 ? "96" : "32")) {
+          timings.push(performance.now() - begin);
+          observer.disconnect();
+          clearTimeout(timeout);
+          resolve();
+        }
+      });
+      observer.observe(document.getElementById("count"), {childList: true});
+      const select = document.getElementById("service");
+      select.value = i % 2 ? "" : "checkout";
+      const begin = performance.now();
+      select.dispatchEvent(new Event("change"));
+    });
+    if (text("errors") !== (i % 2 ? "11" : "9") ||
+        text("p95") !== (i % 2 ? "935" : "1303") ||
+        text("trace-id") !== "9007199254741053") throw Error("Wrong filtered results");
+    await new Promise(requestAnimationFrame);
+  }
+  return timings.slice(4);
+}
+
+async function measure(browser, url, { name, counter }, profile = false) {
   const page = await browser.newPage();
-  const files = new Set(), errors = [];
+  const errors = [], results = [];
+  let requests = [];
   page.on("response", r => {
     const path = new URL(r.url()).pathname;
-    if (path === "/favicon.ico") return;
+    if (path === "/favicon.ico" || path === "/") return;
     if (!r.ok()) errors.push([path, r.status()]);
-    files.add(path.slice(1));
+    requests.push(path.slice(1));
   });
   page.on("pageerror", e => errors.push(String(e)));
+  if (profile) await page.addInitScript(instrument);
   await page.addInitScript(() => {
     new MutationObserver((_, observer) => {
       if (document.body?.dataset.ready) {
@@ -76,59 +161,111 @@ async function measure(browser, url, name) {
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-ready"] });
   });
   try {
-    await page.goto(url + "/" + name + "/site/index.html");
-    await page.waitForFunction(() => window.readyAt);
-    const sample = await page.evaluate(async () => {
-      const text = id => document.getElementById(id).textContent;
-      const initial = ["count", "errors", "p95", "trace-id"].map(text);
-      const timings = [];
-      for (let i = 0; i < 24; i++) {
-        const start = await new Promise(resolve => {
-          const observer = new MutationObserver(() => {
-            if (text("count") === (i % 2 ? "96" : "32")) {
-              observer.disconnect();
-              resolve(begin);
-            }
-          });
-          observer.observe(document.getElementById("count"), {childList: true});
-          const select = document.getElementById("service");
-          select.value = i % 2 ? "" : "checkout";
-          const begin = performance.now();
-          select.dispatchEvent(new Event("change"));
-        });
-        timings.push(performance.now() - start);
-        if (text("errors") !== (i % 2 ? "11" : "9")) throw Error("Wrong filtered results");
-        await new Promise(requestAnimationFrame);
+    for (const navigation of profile ? ["diagnostic"] : ["cold", "repeat"]) {
+      requests = [];
+      const path = "/" + name + "/site/";
+      await page.goto(counter ? url + "/" : url + path + "index.html");
+      if (counter) {
+        const actual = await page.evaluate(async path => {
+          const start = performance.now();
+          const { initialize } = await import(path + "app/index.js");
+          const lib = await initialize();
+          try {
+            const values = [lib.tick(), lib.echo("λ🚲"), lib.nextId(9007199254740993n)];
+            window.readyAt = performance.now() - start;
+            return values;
+          } finally { lib._util.stop(); }
+        }, path);
+        assert.deepEqual(actual, [1, "λ🚲", 9007199254740994n]);
+      } else {
+        await page.waitForFunction(() => window.readyAt);
+        const actual = await page.evaluate(() =>
+          ["count","errors","p95","trace-id"].map(id => document.getElementById(id).textContent));
+        assert.deepEqual(actual, ["96", "11", "935", "9007199254741053"]);
       }
-      return { initial, ready: window.readyAt, timings: timings.slice(4) };
-    });
-    assert.deepEqual(sample.initial, ["96", "11", "935", "9007199254741053"]);
-    assert.deepEqual(errors, []);
-    return { files, ...sample };
+      if (profile) {
+        const { phases, readyAt } = await page.evaluate(() => ({ phases, readyAt }));
+        const span = events => Math.max(...events.map(x => x[1])) - Math.min(...events.map(x => x[0]));
+        const sum = events => events.reduce((acc, [a,b]) => acc + b-a, 0);
+        const { fetch, verify, compile, instance, core } = phases;
+        assert.ok(fetch.length && verify.length && compile.length && instance.length, "missing phase");
+        assert.equal(fetch.length, compile.length);
+        assert.equal(verify.length, compile.length);
+        assert.equal(phases.render.length, 2, "missing initial DOM updates");
+        assert.deepEqual(errors, []);
+        return { fetchMs: span(fetch), verifyMs: span(verify), compileMs: span(compile),
+          loadMs: span([...fetch, ...verify, ...compile]), instanceMs: sum(instance),
+          coreMs: core.length ? sum(core) : null,
+          postInstanceMs: readyAt - instance.at(-1)[1],
+          renderMs: phases.render[1] - phases.render[0] };
+      }
+      const ready = await page.evaluate(() => window.readyAt);
+      const timings = counter ? [] : await page.evaluate(interact);
+      if (!counter) assert.equal(timings.length, 20);
+      assert.ok(requests.length, "no package responses");
+      results.push({ navigation, ready, timings, requests });
+      assert.deepEqual(errors, []);
+    }
+    return results;
   } finally { await page.close(); }
 }
 
-test("Relay application comparison", {timeout: 900_000}, async t => {
+test("Relay application comparison", { timeout: 1_800_000 }, async t => {
   const dir = await stage(t);
-  await build(dir);
+  report({ system: [arch(),platform(),cpus()[0].model], node: process.version,
+    cli, compiler: run(cli, ["--version"]).trim(), harnessRevision: run("git", ["rev-parse","HEAD"]).trim(),
+    cljsDependencies: (await readFile(join(reference,"deps.edn"),"utf8")).trim(), repeats });
+  const selected = (process.env.SUSS_BROWSERS ?? "chromium,firefox,webkit").split(",");
+  for (const engine of ["chromium", "firefox", "webkit"]) {
+    if (!selected.includes(engine)) report({ engine, omitted: true });
+  }
+  const builds = await build(dir);
   const url = await serve(t, dir);
   const assets = new Map();
   await browsers(t, url, async (page, engine) => {
     const browser = page.context().browser();
-    const samples = { suss: [], cljs: [] };
-    for (let i = 0; i < 5; i++) {
-      for (const name of i % 2 ? ["cljs", "suss"] : ["suss", "cljs"]) {
-        const sample = await measure(browser, url, name);
-        samples[name].push(sample);
-        if (assets.has(name)) assert.deepEqual(sample.files, assets.get(name));
-        else assets.set(name, sample.files);
+    const host = {engine, version: browser.version()};
+    const samples = new Map(builds.map(({name}) => [name, []]));
+    for (let i = 0; i < repeats; i++) {
+      const first = i % builds.length;
+      for (const build of builds.slice(first).concat(builds.slice(0, first))) {
+        const pair = await measure(browser, url, build);
+        samples.get(build.name).push(...pair);
+        for (const sample of pair) {
+          const files = new Set(sample.requests);
+          if (assets.has(build.name)) assert.deepEqual(files, assets.get(build.name));
+          else assets.set(build.name, files);
+        }
       }
     }
-    for (const [name, runs] of Object.entries(samples)) {
-      const changes = runs.flatMap(r => r.timings);
-      report({ engine, version: browser.version(), name, readyMs: median(runs.map(r => r.ready)),
-        filterMs: median(changes), filterP95: changes.toSorted((a,b) => a-b)[94] });
+    for (const navigation of ["cold", "repeat"]) {
+      const runs = name => samples.get(name).filter(s => s.navigation === navigation);
+      const filters = name => stats(runs(name).flatMap(r => r.timings));
+      const referenceTime = filters("cljs").median;
+      for (const { name, counter } of builds) {
+        const data = runs(name);
+        assert.equal(data.length, repeats);
+        const readyMs = stats(data.map(s => s.ready));
+        const requests = stats(data.map(s => s.requests.length));
+        if (counter) report({...host,name,navigation,firstCallMs:readyMs,requests});
+        else {
+          const filterMs = filters(name);
+          const ratio = referenceTime > 0 ? filterMs.median / referenceTime : null;
+          report({...host,name,navigation,requests,readyMs,filterMs,within200ms:readyMs.median <= 200,
+            filterVsCljs:ratio,within2x:ratio == null ? null : ratio <= 2});
+        }
+      }
+    }
+    for (const build of builds.filter(b => !b.cljs && !b.counter)) {
+      const phases = [];
+      for (let i = 0; i < repeats; i++) phases.push(await measure(browser, url, build, true));
+      const metrics = {};
+      for (const key of Object.keys(phases[0])) {
+        const values = phases.map(p => p[key]);
+        metrics[key] = values.every(v => v === null) ? "not separately observable" : stats(values);
+      }
+      report({...host,name:build.name,diagnostic:metrics});
     }
   });
-  for (const [name, paths] of assets) await size(dir, name, paths);
+  for (const build of builds) await size(dir, build, assets.get(build.name));
 });

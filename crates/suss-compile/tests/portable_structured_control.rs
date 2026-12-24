@@ -1,63 +1,26 @@
-//! Reducible control flow compiles to `block`, `loop` and `br`, without the
+//! Reducible control flow compiles to block, loop and br without the
 //! block-index dispatcher (#358).
 use suss_compile::portable::{
     self,
     resolve::{Environment, Phase},
 };
 
-/// For each function body: its `loop` count, and whether it touches the
-/// dispatcher's block index. That is the first declared `i32` local; raw
-/// truth values from unboxed comparisons (#337) are `i32` locals after it.
+/// Physical local numbers now depend on live ranges. Recognize the dispatch
+/// loop itself: the PC is initialized to zero, then tested against state 0.
 fn functions(source: &str) -> Vec<(usize, bool)> {
-    use wasmparser::{CompositeInnerType, Operator, Parser, Payload, ValType};
+    use wasmparser::{Operator::*, Parser, Payload};
     let wasm = portable::compile_in(source, &Environment::default(), Phase::Runtime).unwrap();
-    let (mut types, mut parameters, mut kinds, mut found) = (vec![], vec![], vec![], vec![]);
+    let mut found = Vec::new();
     for payload in Parser::new(0).parse_all(&wasm) {
-        let body = match payload.unwrap() {
-            Payload::TypeSection(section) => {
-                for group in section {
-                    types.extend(group.unwrap().types().map(|ty| match &ty.composite_type.inner {
-                        CompositeInnerType::Func(ty) => Some(ty.params().len() as u32),
-                        _ => None,
-                    }));
-                }
-                continue;
-            }
-            Payload::FunctionSection(section) => {
-                for ty in section {
-                    let ty = ty.unwrap();
-                    parameters.push(types[ty as usize]);
-                    kinds.push(ty);
-                }
-                continue;
-            }
-            // A spread entry (ADR-0004) counts its arguments in an i32
-            // local; it has no control flow to dispatch.
-            Payload::CodeSectionEntry(_) if kinds[found.len()] == suss_compile::runtime_abi::SPREAD => {
-                found.push((0, false));
-                continue;
-            }
-            Payload::CodeSectionEntry(body) => body,
-            _ => continue,
-        };
-        let mut index = parameters[found.len()].expect("function type");
-        let mut dispatch = None;
-        for local in body.get_locals_reader().unwrap() {
-            let (count, ty) = local.unwrap();
-            if ty == ValType::I32 && dispatch.is_none() { dispatch = Some(index); }
-            index += count;
-        }
-        let (mut loops, mut touched) = (0, false);
-        for operator in body.get_operators_reader().unwrap() {
-            match operator.unwrap() {
-                Operator::Loop { .. } => loops += 1,
-                Operator::LocalGet { local_index } | Operator::LocalSet { local_index } => {
-                    touched |= dispatch == Some(local_index);
-                }
-                _ => {}
-            }
-        }
-        found.push((loops, touched));
+        let Payload::CodeSectionEntry(body) = payload.unwrap() else { continue; };
+        let ops = body.get_operators_reader().unwrap().into_iter()
+            .collect::<Result<Vec<_>, _>>().unwrap();
+        let loops = ops.iter().filter(|op| matches!(op, Loop { .. })).count();
+        let dispatch = ops.windows(7).any(|ops| matches!(ops, [
+            I32Const { value: 0 }, LocalSet { local_index: pc }, Loop { .. },
+            LocalGet { local_index: read }, I32Const { value: 0 }, I32Eq, If { .. }
+        ] if pc == read));
+        found.push((loops, dispatch));
     }
     found
 }

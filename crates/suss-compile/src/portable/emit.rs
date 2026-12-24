@@ -1,5 +1,6 @@
 //! Emit only verified IR. Operands are local value IDs, never source expressions.
 mod cached_checks;
+mod slots;
 mod closures;
 mod imports;
 mod module;
@@ -831,10 +832,8 @@ fn emit_function(
         .and_then(|count| count.checked_add(offset))
         .ok_or_else(|| fail("Too many IR locals"))?;
     let index = |name: &str| context.index(name);
-    // Every SSA value has one GC local. The last local is the block dispatcher,
-    // used only by resumable states and irreducible graphs; every other
-    // function emits structured control flow (#358). Raw numeric values get
-    // extra typed locals after the dispatcher (#337).
+    // SSA values, scratch space and raw numerics have virtual local IDs.
+    // Assign physical slots after lowering, once every use is visible.
     let structured = if continuation.is_none() { structured::plan(ir) } else { None };
     let dispatch = structured.is_none();
     let signature = match entry {
@@ -980,7 +979,7 @@ fn emit_function(
             }
         }
     }
-    let mut function = Function::new(declarations);
+    let mut function = Function::new(declarations.iter().copied());
     use Instruction::*;
     if continuation.is_none() {
     if let Entry::Method(body) | Entry::Primitive(body) = entry {
@@ -1867,5 +1866,5 @@ fn emit_function(
     }
     function.instruction(&Unreachable).instruction(&End);
 
-    Ok(function)
+    slots::assign(function, offset, &declarations).map_err(|e| fail(&format!("Invalid emitted function: {e}")))
 }
