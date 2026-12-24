@@ -367,6 +367,12 @@ pub(crate) fn compile_inputs_with_options(
     let separate = options.browser && requested.is_some() &&
         (!options.async_imports.is_empty() || !options.imports.is_empty() ||
             !resource_symbols.is_empty() || portable::aot::has_async_exports(&resolve, world));
+    let merge_sources = requested.is_some_and(|config| config.merge_sources);
+    if merge_sources && !separate {
+        return Err(CompileError::Unsupported(
+            "--merge-sources requires an imported or async browser world".into(),
+        ));
+    }
     if separate && requested.is_some_and(|config| config.closed_world) {
         return Err(CompileError::Unsupported(
             "--closed-world requires merged modules and cannot optimize separate browser modules".into(),
@@ -428,7 +434,7 @@ pub(crate) fn compile_inputs_with_options(
         let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
             .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
         return finish(portable::aot::component::assemble(
-            &fragments, &resolve, world, &mappings, &options.imports, opt_config, prune,
+            &fragments, &resolve, world, &mappings, &options.imports, opt_config, prune, merge_sources,
         )
         .map_err(|error| CompileError::Component(error.to_string()))?);
     }
@@ -545,7 +551,7 @@ pub(crate) fn compile_inputs_with_options(
             .cloned().ok_or_else(|| CompileError::ExportMismatch("Async export requires a literal source namespace definition".into()))
     }).collect::<CompileResult<Vec<_>>>()?;
     finish(portable::command::async_component::component_in_world(
-        &mut fragments, prune,
+        &mut fragments, prune, merge_sources,
         &resolve,
         world,
         &selected.imports.iter().zip(&import_globals).map(|(import, global)| portable::command::async_component::ImportMapping {

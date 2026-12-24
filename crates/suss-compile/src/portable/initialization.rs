@@ -186,6 +186,51 @@ impl Plan {
         })
     }
 
+    /// Only the application and its ordered load are one link unit. Keep
+    /// core at index zero and schema factories after the application. The
+    /// driver still invokes the same eval under the same namespace binding.
+    pub fn link(
+        &mut self,
+        fragments: &[PreparedFragment],
+        links: &mut Vec<std::collections::BTreeMap<String, usize>>,
+        merge_sources: bool,
+    ) -> Result<Vec<Vec<u8>>, Diagnostic> {
+        if !merge_sources {
+            return Ok(fragments.iter().map(|f| f.wasm.clone()).collect());
+        }
+        #[cfg(not(suss_host))]
+        {
+            let _ = links;
+            Err(Diagnostic {
+                span: 0..0,
+                message: "--merge-sources needs the native compiler host".into(),
+            })
+        }
+        #[cfg(suss_host)]
+        {
+            let load = self.module.take().ok_or_else(|| Diagnostic {
+                span: 0..0,
+                message: "--merge-sources requires ordered source initialization".into(),
+            })?;
+            let application = super::aot::optimize::browser::merge_sources(
+                &fragments[..self.source_count],
+                links,
+                load,
+            )?;
+            let mut modules = vec![fragments[0].wasm.clone(), application];
+            modules.extend(
+                fragments[self.source_count..]
+                    .iter()
+                    .map(|f| f.wasm.clone()),
+            );
+            self.source_count = 2;
+            self.names = (0..modules.len())
+                .map(|i| format!("suss.fragment.{i}"))
+                .collect();
+            Ok(modules)
+        }
+    }
+
     pub fn arguments(
         &self,
         runtime: u32,

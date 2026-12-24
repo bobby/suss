@@ -47,3 +47,8 @@ jobs:
         env:
           SUSS_BROWSER_OPT_LEVEL: Os
         run: node --test --test-concurrency=1 tests/browser/{bridge,examples,package}.test.mjs
+      - name: Check linked application initialization and host boundaries
+        env:
+          SUSS_BROWSER_OPT_LEVEL: Os
+          SUSS_BROWSER_MERGE: 1
+        run: node --test --test-concurrency=1 --test-name-pattern="shared JVM|versioned asynchronous|Relay replay|typed capabilities" tests/browser/{bridge,examples,package}.test.mjs

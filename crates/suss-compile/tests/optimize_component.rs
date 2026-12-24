@@ -57,6 +57,7 @@ fn optimize_component_rejects_closed_world_and_non_components() {
         OptimizeConfig {
             level: OptLevel::O3,
             closed_world: true,
+            merge_sources: false,
         },
     )
     .unwrap_err();
@@ -72,6 +73,7 @@ fn compile_optimize_levels_closed_world_and_run_optimize_execute_cleanly() {
     let os_merged = build_math_component(Some(OptimizeConfig {
         level: OptLevel::Os,
         closed_world: false,
+        merge_sources: false,
     }));
     assert!(
         os_merged.len() < unoptimized.len(),
@@ -84,6 +86,7 @@ fn compile_optimize_levels_closed_world_and_run_optimize_execute_cleanly() {
     let cw_merged = build_math_component(Some(OptimizeConfig {
         level: OptLevel::O3,
         closed_world: true,
+        merge_sources: false,
     }));
     assert_eq!(invoke_add(&cw_merged, 40, 2), 42);
 
@@ -92,6 +95,7 @@ fn compile_optimize_levels_closed_world_and_run_optimize_execute_cleanly() {
         OptimizeConfig {
             level: OptLevel::O2,
             closed_world: false,
+            merge_sources: false,
         },
     )
     .unwrap();
