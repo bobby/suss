@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { browsers, cli, optimization, referenceEnv, run, serve, stage } from "./runner.mjs";
+import { browsers, cli, mergeSources, optimization, referenceEnv, run, serve, stage } from "./runner.mjs";
 
+const strategy = mergeSources ? /^source-group-binaryen-/ : /^per-module-binaryen-/;
 const fixture = "tests/browser/package";
 test("distributable ESM, declarations, isolation and mixed deployments", { timeout: 480_000 }, async t => {
   const dir = await stage(t);
@@ -88,7 +89,8 @@ test("project resolves a versioned asynchronous host interface", { timeout: 420_
   if (optimization.length) {
     const config = join(dir, "deps.sus");
     const source = await readFile(config, "utf8");
-    await writeFile(config, source.replace(":target :browser", ":target :browser :optimize :" + optimization[1]));
+    const flags = mergeSources ? `{:level :${optimization[1]} :merge-sources true}` : ":" + optimization[1];
+    await writeFile(config, source.replace(":target :browser", ":target :browser :optimize " + flags));
   }
   run(cli, ["check", "--world", ":app"], dir);
   await assert.rejects(readFile(join(dir, "pkg", "index.js")), { code: "ENOENT" });
@@ -96,17 +98,40 @@ test("project resolves a versioned asynchronous host interface", { timeout: 420_
   // Both single-table entry points infer suspension. The split Rust API
   // rejects these async imports in its synchronous table before macro expansion.
   const members = ["increment", "echo", "check"];
-  run(cli, ["compile", ...optimization, "--target", "browser", "-n", "app", "--src", ".", "-w", "api.wit",
-    "--wit-world", "app", "-o", "explicit",
+  const library = (output, options) => run(cli, ["compile", ...options, "--target", "browser", "-n", "app", "--src", ".", "-w", "api.wit",
+    "--wit-world", "app", "-o", output,
     ...members.flatMap(name => ["--import", `suss:browser-fixture/host@1.0.0#${name}=host/${name}`]),
     ...["run", "roundtrip", "probe"].flatMap(name => ["--export", `${name}=app/${name}`])], dir);
+  library("explicit", optimization);
   const component = async path =>
     JSON.parse(await readFile(join(dir, path, "suss-package.json"))).component;
   assert.equal(await component("explicit"), await component("pkg"));
   if (optimization.length) {
     const path = join(dir, "pkg", "suss-package.json");
     const current = await readFile(path, "utf8");
-    assert.match(JSON.parse(current).optimization, /^per-module-binaryen-/);
+    assert.match(JSON.parse(current).optimization, strategy);
+    if (mergeSources) {
+      const declarations = await readFile(join(dir, "explicit/index.d.ts"), "utf8");
+      const separate = join(dir, "separate");
+      library(separate, optimization.slice(0, 2));
+      const prior = JSON.parse(await readFile(join(separate, "suss-package.json")));
+      const linked = JSON.parse(current);
+      assert.match(prior.optimization, /^per-module-binaryen-/);
+      assert.notEqual(prior.component, linked.component);
+      assert.ok(Object.keys(linked.modules).length < Object.keys(prior.modules).length);
+      assert.equal(await readFile(join(separate, "index.d.ts"), "utf8"), declarations);
+      assert.throws(() => run(cli, ["compile", "--merge-sources", "--closed-world"], dir), /cannot be combined/);
+      // Exercise the synchronous assembler independently. The two host
+      // calls must see their own grants and the same source order on retry.
+      await writeFile(join(dir, "ordered.sus"), `(ns ordered (:require [host]))
+(def state (atom (host/step 1)))
+(swap! state + (host/step @state))
+(defn tick [] (swap! state inc))`);
+      await writeFile(join(dir, "ordered.wit"), `package test:ordered;
+world ordered { import step: func(n: u32) -> u32; export tick: func() -> u32; }`);
+      run(cli, ["compile", ...optimization, "--target", "browser", "-n", "ordered", "--src", ".",
+        "-w", "ordered.wit", "--import", "step=host/step", "--export", "tick=ordered/tick", "-o", "ordered"], dir);
+    }
     // Even on a warm build, missing tools or a different version producing
     // invalid output must fail before updating the installed package.
     const tool = join(dir, "wasm-opt");
@@ -121,7 +146,7 @@ if (process.argv.includes("--version")) console.log("version 999");
 else require("node:fs").writeFileSync(process.argv.at(-1), "invalid module");
 `, {mode: 0o755});
       }
-      assert.throws(build, /Binaryen did not return a browser core module/);
+      assert.throws(build, /Binaryen did not return a (browser )?core module/);
       assert.equal(await readFile(path, "utf8"), current);
     }
     assert.throws(() => run(cli, ["compile", "--world", ":app", "--closed-world"], dir), /requires merged modules/);
@@ -130,6 +155,23 @@ else require("node:fs").writeFileSync(process.argv.at(-1), "invalid module");
   run("tsc", ["--strict", "--noEmit", "--target", "es2022", "--module", "esnext",
     "--moduleResolution", "bundler", "consumer.ts"], dir);
   await browsers(t, await serve(t, dir), async page => {
+    if (mergeSources) {
+      const observed = await page.evaluate(async () => {
+        const { initialize } = await import("/ordered/index.js");
+        const calls = [];
+        const make = delta => initialize({step(n) {
+          calls.push(n);
+          if (delta === 0) throw new Error("initialization failed");
+          return n + delta;
+        }});
+        const a = await make(1);
+        const failed = await make(0).then(() => false, e => e.message.includes("initialization failed"));
+        const b = await make(3);
+        try { return [calls, failed, a.tick(), b.tick(), a.tick()]; }
+        finally { a._util.stop(); b._util.stop(); }
+      });
+      assert.deepEqual(observed, [[1, 2, 1, 1, 4], true, 6, 12, 7]);
+    }
     await assert.rejects(page.evaluate(async () => {
       const { initialize } = await import("/pkg/index.js");
       return initialize({ "suss:browser-fixture/host@0.9.0": {} });
@@ -303,7 +345,7 @@ ${functions.join("\n")}
   const reference = createHash("sha256").update(await readFile(join(dir, "suite.wasm"))).digest("hex");
   if (optimization.length) {
     assert.notEqual(metadata.component, reference);
-    assert.match(metadata.optimization, /^per-module-binaryen-/);
+    assert.match(metadata.optimization, strategy);
   } else {
     assert.equal(metadata.component, reference);
   }

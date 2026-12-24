@@ -57,22 +57,24 @@ pub fn component(
     import: ImportMapping<'_>,
     export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    component_impl(&mut fragments.to_vec(), false, resolve, None, &[import], &[export])
+    component_impl(&mut fragments.to_vec(), false, false, resolve, None, &[import], &[export])
 }
 
 pub(crate) fn component_in_world(
     fragments: &mut [PreparedFragment],
     prune: bool,
+    merge_sources: bool,
     resolve: &Resolve,
     world: wit_parser::WorldId,
     imports: &[ImportMapping<'_>],
     exports: &[ExportMapping<'_>],
 ) -> Result<Vec<u8>, Diagnostic> {
-    component_impl(fragments, prune, resolve, Some(world), imports, exports)
+    component_impl(fragments, prune, merge_sources, resolve, Some(world), imports, exports)
 }
 fn component_impl(
     fragments: &mut [PreparedFragment],
     prune: bool,
+    merge_sources: bool,
     resolve: &Resolve,
     world: Option<wit_parser::WorldId>,
     imports: &[ImportMapping<'_>],
@@ -234,7 +236,9 @@ fn component_impl(
             )
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let initialization = crate::portable::initialization::Plan::new(fragments, 0)?;
+    let mut initialization = crate::portable::initialization::Plan::new(fragments, 0)?;
+    let mut links = crate::portable::aot::fragment_links(fragments.iter().chain(schemas.iter()))?;
+    let fragments = initialization.link(fragments, &mut links, merge_sources)?;
     let load_count = u32::from(initialization.module.is_some());
     let drivers = async_exports
         .iter()
@@ -423,12 +427,11 @@ fn component_impl(
     if !section.is_empty() {
         component.section(&section);
     }
-    let links = crate::portable::aot::fragment_links(fragments.iter().chain(schemas.iter()))?;
     let mut modules = vec![runtime_module];
     modules.extend(backing_module);
     modules.push(super::memory::module());
     modules.push(bindings.wasm);
-    modules.extend(fragments.iter().map(|fragment| fragment.wasm.clone()));
+    modules.extend(fragments);
     modules.extend(initialization.module.iter().cloned());
     modules.push(async_bridge::context_module());
     modules.extend(bridges);

@@ -132,9 +132,18 @@ A project world can also set `:optimize :Os`. The CLI accepts `O2` and
 `O3` as well. Use `--no-optimize` to override a project setting. Default
 builds require no Binaryen installation.
 
-Worlds with host mappings, resource bindings or async exports keep their
-module boundaries. The compiler checks the optimized interfaces and the
-complete component before publishing. This mode rejects `--closed-world`.
+Worlds with host mappings, resource bindings or async exports use per-module
+optimization by default. To link the application fragments and their ordered
+loader before optimization, run `suss compile --world :app --opt-level Os
+--merge-sources` in the Relay project. The equivalent world setting is
+`:optimize {:level :Os :merge-sources true}`. The flag implies optimization.
+It requires an imported or async browser world with ordered initialization.
+Omit it to retain the individual fragments, for example when changing a
+small part of a large app frequently.
+
+Core, binding cells, canonical memory, resources, codecs and callbacks
+remain separate. Both strategies reject `--closed-world`. The compiler checks
+the optimized interfaces and validates the component before publication.
 Ordinary synchronous import-free libraries retain merged optimization.
 The `optimization` field in an optimized `suss-package.json` identifies
 the strategy, Binaryen versions, level and closed-world setting. Deploy

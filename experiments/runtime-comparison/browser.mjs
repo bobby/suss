@@ -2,7 +2,7 @@
 // environment, Clojure CLI and JDK 21. No Java is served to the browser.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cp, mkdir, readFile } from "node:fs/promises";
+import { cp, mkdir, readFile, writeFile, rename } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { arch, cpus, platform } from "node:os";
 import { join } from "node:path";
@@ -14,6 +14,7 @@ const report = data => console.log(JSON.stringify(data));
 const fixture = "examples/browser";
 const reference = "experiments/runtime-comparison";
 const repeats = 5;
+const compareLinks = process.env.SUSS_COMPARE_LINK === "1";
 const levels = (process.env.SUSS_OPT_LEVELS ?? "Os,O3").split(",");
 assert.ok(levels.every(level => ["Os","O2","O3"].includes(level)));
 assert.equal(new Set(levels).size, levels.length);
@@ -28,8 +29,11 @@ function stats(xs) {
 
 async function build(dir) {
   const builds = [];
-  for (const variant of ["default", ...levels, "cljs"]) {
-    for (const counter of variant === "cljs" ? [false] : [false, true]) {
+  const variants = ["default", ...levels, "cljs"];
+  if (compareLinks) variants.push(...levels.map(l => l + "-linked"));
+  for (const variant of variants) {
+    const linked = variant.endsWith("-linked");
+    for (const counter of variant === "cljs" || linked ? [false] : [false, true]) {
       const name = counter ? "counter-" + variant : variant;
       const cwd = join(dir, name);
       const cljs = variant === "cljs";
@@ -59,7 +63,7 @@ async function build(dir) {
         ? ["-J-Xmx1536m", "-M", "-m", "cljs.main", "-O", "advanced", "-o", "site/bundle.js", "-c", "relay.browser"]
         : ["--build-dir", join(cwd, "target"), "compile",
           ...(counter ? ["--target", "browser", "-n", "counter", "-o", "site/app"] : ["--world", ":app"]),
-          ...(variant === "default" ? [] : ["--opt-level", variant])];
+          ...(variant === "default" ? [] : ["--opt-level", variant.split("-")[0]]), ...(linked ? ["--merge-sources"] : [])];
       const times = [];
       for (const build of ["fresh", "unchanged"]) {
         const start = performance.now();
@@ -85,6 +89,35 @@ async function build(dir) {
         }
         report({ name, ...identity, freshMs: times[0], unchangedMs: times[1] });
         builds.push({ name, counter, cljs });
+        if (compareLinks && !counter && !cljs && variant !== "default") {
+          const changed = name + "-edit";
+          const next = join(dir, changed);
+          // Rebuild in place for cache fidelity, then serve both versions.
+          await cp(join(cwd, "site"), join(next, "site"), {recursive:true});
+          const app = join(cwd, "src/trace/app.sus");
+          const before = await readFile(app, "utf8");
+          const after = before.replace('"Loaded "', '"Opened "');
+          assert.notEqual(before, after);
+          await writeFile(app, after);
+          const start = performance.now();
+          run(cli, args, cwd);
+          const changedMs = performance.now() - start;
+          const original = join(next, "site/app");
+          const updated = join(cwd, "site/app");
+          const manifest = async root => JSON.parse(await readFile(join(root, "suss-package.json")));
+          const a = await manifest(original), b = await manifest(updated);
+          assert.notEqual(a.component, b.component);
+          const known = new Set(Object.values(a.modules));
+          const fresh = Object.keys(b.modules).filter(file => !known.has(b.modules[file]));
+          assert.ok(fresh.length && fresh.length < Object.keys(b.modules).length);
+          report({name:changed, changedMs, changedWasm:fresh.length,
+            changedWasmBytes:(await Promise.all(fresh.map(async f => (await readFile(join(updated,f))).length)))
+              .reduce((a,b) => a+b,0)});
+          await rename(updated, join(next, "edited"));
+          await rename(original, updated);
+          await rename(join(next, "edited"), original);
+          builds.push({name:changed, counter, cljs});
+        }
       }
     }
   }
@@ -137,7 +170,7 @@ async function interact() {
         text("trace-id") !== "9007199254741053") throw Error("Wrong filtered results");
     await new Promise(requestAnimationFrame);
   }
-  return timings.slice(4);
+  return timings;
 }
 
 async function measure(browser, url, { name, counter }, profile = false) {
@@ -193,7 +226,7 @@ async function measure(browser, url, { name, counter }, profile = false) {
         assert.equal(verify.length, compile.length);
         assert.equal(phases.render.length, 2, "missing initial DOM updates");
         assert.deepEqual(errors, []);
-        return { fetchMs: span(fetch), verifyMs: span(verify), compileMs: span(compile),
+        return { imports: phases.imports, exports: phases.exports, fetchMs: span(fetch), verifyMs: span(verify), compileMs: span(compile),
           loadMs: span([...fetch, ...verify, ...compile]), instanceMs: sum(instance),
           coreMs: core.length ? sum(core) : null,
           postInstanceMs: readyAt - instance.at(-1)[1],
@@ -201,9 +234,9 @@ async function measure(browser, url, { name, counter }, profile = false) {
       }
       const ready = await page.evaluate(() => window.readyAt);
       const timings = counter ? [] : await page.evaluate(interact);
-      if (!counter) assert.equal(timings.length, 20);
+      if (!counter) assert.equal(timings.length, 24);
       assert.ok(requests.length, "no package responses");
-      results.push({ navigation, ready, timings, requests });
+      results.push({ navigation, ready, first: timings[0], timings: timings.slice(4), requests });
       assert.deepEqual(errors, []);
     }
     return results;
@@ -251,7 +284,7 @@ test("Relay application comparison", { timeout: 1_800_000 }, async t => {
         else {
           const filterMs = filters(name);
           const ratio = referenceTime > 0 ? filterMs.median / referenceTime : null;
-          report({...host,name,navigation,requests,readyMs,filterMs,within200ms:readyMs.median <= 200,
+          report({...host,name,navigation,requests,readyMs,firstFilterMs:stats(data.map(s => s.first)),filterMs,within200ms:readyMs.median <= 200,
             filterVsCljs:ratio,within2x:ratio == null ? null : ratio <= 2});
         }
       }

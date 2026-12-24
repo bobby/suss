@@ -223,6 +223,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     let mut no_optimize = false;
     let mut opt_level = OptLevel::O3;
     let mut closed_world = false;
+    let mut merge_sources = false;
     let mut compile_fuel = None;
     let mut wit_world = None;
     let mut exports = Vec::new();
@@ -281,6 +282,11 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
                 optimize_enabled = true;
                 no_optimize = false;
             }
+            Long("merge-sources") => {
+                merge_sources = true;
+                optimize_enabled = true;
+                no_optimize = false;
+            }
             Long("closed-world") => {
                 closed_world = true;
                 optimize_enabled = true;
@@ -293,9 +299,15 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
         }
     }
 
+    if merge_sources && (no_optimize || closed_world || main_ns.is_some()) {
+        return Err(lexopt::Error::Custom(
+            "--merge-sources cannot be combined with --no-optimize, --closed-world or --main".into(),
+        ));
+    }
     let optimize = optimize_enabled.then_some(OptimizeConfig {
         level: opt_level,
         closed_world,
+        merge_sources,
     });
 
     if browser && main_ns.is_some() {
@@ -591,6 +603,7 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let optimize = optimize_enabled.then_some(OptimizeConfig {
         level: opt_level,
         closed_world: false,
+        merge_sources: false,
     });
     Ok(Command::Run {
         grants,
@@ -665,6 +678,7 @@ COMMANDS:
                              (wasm-opt and wasm-merge, from SUSS_WASM_OPT or PATH); not yet with --main
         --no-optimize        Disable Binaryen optimization (overrides :optimize in deps.sus)
         --opt-level <LEVEL>  Binaryen optimization level: O2, O3 (default), or Os (implies --optimize; not yet with --main)
+        --merge-sources      Merge application fragments in imported or async browser worlds (implies --optimize)
         --closed-world       Enable Binaryen closed-world passes (--closed-world --type-ssa --gufa --type-refining;
                              implies --optimize; not yet with --main)
 
@@ -861,6 +875,7 @@ mod tests {
             Some(Some(OptimizeConfig {
                 level: OptLevel::Os,
                 closed_world: true,
+                merge_sources: false,
             }))
         );
 
@@ -881,6 +896,7 @@ mod tests {
             Some(OptimizeConfig {
                 level: OptLevel::O2,
                 closed_world: false,
+                merge_sources: false,
             })
         );
 

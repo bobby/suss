@@ -1,5 +1,6 @@
 //! Optimize linked core modules independently. The component still owns
 //! initialization, canonical lowering and async callbacks.
+mod imports;
 use super::{OptimizeConfig, rewrite_exports};
 use std::collections::BTreeMap;
 use wasm_encoder::{ExportKind, Section};
@@ -14,7 +15,11 @@ pub(crate) fn finish(
 ) -> Result<Vec<u8>, String> {
     let strategy = if separate {
         bytes = super::optimize_sections(&bytes, config, true)?;
-        "per-module"
+        if config.merge_sources {
+            "source-group"
+        } else {
+            "per-module"
+        }
     } else {
         "merged"
     };
@@ -28,6 +33,91 @@ pub(crate) fn finish(
         .validate_all(&bytes)
         .map_err(|e| format!("Invalid optimized browser component: {e}"))?;
     Ok(bytes)
+}
+
+/// Merge a verified, ordered source batch without closing the world over
+/// core, bindings or host adapters. Internal link and slot imports must
+/// resolve to earlier fragments. Imports from core stay external.
+pub(crate) fn merge_sources(
+    fragments: &[crate::portable::PreparedFragment],
+    links: &mut Vec<BTreeMap<String, usize>>,
+    load: Vec<u8>,
+) -> Result<Vec<u8>, crate::portable::Diagnostic> {
+    use super::error;
+    let end = fragments.len();
+    if end < 2
+        || links[end..]
+            .iter()
+            .flat_map(|m| m.values())
+            .any(|&i| i != 0)
+    {
+        return Err(error(
+            "--merge-sources requires independent schema factories",
+        ));
+    }
+    let mut group = Vec::new();
+    let mut external = BTreeMap::new();
+    for (i, fragment) in fragments.iter().enumerate().skip(1) {
+        let imports = &links[i];
+        for (name, &definer) in imports {
+            if definer >= i {
+                return Err(error(
+                    "Application direct link must name an earlier fragment",
+                ));
+            }
+            if definer == 0 {
+                external.insert(name.clone(), 0);
+            }
+        }
+        let module = super::rename_import_modules(&fragment.wasm, |name| {
+            imports
+                .get(name)
+                .filter(|&&n| n != 0)
+                .map(|n| format!("suss.fragment.{n}"))
+        })?;
+        group.push((format!("suss.fragment.{i}"), module));
+    }
+    group.push(("suss.load".into(), load));
+    // wasm-merge can remove unused imports. Check the remaining types
+    // against the batch before merging, including the public loader.
+    let mut validator = Validator::new();
+    let mut expected = Interface {
+        imports: BTreeMap::new(),
+        exports: BTreeMap::new(),
+    };
+    for (_, bytes) in &group {
+        validator.reset();
+        let api = interface(&mut validator, bytes).map_err(error)?;
+        for (key, types) in api.imports {
+            if !key.0.starts_with("suss.fragment.") {
+                if let Some(old) = expected.imports.insert(key, types.clone())
+                    && old != types
+                {
+                    return Err(error("Inconsistent application import types"));
+                }
+            }
+        }
+        // Only the ordered loader's interface is visible outside the group.
+        expected.exports = api.exports;
+    }
+    let directory =
+        tempfile::tempdir().map_err(|e| error(format!("Creating Binaryen directory: {e}")))?;
+    let merged = super::merge_modules(directory.path(), &super::binaryen()?.merge, &group)?;
+    let merged = imports::coalesce(&merged).map_err(error)?;
+    validator.reset();
+    let api = interface(&mut validator, &merged).map_err(error)?;
+    if api.exports != expected.exports
+        || api
+            .imports
+            .iter()
+            .any(|(key, types)| expected.imports.get(key) != Some(types))
+    {
+        return Err(error(
+            "Binaryen changed the application group's external interface",
+        ));
+    }
+    links.splice(1..end, [external]);
+    Ok(merged)
 }
 
 #[derive(PartialEq)]

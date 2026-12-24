@@ -9,8 +9,9 @@ import { chromium, firefox, webkit } from "playwright";
 export const cli = resolve(process.env.SUSS_CLI ?? join(process.env.CARGO_TARGET_DIR ?? "target", "debug/suss"));
 // Only direct browser builds opt in. The Wasmtime reference and separate
 // Jco interoperability route keep the ordinary component.
+export const mergeSources = process.env.SUSS_BROWSER_MERGE === "1";
 export const optimization = process.env.SUSS_BROWSER_OPT_LEVEL
-  ? ["--opt-level", process.env.SUSS_BROWSER_OPT_LEVEL] : [];
+  ? ["--opt-level", process.env.SUSS_BROWSER_OPT_LEVEL, ...(mergeSources ? ["--merge-sources"] : [])] : [];
 // The Wasmtime and Jco references need the browser's core policy for
 // byte identity, even though they emit plain components.
 export const referenceEnv = {...process.env, SUSS_AOT_CORE: process.env.SUSS_AOT_CORE ?? "pruned"};

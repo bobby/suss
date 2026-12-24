@@ -94,6 +94,8 @@ impl std::fmt::Display for OptLevel {
 pub struct OptimizeConfig {
     pub level: OptLevel,
     pub closed_world: bool,
+    /// Link the ordered application load separately from the browser runtime.
+    pub merge_sources: bool,
 }
 
 impl OptimizeConfig {
@@ -104,9 +106,10 @@ impl OptimizeConfig {
     pub fn cache_key(self) -> Result<String, String> {
         let version = binaryen_versions()?;
         Ok(format!(
-            "binaryen-{version}-{}-cw{}",
+            "binaryen-{version}-{}-cw{}{}",
             self.level,
-            if self.closed_world { 1 } else { 0 }
+            if self.closed_world { 1 } else { 0 },
+            if self.merge_sources { "-sources" } else { "" }
         ))
     }
 }
@@ -317,14 +320,29 @@ pub(crate) fn merge_with(
     let binaryen = binaryen()?;
     let scratch =
         tempfile::tempdir().map_err(|e| error(format!("Creating Binaryen directory: {e}")))?;
+    if config.merge_sources {
+        return Err(error("--merge-sources requires an imported or async browser world"));
+    }
     let directory = scratch.path();
+    let exported = merge_modules(directory, &binaryen.merge, modules)?;
+    optimize_module(directory, &binaryen.opt, &exported, config)
+}
+
+/// The last module owns the public interface of this group. Callers may
+/// optimize it immediately or as part of an open browser component.
+#[cfg(suss_host)]
+fn merge_modules(
+    directory: &Path,
+    tool: &Path,
+    modules: &[(String, Vec<u8>)],
+) -> Result<Vec<u8>, Diagnostic> {
     let write = |name: &str, bytes: &[u8]| {
         let path = directory.join(name);
         std::fs::write(&path, bytes)
             .map_err(|failure| error(format!("Writing {}: {failure}", path.display())))?;
         Ok::<_, Diagnostic>(path)
     };
-    let mut merge = Command::new(&binaryen.merge);
+    let mut merge = Command::new(tool);
     merge.args(FEATURES).arg("--rename-export-conflicts");
     let last = modules.len() - 1;
     for (index, (name, bytes)) in modules.iter().enumerate() {
@@ -338,13 +356,15 @@ pub(crate) fn merge_with(
             .arg(name);
     }
     let merged = directory.join("merged.wasm");
-    run(merge.arg("-o").arg(&merged), &binaryen.merge)?;
+    run(merge.arg("-o").arg(&merged), tool)?;
     let merged = std::fs::read(&merged)
         .map_err(|failure| error(format!("Reading merged module: {failure}")))?;
-    let exported = rewrite_exports(&merged, |export| {
+    if !wasmparser::Parser::is_core_wasm(&merged) {
+        return Err(error("Binaryen did not return a core module"));
+    }
+    rewrite_exports(&merged, |export| {
         export.strip_prefix(PREFIX).map(str::to_owned)
-    })?;
-    optimize_module(directory, &binaryen.opt, &exported, config)
+    })
 }
 
 #[cfg(suss_host)]
@@ -389,6 +409,9 @@ fn optimize_sections(component: &[u8], config: OptimizeConfig, browser: bool) ->
     use wasm_encoder::Section;
     use wasmparser::{Parser, Payload};
 
+    if config.merge_sources && !browser {
+        return Err("--merge-sources requires browser compilation".into());
+    }
     if config.closed_world {
         return Err(
             "--closed-world requires merged modules, use `suss compile --closed-world`".into(),

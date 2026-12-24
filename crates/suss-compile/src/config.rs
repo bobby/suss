@@ -160,6 +160,7 @@ impl SussConfig {
                 other => Ok(Some(OptimizeConfig {
                     level: OptLevel::parse(other).map_err(CompileError::Config)?,
                     closed_world: false,
+                    merge_sources: false,
                 })),
             },
             Edn::Map(pairs) => {
@@ -184,6 +185,12 @@ impl SussConfig {
                             };
                             cfg.level = OptLevel::parse(s).map_err(CompileError::Config)?;
                         }
+                        "merge-sources" => match v {
+                            Edn::Bool(b) => cfg.merge_sources = *b,
+                            _ => return Err(CompileError::Config(
+                                ":optimize :merge-sources must be a boolean".into(),
+                            )),
+                        },
                         "closed-world" => match v {
                             Edn::Bool(b) => cfg.closed_world = *b,
                             _ => {
@@ -463,6 +470,7 @@ mod tests {
             Some(OptimizeConfig {
                 level: OptLevel::O3,
                 closed_world: false,
+                merge_sources: false,
             })
         );
         assert_eq!(
@@ -470,6 +478,7 @@ mod tests {
             Some(OptimizeConfig {
                 level: OptLevel::O3,
                 closed_world: false,
+                merge_sources: false,
             })
         );
         assert_eq!(
@@ -477,6 +486,7 @@ mod tests {
             Some(OptimizeConfig {
                 level: OptLevel::Os,
                 closed_world: false,
+                merge_sources: false,
             })
         );
         assert_eq!(
@@ -484,6 +494,7 @@ mod tests {
             Some(OptimizeConfig {
                 level: OptLevel::O2,
                 closed_world: true,
+                merge_sources: false,
             })
         );
         assert!(parse(":invalid").is_err());
@@ -504,6 +515,7 @@ mod tests {
             Some(Some(OptimizeConfig {
                 level: OptLevel::Os,
                 closed_world: false,
+                merge_sources: false,
             }))
         );
     }

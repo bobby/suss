@@ -158,3 +158,17 @@ The extra per-module process invocations and retained exports cost build
 time and limit dead-code elimination. Ordinary component output retains the
 original scope above. Browser optimization remains opt-in and independent
 of Jco.
+
+## 2026-12-23 · Application linking in browser packages
+
+The optional `--merge-sources` strategy groups the application with the
+existing ordered load function. It resolves direct links and slots within
+that group, preserves references to the shared core and exports only the
+loader's `eval`. Its caller still chooses when to initialize the application
+after installing host capabilities. Component adapters, schemas, shared
+storage, resource ownership, callbacks and async drivers stay outside the
+group. The same open-world optimization and validation rules apply.
+
+Per-module optimization remains available. Linking reduces module count
+at the cost of invalidating the whole application group on an edit. Neither
+strategy affects the default build without Binaryen.

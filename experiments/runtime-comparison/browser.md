@@ -121,3 +121,14 @@ build errors and wrong results fail the run. Engines excluded via
 * The proposed budgets are 200,000 Brotli bytes for Relay, 75,000 for the
   counter, 200 ms median Relay readiness and twice the matched CLJS filter
   median per engine. These are diagnostic comparisons outside correctness CI.
+
+### Comparing browser link strategies
+
+Set `SUSS_COMPARE_LINK=1 SUSS_OPT_LEVELS=Os` when running the harness to
+include both the per-module and linked Relay packages. Each build is also
+repeated with a single change to the loaded-request log message. The
+`-edit` variants use the same model and assertions. Reports include the
+changed build time and count and raw size of Wasm modules whose digests
+were absent before the edit. Diagnostic import and export counts sum core
+module entries at instantiation. First filter latency is reported separately
+from the warm sample.

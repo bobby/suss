@@ -29,7 +29,7 @@ pub fn component_with_imports_and_optimize(
     import_mappings: &[(String, Symbol)],
     optimize: Option<optimize::OptimizeConfig>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    assemble(fragments, resolve, world, mappings, import_mappings, optimize, false)
+    assemble(fragments, resolve, world, mappings, import_mappings, optimize, false, false)
 }
 
 pub(super) fn assemble(
@@ -40,6 +40,7 @@ pub(super) fn assemble(
     import_mappings: &[(String, Symbol)],
     optimize: Option<optimize::OptimizeConfig>,
     prune: bool,
+    merge_sources: bool,
 ) -> Result<Vec<u8>, Diagnostic> {
     validate_import_boundary(resolve, world, import_mappings)?;
     let host_imports = if import_mappings.is_empty() {
@@ -253,10 +254,12 @@ pub(super) fn assemble(
     let bindings = core_bindings::compile_with_cells(Phase::Runtime, &cells)?;
     let has_host_adapter = !host_imports.is_empty() || resource_plan.is_some() || registry.has_error_contexts();
     let has_memory = has_host_adapter || exports.iter().any(Export::uses_memory);
-    let initialization = super::super::initialization::Plan::new(
+    let mut initialization = super::super::initialization::Plan::new(
         &fragments,
         usize::from(list_schema) + usize::from(generic_schema),
     )?;
+    let mut fragment_links = fragment_links(fragments.iter())?;
+    let fragments = initialization.link(&fragments, &mut fragment_links, merge_sources)?;
     let load_count = u32::from(initialization.module.is_some());
     let adapter = adapter(
         &exports,
@@ -274,7 +277,6 @@ pub(super) fn assemble(
         .iter()
         .filter(|export| export.asynchronous)
         .collect::<Vec<_>>();
-    let fragment_links = fragment_links(fragments.iter())?;
     let local_ordinals = resource_plan
         .as_ref()
         .map_or_else(Vec::new, |p| p.local_ordinals());
@@ -428,6 +430,7 @@ pub(super) fn assemble(
         component.section(&imports);
     }
     debug_assert_eq!(next_host_function, host_count);
+    let fragment_count = fragments.len();
     let mut modules = std::iter::once(("suss.runtime".to_owned(), runtime_abi::module()))
         .chain(std::iter::once((
             "suss.bindings.runtime".to_owned(),
@@ -435,9 +438,9 @@ pub(super) fn assemble(
         )))
         .chain(
             fragments
-                .iter()
+                .into_iter()
                 .enumerate()
-                .map(|(index, fragment)| (format!("suss.fragment.{index}"), fragment.wasm.clone())),
+                .map(|(index, fragment)| (format!("suss.fragment.{index}"), fragment)),
         )
         .chain(
             initialization
@@ -560,14 +563,14 @@ pub(super) fn assemble(
             instances.instantiate(2 + index as u32 + local_layout, args);
         }
         if load_count != 0 {
-            let load = 2 + fragments.len() as u32 + local_layout;
+            let load = 2 + fragment_count as u32 + local_layout;
             instances.instantiate(
                 load,
                 initialization.arguments(runtime_instance, bindings_instance, fragment_instance),
             );
             args.push((
                 super::super::initialization::MODULE.to_owned(),
-                ModuleArg::Instance(fragment_instance + fragments.len() as u32),
+                ModuleArg::Instance(fragment_instance + fragment_count as u32),
             ));
         }
         args.push((
@@ -578,7 +581,7 @@ pub(super) fn assemble(
             "suss.bindings.runtime".to_owned(),
             ModuleArg::Instance(bindings_instance),
         ));
-        args.extend((0..fragments.len()).map(|index| {
+        args.extend((0..fragment_count).map(|index| {
             (
                 format!("suss.fragment.{index}"),
                 ModuleArg::Instance(fragment_instance + index as u32),
@@ -592,7 +595,7 @@ pub(super) fn assemble(
         args.push(("suss.resource.backing".to_owned(), ModuleArg::Instance(1)));
     }
     let first_own = if separate {
-        fragment_instance + fragments.len() as u32 + load_count
+        fragment_instance + fragment_count as u32 + load_count
     } else {
         random_count
     };
