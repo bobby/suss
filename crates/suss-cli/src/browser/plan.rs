@@ -58,7 +58,6 @@ fn canonical(f: Canon) -> Result<Value, String> {
 pub(super) fn extract(bytes: &[u8], files: &mut Files) -> Result<(Value, Option<String>), String> {
     let mut optimization = None;
     let mut links = Vec::new();
-    let mut modules = 0;
     let mut inside_core = false;
     let malformed = |e: wasmparser::BinaryReaderError| e.to_string();
     for payload in Parser::new(0).parse_all(bytes) {
@@ -71,13 +70,10 @@ pub(super) fn extract(bytes: &[u8], files: &mut Files) -> Result<(Value, Option<
             Payload::ModuleSection {
                 unchecked_range, ..
             } => {
-                let file = format!("core-{modules}.wasm");
-                files.insert(
-                    file.clone(),
-                    bytes[unchecked_range.start as usize..unchecked_range.end as usize].to_vec(),
-                );
+                let module = &bytes[unchecked_range.start as usize..unchecked_range.end as usize];
+                let file = format!("core-{}.wasm", super::digest(module));
+                files.entry(file.clone()).or_insert_with(|| module.to_vec());
                 links.push(json!(["module", file]));
-                modules += 1;
                 inside_core = true;
             }
             Payload::InstanceSection(section) => {

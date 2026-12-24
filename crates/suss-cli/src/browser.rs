@@ -42,7 +42,12 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
     .replace("__SUSS_LINKS__", &links.to_string())
     .replace("__SUSS_WORLD__", &contract.to_string());
     let binding_digest = digest(js.as_bytes());
-    files.insert("bindings.js".into(), js.into_bytes());
+    let cache = include_str!("browser/cache.js");
+    let cache_digest = digest(cache.as_bytes());
+    files.insert(
+        format!("cache-{cache_digest}.js"),
+        cache.replace("__SUSS_CACHE_ID__", &cache_digest).into_bytes(),
+    );
     let abi = runtime_abi::Manifest::default();
     let modules: BTreeMap<_, _> = files
         .iter()
@@ -56,7 +61,8 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
         .collect();
     let mut manifest = json!({
         "host": host,
-        "format": 1,
+        "format": 2,
+        "cache": cache_digest,
         "compiler": abi.compiler,
         "compilerSource": artifact_identity::compiler_source_sha256(),
         "runtimeAbi": abi.runtime_abi,
@@ -73,10 +79,10 @@ pub(super) fn package(component: &[u8]) -> Result<Files, String> {
     let loader = include_str!("browser/index.js")
         .replace("__SUSS_MANIFEST__", &manifest.to_string())
         .replace("__SUSS_ID__", &id);
-    files
-        .get_mut("bindings.js")
-        .unwrap()
-        .extend_from_slice(format!("\nexport const sussPackageId = '{id}';\n").as_bytes());
+    files.insert(
+        format!("bindings-{id}.js"),
+        format!("{js}\nexport const sussAssetId = '{id}';\n").into_bytes(),
+    );
     files.insert("index.js".into(), loader.into_bytes());
     files.insert(
         "index.d.ts".into(),
@@ -144,7 +150,7 @@ pub(super) fn prepare(directory: &Path, component: &[u8]) -> Result<Files, Strin
         .ok()
         .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
         .filter(|v| {
-            v["format"] == 1
+            matches!(v["format"].as_u64(), Some(1 | 2))
                 && v["modules"].is_object()
                 && v["component"].as_str().is_some_and(|s| s.len() == 64)
         });

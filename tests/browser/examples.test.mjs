@@ -30,6 +30,17 @@ test("Relay replay and import-free library use the same trace model", { timeout:
   await browsers(t, url, async page => {
     const summary = await page.evaluate(async text => (await import("/consumer.js")).analyze(text), text);
     assert.deepEqual(summary, { rejected: 0, total: 96, checkoutErrors: 9, p95: 935, slowest: "9007199254741053" });
+    const edgeCases = [
+      "", " \t ", "00:00:00\tcheckout\t/a\t100\t0\t000007",
+      "23:59:59\tcheckout\t/λ🚲\t599\t3600000\t9007199254740993",
+      ...["24:00:00", "09:60:00", "09:00:60", "+1:02:03", "1:02:03", "00.00.00", "00:0x:00"]
+        .map(time => time + "\tcheckout\t/b\t500\t7\tid"),
+      "10:00:00\ta\t/b\t200\t4\t", "10:00:00\ta\t/b\t200\t4\tid\t",
+      "01:02:03\tclient\t/c\t201\t18\tfinal"
+    ].join("\r\n");
+    const parsed = await page.evaluate(async input => (await import("/consumer.js")).analyze(input), edgeCases);
+    assert.deepEqual(parsed, { rejected: 9, total: 3, checkoutErrors: 1, p95: 3600000, slowest: "9007199254740993" });
+
     const visit = async () => {
       await page.goto(url + "/site/index.html");
       await page.waitForSelector("body[data-ready=true]");

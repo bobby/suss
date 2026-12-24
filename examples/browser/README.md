@@ -21,7 +21,10 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory site
 
 For a [size-optimized build](../../docs/runtime/browser.md#production-builds)
 with Binaryen 133 or later, run `suss compile --world :app --opt-level Os`
-from this directory. This rebuilds only the application.
+from this directory. This rebuilds only the application. If deeply nested
+source paths exhaust the default compilation budget, add
+`--compile-fuel 20000000` to the compile command. This raises the Macro
+session allowance for that build without changing guest execution limits.
 
 Open [Relay](http://127.0.0.1:8080/). Keep the WIT dependency symlink
 intact when checking out the repository. The two outputs are `site/app`
