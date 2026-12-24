@@ -1,0 +1,23 @@
+(ns trace.phases (:require [trace.model :as model]))
+
+;; A separate model-only build. Prepare inputs outside the timed calls.
+(def capture (atom nil))
+
+(defn ^:export ingest [text]
+  (let [rows (:rows (model/parse text))]
+    (reset! capture {:rows rows :times (mapv :ms rows)
+                     :ascending (model/ordered rows "fast")})
+    (count rows)))
+
+(defn ^:export sample [kind]
+  (let [{:keys [rows times ascending]} @capture]
+    (case kind
+      0 (count rows)
+      1 (count (model/select-rows rows "checkout" ""))
+      2 (:ms (first (model/ordered rows "slow")))
+      3 (model/percentile ascending 95 false)
+      4 (reduce + 0 times)
+      5 (reduce (fn [total row] (+ total (:ms row))) 0 rows)
+      6 (first (sort > times))
+      7 (count (filter :error rows))
+      8 (count (model/select-rows rows "" "")))))

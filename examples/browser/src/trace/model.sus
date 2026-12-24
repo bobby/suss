@@ -52,32 +52,38 @@
         {:rows rows :invalid invalid}))))
 
 (defn select-rows [rows service outcome]
-  (filterv (fn [row]
-             (and (or (= service "") (= (:service row) service))
-                  (case outcome
-                    "error" (:error row)
-                    "ok" (not (:error row))
-                    "" true
-                    false)))
-           rows))
+  (let [all-services (= service "")
+        all-outcomes (= outcome "")]
+    (if (and all-services all-outcomes)
+      rows
+      (filterv (fn [row]
+                 (and (or all-services (= (:service row) service))
+                      (or all-outcomes
+                          (= outcome (if (:error row) "error" "ok")))))
+               rows))))
 
+;; Latencies are integers in [0, 3600000]. Subtract once per comparison
+;; and return zero on ties so the stable sort retains arrival order.
 (defn ordered [rows order]
-  (case order
-    "slow" (vec (sort-by :ms > rows))
-    "fast" (vec (sort-by :ms rows))
-    (vec (reverse rows))))
+  (cond
+    (= order "slow") (vec (sort (fn [a b] (- (:ms b) (:ms a))) rows))
+    (= order "fast") (vec (sort (fn [a b] (- (:ms a) (:ms b))) rows))
+    :else (vec (reverse rows))))
 
-;; Nearest rank on a latency-ordered sample. Zero denotes an empty selection.
-(defn percentile [ascending rank]
-  (let [n (count ascending)]
+;; Nearest rank on a latency-ordered sample. Mirror the lookup index for
+;; descending order without reversing equal-latency rows in the table.
+(defn percentile [rows rank descending?]
+  (let [n (count rows)]
     (if (pos? n)
-      (:ms (nth ascending (quot (dec (* (min 100 (max 1 rank)) n)) 100)))
+      (let [i (quot (dec (* (min 100 (max 1 rank)) n)) 100)]
+        (:ms (nth rows (if descending? (- (dec n) i) i))))
       0)))
 
-(defn summary [rows]
-  (let [ascending (ordered rows "fast")]
-    {:count (count rows)
-     :errors (count (filter :error rows))
-     :p50 (percentile ascending 50)
-     :p95 (percentile ascending 95)
-     :max (percentile ascending 100)}))
+(defn summary [table order]
+  (let [descending? (= order "slow")
+        by-time (if (or descending? (= order "fast")) table (ordered table "fast"))]
+    {:count (count table)
+     :errors (reduce (fn [n row] (if (:error row) (inc n) n)) 0 table)
+     :p50 (percentile by-time 50 descending?)
+     :p95 (percentile by-time 95 descending?)
+     :max (percentile by-time 100 descending?)}))

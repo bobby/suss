@@ -162,3 +162,25 @@ response in the application comparison. Report this result separately from
 the default localhost run. The wait models request sensitivity only. It
 does not simulate throughput, connection setup, loss or CPU throttling.
 The package reuse probe uses its own server with no added delay.
+
+### Large interactions
+
+Set `SUSS_INTERACTIONS=1` to run an additional 1,536-row comparison.
+It loads 16 copies of the same capture through the file picker, suffixing
+later IDs to make ties observable. Each filter change checks the count,
+errors, nearest-rank p95 and first selected ID. The first four of 24
+changes warm up the model. A separate pass times the view from the count
+write to the final detail timestamp, including chart computation and
+guest-to-host calls. Neither interval includes paint.
+
+The harness also builds [the same probe source](phases.sus) for Suss and
+advanced ClojureScript separately from the application. This leaves probe
+code out of the size and startup results. Inputs and ascending order are
+prepared before timing. Each operation returns a checked scalar. During
+four warmups short operations increase their batch size up to 16,384 calls,
+then report per-call ms over 20 batches. Count includes public call overhead,
+dispatch and capture access. Compare row selection with passing through all
+rows, row sorting with numeric sorting, and summing latency fields with
+summing the extracted integers. These are comparative controls. They cannot
+isolate a single instruction or separate engine code generation from runtime
+cost. A zero median is below timer resolution.

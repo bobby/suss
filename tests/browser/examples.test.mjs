@@ -140,5 +140,22 @@ test("Relay replay and import-free library use the same trace model", { timeout:
     assert.equal(await page.isDisabled("#pause"), true);
     assert.equal(await page.isEnabled("#replay"), true);
     await expect("p95", summary.p95);
+
+    // Equal latencies retain arrival order in both directions. With an even
+    // selection the ascending lower median is not the descending lower one.
+    const tied = [0, 0, 2, 20, 3600000, 3600000].map((ms, i) =>
+      "00:00:00\tclient\t/" + i + "\t" + (i % 2 ? 500 : 200) + "\t" + ms + "\t000" + i);
+    await page.setInputFiles("#file", {
+      name: "ties.tsv", mimeType: "text/tab-separated-values", buffer: Buffer.from(tied.join("\n"))
+    });
+    await expect("count", 6);
+    for (const [order, id] of [["slow", "0004"], ["fast", "0000"], ["recent", "0005"]]) {
+      await page.selectOption("#sort", order);
+      await expect("trace-id", id);
+      await expect("errors", 3);
+      await expect("p50", 2);
+      await expect("p95", 3600000);
+      await expect("max", 3600000);
+    }
   });
 });

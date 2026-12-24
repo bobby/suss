@@ -14,10 +14,10 @@
   (count (selected service outcome)))
 
 (defn ^:export percentile [service outcome rank]
-  (model/percentile (model/ordered (selected service outcome) "fast") rank))
+  (model/percentile (model/ordered (selected service outcome) "fast") rank false))
 
 (defn ^:export slowest-id [service outcome]
   (or (:id (first (model/ordered (selected service outcome) "slow"))) ""))
 
 (defn ^:export trace-p95 [text]
-  (model/percentile (model/ordered (:rows (model/parse text)) "fast") 95))
+  (model/percentile (model/ordered (:rows (model/parse text)) "fast") 95 false))

@@ -8,6 +8,7 @@ import { arch, cpus, platform } from "node:os";
 import { join } from "node:path";
 import { gzipSync, brotliCompressSync } from "node:zlib";
 import { browsers, cli, run, serve, stage } from "../../tests/browser/runner.mjs";
+import { interactions, prepareInteractions } from "./browser-interactions.mjs";
 import { cacheProbe } from "./browser-cache.mjs";
 import { instrument } from "./browser-phases.mjs";
 
@@ -146,14 +147,14 @@ async function size(dir, {name, counter}, paths) {
   report({name, groups, total, brotliTarget: target, withinTarget: total.brotli <= target});
 }
 
-async function interact() {
+async function interact(copies = 1) {
   const text = id => document.getElementById(id).textContent;
   const timings = [];
   for (let i = 0; i < 24; i++) {
     await new Promise((resolve,reject) => {
       const timeout = setTimeout(() => reject(Error("Filter did not update")), 5000);
       const observer = new MutationObserver(() => {
-        if (text("count") === (i % 2 ? "96" : "32")) {
+        if (text("count") === String(copies * (i % 2 ? 96 : 32))) {
           timings.push(performance.now() - begin);
           observer.disconnect();
           clearTimeout(timeout);
@@ -166,7 +167,7 @@ async function interact() {
       const begin = performance.now();
       select.dispatchEvent(new Event("change"));
     });
-    if (text("errors") !== (i % 2 ? "11" : "9") ||
+    if (text("errors") !== String(copies * (i % 2 ? 11 : 9)) ||
         text("p95") !== (i % 2 ? "935" : "1303") ||
         text("trace-id") !== "9007199254741053") throw Error("Wrong filtered results");
     await new Promise(requestAnimationFrame);
@@ -269,6 +270,8 @@ test("Relay application comparison", { timeout: 1_800_000 }, async t => {
     if (!selected.includes(engine)) report({ engine, omitted: true });
   }
   const builds = await build(dir);
+  const interactive = builds.filter(b => !b.counter && !b.name.endsWith("-edit"));
+  const capture = process.env.SUSS_INTERACTIONS === "1" ? await prepareInteractions(dir, interactive) : null;
   const delay = Number(process.env.SUSS_BROWSER_DELAY_MS ?? 0);
   assert.ok(Number.isSafeInteger(delay) && delay >= 0);
   report({ responseDelayMs: delay });
@@ -309,6 +312,17 @@ test("Relay application comparison", { timeout: 1_800_000 }, async t => {
           report({...host,name,navigation,requests,readyMs,firstFilterMs:stats(data.map(s => s.first)),filterMs,within200ms:readyMs.median <= 200,
             filterVsCljs:ratio,within2x:ratio == null ? null : ratio <= 2});
         }
+      }
+    }
+    if (capture) {
+      const results = new Map();
+      for (const build of interactive) {
+        results.set(build.name, await interactions(browser, url, build, capture, interact, stats));
+      }
+      const referenceTime = results.get("cljs").filter.median;
+      for (const [name, metrics] of results) {
+        const ratio = referenceTime > 0 ? metrics.filter.median / referenceTime : null;
+        report({...host, name, large:metrics, filterVsCljs:ratio, within2x:ratio == null ? null : ratio <= 2});
       }
     }
     for (const build of builds.filter(b => !b.cljs && !b.counter)) {

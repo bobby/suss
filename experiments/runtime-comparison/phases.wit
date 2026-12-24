@@ -1,0 +1,6 @@
+package relay:comparison;
+
+world phases {
+  export ingest: func(text: string) -> u32;
+  export sample: func(kind: u32) -> u32;
+}
