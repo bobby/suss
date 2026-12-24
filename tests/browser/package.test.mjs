@@ -264,14 +264,22 @@ else require("node:fs").writeFileSync(process.argv.at(-1), "invalid module");
           increment() { return new Promise(() => {}); }
         }
       });
+      const sibling = await initialize({
+        "suss:browser-fixture/host@1.0.0": {
+          check() { return 1; },
+          async echo(text) { return text; },
+          async increment(value) { return value + 3n; }
+        }
+      });
       const pending = instance.run(7n).catch(e => e.message);
       const errors = [];
       for (let i = 0; i < 2; i++) {
         try { instance.probe(); } catch (e) { errors.push(e.message); }
       }
-      return [...errors, await pending];
+      try { return [...errors, await pending, await sibling.run(7n)]; }
+      finally { sibling._util.stop(); }
     });
-    assert.deepEqual(failures, ["provider fault", "Suss instance stopped", "provider fault"]);
+    assert.deepEqual(failures, ["provider fault", "Suss instance stopped", "provider fault", 10n]);
     // Exercise original runtime code with test-only observation at the private
     // core import boundary. Keep these counters out of the public WIT world.
     const stress = await page.evaluate(async () => {

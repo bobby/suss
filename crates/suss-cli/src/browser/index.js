@@ -40,7 +40,8 @@ export async function initialize(imports = {}) {
     }
   }
   checking ??= validate().finally(() => { checking = undefined; });
-  await checking;
-  const [api, code] = await Promise.all([bindings(), cache()]);
+  // The immutable JS paths come from this entry point. Do not request any
+  // Wasm or run a guest initializer until the manifest and bindings agree.
+  const [api, code] = await Promise.all([bindings(), cache(), checking]);
   return api.instantiate(name => code.compile(identity, name, expected.modules[name]), imports);
 }

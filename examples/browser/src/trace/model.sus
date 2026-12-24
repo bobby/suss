@@ -2,14 +2,35 @@
 
 ;; An immutable capture. Keep IDs as strings, including leading zeros and
 ;; integers beyond JavaScript's exact range. Input order breaks latency ties.
+;; TSV has fixed delimiters and no quoting. Preserve empty fields and reject
+;; extra tabs without allocating a vector for the rest of a malformed line.
+(defn split-fields [line]
+  (loop [start 0 parts []]
+    (if-let [tab (string/index-of line "\t" start)]
+      (when (< (count parts) 5)
+        (recur (inc tab) (conj parts (subs line start tab))))
+      (conj parts (subs line start)))))
+
+;; Check both ASCII digits before parsing. A signed number is not HH, MM or SS.
+(defn clock-part? [time i limit]
+  (and (<= 48 (.charCodeAt time i) 57)
+       (<= 48 (.charCodeAt time (inc i)) 57)
+       (< (parse-long (subs time i (+ i 2))) limit)))
+
+(defn clock-time? [time]
+  (and (= 8 (count time))
+       (= ":" (subs time 2 3) (subs time 5 6))
+       (clock-part? time 0 24)
+       (clock-part? time 3 60)
+       (clock-part? time 6 60)))
+
 (defn decode [line]
-  (let [fields (string/split line #"\t" -1)]
+  (let [fields (split-fields line)]
     (when (= 6 (count fields))
       (let [[time service path code ms id] fields
             status (parse-long code)
             latency (parse-long ms)]
-        (when (and (re-matches #"[0-9][0-9]:[0-5][0-9]:[0-5][0-9]" time)
-                   (< (parse-long (subs time 0 2)) 24)
+        (when (and (clock-time? time)
                    (not (string/blank? service)) (not (string/blank? id))
                    (string/starts-with? path "/")
                    status (<= 100 status 599) latency (<= 0 latency 3600000))
@@ -17,12 +38,18 @@
            :ms latency :id id :error (>= status 400)})))))
 
 (defn parse [text]
-  (reduce (fn [capture line]
-            (if (string/blank? line) capture
-                (if-let [row (decode line)]
-                  (update capture :rows conj row)
-                  (update capture :invalid inc))))
-          {:rows [] :invalid 0} (string/split-lines text)))
+  (loop [start 0 rows [] invalid 0]
+    (let [lf (string/index-of text "\n" start)
+          end (if (and lf (> lf start) (= "\r" (subs text (dec lf) lf)))
+                (dec lf) (or lf (count text)))
+          line (subs text start end)
+          blank (string/blank? line)
+          row (when-not blank (decode line))
+          rows (if row (conj rows row) rows)
+          invalid (if (or blank row) invalid (inc invalid))]
+      (if lf
+        (recur (inc lf) rows invalid)
+        {:rows rows :invalid invalid}))))
 
 (defn select-rows [rows service outcome]
   (filterv (fn [row]

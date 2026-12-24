@@ -145,3 +145,20 @@ headers. It serves immutable fingerprinted assets for one year and revalidates
 mutable paths without validators. The probe counts JS calls to
 `WebAssembly.compile`. Engines may internally reuse machine code on navigation.
 These timings are separate from application readiness.
+
+### Cold startup phases
+
+The instrumented run uses Resource Timing to measure downloads of the
+manifest, binding module and sample. The source initializer wraps the
+driver's ordered loader import, including linked sources when enabled.
+Subscription time spans the first through last of the 15 control listeners.
+Ingestion spans the sample fetch through the filename write immediately
+after parsing. Preparation runs from that write through the first count
+update. Durations may overlap. A resource or initializer that cannot be
+observed separately is reported as such.
+
+Set `SUSS_BROWSER_DELAY_MS=25` to add a fixed server wait before each
+response in the application comparison. Report this result separately from
+the default localhost run. The wait models request sensitivity only. It
+does not simulate throughput, connection setup, loss or CPU throttling.
+The package reuse probe uses its own server with no added delay.

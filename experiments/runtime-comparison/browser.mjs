@@ -218,7 +218,14 @@ async function measure(browser, url, { name, counter }, profile = false) {
         assert.deepEqual(actual, ["96", "11", "935", "9007199254741053"]);
       }
       if (profile) {
-        const { phases, readyAt } = await page.evaluate(() => ({ phases, readyAt }));
+        const { phases, readyAt, resources } = await page.evaluate(() => ({
+          phases, readyAt, resources: performance.getEntriesByType("resource")
+            .map(r => [new URL(r.name).pathname, r.startTime, r.responseEnd])
+        }));
+        const duration = pattern => {
+          const entry = resources.find(([path]) => pattern.test(path));
+          return entry ? entry[2] - entry[1] : null;
+        };
         const span = events => Math.max(...events.map(x => x[1])) - Math.min(...events.map(x => x[0]));
         const sum = events => events.reduce((acc, [a,b]) => acc + b-a, 0);
         const { fetch, verify, compile, instance, core } = phases;
@@ -226,8 +233,16 @@ async function measure(browser, url, { name, counter }, profile = false) {
         assert.equal(fetch.length, compile.length);
         assert.equal(verify.length, compile.length);
         assert.equal(phases.render.length, 2, "missing initial DOM updates");
+        assert.equal(phases.subscriptions.length, 15);
         assert.deepEqual(errors, []);
-        return { imports: phases.imports, exports: phases.exports, fetchMs: span(fetch), verifyMs: span(verify), compileMs: span(compile),
+        return { manifestMs: duration(/\/suss-package\.json$/),
+          bindingsMs: duration(/\/bindings(-[a-f0-9]+)?\.js$/),
+          sampleFetchMs: duration(/\/sample\.tsv$/),
+          ingestMs: phases.parsed - phases.sample,
+          prepareMs: phases.render[0] - phases.parsed,
+          subscriptionsMs: phases.subscriptions.at(-1) - phases.subscriptions[0],
+          sourceMs: phases.source.length ? sum(phases.source) : null,
+          imports: phases.imports, exports: phases.exports, fetchMs: span(fetch), verifyMs: span(verify), compileMs: span(compile),
           loadMs: span([...fetch, ...verify, ...compile]), instanceMs: sum(instance),
           coreMs: core.length ? sum(core) : null,
           postInstanceMs: readyAt - instance.at(-1)[1],
@@ -254,7 +269,13 @@ test("Relay application comparison", { timeout: 1_800_000 }, async t => {
     if (!selected.includes(engine)) report({ engine, omitted: true });
   }
   const builds = await build(dir);
-  const url = await serve(t, dir);
+  const delay = Number(process.env.SUSS_BROWSER_DELAY_MS ?? 0);
+  assert.ok(Number.isSafeInteger(delay) && delay >= 0);
+  report({ responseDelayMs: delay });
+  const url = await serve(t, dir, async () => {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    return false;
+  });
   const assets = new Map();
   await browsers(t, url, async (page, engine) => {
     const browser = page.context().browser();
