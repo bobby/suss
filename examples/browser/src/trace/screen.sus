@@ -9,14 +9,13 @@
 (defn draw-bars [rows maximum]
   ;; At most 32 buckets, ordered by arrival, showing the peak in each.
   (let [n (count rows)
-        peaks (reduce (fn [bins i]
-                        (let [slot (quot (* i slots) n)
-                              row (nth rows i)
-                              old (get bins slot)]
-                          (if (or (nil? old) (> (:ms row) (:ms old)))
-                            (assoc bins slot row) bins)))
-                      {} (range n))]
-    (doseq [i (range slots)]
+        peaks (reduce-kv (fn [bins i row]
+                           (let [slot (quot (* i slots) n)
+                                 old (get bins slot)]
+                             (if (or (nil? old) (> (:ms row) (:ms old)))
+                               (assoc bins slot row) bins)))
+                         {} rows)]
+    (dotimes [i slots]
       (let [row (get peaks i)]
         (view/bar i (get row :ms 0) maximum (boolean (:error row)))))
     (host/set-text "from" (or (:time (first rows)) "—"))
@@ -32,8 +31,9 @@
 
 (defn render []
   (let [rows (model/select-rows @capture (host/value "service") (host/value "outcome"))
-        ordered (model/ordered rows (host/value "sort"))
-        summary (model/summary rows)
+        order (host/value "sort")
+        ordered (model/ordered rows order)
+        summary (model/summary ordered order)
         n (:count summary)
         pages (max 1 (quot (+ n (dec page-size)) page-size))
         index (min @page (dec pages))
@@ -42,11 +42,11 @@
     (reset! page index)
     (host/set-text "count" (str n))
     (host/set-text "errors" (str (:errors summary)))
-    (doseq [k [:p50 :p95 :max]]
-      (host/set-text (name k) (if (pos? n) (str (get summary k)) "—")))
+    (run! (fn [k] (host/set-text (name k) (if (pos? n) (str (get summary k)) "—")))
+          [:p50 :p95 :max])
     (draw-bars rows (:max summary))
     (host/set-text "pages" (str (inc index) " / " pages))
-    (doseq [i (range page-size)]
+    (dotimes [i page-size]
       (if-let [row (get ordered (+ offset i))]
         (view/row i (:time row) (:service row) (:path row) (:status row) (:ms row) (= i selected))
         (view/row i "" "" "" 0 0 false)))
