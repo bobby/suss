@@ -132,3 +132,16 @@ changed build time and count and raw size of Wasm modules whose digests
 were absent before the edit. Diagnostic import and export counts sum core
 module entries at instantiation. First filter latency is reported separately
 from the warm sample.
+
+### Package reuse
+
+Set `SUSS_CACHE_PROBE=1` for five additional sequences per Suss Relay build.
+Each sequence initializes the package on a blank page, stops it, initializes
+it again on that page and then initializes on a new navigation in the same
+browser context. Each call gets fresh host grants. The timer includes dynamic
+imports and initialization, ending before stop. No sample or UI is loaded.
+The server counts actual requests and uncompressed body bytes, excluding HTTP
+headers. It serves immutable fingerprinted assets for one year and revalidates
+mutable paths without validators. The probe counts JS calls to
+`WebAssembly.compile`. Engines may internally reuse machine code on navigation.
+These timings are separate from application readiness.

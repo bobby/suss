@@ -8,6 +8,7 @@ import { arch, cpus, platform } from "node:os";
 import { join } from "node:path";
 import { gzipSync, brotliCompressSync } from "node:zlib";
 import { browsers, cli, run, serve, stage } from "../../tests/browser/runner.mjs";
+import { cacheProbe } from "./browser-cache.mjs";
 import { instrument } from "./browser-phases.mjs";
 
 const report = data => console.log(JSON.stringify(data));
@@ -298,6 +299,17 @@ test("Relay application comparison", { timeout: 1_800_000 }, async t => {
         metrics[key] = values.every(v => v === null) ? "not separately observable" : stats(values);
       }
       report({...host,name:build.name,diagnostic:metrics});
+      if (process.env.SUSS_CACHE_PROBE === "1") {
+        const samples = [];
+        for (let i = 0; i < repeats; i++) samples.push(await cacheProbe(t, dir, browser, build.name));
+        for (const navigation of Object.keys(samples[0])) {
+          const cache = {};
+          for (const key of Object.keys(samples[0][navigation])) {
+            cache[key] = stats(samples.map(sample => sample[navigation][key]));
+          }
+          report({...host,name:build.name,navigation,cache});
+        }
+      }
     }
   });
   for (const build of builds) await size(dir, build, assets.get(build.name));

@@ -39,6 +39,23 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
   })) {
     assert.ok((await readFile(join(dist, file))).equals(await readFile(source)), file);
   }
+  const names = Object.keys(manifest.modules);
+  for (const file of names) {
+    const hash = createHash("sha256").update(await readFile(join(dist, file))).digest("hex");
+    assert.equal(file, "core-" + hash + ".wasm");
+    assert.equal(manifest.modules[file], hash);
+  }
+  // An application-only edit with the same reachable core.
+  await cp(join(fixture, "src"), join(dir, "src"), { recursive: true });
+  await copyFile(join(fixture, "world.wit"), join(dir, "world.wit"));
+  const source = join(dir, "src/counter.sus");
+  await writeFile(source, (await readFile(source, "utf8")).replace("(atom 0)", "(atom 7)"));
+  run(cli, ["compile", "--target", "browser", "-n", "counter", "-o", "updated"], dir);
+  const updated = JSON.parse(await readFile(join(dir, "updated/suss-package.json")));
+  const changed = Object.keys(updated.modules).filter(file => !names.includes(file));
+  assert.ok(changed.length && changed.length < names.length);
+  const sizes = await Promise.all(names.map(async file => (await readFile(join(dist, file))).length));
+  assert.ok(Object.hasOwn(updated.modules, names[sizes.indexOf(Math.max(...sizes))]));
   const url = await serve(t, dir);
   await browsers(t, url, async page => {
     const requests = [];
@@ -46,8 +63,10 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
     await page.evaluate(async () => { window.pkg = await import("/dist/index.js"); });
     assert.deepEqual(requests, [url + "/dist/index.js"]);
     const observed = await page.evaluate(async () => {
-      const a = await pkg.initialize();
-      const b = await pkg.initialize();
+      const compile = WebAssembly.compile;
+      window.compiles = 0;
+      WebAssembly.compile = (...args) => { compiles++; return compile(...args); };
+      const [a, b] = await Promise.all([pkg.initialize(), pkg.initialize()]);
       try {
         return [a.tick(), a.tick(), b.tick(), a.echo("λ🚲"), a.nextId(9007199254740993n),
           a.echo(""), a.echo("\ufeffa\0"), a.nextId(9223372036854775808n)];
@@ -55,6 +74,9 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
     });
     assert.deepEqual(observed, [1, 2, 1, "λ🚲", 9007199254740994n,
       "", "\ufeffa\0", 9223372036854775809n]);
+    assert.equal(requests.filter(url => url.endsWith("suss-package.json")).length, 1);
+    assert.equal(requests.filter(url => url.endsWith(".wasm")).length, names.length);
+    assert.equal(await page.evaluate(() => compiles), names.length);
     for (const [method, arg, kind] of [["nextId", -1n, "u64"], ["nextId", 1, "u64"], ["echo", "\ud800", "string"]]) {
       await assert.rejects(page.evaluate(async ([method, arg]) => {
         const lib = await pkg.initialize();
@@ -62,11 +84,43 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
       }, [method, arg]), new RegExp("Expected WIT " + kind));
     }
 
-    for (const key of ["runtimeAbi", "compiler", "format"]) {
+    assert.equal(requests.filter(url => url.endsWith("suss-package.json")).length, 4);
+    assert.equal(requests.filter(url => url.endsWith(".wasm")).length, names.length);
+    assert.equal(await page.evaluate(() => compiles), names.length);
+    for (const key of ["runtimeAbi", "compiler", "compilerSource", "format", "bindings", "modules"]) {
       await page.route("**/suss-package.json", route => route.fulfill({ json: { ...manifest, [key]: -1 } }));
       await assert.rejects(page.evaluate(() => pkg.initialize()), new RegExp(key));
       await page.unroute("**/suss-package.json");
     }
+    await page.route("**/dist/**", async route => {
+      const path = new URL(route.request().url()).pathname.slice("/dist/".length);
+      await route.fulfill({path:join(dir, "updated", path)});
+    });
+    await assert.rejects(page.evaluate(() => pkg.initialize()), /package mismatch/);
+    const upgrade = await page.evaluate(async () => {
+      const next = await import("/dist/index.js?upgrade");
+      const lib = await next.initialize();
+      try { return [lib.tick(), compiles]; } finally { lib._util.stop(); }
+    });
+    assert.deepEqual(upgrade, [8, names.length + changed.length]);
+    await page.unroute("**/dist/**");
+
+    // Start with an empty module map. A bad response, a missing asset and a
+    // compile failure must each leave the same initialize function retryable.
+    await page.goto(url);
+    await page.evaluate(async () => { window.pkg = await import("/dist/index.js"); });
+    await page.route("**/bindings-*.js", route => route.fulfill({
+      contentType: "text/javascript", body: "export const sussPackageId = 'other';"
+    }));
+    await assert.rejects(page.evaluate(() => pkg.initialize()), /binding version mismatch/);
+    await page.unroute("**/bindings-*.js");
+    const asset = "**/" + Object.keys(manifest.modules)[0];
+    await page.route(asset, route => route.fulfill({ body: "wrong module" }));
+    await assert.rejects(page.evaluate(() => pkg.initialize()), /module mismatch/);
+    await page.unroute(asset);
+    await page.route(asset, route => route.fulfill({ status: 404 }));
+    await assert.rejects(page.evaluate(() => pkg.initialize()), /404/);
+    await page.unroute(asset);
     await assert.rejects(page.evaluate(async () => {
       const compile = WebAssembly.compile;
       try {
@@ -74,12 +128,10 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
         await pkg.initialize();
       } finally { WebAssembly.compile = compile; }
     }), /Suss requires WasmGC.*unsupported feature/);
-    const asset = "**/" + Object.keys(manifest.modules)[0];
-    await page.route(asset, route => route.fulfill({ body: "wrong module" }));
-    await assert.rejects(page.evaluate(() => pkg.initialize()), /module mismatch/);
-    await page.unroute(asset);
-    await page.route(asset, route => route.fulfill({ status: 404 }));
-    await assert.rejects(page.evaluate(() => pkg.initialize()), /404/);
+    assert.equal(await page.evaluate(async () => {
+      const lib = await pkg.initialize();
+      try { return lib.tick(); } finally { lib._util.stop(); }
+    }), 1);
   });
 });
 
