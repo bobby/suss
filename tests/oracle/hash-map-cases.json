@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "d7dfb33f64476a890e670558215e3e1f54ed2502c0be3757c1435073936dc75c",
+  "cases-sha256": "efefa859a7d94d5161fe344c58712140723a7026505a3bd41bf5368fb402cf36",
   "cases": [
     {
       "id": "count-9",
@@ -557,6 +557,16 @@
       "id": "deletion-cross-type-unequal-reverse",
       "source": "(if (= (assoc deletion-shrunk nil 701 false 700) deletion-small) 0 1)",
       "expected": "1"
+    },
+    {
+      "id": "promotion-with-shared-child",
+      "source": "(let [base (reduce (fn [m i] (assoc m (SlotKey. i) i)) {} (range 16)) branched (assoc base (SlotKey. 32) false) dense (assoc branched (SlotKey. 31) nil) grown (assoc dense (SlotKey. 30) :added) read-key (fn [m k] (get m (SlotKey. k) :missing))] [(count branched) (count dense) (count grown) (read-key base 32) (read-key branched 31) (read-key dense 30) (mapv (fn [i] (read-key grown i)) [0 32 7 15 30 31])])",
+      "expected": "[17 18 19 :missing :missing :missing [0 false 7 15 :added nil]]"
+    },
+    {
+      "id": "persistent-deep-split",
+      "source": "(let [base (reduce (fn [m i] (assoc m (SlotKey. i) i)) {} (range 12)) split (assoc base (SlotKey. 1024) :deep) other (assoc split (SlotKey. 992) :high)] [(count other) (get other (SlotKey. 0)) (get other (SlotKey. 1024)) (get other (SlotKey. 992)) (contains? base (SlotKey. 1024)) (contains? split (SlotKey. 992))])",
+      "expected": "[14 0 :deep :high false false]"
     }
   ]
 }

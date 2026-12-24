@@ -319,24 +319,9 @@ fn assoc_functions(b: &mut Builder) {
     // The node's copy with `value` at the index on the stack, as fields
     // [nil, field 1, the copy] of a new node of its type.
     let copy = |body: &mut Vec<Instruction<'static>>, index: Vec<Instruction<'static>>, value: u32, full: bool| {
-        let general = [
-            LocalGet(6), ArrayLen, ArrayNewDefault(ARGS), LocalTee(15),
-            I32Const(0), LocalGet(6), I32Const(0), LocalGet(6), ArrayLen,
-            ArrayCopy { array_type_index_dst: ARGS, array_type_index_src: ARGS },
-        ];
-        if full {
-            // An array node's storage has 32 slots. Building the copy from
-            // its elements skips the zero fill and the copy loop (#801).
-            body.extend([LocalGet(6), ArrayLen, I32Const(32), I32Eq, If(BlockType::Empty)]);
-            for slot in 0..32 {
-                body.extend([LocalGet(6), I32Const(slot), ArrayGet(ARGS)]);
-            }
-            body.extend([ArrayNewFixed { array_type_index: ARGS, array_size: 32 }, LocalSet(15), Else]);
-            body.extend(general);
-            body.push(End);
-        } else {
-            body.extend(general);
-        }
+        // Array nodes have 32 children. Bitmap storage often holds only
+        // one or two pairs. Always check the actual length before copying.
+        packed_arrays::clone_objects(body, 6, 15, if full { &[32] } else { &[2, 4, 6, 8] });
         body.push(LocalGet(15));
         body.extend(index);
         body.extend([

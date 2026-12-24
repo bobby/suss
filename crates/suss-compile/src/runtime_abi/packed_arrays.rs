@@ -639,38 +639,26 @@ pub(super) fn functions(b: &mut Builder) {
     let mut set_locals = vec![(1, VALUE), (1, ValType::I32)];
     set_locals.extend((0..KINDS.len()).map(|kind| (1, ValType::Ref(RefType { nullable: true, heap_type: HeapType::Concrete(storage(kind)) }))));
     b.function_with_locals("packed-array-set-3", &[VALUE, VALUE, VALUE], &[VALUE], &set_locals, &body);
-    // Locals: 1 source storage, 2 length, 3 copy.
+    // Clone from a single checked storage reference. Local 1 holds the
+    // source, followed by a typed source and destination pair for each kind.
     let mut body = native_operation(b, native_values::ARRAY_CLONE, None, None);
     body.extend(data(1));
-    each_kind(&mut body, 1, |kind| {
+    let mut clone_locals = vec![(1, VALUE)];
+    for (i, kind) in ORDER.into_iter().enumerate() {
+        let src = 2 + 2 * i as u32;
+        let dst = src + 1;
         let ty = storage(kind);
-        let mut code = cast_storage(kind, 1).to_vec();
-        code.extend([ArrayLen, LocalSet(2), LocalGet(2), ArrayNewDefault(ty), LocalSet(3)]);
-        code.extend(cast_storage(kind, 3));
-        code.push(I32Const(0));
-        code.extend(cast_storage(kind, 1));
-        code.extend([
-            I32Const(0),
-            LocalGet(2),
-            ArrayCopy {
-                array_type_index_dst: ty,
-                array_type_index_src: ty,
-            },
-            LocalGet(3),
-            I32Const(0),
-            RefI31,
-            StructNew(PACKED),
-            Return,
-        ]);
-        code
-    });
-    b.function_with_locals(
-        "packed-array-clone",
-        &[VALUE],
-        &[VALUE],
-        &[(1, VALUE), (1, ValType::I32), (1, VALUE)],
-        &body,
-    );
+        clone_locals.push((2, ValType::Ref(RefType { nullable: true, heap_type: HeapType::Concrete(ty) })));
+        cast_to(&mut body, 1, src, kind);
+        if kind == OBJECTS {
+            clone_objects(&mut body, src, dst, &[32, 2, 4, 6, 8]);
+        } else {
+            copy_storage(&mut body, ty, src, dst);
+        }
+        body.extend([LocalGet(dst), I32Const(0), RefI31, StructNew(PACKED), Return, End, Drop]);
+    }
+    body.push(Unreachable);
+    b.function_with_locals("packed-array-clone", &[VALUE], &[VALUE], &clone_locals, &body);
     // Core's private `System/arraycopy` of two arrays of one element kind:
     // source, source index, destination, destination index and length, as
     // longs. It returns the destination. Callers are core's own collections,
@@ -720,4 +708,30 @@ pub(super) fn functions(b: &mut Builder) {
         &[(2, VALUE)],
         &body,
     );
+}
+
+fn copy_storage(body: &mut Vec<Instruction<'static>>, ty: u32, src: u32, dst: u32) {
+    use Instruction::*;
+    body.extend([
+        LocalGet(src), ArrayLen, ArrayNewDefault(ty), LocalTee(dst),
+        I32Const(0), LocalGet(src), I32Const(0), LocalGet(src), ArrayLen,
+        ArrayCopy { array_type_index_dst: ty, array_type_index_src: ty },
+    ]);
+}
+
+/// For common fixed lengths, initialize directly with the source references.
+/// This avoids filling and then copying, retaining array.copy for other lengths.
+/// Both locals hold ARGS storage. The result is always a fresh array.
+pub(super) fn clone_objects(body: &mut Vec<Instruction<'static>>, src: u32, dst: u32, lengths: &[u32]) {
+    use Instruction::*;
+    body.push(Block(BlockType::Empty));
+    for &len in lengths {
+        body.extend([LocalGet(src), ArrayLen, I32Const(len as i32), I32Eq, If(BlockType::Empty)]);
+        for i in 0..len {
+            body.extend([LocalGet(src), I32Const(i as i32), ArrayGet(ARGS)]);
+        }
+        body.extend([ArrayNewFixed { array_type_index: ARGS, array_size: len }, LocalSet(dst), Br(1), End]);
+    }
+    copy_storage(body, ARGS, src, dst);
+    body.push(End);
 }

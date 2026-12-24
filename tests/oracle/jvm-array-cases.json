@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "22cfc7ba7db90e7350ad36a623d7e0bb57ef5d9bd421f5447f65a71fd4f49565",
+  "cases-sha256": "74ffd8c307a544383b641e2512d6c3e8f2c42e2796b708a0c7b73c19dac64a35",
   "cases": [
     {
       "id": "empty-array-length",
@@ -377,6 +377,11 @@
       "id": "array-equality",
       "source": "[(= (array 1) (array 1)) (let [a (array 1)] (= a a))]",
       "expected": "[false true]"
+    },
+    {
+      "id": "clone-fixed-and-general-storage",
+      "source": "(mapv (fn [n] (let [a (make-array n) x (array n) end (dec n)] (aset a 0 x) (aset a end false) (let [b (aclone a)] (aset b end true) [(alength b) (identical? (aget b 0) x) (aget a end) (aget b end)]))) [2 3 4 6 8 10 31 32 33])",
+      "expected": "[[2 true false true] [3 true false true] [4 true false true] [6 true false true] [8 true false true] [10 true false true] [31 true false true] [32 true false true] [33 true false true]]"
     }
   ]
 }

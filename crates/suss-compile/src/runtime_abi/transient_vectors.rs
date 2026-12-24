@@ -45,12 +45,7 @@ fn nullable(ty: u32) -> ValType {
 }
 
 fn field(fields: u32, slot: i32) -> Vec<Instruction<'static>> {
-    vec![
-        LocalGet(fields),
-        RefCastNonNull(HeapType::Concrete(ARGS)),
-        I32Const(slot),
-        ArrayGet(ARGS),
-    ]
+    vec![LocalGet(fields), I32Const(slot), ArrayGet(ARGS)]
 }
 
 // Local5 is scratch. Leave the checked fields in `destination`. The descriptor
@@ -77,7 +72,6 @@ fn fields(
     decline_if(code);
     code.extend([
         LocalGet(5),
-        RefCastNonNull(HeapType::Concrete(OBJECT)),
         StructGet {
             struct_type_index: OBJECT,
             field_index: 1,
@@ -134,12 +128,9 @@ pub(super) fn functions(b: &mut Builder) {
         cast(HeapType::I31),
         I31GetS,
         LocalTee(6),
-        I32Const(0),
-        I32LtS,
-        LocalGet(6),
+        // Unsigned comparison also rejects negative counts.
         I32Const(0x3fff_ffff),
         I32GeU,
-        I32Or,
     ]);
     decline_if(&mut code);
     // Zero starts with an empty tail. Positive multiples of32 have a full
@@ -174,14 +165,12 @@ pub(super) fn functions(b: &mut Builder) {
     // original transient. The admitted i31 range cannot overflow either store.
     code.extend([
         LocalGet(4),
-        RefCastNonNull(HeapType::Concrete(ARGS)),
         LocalGet(6),
         I32Const(31),
         I32And,
         LocalGet(1),
         ArraySet(ARGS),
         LocalGet(2),
-        RefCastNonNull(HeapType::Concrete(ARGS)),
         I32Const(0),
         LocalGet(6),
         I32Const(1),

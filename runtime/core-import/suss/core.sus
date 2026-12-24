@@ -2284,14 +2284,14 @@
   (-reduce [v f init]
     (loop [i 0 init init]
       (if (< i cnt)
-        (let [arr  (unchecked-array-for v i)
-              len  (alength arr)
+        (let [^objects arr (unchecked-array-for v i)
+              len (suss.bootstrap/long-cast (alength arr))
               init (loop [j 0 init init]
-                     (if (< j len)
+                     (if (suss.bootstrap/long-less j len)
                        (let [init (f init (aget arr j))]
                          (if (reduced? init)
                            init
-                           (recur (inc j) init)))
+                           (recur (suss.bootstrap/chunk-index-add j 1) init)))
                        init))]
           (if (reduced? init)
             @init
@@ -2302,14 +2302,14 @@
   (-kv-reduce [v f init]
     (loop [i 0 init init]
       (if (< i cnt)
-        (let [arr  (unchecked-array-for v i)
-              len  (alength arr)
+        (let [^objects arr (unchecked-array-for v i)
+              len (suss.bootstrap/long-cast (alength arr))
               init (loop [j 0 init init]
-                     (if (< j len)
+                     (if (suss.bootstrap/long-less j len)
                        (let [init (f init (+ j i) (aget arr j))]
                          (if (reduced? init)
                            init
-                           (recur (inc j) init)))
+                           (recur (suss.bootstrap/chunk-index-add j 1) init)))
                        init))]
           (if (reduced? init)
             @init
@@ -3761,15 +3761,16 @@
           (if (>= n 16)
             (let [nodes (make-array 32)
                   jdx   (mask hash shift)]
-              (aset ^objects nodes jdx (.inode_assoc (.-EMPTY BitmapIndexedNode) (+ shift 5) hash key val added-leaf?))
+              (aset ^objects nodes jdx (BitmapIndexedNode. nil (bitpos hash (+ shift 5)) (array key val)))
+              (set! (.-val added-leaf?) true)
               (loop [i 0 j 0]
                 (if (< i 32)
                   (if (zero? (bit-and (bit-shift-right-zero-fill bitmap i) 1))
                     (recur (inc i) j)
                     (do (aset ^objects nodes i
                               (if-not (nil? (aget ^objects arr j))
-                                (.inode_assoc (.-EMPTY BitmapIndexedNode)
-                                              (+ shift 5) (cljs.core/hash (aget ^objects arr j)) (aget ^objects arr j) (aget ^objects arr (inc j)) added-leaf?)
+                                (BitmapIndexedNode. nil (bitpos (cljs.core/hash (aget ^objects arr j)) (+ shift 5))
+                                                    (array (aget ^objects arr j) (aget ^objects arr (inc j))))
                                 (aget ^objects arr (inc j))))
                         (recur (inc i) (+ j 2))))))
               (ArrayNode. nil (inc n) nodes))
@@ -3992,7 +3993,9 @@
     (let [idx  (mask hash shift)
           node (aget ^objects arr idx)]
       (if (nil? node)
-        (ArrayNode. nil (inc cnt) (clone-and-set arr idx (.inode_assoc (.-EMPTY BitmapIndexedNode) (+ shift 5) hash key val added-leaf?)))
+        (let [child (BitmapIndexedNode. nil (bitpos hash (+ shift 5)) (array key val))]
+          (set! (.-val added-leaf?) true)
+          (ArrayNode. nil (inc cnt) (clone-and-set arr idx child)))
         (let [n (.inode_assoc node (+ shift 5) hash key val added-leaf?)]
           (if (identical? n node)
             inode
@@ -4201,10 +4204,8 @@
      (let [key1hash (hash key1)]
        (if (== key1hash key2hash)
          (HashCollisionNode. nil key1hash 2 (array key1 val1 key2 val2))
-         (let [added-leaf? (Box. false)]
-           (-> (.-EMPTY BitmapIndexedNode)
-               (.inode_assoc shift key1hash key1 val1 added-leaf?)
-               (.inode_assoc shift key2hash key2 val2 added-leaf?))))))
+         (let [first-node (BitmapIndexedNode. nil (bitpos key1hash shift) (array key1 val1))]
+           (.inode_assoc first-node shift key2hash key2 val2 (Box. false))))))
   ([edit shift key1 val1 key2hash key2 val2]
      (let [key1hash (hash key1)]
        (if (== key1hash key2hash)

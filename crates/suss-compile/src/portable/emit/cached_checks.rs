@@ -56,7 +56,7 @@ impl FunctionPlan<'_> {
         // after an earlier check passed it. A var's linked
         // definition is known by its final closure type. Anything
         // else, and so every rejection, takes the full test.
-        let message: Vec<_> = "Not callable".encode_utf16().collect();
+        let message: Vec<_> = NOT_CALLABLE.encode_utf16().collect();
         function.instruction(&LocalGet(callee));
         if self.linked.contains_key(&operand) {
             function.instruction(&RefTestNonNull(HeapType::Concrete(links.link_type)));

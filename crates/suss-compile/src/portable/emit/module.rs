@@ -492,7 +492,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
                     }
                 }
                 Operation::Nominal { operation: Nominal::CheckCallee, .. } => {
-                    literal_list.insert("Not callable".encode_utf16().collect());
+                    literal_list.insert(NOT_CALLABLE.encode_utf16().collect());
                 }
                 Operation::MakeClosure { body, .. } => literal_list.extend(body.display_name.clone()),
                 Operation::MakeGeneralClosure { body, .. } => literal_list.extend(body.display_name.clone()),
@@ -857,4 +857,24 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             message: format!("Generated fragment failed validation: {error}"),
         })?;
     Ok(bytes)
+}
+
+/// Literal loads go to eqref locals. Keeping these globals abstract avoids
+/// resolving a concrete heap type for each GC root. Only the call guard
+/// consumes a string global directly as a typed LANGUAGE_ERROR field.
+fn literal_global(units: &[u16]) -> (GlobalType, ConstExpr) {
+    let lazy = units.len() > SMALL_LITERAL;
+    let val_type = if units.iter().copied().eq(NOT_CALLABLE.encode_utf16()) {
+        ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::STRING) })
+    } else {
+        VALUE
+    };
+    let init = if lazy {
+        ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq })
+    } else {
+        let mut init: Vec<_> = units.iter().map(|unit| Instruction::I32Const(i32::from(*unit))).collect();
+        init.push(Instruction::ArrayNewFixed { array_type_index: runtime_abi::STRING, array_size: units.len() as u32 });
+        ConstExpr::extended(init)
+    };
+    (GlobalType { val_type, mutable: lazy, shared: false }, init)
 }
