@@ -104,6 +104,30 @@ component digest with the direct package and executes the same synchronous
 library through Jco. The direct loader's manifest, initialization checks
 and capability API belong to the Suss package.
 
+## Production builds
+
+Install Binaryen 133 or later with `wasm-opt` and `wasm-merge` together
+on PATH, or point `SUSS_WASM_OPT` to that installation’s `wasm-opt`. For
+a size-optimized Relay package, run the following from the repository root.
+
+```sh
+cd examples/browser
+suss compile --world :app --opt-level Os
+```
+
+A project world can also set `:optimize :Os`. The CLI accepts `O2` and
+`O3` as well. Use `--no-optimize` to override a project setting. Default
+builds require no Binaryen installation.
+
+Worlds with host mappings, resource bindings or async exports keep their
+module boundaries. The compiler checks the optimized interfaces and the
+complete component before publishing. This mode rejects `--closed-world`.
+Ordinary synchronous import-free libraries retain merged optimization.
+The `optimization` field in an optimized `suss-package.json` identifies
+the strategy, Binaryen versions, level and closed-world setting. Deploy
+the complete directory, including declarations and license files. See
+[ADR-0005](../adr/0005-binaryen.md) for the tradeoffs.
+
 ## Test the package
 
 ```sh
@@ -115,6 +139,9 @@ npm run test:browser-direct
 # Include the optional Jco interoperability check.
 npm ci --ignore-scripts
 npm run test:browser-package
+
+# With Binaryen installed, repeat direct browser and lifecycle coverage.
+SUSS_BROWSER_OPT_LEVEL=Os node --test --test-concurrency=1 tests/browser/{bridge,examples,package}.test.mjs
 ```
 
 The suite uses the test-profile binary under `target/debug` or

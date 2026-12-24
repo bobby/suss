@@ -297,6 +297,7 @@ fn compile_source(
             ("imports", format!("{imports:?}")),
             ("compile-fuel", format!("{compile_fuel:?}")),
             ("optimize", opt_key),
+            ("browser", browser.to_string()),
         ]);
         let source_paths = source_paths.iter().map(PathBuf::from).collect::<Vec<_>>();
         let options = suss_cli::portable_aot::AotOptions {
@@ -306,6 +307,7 @@ fn compile_source(
             compile_fuel,
             optimize: optimize.is_some(),
             optimize_config: optimize,
+            browser,
             ..Default::default()
         };
         let (mut outputs, _) = build_cache::builds::reuse_or_build(&request, || {
@@ -441,8 +443,16 @@ fn compile_project(
 
     let config_path = config_path.unwrap_or("deps.sus");
 
-    // Load configuration
-    let config = match suss_compile::SussConfig::load(Path::new(config_path)) {
+    let load = || {
+        let mut config = suss_compile::SussConfig::load(Path::new(config_path))?;
+        if browser {
+            for world in config.worlds.values_mut() {
+                world.browser = true;
+            }
+        }
+        Ok::<_, suss_compile::CompileError>(config)
+    };
+    let config = match load() {
         Ok(cfg) => cfg,
         Err(e) => {
             eprintln!("Error loading config '{}': {}", config_path, e);
@@ -463,7 +473,7 @@ fn compile_project(
             let engine = component::engine()?;
             for (name, bytes) in worlds {
                 config.output_path(&name).map_err(|e| e.to_string())?;
-                if browser || config.worlds[&name].browser {
+                if config.worlds[&name].browser {
                     browser::package(&bytes)?;
                 }
                 wasmtime::component::Component::new(&engine, bytes)
@@ -507,11 +517,12 @@ fn compile_project(
             ("world", format!("{world:?}")),
             ("compile-fuel", format!("{compile_fuel:?}")),
             ("optimize", opt_key),
+            ("browser", browser.to_string()),
         ]);
         build_cache::builds::reuse_or_build(&request, || {
             // Reload under recording, so the manifest holds exactly the
             // configuration this build used; outputs follow the same one.
-            config = suss_compile::SussConfig::load(Path::new(config_path))
+            config = load()
                 .map_err(|error| format!("Error loading config '{config_path}': {error}"))?;
             suss_cli::portable_project::compile_project_with_optimize(&config, world, compile_fuel, optimize)
         })
@@ -529,7 +540,7 @@ fn compile_project(
                     .map_err(|e| e.to_string())?;
                 let mut packages = std::collections::BTreeMap::new();
                 for (name, bytes) in &results {
-                    if browser || config.worlds[name].browser {
+                    if config.worlds[name].browser {
                         let path = config.output_path(name).map_err(|e| e.to_string())?;
                         packages.insert(name, browser::prepare(&path, bytes)?);
                     }

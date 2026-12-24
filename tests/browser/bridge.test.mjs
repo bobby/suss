@@ -2,13 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { browsers, cli, run, serve, stage } from "./runner.mjs";
+import { browsers, cli, optimization, run, serve, stage } from "./runner.mjs";
 
 test("typed capabilities, pull streams, cancellation and host faults", { timeout: 480_000 }, async t => {
   const dir = await stage(t);
   await cp("tests/browser/bridge", dir, { recursive: true });
   await cp("runtime/browser/browser.wit", join(dir, "wit/deps/browser.wit"));
-  run(cli, ["compile", "--world", ":app"], dir);
+  run(cli, ["compile", ...optimization, "--world", ":app"], dir);
   const pkg = join(dir, "pkg");
   const manifest = JSON.parse(await readFile(join(pkg, "suss-package.json")));
   assert.deepEqual(Object.keys(manifest.host), ["host.d.ts", "host.js"]);
@@ -19,7 +19,7 @@ test("typed capabilities, pull streams, cancellation and host faults", { timeout
   const hostPath = join(pkg, "host.js");
   const original = await readFile(hostPath);
   await writeFile(hostPath, "unrelated");
-  assert.throws(() => run(cli, ["compile", "--world", ":app"], dir), /unrelated directory/);
+  assert.throws(() => run(cli, ["compile", ...optimization, "--world", ":app"], dir), /unrelated directory/);
   assert.equal(await readFile(hostPath, "utf8"), "unrelated");
   await writeFile(hostPath, original);
   let opened = 0, closed = 0;

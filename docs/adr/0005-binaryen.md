@@ -140,3 +140,21 @@ That remaining cost is #378's work.
 - **The old flag:** the previous `--optimize`, which ran `wasm-opt` over the
   finished component, never worked: Binaryen doesn't read components. It is
   replaced.
+
+## 2026-12-23 · Direct browser packages with asynchronous imports
+
+For [browser builds](../runtime/browser.md#production-builds), keep the
+existing merged optimization for ordinary import-free synchronous libraries.
+When a world has host mappings, resource bindings or async exports, compile
+the same continuation and adapter modules as the unoptimized build and
+optimize each module separately. Merging those modules would require
+rewriting the callback and canonical ABI wiring that the direct loader reads.
+
+Retain the current feature set and minimum Binaryen version. Do not apply
+closed-world passes across open module boundaries. Preserve the import and
+export interfaces, validate the rewritten component before publication and
+include the strategy, tool versions and settings in the package identity.
+The extra per-module process invocations and retained exports cost build
+time and limit dead-code elimination. Ordinary component output retains the
+original scope above. Browser optimization remains opt-in and independent
+of Jco.

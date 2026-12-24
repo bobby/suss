@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cp, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { browsers, cli, run, serve, stage } from "./runner.mjs";
+import { browsers, cli, optimization, run, serve, stage } from "./runner.mjs";
 
 test("Relay replay and import-free library use the same trace model", { timeout: 600_000 }, async t => {
   const dir = await stage(t);
@@ -11,7 +11,7 @@ test("Relay replay and import-free library use the same trace model", { timeout:
     recursive: true, dereference: true,
     filter: path => !["site/app", "site/library", "consumer.js", "target"].includes(path.slice(fixture.length + 1))
   });
-  run(cli, ["compile"], dir);
+  run(cli, ["compile", ...optimization], dir);
   run("tsc", ["--strict", "--target", "es2022", "--module", "esnext",
     "--moduleResolution", "bundler", "consumer.ts"], dir);
   const text = await readFile(join(dir, "site/sample.tsv"), "utf8");

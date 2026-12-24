@@ -7,6 +7,10 @@ import { join, resolve, sep } from "node:path";
 import { chromium, firefox, webkit } from "playwright";
 
 export const cli = resolve(process.env.SUSS_CLI ?? join(process.env.CARGO_TARGET_DIR ?? "target", "debug/suss"));
+// Only direct browser builds opt in. The Wasmtime reference and separate
+// Jco interoperability route keep the ordinary component.
+export const optimization = process.env.SUSS_BROWSER_OPT_LEVEL
+  ? ["--opt-level", process.env.SUSS_BROWSER_OPT_LEVEL] : [];
 export function run(cmd, args, cwd) {
   return execFileSync(cmd, args, { cwd, encoding: "utf8", timeout: 300_000 });
 }

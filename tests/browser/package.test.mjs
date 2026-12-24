@@ -1,9 +1,10 @@
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { browsers, cli, run, serve, stage } from "./runner.mjs";
+import { browsers, cli, optimization, run, serve, stage } from "./runner.mjs";
 
 const fixture = "tests/browser/package";
 test("distributable ESM, declarations, isolation and mixed deployments", { timeout: 480_000 }, async t => {
@@ -84,19 +85,48 @@ test("distributable ESM, declarations, isolation and mixed deployments", { timeo
 test("project resolves a versioned asynchronous host interface", { timeout: 420_000 }, async t => {
   const dir = await stage(t);
   await cp(join(fixture, "async"), dir, { recursive: true });
+  if (optimization.length) {
+    const config = join(dir, "deps.sus");
+    const source = await readFile(config, "utf8");
+    await writeFile(config, source.replace(":target :browser", ":target :browser :optimize :" + optimization[1]));
+  }
   run(cli, ["check", "--world", ":app"], dir);
   await assert.rejects(readFile(join(dir, "pkg", "index.js")), { code: "ENOENT" });
   run(cli, ["compile", "--world", ":app"], dir);
   // Both single-table entry points infer suspension. The split Rust API
   // rejects these async imports in its synchronous table before macro expansion.
   const members = ["increment", "echo", "check"];
-  run(cli, ["compile", "--target", "browser", "-n", "app", "--src", ".", "-w", "api.wit",
+  run(cli, ["compile", ...optimization, "--target", "browser", "-n", "app", "--src", ".", "-w", "api.wit",
     "--wit-world", "app", "-o", "explicit",
     ...members.flatMap(name => ["--import", `suss:browser-fixture/host@1.0.0#${name}=host/${name}`]),
     ...["run", "roundtrip", "probe"].flatMap(name => ["--export", `${name}=app/${name}`])], dir);
   const component = async path =>
     JSON.parse(await readFile(join(dir, path, "suss-package.json"))).component;
   assert.equal(await component("explicit"), await component("pkg"));
+  if (optimization.length) {
+    const path = join(dir, "pkg", "suss-package.json");
+    const current = await readFile(path, "utf8");
+    assert.match(JSON.parse(current).optimization, /^per-module-binaryen-/);
+    // Even on a warm build, missing tools or a different version producing
+    // invalid output must fail before updating the installed package.
+    const tool = join(dir, "wasm-opt");
+    const build = () => execFileSync(cli, ["compile", "--world", ":app"],
+      {cwd: dir, env: {...process.env, SUSS_WASM_OPT: tool}, stdio: "pipe", timeout: 300_000});
+    assert.throws(build, /needs Binaryen/);
+    assert.equal(await readFile(path, "utf8"), current);
+    if (process.platform !== "win32") {
+      for (const name of ["wasm-opt", "wasm-merge"]) {
+        await writeFile(join(dir, name), `#!/usr/bin/env node
+if (process.argv.includes("--version")) console.log("version 999");
+else require("node:fs").writeFileSync(process.argv.at(-1), "invalid module");
+`, {mode: 0o755});
+      }
+      assert.throws(build, /Binaryen did not return a browser core module/);
+      assert.equal(await readFile(path, "utf8"), current);
+    }
+    assert.throws(() => run(cli, ["compile", "--world", ":app", "--closed-world"], dir), /requires merged modules/);
+    assert.equal(await readFile(path, "utf8"), current);
+  }
   run("tsc", ["--strict", "--noEmit", "--target", "es2022", "--module", "esnext",
     "--moduleResolution", "bundler", "consumer.ts"], dir);
   await browsers(t, await serve(t, dir), async page => {
@@ -267,9 +297,15 @@ test("shared JVM oracle projections and async lifecycle on Wasmtime and browsers
 ${functions.join("\n")}
 `);
   run(cli, ["compile", "-n", "shared", "-w", "world.wit", "-o", "suite.wasm"], dir);
-  run(cli, ["compile", "--target", "browser", "-n", "shared", "-o", "dist"], dir);
+  run(cli, ["compile", ...optimization, "--target", "browser", "-n", "shared", "-o", "dist"], dir);
   const metadata = JSON.parse(await readFile(join(dir, "dist/suss-package.json")));
-  assert.equal(metadata.component, createHash("sha256").update(await readFile(join(dir, "suite.wasm"))).digest("hex"));
+  const reference = createHash("sha256").update(await readFile(join(dir, "suite.wasm"))).digest("hex");
+  if (optimization.length) {
+    assert.notEqual(metadata.component, reference);
+    assert.match(metadata.optimization, /^per-module-binaryen-/);
+  } else {
+    assert.equal(metadata.component, reference);
+  }
   const server = [];
   const decode = (type, value) => {
     if (type === "s64") return BigInt(value);
