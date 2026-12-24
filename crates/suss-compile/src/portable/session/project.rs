@@ -159,14 +159,14 @@ pub(crate) fn compile_project_typed(
     config: &SussConfig,
     selected: Option<&str>,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
-    compile_project_typed_with_compile_fuel(config, selected, None, None)
+    compile_project_typed_with_compile_fuel(config, selected, None, None, None)
 }
 
 /// Apply the explicit compilation limit to the existing compilation session for each selected world.
 pub fn compile_project_with_compile_fuel(
     config: &SussConfig, selected: Option<&str>, compile_fuel: Option<u64>,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, None)
+    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, None, None)
         .map_err(|error| error.to_string())
 }
 
@@ -193,7 +193,18 @@ pub fn compile_project_with_optimize(
     compile_fuel: Option<u64>,
     optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, optimize_override)
+    compile_project_with_core_policy(config, selected, compile_fuel, optimize_override, None)
+}
+
+/// Apply a single explicit bootstrap policy across the selected WIT worlds.
+pub fn compile_project_with_core_policy(
+    config: &SussConfig,
+    selected: Option<&str>,
+    compile_fuel: Option<u64>,
+    optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
+    prune_core: Option<bool>,
+) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, optimize_override, prune_core)
         .map_err(|error| error.to_string())
 }
 
@@ -202,6 +213,7 @@ fn compile_project_typed_with_compile_fuel(
     selected: Option<&str>,
     compile_fuel: Option<u64>,
     optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
+    prune_core: Option<bool>,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
     let _memory = crate::portable::memory::operation().map_err(|e| CompileError::Config(e.message))?;
     if !config.deps.is_empty() {
@@ -294,6 +306,7 @@ fn compile_project_typed_with_compile_fuel(
                 optimize: world_opt.is_some(),
                 optimize_config: world_opt,
                 browser: world.browser,
+                prune_core,
                 ..Default::default()
             },
             world.wasi_imports,

@@ -4,6 +4,7 @@ use verify::*;
 mod verify;
 pub mod liveness;
 mod escape;
+pub(crate) mod world;
 mod once;
 mod closures;
 mod aggregates;

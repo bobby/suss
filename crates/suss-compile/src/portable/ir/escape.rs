@@ -461,6 +461,13 @@ pub(super) fn prune_unreachable(
             _ => {}
         }
     }
+    compact_values(function, meter)
+}
+
+pub(super) fn compact_values(
+    function: &mut Function,
+    meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>,
+) -> Result<(), Diagnostic> {
     // Verification requires a definition for every SSA record, including
     // records no longer used after an always-throwing call removes its suffix.
     charge(

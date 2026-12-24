@@ -57,20 +57,22 @@ pub fn component(
     import: ImportMapping<'_>,
     export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    component_impl(fragments, resolve, None, &[import], &[export])
+    component_impl(&mut fragments.to_vec(), false, resolve, None, &[import], &[export])
 }
 
 pub(crate) fn component_in_world(
-    fragments: &[PreparedFragment],
+    fragments: &mut [PreparedFragment],
+    prune: bool,
     resolve: &Resolve,
     world: wit_parser::WorldId,
     imports: &[ImportMapping<'_>],
     exports: &[ExportMapping<'_>],
 ) -> Result<Vec<u8>, Diagnostic> {
-    component_impl(fragments, resolve, Some(world), imports, exports)
+    component_impl(fragments, prune, resolve, Some(world), imports, exports)
 }
 fn component_impl(
-    fragments: &[PreparedFragment],
+    fragments: &mut [PreparedFragment],
+    prune: bool,
     resolve: &Resolve,
     world: Option<wit_parser::WorldId>,
     imports: &[ImportMapping<'_>],
@@ -213,7 +215,7 @@ fn component_impl(
     };
     // With no import journals, every export codec needs explicit initialization.
     let extra_codec_start = u32::from(n != 0);
-    let (schemas, bindings) = bindings::prepare(fragments, imports, exports, sync.as_ref(), &data, &transfers.bindings)?;
+    let (schemas, bindings) = bindings::prepare(fragments, prune, imports, exports, sync.as_ref(), &data, &transfers.bindings)?;
     let schema_count = schemas.len() as u32;
     let bridges = async_imports
         .iter()

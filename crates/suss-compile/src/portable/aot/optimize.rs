@@ -42,7 +42,6 @@ const FEATURES: &[&str] = &[
 #[cfg(suss_host)]
 const PREFIX: &str = "suss.out.";
 
-#[cfg(suss_host)]
 fn error(message: impl Into<String>) -> Diagnostic {
     Diagnostic {
         span: 0..0,
@@ -189,15 +188,13 @@ fn check_version(tool: &Path) -> Result<u32, Diagnostic> {
 
 /// A copy of `module` whose exports are `rename`'s answer for each export
 /// name, dropping those it maps to None. Other sections are copied as they are.
-#[cfg(suss_host)]
-fn rewrite_exports(
+pub(super) fn rewrite_exports(
     module: &[u8],
     rename: impl Fn(&str) -> Option<String>,
 ) -> Result<Vec<u8>, Diagnostic> {
     exports_with(module, wasm_encoder::ExportSection::new(), rename)
 }
 
-#[cfg(suss_host)]
 fn exports_with(
     module: &[u8],
     extra: wasm_encoder::ExportSection,

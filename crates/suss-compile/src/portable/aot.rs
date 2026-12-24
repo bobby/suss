@@ -5,6 +5,7 @@ mod adapters;
 #[cfg(suss_host)]
 pub mod driver;
 mod component;
+pub(crate) mod prune;
 pub use component::{component_with_imports, component_with_imports_and_optimize};
 use super::{Diagnostic, PreparedFragment, artifact_identity, core_bindings, resolve::Phase};
 use crate::runtime_abi;

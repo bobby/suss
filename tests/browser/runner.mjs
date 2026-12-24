@@ -11,8 +11,11 @@ export const cli = resolve(process.env.SUSS_CLI ?? join(process.env.CARGO_TARGET
 // Jco interoperability route keep the ordinary component.
 export const optimization = process.env.SUSS_BROWSER_OPT_LEVEL
   ? ["--opt-level", process.env.SUSS_BROWSER_OPT_LEVEL] : [];
-export function run(cmd, args, cwd) {
-  return execFileSync(cmd, args, { cwd, encoding: "utf8", timeout: 300_000 });
+// The Wasmtime and Jco references need the browser's core policy for
+// byte identity, even though they emit plain components.
+export const referenceEnv = {...process.env, SUSS_AOT_CORE: process.env.SUSS_AOT_CORE ?? "pruned"};
+export function run(cmd, args, cwd, env = process.env) {
+  return execFileSync(cmd, args, { cwd, env, encoding: "utf8", timeout: 300_000 });
 }
 
 export async function stage(t) {

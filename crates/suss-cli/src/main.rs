@@ -52,6 +52,16 @@ fn configure_cache(
     build_cache::configure(build_cache::cli_settings(flag, project_build_dir, start));
 }
 
+#[cfg(not(target_family = "wasm"))]
+fn core_policy() -> Result<Option<bool>, String> {
+    match std::env::var("SUSS_AOT_CORE").as_deref() {
+        Ok("full") => Ok(Some(false)),
+        Ok("pruned") => Ok(Some(true)),
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        _ => Err("SUSS_AOT_CORE must be full or pruned".into()),
+    }
+}
+
 /// The semantic request of a compile, for whole-build reuse: every argument
 /// that can change its outputs, plus the directory relative paths resolve in.
 fn compile_request(fields: &[(&'static str, String)]) -> Vec<(&'static str, String)> {
@@ -280,6 +290,7 @@ fn compile_source(
                 Ok((path.to_owned(), Symbol::parse(var)))
             })
             .collect::<Result<Vec<_>, String>>();
+        let prune_core = core_policy()?;
         let mappings = parse_mappings(exports, "export")?;
         let host_mappings = parse_mappings(imports, "import")?;
         let opt_key = match optimize {
@@ -298,6 +309,7 @@ fn compile_source(
             ("compile-fuel", format!("{compile_fuel:?}")),
             ("optimize", opt_key),
             ("browser", browser.to_string()),
+            ("prune-core", format!("{prune_core:?}")),
         ]);
         let source_paths = source_paths.iter().map(PathBuf::from).collect::<Vec<_>>();
         let options = suss_cli::portable_aot::AotOptions {
@@ -307,6 +319,7 @@ fn compile_source(
             compile_fuel,
             optimize: optimize.is_some(),
             optimize_config: optimize,
+            prune_core,
             browser,
             ..Default::default()
         };
@@ -462,10 +475,15 @@ fn compile_project(
 
     configure_cache(flags, config.build_dir.clone(), &config.base_dir);
     #[cfg(not(target_family = "wasm"))]
+    let prune_core = core_policy().unwrap_or_else(|error| {
+        eprintln!("Compilation error: {error}");
+        std::process::exit(1)
+    });
+    #[cfg(not(target_family = "wasm"))]
     if check {
         let validation = (|| -> Result<(), String> {
-            let worlds = suss_cli::portable_project::compile_project_with_optimize(
-                &config, world, compile_fuel, optimize,
+            let worlds = suss_cli::portable_project::compile_project_with_core_policy(
+                &config, world, compile_fuel, optimize, prune_core,
             )?;
             if worlds.is_empty() {
                 return Err("No project worlds to check".into());
@@ -518,13 +536,14 @@ fn compile_project(
             ("compile-fuel", format!("{compile_fuel:?}")),
             ("optimize", opt_key),
             ("browser", browser.to_string()),
+            ("prune-core", format!("{prune_core:?}")),
         ]);
         build_cache::builds::reuse_or_build(&request, || {
             // Reload under recording, so the manifest holds exactly the
             // configuration this build used; outputs follow the same one.
             config = load()
                 .map_err(|error| format!("Error loading config '{config_path}': {error}"))?;
-            suss_cli::portable_project::compile_project_with_optimize(&config, world, compile_fuel, optimize)
+            suss_cli::portable_project::compile_project_with_core_policy(&config, world, compile_fuel, optimize, prune_core)
         })
         .map(|(outputs, _)| outputs)
     })();

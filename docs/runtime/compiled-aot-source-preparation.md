@@ -135,3 +135,39 @@ Library callers can set `AotOptions::compile_fuel` for file/namespace compilatio
 or use `compile_main_with_compile_fuel` and `compile_project_with_compile_fuel`.
 Existing default wrappers preserve their prior behavior. Exhaustive `AotOptions`
 struct literals must supply the new optional field or use `..Default::default()`.
+
+## Runtime reachability
+
+Browser WIT worlds specialize the Runtime image by default. Ordinary WIT
+component builds default to the full image. Set `SUSS_AOT_CORE=pruned` or
+`SUSS_AOT_CORE=full` for a CLI build, or set `AotOptions.prune_core` for a
+Rust invocation. The CLI includes this choice in its build request alongside
+the selected world and mappings. The input manifest tracks changes in project
+configuration, WIT and transitive sources. The policy operates independently
+of Binaryen. Command builds, standalone sessions and Macro images are unchanged.
+
+After preparation, the assembler checks that the first fragment is the
+verified Runtime image. It lowers a private copy of the same bootstrap catalog
+with the original core source and import manifest. It never evaluates source
+to discover which paths were taken. The resulting image has its own verified
+body digest. No application-specific state enters the shipped catalog.
+
+* WIT bindings and every import of the application, dependency and generated
+  schema modules are roots. This covers callbacks even when no ordinary
+  source call reaches them. Application code and its initializers stay intact.
+* The compiler follows SSA operands, captures, all methods and continuations,
+  variadic rest classes, binding cell identities and writes to direct-link
+  slots until no new dependencies remain. It keeps control flow, reads that
+  can throw, calls, dynamic operations and writes to uncertain receivers.
+* Installing a method on a fresh private class or a property on a fresh
+  closure depends on that owner. Any use of the owner retains every such
+  installation. The pass makes no receiver prediction for indirect calls.
+  It keeps native registration and extensions through existing cells.
+* Surviving operations keep their original order. The assembler exports
+  direct links across module boundaries and allocates the union of referenced
+  cells once per instance. The separate bindings module also supplies its
+  required intrinsic and scheduler cells.
+
+This conservatively retains some entire families, including those reachable
+only from protocol implementations. The shared low-level runtime, scheduler
+and user-defined functions are outside the scope of this pass.

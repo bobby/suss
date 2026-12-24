@@ -85,6 +85,19 @@ before compilation. Redeploy the complete directory if any identity differs.
 These checks detect mixed builds. Use a trusted origin for the loader and
 its dependencies.
 
+## Runtime selection
+
+Each browser world ships the portion of compiled core selected by its
+[WIT mappings and initialization dependencies](compiled-aot-source-preparation.md#runtime-reachability).
+This runs before optional Binaryen optimization. A fresh build spends time
+lowering and verifying the selected image. An unchanged build can reuse it.
+To compare with the full bootstrap, run these commands in `tests/browser/package`.
+
+```sh
+SUSS_AOT_CORE=full suss compile --target browser -n counter -o full/
+SUSS_AOT_CORE=pruned suss compile --target browser -n counter -o small/
+```
+
 ## Optional Jco packaging
 
 The native compiler and the generated loader have no Jco dependency.
@@ -93,7 +106,7 @@ component and use [Jco instantiation mode](https://bytecodealliance.github.io/jc
 With the repository's full npm install, run from the repository root
 
 ```sh
-(cd tests/browser/package && suss compile -n counter -w world.wit -o dist/library.wasm)
+(cd tests/browser/package && SUSS_AOT_CORE=pruned suss compile -n counter -w world.wit -o dist/library.wasm)
 npx --no-install jco transpile tests/browser/package/dist/library.wasm \
   --instantiation async --bindgen-enable-wasm-exnref -o tests/browser/package/dist/optional
 ```
