@@ -224,6 +224,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     let mut opt_level = OptLevel::O3;
     let mut closed_world = false;
     let mut merge_sources = false;
+    let mut saw_no_optimize = false;
     let mut compile_fuel = None;
     let mut wit_world = None;
     let mut exports = Vec::new();
@@ -273,6 +274,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
                 no_optimize = false;
             }
             Long("no-optimize") => {
+                saw_no_optimize = true;
                 optimize_enabled = false;
                 no_optimize = true;
             }
@@ -299,7 +301,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
         }
     }
 
-    if merge_sources && (no_optimize || closed_world || main_ns.is_some()) {
+    if merge_sources && (saw_no_optimize || closed_world || main_ns.is_some()) {
         return Err(lexopt::Error::Custom(
             "--merge-sources cannot be combined with --no-optimize, --closed-world or --main".into(),
         ));
@@ -885,6 +887,9 @@ mod tests {
             panic!("expected project compile");
         };
         assert_eq!(optimize, Some(None));
+        assert!(parse(&["compile", "--merge-sources", "--no-optimize"]).is_err());
+        assert!(parse(&["compile", "--no-optimize", "--merge-sources"]).is_err());
+        assert!(parse(&["compile", "--no-optimize", "-O", "--merge-sources"]).is_err());
 
         let Command::Run { optimize, .. } =
             parse(&["run", "-O", "--opt-level", "O2", "app.wasm"]).unwrap()

@@ -111,7 +111,6 @@ test("project resolves a versioned asynchronous host interface", { timeout: 420_
     const current = await readFile(path, "utf8");
     assert.match(JSON.parse(current).optimization, strategy);
     if (mergeSources) {
-      const declarations = await readFile(join(dir, "explicit/index.d.ts"), "utf8");
       const separate = join(dir, "separate");
       library(separate, optimization.slice(0, 2));
       const prior = JSON.parse(await readFile(join(separate, "suss-package.json")));
@@ -119,7 +118,9 @@ test("project resolves a versioned asynchronous host interface", { timeout: 420_
       assert.match(prior.optimization, /^per-module-binaryen-/);
       assert.notEqual(prior.component, linked.component);
       assert.ok(Object.keys(linked.modules).length < Object.keys(prior.modules).length);
-      assert.equal(await readFile(join(separate, "index.d.ts"), "utf8"), declarations);
+      for (const file of ["index.d.ts", "bindings.d.ts"]) {
+        assert.equal(await readFile(join(separate, file), "utf8"), await readFile(join(dir, "explicit", file), "utf8"));
+      }
       assert.throws(() => run(cli, ["compile", "--merge-sources", "--closed-world"], dir), /cannot be combined/);
       // Exercise the synchronous assembler independently. The two host
       // calls must see their own grants and the same source order on retry.
