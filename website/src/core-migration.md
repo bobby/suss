@@ -8,6 +8,10 @@ except for the character example, which checks the Suss string model.
 
 ## Load libraries
 
+The [standard library guide](https://github.com/bobby/suss/blob/main/docs/runtime/standard-libraries.md)
+covers `clojure.walk`, `clojure.zip`, `clojure.data/diff`, the supported
+`clojure.math` subset and alternatives for `clojure.test` and `clojure.pprint`.
+
 For a file, put `(:require [clojure.string :as string] [clojure.set :as sets])`
 inside the leading `ns` declaration. In the REPL or at the top of `suss -e`,
 evaluate `(require '[clojure.string :as string] '[clojure.set :as sets])`
