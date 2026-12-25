@@ -23,13 +23,11 @@ fn all_min_key_body_assertions_match_the_pinned_primary() {
         std::fs::copy(&captured, directory.join("min-key-observations.json")).unwrap();
     }
     let compared = Command::new("python3").arg("-c").arg(r#"
-import hashlib,json,sys
+import json,sys
 from pathlib import Path
 root=Path(sys.argv[1]);sys.path.insert(0,str(root/'scripts'))
 import clojure_test_suite as suite
-raw=(root/'tests/oracle/clojure-test-suite-observations.json').read_bytes()
-assert hashlib.sha256(raw).hexdigest()=='449264ab6bca1dcf761d0204e4a64de4de91562e576615c4e84a63246839f4c7'
-reference=json.loads(raw);namespace='clojure.core-test.min-key';test=namespace+'/test-min-key'
+reference=suite.pinned_reference();namespace='clojure.core-test.min-key';test=namespace+'/test-min-key'
 reference.update(namespaces=[namespace],tests=[test],
  assertions=[x for x in reference['assertions'] if x['test']==test],
  skips=[x for x in reference['skips'] if x['namespace']==namespace])

@@ -67,6 +67,10 @@ sites below.
   to the character input. The original JVM Character exception is preserved
   in the recording. Other non-string inputs must still throw on both sides.
   Both UUID halves are compared as signed longs.
+  The full suite compares all 18 JVM `num` assertions. A separate source-body
+  test reads the unpatched `num.cljc` in its temporary tree to exercise the
+  26 default-branch assertions. It still requires the three documented
+  differences for short, byte and int values under ADR-0003.
 * A projection requires the reviewed ID, original form, testing contexts and
   projected head. All JVM runs must agree on its operands. The usual checks
   for unexpected, missing, shifted and undecodable observations still apply.
@@ -78,7 +82,10 @@ Clojure 1.12.6 with the runner in
 [`tests/oracle/jvm`](../../tests/oracle/jvm/src/suss_oracle/clojure_test_suite_jvm.clj),
 four times, requires every recorded assertion to pass, and fails unless the
 result equals the reviewed `tests/oracle/clojure-test-suite-observations.json`
-(schema 2, `"upstream": "clojure-1.12.6"`); `--write` records it for review.
+(schema 2, `"upstream": "clojure-1.12.6"`). After recording with `--write`,
+review the diff and update the digest in `pinned_reference` in
+`scripts/clojure_test_suite.py`. The offline check and isolated source-body
+tests verify this same digest.
 Java and the Clojure CLI are development dependencies; Suss ships no Java, and
 ordinary CI uses the checked-in file.
 

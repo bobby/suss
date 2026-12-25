@@ -262,6 +262,14 @@ OBSERVATION_KEYS = {'thrown': ('threw',), 'predicate': ('operands',), 'value': (
                     'error': ('thrown', 'message')}
 
 
+def pinned_reference():
+    """Share the reviewed JVM recording with the isolated source-body tests."""
+    raw = SUITES['suite']['reference'].read_bytes()
+    if sha256(raw) != '6d852d6651daee3777d07fa687aeb985bc3e289e7ecd03f1202170b1e223a7ac':
+        raise ValueError('JVM suite recording changed. Review the oracle diff and update pinned_reference.')
+    return json.loads(raw, object_pairs_hook=unique)
+
+
 def canonical_form(form):
     """Printed forms embed process-global auto-gensym counters (`p1__22266#`)."""
     return re.sub(r'__\d+', '__N', form)
@@ -312,9 +320,11 @@ PROJECTIONS = {
 }
 
 
-def validate_projection(entry):
+def validate_projection(entry, feature_selection=None):
     projection = entry.get('projection')
-    site = PROJECTIONS.get(entry['id'])
+    # The supplemental default-branch num recording reuses the first four
+    # ordinals for ordinary numeric checks. It must never use JVM projections.
+    site = None if feature_selection == ['suss', 'default'] else PROJECTIONS.get(entry['id'])
     if not projection and not site:
         return
     if not projection or site != (entry['form'], entry['contexts'], projection['head']) or \
@@ -397,9 +407,9 @@ def opaque(node):
     return bool(children) and any(opaque(child) for child in children(node))
 
 
-def decide(expected, actual):
+def decide(expected, actual, *, feature_selection=None):
     """Return (reason or None, guest_judged) for one oracle assertion and its Suss observation."""
-    validate_projection(expected)
+    validate_projection(expected, feature_selection)
     if projection := expected.get('projection'):
         expected = dict(expected, kind='predicate', form=f"({projection['head']})",
                         operands=projection['operands'])
@@ -531,7 +541,7 @@ def compare(reference, observed):
         elif found is None:
             reason = 'missing'
         else:
-            reason, judged = decide(entry, found)
+            reason, judged = decide(entry, found, feature_selection=reference.get('feature-selection'))
             if not reason:
                 counts['guest-judged' if judged else 'pass'] += 1
                 continue
@@ -654,6 +664,7 @@ def main():
         return
     if args.command in ('check', 'lock'):
         if args.command == 'check' and args.suite == 'suite':
+            pinned_reference()
             check_differences(json.loads(suite['baseline'].read_text(), object_pairs_hook=unique))
         print(f"clojure-test-suite lock: {len(lock['files'])} files at {COMMIT[:12]}; "
               f"{verify_interop()} classified js/ references")

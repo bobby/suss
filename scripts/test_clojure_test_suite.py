@@ -174,6 +174,19 @@ class Normalize(unittest.TestCase):
 
 
 class Decide(unittest.TestCase):
+    def test_only_jvm_num_sites_require_checker_projections(self):
+        default = json.loads((suite.ROOT / 'results/m12-numeric-source-bodies/num-selected-primary/reference.json').read_text())
+        selection = default['feature-selection']
+        primary = {r['id']: r for r in suite.pinned_reference()['assertions']}
+        for row in default['assertions'][:4]:
+            jvm = primary[row['id']]
+            suite.validate_projection(jvm)
+            suite.validate_projection(row, selection)
+            with self.assertRaisesRegex(ValueError, 'projection'):
+                suite.validate_projection(row)
+            with self.assertRaisesRegex(ValueError, 'projection'):
+                suite.validate_projection(jvm, selection)
+
     def test_portable_projection_checks_site_and_independent_operands(self):
         test = 'clojure.core-test.num/test-num'
         expected = dict(oracle_assertion(test=test), id=test + '#3', deterministic=True,
