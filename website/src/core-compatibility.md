@@ -163,5 +163,3 @@ The [reviewed list](https://github.com/bobby/suss/blob/main/docs/compatibility/s
 - One-unit strings double as characters. This affects integer casts, predicates, printing, sequence operations, parsing and replacement. [Design decision](https://github.com/bobby/suss/blob/main/docs/design/suss-0.3.1.md#4-observable-language-semantics)
 
 - The result of float has binary32 precision and retains the double representation. [Design decision](https://github.com/bobby/suss/blob/main/docs/adr/0003-clojure-numeric-tower.md)
-
-- The EDN reader differs for some slash tokens, namespaced maps and comments ending at a carriage return. [Issue #796](https://github.com/bobby/suss/issues/796)

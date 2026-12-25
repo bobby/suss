@@ -97,6 +97,44 @@
   "#queue"]
  :edn-malformed
  ["::a"]
+ ;; EDN-only identifiers are triples of input, namespace ("nil" for absent), name.
+ :edn-identifiers
+ [":/" "nil" "/"
+  "://a" "" "/a"
+  ":/a/a" "" "a/a"
+  ":///" "" "//"
+  "foo/bar/baz" "foo" "bar/baz"
+  ":foo/bar/baz" "foo" "bar/baz"
+  "foo//" "foo" "/"
+  "foo//bar" "foo" "/bar"
+  "abc/1/x" "abc" "1/x"
+  ":foo/bar//" "foo" "bar//"]
+ ;; Pairs of EDN input and expected data in the shared subset.
+ :edn-values
+ ["#:foo{:bar 1 :baz {:buzz 2}}" "{:foo/bar 1 :foo/baz {:buzz 2}}"
+  "#:a.b {:x 1 :y/k 2 :_/z 3 x 4 y/k 5 _/z 6 7 :v}" "{:a.b/x 1 :y/k 2 :z 3 a.b/x 4 y/k 5 z 6 7 :v}"
+  "#:foo{:x #:bar{:y 2} :v [:a {:k 3}]}" "{:foo/x {:bar/y 2} :foo/v [:a {:k 3}]}"
+  "#: foo, {:x 1 #_ :skip :_/x 2}" "{:foo/x 1 :x 2}"
+  "#:foo{:/ 1 / 2}" "{:foo// 1 foo// 2}"
+  "#:x{^:m k 1 ^:m _/b 2 ^:m y/z 3}" "{x/k 1 b 2 ^:m y/z 3}"
+  ";foo\r3" "3"
+  ";foo\n4" "4"
+  ";foo\r\n5" "5"
+  "[;a\r1 ;b\n2 ;c\r\n3]" "[1 2 3]"]
+ ;; Explicit map prefixes can produce a key with no readable literal.
+ :edn-map-keys
+ ["#:/{:a 1}" "/" "a"
+  "#:foo{:_/a/b 1}" "nil" "a/b"]
+ ;; The keys print alike but have different namespace/name pairs, by value 1 then 2.
+ :edn-distinct-keys
+ ["#:foo{:_/a/b 1 :a/b 2}" "nil" "a/b" "a" "b"
+  "#:/{:a 1 ://a 2}" "/" "a" "" "/a"
+  "#:foo{d/e 1 _/d/e 2}" "d" "e" "nil" "d/e"]
+ :edn-invalid
+ ["/a/a" "://" ":/a/1" "foo/bar/" ":foo/bar/2" "foo/a::b" "foo/a:/b" ":/a" "//"
+  "#:foo{:a 1 :foo/a 2}" "#:foo{foo/a 1 a 2}" "#:foo{:a}"
+  "#:foo[]" "#:foo/bar{}" "#:nil{}" "#:1{}" "#::foo{}" "#:{}"
+  "#:foo ;comment\n{:x 1}" "#:x{:k #=(+ 1 2)}" "#:x{:k ::auto}"]
  :exact
  ["1/2"
   "-1/2"

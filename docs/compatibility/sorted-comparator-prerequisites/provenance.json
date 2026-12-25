@@ -24,7 +24,7 @@
       "retained": "docs/compatibility/sorted-comparator-prerequisites/compare-symbols.cljs",
       "retained-file-sha256": "6eeb844fd669a6f52c9ce353c08db9a36f515c3cf2ff73bdb49a772d3eff7770",
       "patch": "docs/compatibility/patches/sorted-prerequisite-compare-symbols.json",
-      "adapted-form-sha256": "9c8d3246dafddef252a9b1811297f312d90b529fe36f0c566e6c8d57c098d8a6"
+      "adapted-form-sha256": "5b1c59f1e69c3331320dfb300b3075ebc038483d441ef41dbe1100a72df60721"
     },
     {
       "id": "runtime:compare-keywords:3462",
@@ -35,7 +35,7 @@
       "retained": "docs/compatibility/sorted-comparator-prerequisites/compare-keywords.cljs",
       "retained-file-sha256": "a9dd7925a65befd8bd9e0070475d3726b24fd2e56329b860cdf3a4f905b50a6a",
       "patch": "docs/compatibility/patches/sorted-prerequisite-compare-keywords.json",
-      "adapted-form-sha256": "4b74969fd4bc50f67cead25d0ebd6d8aa13e4ab73fb0da562643777f9343ab6c"
+      "adapted-form-sha256": "ea6e2519aac33df7d175f14ed9976601207c6cc1e9f22704bb81c14fd9a7a1cb"
     }
   ]
 }

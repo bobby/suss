@@ -1,8 +1,8 @@
 //! Runtime keyword interning and descriptor identity.
 use super::*;
 
-/// `keyword-intern(keyword)`: the first keyword interned with the same full
-/// name, interning this one if it is the first (#361). A keyword is a user
+/// `keyword-intern(keyword)`: the first keyword interned with the same namespace
+/// and name, interning this one if it is the first (#361). A keyword is a user
 /// object whose fields are `[ns, name, fqn, hash]`; anything else is returned
 /// unchanged. Clojure interns keywords weakly; Suss holds them.
 pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
@@ -105,6 +105,13 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         ArrayGet(ARGS),
         LocalSet(6),
     ]);
+    // Equal FQNs can have different split points (nil + "a/b" and "a" + "b").
+    // Compare the suffix length as well, without allocating a composite key.
+    for object in [0, 6] {
+        body.extend(fields(object));
+        body.extend([I32Const(1), ArrayGet(ARGS), RefCastNonNull(string), ArrayLen]);
+    }
+    body.push(I32Eq);
     body.extend(fields(6));
     body.extend([
         I32Const(2),
@@ -117,6 +124,7 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         RefCastNonNull(string),
         ArrayLen,
         I32Eq,
+        I32And,
         LocalSet(7),
         LocalGet(7),
         If(BlockType::Empty),

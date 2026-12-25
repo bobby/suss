@@ -1,6 +1,6 @@
 {
   "schema": 1,
   "source-sha256": "5d54576135cf94e63e0e0184ca60dd6c879b0592bca7d1a20fcf4c8d38dbc42b",
-  "replacement": "(def ^:private compare-keywords\n  (fn [a b]\n  (cond\n   (cljs.core/== (.-fqn a) (.-fqn b)) 0\n   (and (not (.-ns a)) (.-ns b)) -1\n   (.-ns a) (if-not (.-ns b)\n              1\n              (let [nsc (compare-utf16 (.-ns a) (.-ns b))]\n                (if (cljs.core/== 0 nsc)\n                  (compare-utf16 (.-name a) (.-name b))\n                  nsc)))\n   :default (compare-utf16 (.-name a) (.-name b)))))",
-  "rationale": "Preserve identity, namespace presence and name ordering. Compare both string fields by their UTF-16 differences, independently of public comparator redefinition."
+  "replacement": "(def ^:private compare-keywords\n  (fn [a b]\n  (cond\n   (and (not (.-ns a)) (.-ns b)) -1\n   (.-ns a) (if-not (.-ns b)\n              1\n              (let [nsc (compare-utf16 (.-ns a) (.-ns b))]\n                (if (cljs.core/== 0 nsc)\n                  (compare-utf16 (.-name a) (.-name b))\n                  nsc)))\n   :default (compare-utf16 (.-name a) (.-name b)))))",
+  "rationale": "Use the namespace and name pair for identity, as in Clojure. After EDN namespaced map qualification, distinct identifiers can have the same printed spelling. Compare namespace and name in UTF-16 order."
 }

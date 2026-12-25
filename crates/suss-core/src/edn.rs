@@ -84,6 +84,9 @@ impl Keyword {
 
     /// Parse a keyword from a string (without the leading colon)
     pub fn parse(s: &str) -> Self {
+        if s == "/" {
+            return Self::new(s);
+        }
         if let Some(idx) = s.find('/') {
             let (ns, name) = s.split_at(idx);
             Self {

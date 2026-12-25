@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "source-sha256": "913f043e0ef32980493963b62ddbac05abfbec891de173946c2c543110e1fa8c",
+  "replacement": "(deftype Keyword [ns name fqn ^:mutable _hash]\n  Object\n  (toString [_] (str_ \":\" fqn))\n  (equiv [this other]\n    (-equiv this other))\n\n  IEquiv\n  (-equiv [_ other]\n    (if (instance? Keyword other)\n      (and (identical? ns (.-ns other)) (identical? name (.-name other)))\n      false))\n  IFn\n  (-invoke [kw coll]\n    (get coll kw))\n  (-invoke [kw coll not-found]\n    (get coll kw not-found))\n\n  IHash\n  (-hash [this]\n    (caching-hash this hash-keyword _hash))\n\n  INamed\n  (-name [_] name)\n  (-namespace [_] ns)\n\n  IPrintWithWriter\n  (-pr-writer [o writer _] (-write writer (str_ \":\" fqn))))",
+  "rationale": "Use the namespace and name pair for identity, as in Clojure. After EDN namespaced map qualification, distinct identifiers can have the same printed spelling."
+}
