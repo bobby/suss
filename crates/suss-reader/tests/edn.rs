@@ -455,6 +455,24 @@ fn edn_conformance_with_the_compilers_reader() {
         assert_eq!(k.namespace, (ns != "nil").then(|| ns.clone()), "{source}");
         assert_eq!(&k.name, name, "{source}");
     }
+    for case in corpus("edn-distinct-keys").chunks(5) {
+        let [source, ns1, name1, ns2, name2] = case else { panic!("incomplete EDN key pair") };
+        let Value::Map(m) = read(source) else { panic!("{source}") };
+        assert_eq!(m.len(), 2, "{source}");
+        for (key, value) in &m {
+            let (ns, name) = match key {
+                Value::Keyword(k) => (&k.namespace, &k.name),
+                Value::Symbol(s) => (&s.namespace, &s.name),
+                _ => panic!("{source}"),
+            };
+            let expected = match value {
+                Value::Long(1) => (ns1.as_str(), name1),
+                Value::Long(2) => (ns2.as_str(), name2),
+                _ => panic!("{source}"),
+            };
+            assert_eq!((ns.as_deref().unwrap_or("nil"), name), expected, "{source}");
+        }
+    }
     for pair in corpus("edn-values").chunks(2) {
         let [source, expected] = pair else { panic!("incomplete EDN value case") };
         assert!(same(&read(source), &read(expected)), "{source}");

@@ -425,6 +425,16 @@ fn suss_edn_follows_clojure_edn() {
                 "(let [x {value}] (and ({predicate} x) (= {namespace} (namespace x)) (= {} (name x))))",
                 literal(name)));
         }
+        for case in corpus("edn-distinct-keys").chunks(5) {
+            let [source, ns1, name1, ns2, name2] = case else { panic!("incomplete EDN key pair") };
+            let namespace = |ns: &str| if ns == "nil" { "nil".into() } else { literal(ns) };
+            truthy(&mut session, &mut macros, &format!(
+                "(let [m (edn/read-string {}) [a b] (map key (sort-by val m))]
+                   (and (= 2 (count m)) (not= a b) (not= 0 (compare a b))
+                        (= [{} {} {} {}] [(namespace a) (name a) (namespace b) (name b)])
+                        (= [1 2] [(get m a) (get m b)])))",
+                literal(source), namespace(ns1), literal(name1), namespace(ns2), literal(name2)));
+        }
         for pair in corpus("edn-values").chunks(2) {
             let [source, expected] = pair else { panic!("incomplete EDN value case") };
             truthy(&mut session, &mut macros, &format!(

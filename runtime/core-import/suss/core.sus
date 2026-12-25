@@ -1913,7 +1913,7 @@
   IEquiv
   (-equiv [_ other]
     (if (instance? Symbol other)
-      (identical? str (.-str other))
+      (and (identical? ns (.-ns other)) (identical? name (.-name other)))
       false))
 
   IFn
@@ -1948,7 +1948,7 @@
   IEquiv
   (-equiv [_ other]
     (if (instance? Keyword other)
-      (identical? fqn (.-fqn other))
+      (and (identical? ns (.-ns other)) (identical? name (.-name other)))
       false))
   IFn
   (-invoke [kw coll]
@@ -1999,7 +1999,7 @@
   (if (identical? x y)
     true
     (if (and (keyword? x) (keyword? y))
-      (identical? (.-fqn x) (.-fqn y))
+      (and (identical? (.-ns x) (.-ns y)) (identical? (.-name x) (.-name y)))
       false))))
 
 (def symbol-identical?
@@ -2008,7 +2008,7 @@
   (if (identical? x y)
     true
     (if (and (symbol? x) (symbol? y))
-      (identical? (.-str x) (.-str y))
+      (and (identical? (.-ns x) (.-ns y)) (identical? (.-name x) (.-name y)))
       false))))
 
 (defprotocol ILookup
@@ -2727,14 +2727,12 @@
 
 (def array-index-of-symbol?
   (fn [^objects arr k]
-(let [len  (alength arr)
-        kstr (.-str k)]
-    (loop [i 0]
-      (cond
-        (<= len i) -1
-        (and (symbol? (aget arr i))
-             (identical? kstr (.-str (aget arr i)))) i
-        :else (recur (+ i 2)))))))
+    (let [len (alength arr)]
+      (loop [i 0]
+        (cond
+          (<= len i) -1
+          (symbol-identical? k (aget arr i)) i
+          :else (recur (+ i 2)))))))
 
 (def array-index-of-identical?
   (fn [^objects arr k]
@@ -6797,7 +6795,6 @@ reduces them without incurring seq initialization"
 (def ^:private compare-symbols
   (fn [a b]
   (cond
-   (cljs.core/== (.-str a) (.-str b)) 0
    (and (not (.-ns a)) (.-ns b)) -1
    (.-ns a) (if-not (.-ns b)
               1
@@ -6810,7 +6807,6 @@ reduces them without incurring seq initialization"
 (def ^:private compare-keywords
   (fn [a b]
   (cond
-   (cljs.core/== (.-fqn a) (.-fqn b)) 0
    (and (not (.-ns a)) (.-ns b)) -1
    (.-ns a) (if-not (.-ns b)
               1

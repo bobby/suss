@@ -125,6 +125,11 @@
  :edn-map-keys
  ["#:/{:a 1}" "/" "a"
   "#:foo{:_/a/b 1}" "nil" "a/b"]
+ ;; The keys print alike but have different namespace/name pairs, by value 1 then 2.
+ :edn-distinct-keys
+ ["#:foo{:_/a/b 1 :a/b 2}" "nil" "a/b" "a" "b"
+  "#:/{:a 1 ://a 2}" "/" "a" "" "/a"
+  "#:foo{d/e 1 _/d/e 2}" "d" "e" "nil" "d/e"]
  :edn-invalid
  ["/a/a" "://" ":/a/1" "foo/bar/" ":foo/bar/2" "foo/a::b" "foo/a:/b" ":/a" "//"
   "#:foo{:a 1 :foo/a 2}" "#:foo{foo/a 1 a 2}" "#:foo{:a}"

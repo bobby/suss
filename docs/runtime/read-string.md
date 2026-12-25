@@ -72,6 +72,8 @@ In EDN, `:/` has no namespace and its name is `"/"`. The symbol
 `foo/bar/baz` and keyword `:foo/bar/baz` have namespace `"foo"` and name
 `"bar/baz"`. In `://a` the namespace is the empty string and the name is
 `"/a"`. The key of `#:/{:a 1}` has namespace `"/"` and name `"a"`.
+These are distinct keys even though both print as `://a`. Use `namespace`
+and `name` to inspect the difference.
 A final empty segment such as `foo/bar/` is invalid. A comment
 ends at CR, LF or CRLF.
 
