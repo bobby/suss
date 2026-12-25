@@ -359,7 +359,7 @@ scripts/test-clojure-test-suite.sh                       # acceptance command
 python3 scripts/clojure_test_suite.py                    # lock and host-interop checks
 python3 scripts/clojure_test_suite.py overlap            # legacy overlap is current
 python3 scripts/clojure_test_suite.py oracle [--suite fixture] [--write]
-cargo test --locked -p suss-compile --test pipeline clojure_test_suite:: --locked
+cargo test --locked -p suss-compile --test pipeline clojure_test_suite::
 ```
 
 
