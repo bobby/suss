@@ -47,18 +47,5 @@
     ],
     "namespaces": [],
     "tests": []
-  },
-  {
-    "reference": "https://github.com/bobby/suss/issues/796",
-    "summary": "The EDN reader differs for some slash tokens, namespaced maps and comments ending at a carriage return.",
-    "assertions": [
-      "clojure.edn-test.read-string/test-read-string#188",
-      "clojure.edn-test.read-string/test-read-string#249",
-      "clojure.edn-test.read-string/test-read-string#69",
-      "clojure.edn-test.read-string/test-read-string#95",
-      "clojure.edn-test.read-string/test-read-string#96"
-    ],
-    "namespaces": [],
-    "tests": []
   }
 ]
