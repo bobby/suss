@@ -1,0 +1,124 @@
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# If a copy of the MPL was not distributed with this file, You can obtain one at
+# https://mozilla.org/MPL/2.0/. Adapts jank-lang/clojure-test-suite for Suss.
+# Only the direct class/interface assertions project declared hierarchy results
+# onto protocols implemented by concrete witnesses. Protocol queries themselves
+# keep the original parents/ancestors call. For JVM overload checks see the
+# separately recorded JVM value projections in the suite reporter.
+--- a/test/clojure/core_test/ancestors.cljc
++++ b/test/clojure/core_test/ancestors.cljc
+@@ -3 +3 @@
+-            [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists]]))
++            [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists] :as p]))
+@@ -8 +8 @@
+-  (def AncestorT #?(:suss (type []) :lpy python/object :phel ArrayIterator :cljs js/Object :default Object))
++  (def AncestorT #?(:suss ICounted :lpy python/object :phel ArrayIterator :cljs js/Object :default Object))
+@@ -14,0 +15,5 @@
++
++  #?(:suss
++     (defn with-interfaces [declared tag]
++       (p/interfaces declared tag [(->TestAncestorsRecord) (->TestAncestorsType) [] #{}]
++                     [TestAncestorsProtocol IAssociative ICounted])))
+@@ -76,0 +82 @@
++           :suss (is (contains? (with-interfaces (ancestors ChildT) ChildT) AncestorT))
+@@ -82,3 +88,3 @@
+-                    (is (contains? (ancestors TestAncestorsType) #?(:lpy (:interface TestAncestorsProtocol) :phel TestAncestorsProtocol :default clojure.core_test.ancestors.TestAncestorsProtocol)))
+-                    (is (contains? (ancestors TestAncestorsRecord) #?(:lpy (:interface TestAncestorsProtocol) :phel TestAncestorsProtocol :default clojure.core_test.ancestors.TestAncestorsProtocol)))
+-                    (is (contains? (ancestors TestAncestorsRecord) #?(:lpy basilisp.lang.interfaces/IAssociative :phel Phel.Lang.Collections.Map.PersistentMapInterface :default clojure.lang.Associative)))
++                    (is (contains? #?(:suss (with-interfaces (ancestors TestAncestorsType) TestAncestorsType) :default (ancestors TestAncestorsType)) #?(:suss TestAncestorsProtocol :lpy (:interface TestAncestorsProtocol) :phel TestAncestorsProtocol :default clojure.core_test.ancestors.TestAncestorsProtocol)))
++                    (is (contains? #?(:suss (with-interfaces (ancestors TestAncestorsRecord) TestAncestorsRecord) :default (ancestors TestAncestorsRecord)) #?(:suss TestAncestorsProtocol :lpy (:interface TestAncestorsProtocol) :phel TestAncestorsProtocol :default clojure.core_test.ancestors.TestAncestorsProtocol)))
++                    (is (contains? #?(:suss (with-interfaces (ancestors TestAncestorsRecord) TestAncestorsRecord) :default (ancestors TestAncestorsRecord)) #?(:suss IAssociative :lpy basilisp.lang.interfaces/IAssociative :phel Phel.Lang.Collections.Map.PersistentMapInterface :default clojure.lang.Associative)))
+@@ -135 +141 @@
+-                    (are [h] (contains? (ancestors h ChildT) AncestorT)
++                    (are [h] (contains? #?(:suss (with-interfaces (ancestors h ChildT) ChildT) :default (ancestors h ChildT)) AncestorT)
+@@ -145,3 +151,3 @@
+-                    (are [h tag] (let [actual-ancestors (ancestors h tag)]
+-                                   (and (contains? actual-ancestors #?(:lpy (:interface TestAncestorsProtocol) :phel TestAncestorsProtocol :default clojure.core_test.ancestors.TestAncestorsProtocol))
+-                                        (contains? actual-ancestors #?(:lpy basilisp.lang.interfaces/IAssociative :phel Phel.Lang.Collections.Map.PersistentMapInterface :default clojure.lang.Associative))))
++                    (are [h tag] (let [actual-ancestors #?(:suss (with-interfaces (ancestors h tag) tag) :default (ancestors h tag))]
++                                   (and (contains? actual-ancestors #?(:suss TestAncestorsProtocol :lpy (:interface TestAncestorsProtocol) :phel TestAncestorsProtocol :default clojure.core_test.ancestors.TestAncestorsProtocol))
++                                        (contains? actual-ancestors #?(:suss IAssociative :lpy basilisp.lang.interfaces/IAssociative :phel Phel.Lang.Collections.Map.PersistentMapInterface :default clojure.lang.Associative))))
+--- a/test/clojure/core_test/parents.cljc
++++ b/test/clojure/core_test/parents.cljc
+@@ -3 +3 @@
+-            [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists]]))
++            [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists] :as p]))
+@@ -10,0 +11,5 @@
++
++  #?(:suss
++     (defn with-interfaces [declared tag]
++       (p/interfaces declared tag [(->TestParentsRecord) (->TestParentsType) [] #{}]
++                     [TestParentsProtocol IAssociative ICounted])))
+@@ -74,2 +79,2 @@
+-                    (is (contains? (parents String) Object))
+-                    (is (nil? (parents Object)))))
++                    (is (contains? #?(:suss (with-interfaces (parents (type [])) (type [])) :default (parents String)) #?(:suss ICounted :default Object)))
++                    (is (nil? (parents #?(:suss ICounted :default Object))))))
+@@ -80,2 +85,2 @@
+-                    (is (contains? (parents TestParentsType) #?(:lpy (:interface TestParentsProtocol) :phel TestParentsProtocol :default clojure.core_test.parents.TestParentsProtocol)))
+-                    (is (contains? (parents TestParentsRecord) #?(:lpy (:interface TestParentsProtocol) :phel TestParentsProtocol :default clojure.core_test.parents.TestParentsProtocol)))
++                    (is (contains? #?(:suss (with-interfaces (parents TestParentsType) TestParentsType) :default (parents TestParentsType)) #?(:suss TestParentsProtocol :lpy (:interface TestParentsProtocol) :phel TestParentsProtocol :default clojure.core_test.parents.TestParentsProtocol)))
++                    (is (contains? #?(:suss (with-interfaces (parents TestParentsRecord) TestParentsRecord) :default (parents TestParentsRecord)) #?(:suss TestParentsProtocol :lpy (:interface TestParentsProtocol) :phel TestParentsProtocol :default clojure.core_test.parents.TestParentsProtocol)))
+@@ -146 +151 @@
+-                    (are [h] (contains? (parents h String) Object)
++                    (are [h] (contains? #?(:suss (with-interfaces (parents h (type [])) (type [])) :default (parents h String)) #?(:suss ICounted :default Object))
+@@ -148 +153 @@
+-                             (derive (make-hierarchy) String ::object)
++                             (derive (make-hierarchy) #?(:suss (type []) :default String) ::object)
+@@ -156 +161 @@
+-                    (are [h tag] (contains? (parents h tag) #?(:lpy (:interface TestParentsProtocol) :phel TestParentsProtocol :default clojure.core_test.parents.TestParentsProtocol))
++                    (are [h tag] (contains? #?(:suss (with-interfaces (parents h tag) tag) :default (parents h tag)) #?(:suss TestParentsProtocol :lpy (:interface TestParentsProtocol) :phel TestParentsProtocol :default clojure.core_test.parents.TestParentsProtocol))
+--- a/test/clojure/core_test/taps.cljc
++++ b/test/clojure/core_test/taps.cljc
+@@ -70,0 +71 @@
++                  :suss (satisfies? IPending x)
+@@ -104 +105,2 @@
+-           (is (= [2 3] @data-ref-2)))))))
++           (is (= [2 3] @data-ref-2))
++           #?(:suss (do (remove-tap tester-0) (remove-tap tester-2))))))))
+--- a/test/clojure/core_test/boolean_qmark.cljc
++++ b/test/clojure/core_test/boolean_qmark.cljc
+@@ -27 +27,4 @@
+-      #?@(:cljs [true (js/Boolean true)
++      #?@(:suss [true (boolean (parse-boolean "true"))
++                 true (boolean (parse-boolean "false"))
++                 true (boolean (parse-boolean "yes"))]
++          :cljs [true (js/Boolean true)
+--- a/test/clojure/core_test/empty.cljc
++++ b/test/clojure/core_test/empty.cljc
+@@ -4,0 +5,2 @@
++
++#?(:suss (deftype PlainObject []))
+@@ -25 +27,2 @@
+-           #?@(:cljr [nil (new Object)]
++           #?@(:suss [nil (PlainObject.)]
++               :cljr [nil (new Object)]
+--- a/test/clojure/core_test/num.cljc
++++ b/test/clojure/core_test/num.cljc
+@@ -70,0 +71,12 @@
++         :suss
++         [(testing "longs"
++            (let [l (long 1) L (num l)]
++              (is (= 1 l))
++              (is (== l L))))
++          (testing "doubles"
++            (let [d (double 1.0) D (num d)]
++              (is (= 1.0 d))
++              (is (== d D))))
++          (is (instance? clojure.lang.BigInt (num 1N)))
++          (is (instance? java.math.BigDecimal (num 1.0M)))]
++
+--- a/test/clojure/core_test/parse_uuid.cljc
++++ b/test/clojure/core_test/parse_uuid.cljc
+@@ -19,0 +20 @@
++           :suss (is (instance? UUID a-uuid))
+@@ -22 +23 @@
+-      (are [expected s] (= #?(:clj expected :default nil) (parse-uuid s)) ; clj is permissive, others are strict
++      (are [expected s] (= #?(:suss expected :clj expected :default nil) (parse-uuid s)) ; clj is permissive, others are strict
+@@ -44,0 +46,6 @@
++         :suss (do
++                 (are [x] (p/thrown? (parse-uuid x)) {} '() [] #{})
++                 ;; Characters are one-unit strings on this platform.
++                 (is (nil? (parse-uuid \a)))
++                 (are [x] (p/thrown? (parse-uuid x)) :key 0.0 1000))
++

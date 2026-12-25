@@ -17,3 +17,12 @@
 (def lazy-seq?
   (fn lazy-seq? [x]
     (instance? LazySeq x)))
+
+;; Suss hierarchy queries return derive edges. For the JVM interface checks,
+;; independently query the protocols implemented by a witness of this type.
+;; A protocol value itself is not a class with inherited parents.
+(defn interfaces [declared tag witnesses protocols]
+  (let [witness (first (filter (fn [x] (= (type x) tag)) witnesses))]
+    (if (nil? witness)
+      declared
+      (into (or declared #{}) (filter (fn [p] (satisfies? p witness)) protocols)))))

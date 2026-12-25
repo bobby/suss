@@ -6005,6 +6005,9 @@
         (satisfies? IEmptyableCollection coll)
         (-empty coll)
 
+        (record? coll)
+        (throw (suss.bootstrap/error "Can't create empty record"))
+
         :else nil))))
 
 (deftype PersistentQueueIter [^:mutable fseq riter]
