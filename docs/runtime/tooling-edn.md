@@ -91,6 +91,8 @@ malformed text with the same message and span.
 - **Collections:**
   - duplicate map keys and set elements fail with "Duplicate key: …";
   - a map with an odd number of forms fails.
+  - explicit [namespaced maps and EDN identifier rules](read-string.md#sussednread-string)
+    match the runtime EDN reader. The source printer checks the narrower source grammar.
 - **Metadata** follows Clojure's shorthand: `^:k` becomes `{:k true}`, and
   `^T` or `^"T"` becomes `{:tag T}`. When prefixes repeat, the outermost wins.
   Metadata on the metadata map itself is dropped.
@@ -99,7 +101,7 @@ malformed text with the same message and span.
   scale remain exact through native value/form conversion and source emission.
 - **Bounds:**
   - input size is charged to `Options::work_allowance`, one unit per byte up
-    front and one per form;
+    front, one per form and one per namespace byte copied into an unqualified key.
   - nesting is bounded by `Options::max_depth` (default 1024);
   - the reader grows its stack, so deep input fails with a diagnostic and never
     overflows the host stack.

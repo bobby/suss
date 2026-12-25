@@ -160,7 +160,7 @@ fn malformed_input_fails_with_the_compilers_message_and_position() {
     // read-string resolves ::k against *ns*, as Clojure does, so only the EDN
     // reader rejects the :edn-malformed entries.
     let code = corpus("malformed");
-    let data = [corpus("malformed"), corpus("edn-malformed")].concat();
+    let data = [corpus("malformed"), corpus("edn-malformed"), corpus("edn-invalid")].concat();
     for (mut session, mut macros) in sessions() {
         for (reader, sources) in [("read-string", &code), ("edn/read-string", &data)] {
             let found = runtime_errors(&mut session, &mut macros, reader, sources);
@@ -410,6 +410,19 @@ fn tags_and_record_literals_follow_clojure() {
 #[test]
 fn suss_edn_follows_clojure_edn() {
     for (mut session, mut macros) in sessions() {
+        for triple in corpus("edn-identifiers").chunks(3) {
+            let [source, ns, name] = triple else { panic!("incomplete EDN identifier case") };
+            let namespace = if ns.is_empty() { "nil".into() } else { literal(ns) };
+            let predicate = if source.starts_with(':') { "keyword?" } else { "symbol?" };
+            truthy(&mut session, &mut macros, &format!(
+                "(let [x (edn/read-string {})] (and ({predicate} x) (= {namespace} (namespace x)) (= {} (name x))))",
+                literal(source), literal(name)));
+        }
+        for pair in corpus("edn-values").chunks(2) {
+            let [source, expected] = pair else { panic!("incomplete EDN value case") };
+            truthy(&mut session, &mut macros, &format!(
+                "(same? (quote {expected}) (edn/read-string {}))", literal(source)));
+        }
         for source in [
             "(nil? (edn/read-string nil))",
             "(nil? (edn/read-string \"\"))",

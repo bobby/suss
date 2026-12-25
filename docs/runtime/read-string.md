@@ -61,6 +61,18 @@ reader conditionals and `::k` fail, as in the tooling EDN contract
 (`docs/runtime/tooling-edn.md`). A record literal is an ordinary tag: an error
 unless `:readers` or `:default` handles it.
 
+Both EDN entry points accept explicit namespaced maps.
+`#:app{:id 1 :other/key 2 :_/label 3 :child {:x 4}}` reads as
+`{:app/id 1 :other/key 2 :label 3 :app/child {:x 4}}`. The rule applies to
+symbol and keyword keys at that level. Already qualified keys keep their
+namespace, and `_` removes a namespace. Duplicate keys after qualification
+raise an error. EDN never resolves `#::` aliases.
+
+In EDN, `:/` has no namespace and its name is `"/"`. The symbol
+`foo/bar/baz` and keyword `:foo/bar/baz` have namespace `"foo"` and name
+`"bar/baz"`. A final empty segment such as `foo/bar/` is invalid. A comment
+ends at CR, LF or CRLF.
+
 ## Errors and bounds
 
 Malformed input throws `ex-info` whose message is the compiler reader's
@@ -102,9 +114,9 @@ them against `*ns*`, and the compiler against the current namespace (#30).
 
 ## Differences from Clojure
 
-- **Not supported:** `#=` (Suss never evaluates while reading), regular
-  expressions `#"..."` and namespaced maps `#:ns{}`, as in the compiler's
-  reader. Each fails with "Unsupported reader dispatch".
+- Neither runtime reader evaluates `#=` or accepts regular expression syntax
+  `#"..."`. Core `read-string` and the source reader still reject namespaced
+  map syntax and multi-slash names such as `foo/bar/baz`.
 - Built-in tags include `#queue`, `#uuid` and `#inst`. A registered reader
   for the same tag takes precedence. The timestamp grammar accepts partial
   dates such as `#inst "2020"`. Missing time fields default to zero and

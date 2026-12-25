@@ -278,6 +278,9 @@ fn depth_and_size_are_bounded() {
     // Nesting a reader can never exhaust the host stack.
     let deeper = format!("{}{}", "[".repeat(200_000), "]".repeat(200_000));
     assert_eq!(fails(&deeper).message, "EDN nesting exceeds the depth limit");
+    let expanded = "#:long-namespace{:a 1 :b 2 :c 3}";
+    let limited = Options { work_allowance: expanded.len() as u64 + 10, ..Options::default() };
+    assert_eq!(edn::read_one(expanded, &limited).unwrap_err().message, "Reader work budget exhausted");
     let options = Options { work_allowance: 100, ..Options::default() };
     let error = edn::read_one(&format!("[{}]", "1 ".repeat(100)), &options).unwrap_err();
     assert_eq!(error.message, "Reader work budget exhausted");
@@ -430,6 +433,34 @@ fn edn_conformance_with_the_compilers_reader() {
     for source in corpus("edn-malformed") {
         assert!(suss_reader::forms::read_forms(&source).is_ok(), "{source}");
         assert!(edn::read_all(&source, &Options::default()).is_err(), "{source}");
+    }
+    for triple in corpus("edn-identifiers").chunks(3) {
+        let [source, ns, name] = triple else { panic!("incomplete EDN identifier case") };
+        let namespace = (!ns.is_empty()).then(|| ns.clone());
+        let expected = if source.starts_with(':') {
+            Value::Keyword(suss_reader::Keyword { namespace, name: name.clone() })
+        } else {
+            Value::Symbol(suss_reader::Symbol { namespace, name: name.clone() })
+        };
+        assert_eq!(read(source), expected, "{source}");
+        assert_eq!(edn::print(&expected).unwrap(), *source);
+        let form = edn::source::value_to_form(&expected);
+        assert_eq!(edn::source::print_form(&form).is_ok(),
+                   suss_reader::forms::read_forms(source).is_ok(), "{source}");
+    }
+    for pair in corpus("edn-values").chunks(2) {
+        let [source, expected] = pair else { panic!("incomplete EDN value case") };
+        assert!(same(&read(source), &read(expected)), "{source}");
+    }
+    for source in corpus("edn-invalid") {
+        assert!(edn::read_one(&source, &Options::default()).is_err(), "{source}");
+    }
+    // The distinct source grammar still rejects these at the original span.
+    for (source, message, end) in [("foo/bar/baz", "Invalid symbol", 11),
+                                   (":foo/bar/baz", "Invalid keyword", 12),
+                                   ("#:foo{}", "Unsupported reader dispatch", 2)] {
+        let error = suss_reader::forms::read_forms(source).unwrap_err();
+        assert_eq!((error.message.as_str(), error.span), (message, 0..end));
     }
     // Exact values travel directly in native tooling data.
     let forms = suss_reader::forms::read_forms("[1/3]").unwrap();
