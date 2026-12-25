@@ -117,9 +117,9 @@ independently. Doubles retain their bits except for the canonical NaN sign.
 ## Suss harness
 
 `scripts/test-clojure-test-suite.sh` (the issue's acceptance command) runs the
-offline checks and `cargo test -p suss-compile --test clojure_test_suite`. The
+offline checks and `cargo test --locked -p suss-compile --test pipeline clojure_test_suite::`. The
 harness builds its source tree with `clojure_test_suite.py suss-sources`: the
-vendored tests, the Suss-only patches `0003`–`0007` (`:suss` branches for
+vendored tests, the Suss-only patches `0003`–`0008` (`:suss` branches for
 Clojure assertions that the suite writes as `:clj`, and core types where it
 names host classes) and the harness namespaces in
 [`tests/clojure-test-suite/suss`](../../tests/clojure-test-suite/suss). It loads
@@ -359,7 +359,7 @@ scripts/test-clojure-test-suite.sh                       # acceptance command
 python3 scripts/clojure_test_suite.py                    # lock and host-interop checks
 python3 scripts/clojure_test_suite.py overlap            # legacy overlap is current
 python3 scripts/clojure_test_suite.py oracle [--suite fixture] [--write]
-cargo test -p suss-compile --test clojure_test_suite --locked
+cargo test --locked -p suss-compile --test pipeline clojure_test_suite:: --locked
 ```
 
 
