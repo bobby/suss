@@ -5,6 +5,9 @@ use suss_compile::portable_session::{
 };
 use wasmtime::{AnyRef, OwnedRooted, Rooted, StorageType, StoreContextMut, Val};
 
+mod collections;
+mod sequences;
+
 #[path = "probe_eval.rs"]
 mod probe_eval;
 pub use probe_eval::ProbeEval;
@@ -16,7 +19,10 @@ pub enum Observation {
     /// A double's bits.
     Number(u64),
     Long(i64),
-    Uuid { most: i64, least: i64 },
+    Uuid {
+        most: i64,
+        least: i64,
+    },
     BigInt(String),
     Ratio(String, String),
     Decimal {
@@ -29,6 +35,7 @@ pub enum Observation {
     Vector(Vec<Observation>),
     List(Vec<Observation>),
     Map(Vec<(Observation, Observation)>),
+    Record(String, Vec<(Observation, Observation)>),
     Set(Vec<Observation>),
     ExceptionInfo {
         message: Box<Observation>,
@@ -67,6 +74,9 @@ enum Class {
     ChunkedCons,
     ArrayChunk,
     IntegerRange,
+    IntegerRangeChunk,
+    Repeat,
+    Record(&'static str, &'static [&'static str]),
     Range,
     ArrayMapSeq,
     KeySeq,
@@ -281,11 +291,29 @@ impl Decoder {
         Ok(decoder)
     }
 
+    /// Register a reviewed record declaration before running its tests.
+    /// The constructor pins descriptor identity. A map or a structurally
+    /// identical instance of another class cannot satisfy this check.
+    pub fn capture_record(
+        &mut self,
+        session: &mut Session,
+        qualified_name: &'static str,
+        fields: &'static [&'static str],
+    ) -> Result<(), SessionError> {
+        let source = format!("(new {qualified_name}{})", " nil".repeat(fields.len()));
+        self.capture_class(session, &source, Class::Record(qualified_name, fields))
+    }
+
     /// Optional conformance sequence layouts. Reading their stored state must
     /// never call a lazy thunk, a protocol method, or the guest's seq/equality.
     #[allow(dead_code)]
     pub fn capture_sequences(&mut self, session: &mut Session) -> Result<(), SessionError> {
         for (source, class) in [
+            (
+                "(new suss.core/IntegerRangeChunk 0 1 1)",
+                Class::IntegerRangeChunk,
+            ),
+            ("(new suss.core/Repeat nil 1 nil nil nil)", Class::Repeat),
             ("(new suss.core/LazySeq nil nil nil nil)", Class::LazySeq),
             (
                 "(new suss.core/ChunkedCons nil nil nil nil)",
@@ -553,15 +581,35 @@ impl Decoder {
             if fields.len() == 4 {
                 let (class, args) = self.object(store, value)?;
                 match class {
+                    Class::Record(name, fields) => {
+                        let mut entries = Vec::new();
+                        for (key, field) in fields.iter().zip(&args) {
+                            self.spend(1)?;
+                            let key = Observation::Keyword(None, key.encode_utf16().collect());
+                            entries.push((key, self.value(store, field, depth + 1)?));
+                        }
+                        // The physical suffix is __meta, __extmap, __hash.
+                        // Only the extension map contributes visible entries.
+                        match self.value(store, &args[fields.len() + 1], depth + 1)? {
+                            Observation::Nil => (),
+                            Observation::Map(extra) => entries.extend(extra),
+                            _ => return Err(wasmtime::Error::msg("Invalid record extension map")),
+                        }
+                        return Ok(Observation::Record(name.replace('/', "."), entries));
+                    }
                     Class::Uuid => {
                         let [most, least] = args.as_slice() else {
                             return Err(wasmtime::Error::msg("Malformed UUID field count"));
                         };
                         let Observation::Long(most) = self.value(store, most, depth + 1)? else {
-                            return Err(wasmtime::Error::msg("Malformed UUID most-significant long"));
+                            return Err(wasmtime::Error::msg(
+                                "Malformed UUID most-significant long",
+                            ));
                         };
                         let Observation::Long(least) = self.value(store, least, depth + 1)? else {
-                            return Err(wasmtime::Error::msg("Malformed UUID least-significant long"));
+                            return Err(wasmtime::Error::msg(
+                                "Malformed UUID least-significant long",
+                            ));
                         };
                         return Ok(Observation::Uuid { most, least });
                     }
@@ -611,10 +659,14 @@ impl Decoder {
                                 "Hash set needs canonical backing map"
                             }));
                         }
-                        let Observation::Map(pairs) = self.map(store, map_class, &map_data, depth)? else {
+                        let Observation::Map(pairs) =
+                            self.map(store, map_class, &map_data, depth)?
+                        else {
                             unreachable!()
                         };
-                        return Ok(Observation::Set(pairs.into_iter().map(|(key, _)| key).collect()));
+                        return Ok(Observation::Set(
+                            pairs.into_iter().map(|(key, _)| key).collect(),
+                        ));
                     }
                     Class::Vector => return self.vector(store, &args, depth),
                     Class::Subvec => {
@@ -646,6 +698,7 @@ impl Decoder {
                         ]));
                     }
                     Class::List
+                    | Class::Repeat
                     | Class::EmptyList
                     | Class::Cons
                     | Class::LazySeq
@@ -711,6 +764,9 @@ impl Decoder {
                     | Class::TreeMap => 5,
                     Class::Vector | Class::HashMap | Class::ChunkedSeq | Class::IntegerRange => 6,
                     Class::Range => 7,
+                    Class::IntegerRangeChunk => 3,
+                    Class::Repeat => 5,
+                    Class::Record(_, fields) => (fields.len() + 3) as u32,
                     Class::Node | Class::KeySeq | Class::ValSeq | Class::Uuid => 2,
                     Class::IndexedSeq
                     | Class::MapEntry
@@ -732,1071 +788,6 @@ impl Decoder {
             }
         }
         Err(wasmtime::Error::msg("Unsupported ABI2 value layout"))
-    }
-
-    fn source_array(
-        &self,
-        store: &mut StoreContextMut<'_, ()>,
-        value: &Val,
-        expected: usize,
-    ) -> wasmtime::Result<Vec<Val>> {
-        let array = self.raw_array(store, value)?;
-        if array.len() != expected {
-            return Err(wasmtime::Error::msg("Malformed source array length"));
-        }
-        Ok(array)
-    }
-
-    fn node(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        value: &Val,
-    ) -> wasmtime::Result<Vec<Val>> {
-        self.spend(1)?;
-        let (class, data) = self.object(store, value)?;
-        if class != Class::Node {
-            return Err(wasmtime::Error::msg("Expected canonical vector node"));
-        }
-        self.source_array(store, &data[1], 32)
-    }
-
-    fn vector(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        data: &[Val],
-        depth: usize,
-    ) -> wasmtime::Result<Observation> {
-        Ok(Observation::Vector(
-            self.vector_range(store, data, 0, depth)?,
-        ))
-    }
-
-    fn vector_range(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        data: &[Val],
-        start: usize,
-        depth: usize,
-    ) -> wasmtime::Result<Vec<Observation>> {
-        let end = count(store, &data[1])?;
-        self.vector_slice(store, data, start, end, depth)
-    }
-
-    fn indexed_count(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        value: &Val,
-        depth: usize,
-    ) -> wasmtime::Result<usize> {
-        if depth >= 128 {
-            return Err(wasmtime::Error::msg("Indexed backing depth limit"));
-        }
-        self.spend(1)?;
-        let (class, data) = self.object(store, value)?;
-        match class {
-            Class::Vector => Ok(count(store, &data[1])?),
-            Class::Subvec => {
-                let start = count_field(store, &data[2])?;
-                let end = count_field(store, &data[3])?;
-                let backing = self.indexed_count(store, &data[1], depth + 1)?;
-                if start > end || end > backing {
-                    return Err(wasmtime::Error::msg(
-                        "Subvector declared bounds exceed backing",
-                    ));
-                }
-                Ok(end - start)
-            }
-            _ => Err(wasmtime::Error::msg(
-                "Indexed backing needs canonical vector/subvector",
-            )),
-        }
-    }
-
-    fn indexed_slice(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        value: &Val,
-        start: usize,
-        end: usize,
-        depth: usize,
-    ) -> wasmtime::Result<Vec<Observation>> {
-        if depth >= 128 || start > end {
-            return Err(wasmtime::Error::msg("Indexed slice depth/bounds"));
-        }
-        self.spend(1)?;
-        let (class, data) = self.object(store, value)?;
-        match class {
-            Class::Vector => self.vector_slice(store, &data, start, end, depth),
-            Class::Subvec => {
-                let from = count_field(store, &data[2])?;
-                let to = count_field(store, &data[3])?;
-                let backing = self.indexed_count(store, &data[1], depth + 1)?;
-                if from > to || to > backing || end > to - from {
-                    return Err(wasmtime::Error::msg("Subvector slice exceeds bounds"));
-                }
-                self.indexed_slice(store, &data[1], from + start, from + end, depth + 1)
-            }
-            _ => Err(wasmtime::Error::msg(
-                "Indexed slice needs canonical vector/subvector",
-            )),
-        }
-    }
-
-    fn vector_slice(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        data: &[Val],
-        start: usize,
-        end: usize,
-        depth: usize,
-    ) -> wasmtime::Result<Vec<Observation>> {
-        let values = self.vector_values(store, data, start, end, depth)?;
-        values
-            .iter()
-            .map(|item| self.value(store, item, depth + 1))
-            .collect()
-    }
-
-    fn vector_values(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        data: &[Val],
-        start: usize,
-        end: usize,
-        _depth: usize,
-    ) -> wasmtime::Result<Vec<Val>> {
-        let count = count(store, &data[1])?;
-        if start > end || end > count {
-            return Err(wasmtime::Error::msg("Vector sequence offset exceeds count"));
-        }
-        let shift = count_field(store, &data[2])?;
-        if !(5..=30).contains(&shift) || shift % 5 != 0 {
-            return Err(wasmtime::Error::msg("Invalid vector trie shift"));
-        }
-        if end - start > self.remaining {
-            return Err(wasmtime::Error::msg("ABI2 decoder traversal limit"));
-        }
-        let tail_start = if count <= 32 {
-            0
-        } else {
-            ((count - 1) >> 5) << 5
-        };
-        if tail_start as u64 > (1_u64 << (shift + 5)) {
-            return Err(wasmtime::Error::msg("Vector count exceeds trie capacity"));
-        }
-        let tail = self.source_array(store, &data[4], count - tail_start)?;
-        let (root_class, root_data) = self.object(store, &data[3])?;
-        if root_class != Class::Node || sentinel(store, &root_data[0])? != Some(0) {
-            return Err(wasmtime::Error::msg(
-                "Persistent vector root has an active edit token",
-            ));
-        }
-        self.node(store, &data[3])?;
-        let mut result = Vec::with_capacity(end - start);
-        for index in start..end {
-            let item = if index >= tail_start {
-                tail[index - tail_start].clone()
-            } else {
-                let mut current = data[3].clone();
-                let mut level = shift;
-                loop {
-                    let array = self.node(store, &current)?;
-                    if level == 0 {
-                        break array[index & 31].clone();
-                    }
-                    current = array[(index >> level) & 31].clone();
-                    level -= 5;
-                }
-            };
-            result.push(item);
-        }
-        Ok(result)
-    }
-
-    fn chunked(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        data: &[Val],
-        depth: usize,
-    ) -> wasmtime::Result<Observation> {
-        let (class, vector) = self.object(store, &data[0])?;
-        if class != Class::Vector {
-            return Err(wasmtime::Error::msg(
-                "Chunked sequence needs canonical vector",
-            ));
-        }
-        let count = count(store, &vector[1])?;
-        let index = count_field(store, &data[2])?;
-        let offset = count_field(store, &data[3])?;
-        let node = self.raw_array(store, &data[1])?;
-        let length = node.len();
-        if index >= count
-            || index % 32 != 0
-            || length != (count - index).min(32)
-            || offset >= length
-        {
-            return Err(wasmtime::Error::msg("Malformed chunked sequence bounds"));
-        }
-        if count - index - offset > self.remaining {
-            return Err(wasmtime::Error::msg("ABI2 decoder traversal limit"));
-        }
-        let mut result = Vec::with_capacity(count - index - offset);
-        for item in offset..length {
-            let value = node[item].clone();
-            result.push(self.value(store, &value, depth + 1)?);
-        }
-        result.extend(self.vector_range(store, &vector, index + length, depth)?);
-        Ok(Observation::List(result))
-    }
-
-    fn raw_array(
-        &self,
-        store: &mut StoreContextMut<'_, ()>,
-        value: &Val,
-    ) -> wasmtime::Result<Vec<Val>> {
-        fn uint32(store: &mut StoreContextMut<'_, ()>, value: &Val) -> wasmtime::Result<u32> {
-            let n = f64::from_bits(number_bits(store, value)?);
-            if !n.is_finite() || n < 0.0 || n > f64::from(u32::MAX) || n.fract() != 0.0 {
-                return Err(wasmtime::Error::msg("Invalid source array uint32"));
-            }
-            Ok(n as u32)
-        }
-        fn args(
-            store: &mut StoreContextMut<'_, ()>,
-            value: &Val,
-        ) -> wasmtime::Result<Rooted<wasmtime::ArrayRef>> {
-            let array = non_null_ref(value)?
-                .as_array(&*store)?
-                .ok_or_else(|| wasmtime::Error::msg("Malformed source array storage"))?;
-            if !matches!(
-                array.ty(&*store)?.element_type(),
-                StorageType::ValType(wasmtime::ValType::Ref(_))
-            ) {
-                return Err(wasmtime::Error::msg("Malformed source array element type"));
-            }
-            Ok(array)
-        }
-        // An object array (#378): a packed array whose storage holds values.
-        if let Some(packed) = non_null_ref(value)?.as_struct(&*store)? {
-            let fields = packed.fields(&mut *store)?.collect::<Vec<_>>();
-            if let [Val::AnyRef(Some(storage)), _] = fields.as_slice() {
-                if let Some(storage) = storage.as_array(&*store)? {
-                    if matches!(
-                        storage.ty(&*store)?.element_type(),
-                        StorageType::ValType(wasmtime::ValType::Ref(_))
-                    ) {
-                        return Ok(storage.elems(&mut *store)?.collect());
-                    }
-                }
-            }
-        }
-        let (class, data) = self.object(store, value)?;
-        if class != Class::SourceArray {
-            return Err(wasmtime::Error::msg("Expected canonical source array"));
-        }
-        let backing = args(store, &data[0])?;
-        if backing.len(&*store)? != 4 {
-            return Err(wasmtime::Error::msg(
-                "Malformed source array backing layout",
-            ));
-        }
-        let backing = backing.elems(&mut *store)?.collect::<Vec<_>>();
-        let length = uint32(store, &backing[0])?;
-        // Host observation is bounded before allocation, independently of the
-        // sparse logical length. No guest operations or fabricated nil values.
-        if length > 1_000_000 {
-            return Err(wasmtime::Error::msg("ABI2 decoder source array limit"));
-        }
-        let dense = args(store, &backing[2])?;
-        let mask = non_null_ref(&backing[3])?
-            .as_array(&*store)?
-            .ok_or_else(|| wasmtime::Error::msg("Malformed source array presence mask"))?;
-        if !matches!(mask.ty(&*store)?.element_type(), StorageType::I16)
-            || mask.len(&*store)? != dense.len(&*store)?
-        {
-            return Err(wasmtime::Error::msg(
-                "Malformed source array dense/presence layout",
-            ));
-        }
-        // A host-only absent-slot placeholder: a one-field i32 struct tagged
-        // UNDEFINED. The decoder reads only its sentinel tag; it never escapes.
-        let undefined = {
-            let ty = wasmtime::StructType::new(
-                store.engine(),
-                [wasmtime::FieldType::new(
-                    wasmtime::Mutability::Const,
-                    StorageType::ValType(wasmtime::ValType::I32),
-                )],
-            )?;
-            let allocator = wasmtime::StructRefPre::new(&mut *store, ty);
-            let placeholder = wasmtime::StructRef::new(
-                &mut *store,
-                &allocator,
-                &[Val::I32(suss_compile::runtime_abi::UNDEFINED)],
-            )?;
-            Val::AnyRef(Some(placeholder.to_anyref()))
-        };
-        let mut result = vec![undefined; length as usize];
-        let dense_length = dense.len(&*store)?;
-        for index in 0..dense_length {
-            match mask.get(&mut *store, index)?.unwrap_i32() {
-                0 => (),
-                // Push growth leaves capacity past the length (#348), absent.
-                1 if index < length => result[index as usize] = dense.get(&mut *store, index)?,
-                _ => return Err(wasmtime::Error::msg("Malformed source array presence bit")),
-            }
-        }
-        let mut next = backing[1].clone();
-        let mut previous = None;
-        let mut nodes = 0;
-        while sentinel(store, &next)? != Some(0) {
-            nodes += 1;
-            if nodes > 1_000_001 {
-                return Err(wasmtime::Error::msg("ABI2 decoder sparse chain limit"));
-            }
-            let node = args(store, &next)?;
-            if node.len(&*store)? != 3 {
-                return Err(wasmtime::Error::msg("Malformed source array sparse node"));
-            }
-            let node = node.elems(&mut *store)?.collect::<Vec<_>>();
-            let key = uint32(store, &node[0])?;
-            // Strict ordering also rejects every cycle when its key repeats.
-            if previous.is_some_and(|prior| key <= prior)
-                || key < dense_length
-                || (key != u32::MAX && key >= length)
-            {
-                return Err(wasmtime::Error::msg(
-                    "Malformed source array sparse key order/range",
-                ));
-            }
-            if key != u32::MAX {
-                result[key as usize] = node[1].clone();
-            }
-            previous = Some(key);
-            next = node[2].clone();
-        }
-        Ok(result)
-    }
-
-    fn map(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        class: Class,
-        data: &[Val],
-        depth: usize,
-    ) -> wasmtime::Result<Observation> {
-        if class == Class::TreeMap {
-            return self.tree_map(store, data, depth);
-        }
-        let declared = count_field(store, &data[1])?;
-        if declared > self.remaining / 2 {
-            return Err(wasmtime::Error::msg("ABI2 decoder traversal limit"));
-        }
-        let mut pairs = Vec::with_capacity(declared);
-        if class == Class::ArrayMap {
-            let array = self.source_array(store, &data[2], declared * 2)?;
-            for index in 0..declared {
-                let key = array[index * 2].clone();
-                let value = array[index * 2 + 1].clone();
-                pairs.push((
-                    self.value(store, &key, depth + 1)?,
-                    self.value(store, &value, depth + 1)?,
-                ));
-            }
-        } else {
-            match sentinel(store, &data[3])? {
-                Some(2) => (),
-                Some(4) => {
-                    self.spend(1)?;
-                    pairs.push((Observation::Nil, self.value(store, &data[4], depth + 1)?));
-                }
-                _ => return Err(wasmtime::Error::msg("Malformed hash map nil-key flag")),
-            }
-            if sentinel(store, &data[2])? != Some(0) {
-                self.hash_node(store, &data[2], 0, depth, declared, &mut pairs)?;
-            }
-            if pairs.len() != declared {
-                return Err(wasmtime::Error::msg(
-                    "Hash map count disagrees with storage",
-                ));
-            }
-        }
-        Ok(Observation::Map(pairs))
-    }
-
-    /// Read the actual canonical node graph in its stored order. No guest
-    /// comparator, sequence, printer, equality or collection count is invoked.
-    fn tree_map(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        data: &[Val],
-        depth: usize,
-    ) -> wasmtime::Result<Observation> {
-        let declared = count_field(store, &data[2])?;
-        if declared > self.remaining / 2 {
-            return Err(wasmtime::Error::msg("ABI2 decoder traversal limit"));
-        }
-        let mut pairs = Vec::with_capacity(declared);
-        let mut stack = Vec::new();
-        let mut current = data[1].clone();
-        loop {
-            while sentinel(store, &current)? != Some(0) {
-                self.spend(1)?;
-                if stack.len() >= 128 {
-                    return Err(wasmtime::Error::msg("ABI2 decoder tree path limit"));
-                }
-                let (class, fields) = self.object(store, &current)?;
-                if !matches!(class, Class::BlackNode | Class::RedNode) {
-                    return Err(wasmtime::Error::msg("Sorted map needs canonical tree node"));
-                }
-                current = fields[2].clone();
-                stack.push(fields);
-            }
-            let Some(fields) = stack.pop() else { break };
-            if pairs.len() >= declared {
-                return Err(wasmtime::Error::msg("Tree map count disagrees with storage"));
-            }
-            pairs.push((
-                self.value(store, &fields[0], depth + 1)?,
-                self.value(store, &fields[1], depth + 1)?,
-            ));
-            current = fields[3].clone();
-        }
-        if pairs.len() != declared {
-            return Err(wasmtime::Error::msg("Tree map count disagrees with storage"));
-        }
-        Ok(Observation::Map(pairs))
-    }
-
-    fn hash_node(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        value: &Val,
-        level: usize,
-        depth: usize,
-        declared: usize,
-        pairs: &mut Vec<(Observation, Observation)>,
-    ) -> wasmtime::Result<()> {
-        let mut raw = Vec::new();
-        self.hash_node_values(
-            store,
-            value,
-            level,
-            depth,
-            declared.saturating_sub(pairs.len()),
-            &mut raw,
-        )?;
-        for (key, value) in raw {
-            pairs.push((
-                self.value(store, &key, depth + 1)?,
-                self.value(store, &value, depth + 1)?,
-            ));
-        }
-        Ok(())
-    }
-
-    fn hash_node_values(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        value: &Val,
-        level: usize,
-        depth: usize,
-        declared: usize,
-        pairs: &mut Vec<(Val, Val)>,
-    ) -> wasmtime::Result<()> {
-        if level > 7 {
-            return Err(wasmtime::Error::msg("Hash trie exceeds 32-bit path depth"));
-        }
-        self.spend(1)?;
-        let (class, data) = self.object(store, value)?;
-        match class {
-            Class::ArrayNode => {
-                let expected = count_field(store, &data[1])?;
-                let array = self.source_array(store, &data[2], 32)?;
-                let mut occupied = 0;
-                for index in 0..32 {
-                    let child = array[index].clone();
-                    if !internal_absent(store, &child)? {
-                        occupied += 1;
-                        self.hash_node_values(store, &child, level + 1, depth, declared, pairs)?;
-                    }
-                }
-                if occupied != expected {
-                    return Err(wasmtime::Error::msg(
-                        "Hash array node count disagrees with storage",
-                    ));
-                }
-            }
-            Class::BitmapNode | Class::CollisionNode => {
-                let collision = class == Class::CollisionNode;
-                let bitmap = signed_word(store, &data[1])?;
-                let count = if collision {
-                    count_field(store, &data[2])?
-                } else {
-                    bitmap.count_ones() as usize
-                };
-                if collision && count == 0 {
-                    return Err(wasmtime::Error::msg("Empty hash collision node"));
-                }
-                let array = self.raw_array(store, &data[if collision { 3 } else { 2 }])?;
-                let length = array.len();
-                if length % 2 != 0 || count * 2 > length || count > self.remaining {
-                    return Err(wasmtime::Error::msg(
-                        "Hash node population exceeds storage or traversal bound",
-                    ));
-                }
-                for index in 0..count {
-                    let key = array[index * 2].clone();
-                    let value = array[index * 2 + 1].clone();
-                    if internal_absent(store, &key)? {
-                        if collision {
-                            return Err(wasmtime::Error::msg("Absent key in hash collision node"));
-                        }
-                        self.hash_node_values(store, &value, level + 1, depth, declared, pairs)?;
-                    } else {
-                        if pairs.len() >= declared {
-                            return Err(wasmtime::Error::msg(
-                                "Hash trie exceeds declared map count",
-                            ));
-                        }
-                        pairs.push((key, value));
-                    }
-                }
-            }
-            _ => return Err(wasmtime::Error::msg("Expected canonical hash trie node")),
-        }
-        Ok(())
-    }
-
-    fn indexed(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        data: &[Val],
-        depth: usize,
-    ) -> wasmtime::Result<Observation> {
-        let index = count_field(store, &data[1])?;
-        let backing = non_null_ref(&data[0])?;
-        // A packed primitive array: storage and identity UID (#336).
-        let fields = match backing.as_struct(&*store)? {
-            Some(packed) => packed.fields(&mut *store)?.collect::<Vec<_>>(),
-            None => Vec::new(),
-        };
-        let packed = match fields.as_slice() {
-            [Val::AnyRef(Some(storage)), _] => storage.as_array(&*store)?,
-            _ => None,
-        };
-        // An object array's elements are values (#378).
-        if let Some(storage) = packed.as_ref().filter(|storage| {
-            matches!(
-                storage.ty(&*store).map(|ty| ty.element_type()),
-                Ok(StorageType::ValType(wasmtime::ValType::Ref(_)))
-            )
-        }) {
-            let length = storage.len(&*store)? as usize;
-            if index > length || length - index > self.remaining {
-                return Err(wasmtime::Error::msg(
-                    "ABI2 decoder indexed bounds/traversal limit",
-                ));
-            }
-            self.spend(length - index)?;
-            let elements = storage.elems(&mut *store)?.collect::<Vec<_>>();
-            return elements[index..]
-                .iter()
-                .map(|item| self.value(store, item, depth + 1))
-                .collect::<wasmtime::Result<Vec<_>>>()
-                .map(Observation::List);
-        }
-        if let Some(storage) = packed {
-            let element = storage.ty(&*store)?.element_type();
-            let length = storage.len(&*store)? as usize;
-            if index > length || length - index > self.remaining {
-                return Err(wasmtime::Error::msg(
-                    "ABI2 decoder indexed bounds/traversal limit",
-                ));
-            }
-            self.spend(length - index)?;
-            let elements = storage.elems(&mut *store)?.collect::<Vec<_>>();
-            return elements[index..]
-                .iter()
-                .map(|item| {
-                    Ok(match (&element, item) {
-                        (StorageType::I8, Val::I32(n)) => Observation::Long(i64::from(*n as i8)),
-                        (StorageType::I16, Val::I32(n)) => Observation::Long(i64::from(*n as i16)),
-                        (_, Val::I32(n)) => Observation::Long(i64::from(*n)),
-                        (_, Val::I64(n)) => Observation::Long(*n),
-                        (_, Val::F32(bits)) => {
-                            Observation::Number(f64::from(f32::from_bits(*bits)).to_bits())
-                        }
-                        (_, Val::F64(bits)) => Observation::Number(*bits),
-                        _ => return Err(wasmtime::Error::msg("Malformed packed array element")),
-                    })
-                })
-                .collect::<wasmtime::Result<Vec<_>>>()
-                .map(Observation::List);
-        }
-        let (array, string) = if let Some(array) = backing.as_array(&*store)? {
-            let ty = array.ty(&*store)?;
-            if !matches!(ty.element_type(), StorageType::I16)
-                || ty.mutability() != wasmtime::Mutability::Var
-                || ty.finality() != wasmtime::Finality::Final
-            {
-                return Err(wasmtime::Error::msg(
-                    "Indexed string requires ABI2 UTF16 storage",
-                ));
-            }
-            let length = array.len(&*store)? as usize;
-            if index > length || length - index > self.remaining {
-                return Err(wasmtime::Error::msg(
-                    "ABI2 decoder indexed bounds/traversal limit",
-                ));
-            }
-            (array.elems(&mut *store)?.collect::<Vec<_>>(), true)
-        } else {
-            (self.raw_array(store, &data[0])?, false)
-        };
-        let length = array.len();
-        if index > length {
-            return Err(wasmtime::Error::msg(
-                "Indexed offset exceeds backing storage",
-            ));
-        }
-        if length - index > self.remaining {
-            return Err(wasmtime::Error::msg("ABI2 decoder traversal limit"));
-        }
-        let mut result = Vec::with_capacity(length - index);
-        for offset in index..length {
-            let item = array[offset].clone();
-            result.push(if string {
-                self.spend(1)?;
-                let Val::I32(unit) = item else {
-                    return Err(wasmtime::Error::msg("Malformed UTF16 indexed unit"));
-                };
-                Observation::String(vec![unit as u16])
-            } else {
-                self.value(store, &item, depth + 1)?
-            });
-        }
-        Ok(Observation::List(result))
-    }
-
-    fn range(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        class: Class,
-        data: &[Val],
-    ) -> wasmtime::Result<Observation> {
-        // A range of longs yields longs.
-        let longs = [&data[1], &data[2], &data[3]]
-            .into_iter()
-            .map(|value| {
-                runtime_number(&mut *store, value)
-                    .map(|n| matches!(n, Some(RuntimeNumber::Long(_))))
-            })
-            .collect::<wasmtime::Result<Vec<_>>>()?
-            .into_iter()
-            .all(|long| long);
-        let mut current = f64::from_bits(number_bits(store, &data[1])?);
-        let end = f64::from_bits(number_bits(store, &data[2])?);
-        let step = f64::from_bits(number_bits(store, &data[3])?);
-        let estimated = ((end - current) / step).ceil();
-        if !current.is_finite()
-            || !end.is_finite()
-            || !step.is_finite()
-            || step == 0.0
-            || !estimated.is_finite()
-            || estimated <= 0.0
-            || estimated > 100_000.0
-            || estimated > self.remaining as f64
-        {
-            return Err(wasmtime::Error::msg(
-                "ABI2 decoder range bounds/traversal limit",
-            ));
-        }
-        let declared = if class == Class::IntegerRange {
-            Some(count_field(store, &data[4])?)
-        } else {
-            None
-        };
-        let mut result = Vec::new();
-        while if step > 0.0 {
-            current < end
-        } else {
-            current > end
-        } {
-            if result.len() >= 100_000 {
-                return Err(wasmtime::Error::msg("ABI2 decoder range traversal limit"));
-            }
-            self.spend(1)?;
-            result.push(if longs {
-                Observation::Long(current as i64)
-            } else {
-                Observation::Number(current.to_bits())
-            });
-            let next = current + step;
-            if next == current {
-                return Err(wasmtime::Error::msg("ABI2 decoder range does not advance"));
-            }
-            current = next;
-        }
-        if declared.is_some_and(|count| count != result.len()) {
-            return Err(wasmtime::Error::msg(
-                "Integer range count disagrees with storage",
-            ));
-        }
-        Ok(Observation::List(result))
-    }
-
-    fn entry_fields(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        key: &Val,
-        value: &Val,
-        depth: usize,
-        projection: Option<usize>,
-    ) -> wasmtime::Result<Observation> {
-        match projection {
-            Some(0) => self.value(store, key, depth + 1),
-            Some(1) => self.value(store, value, depth + 1),
-            None => Ok(Observation::Vector(vec![
-                self.value(store, key, depth + 1)?,
-                self.value(store, value, depth + 1)?,
-            ])),
-            _ => Err(wasmtime::Error::msg("Invalid entry projection")),
-        }
-    }
-
-    fn entry_sequence(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        value: &Val,
-        projection: usize,
-        depth: usize,
-    ) -> wasmtime::Result<Observation> {
-        if depth >= 128 || projection > 1 {
-            return Err(wasmtime::Error::msg("Entry projection depth/index"));
-        }
-        let mut current = value.clone();
-        let mut result = Vec::new();
-        let mut counts = Vec::new();
-        while sentinel(store, &current)? != Some(0) {
-            self.spend(1)?;
-            let (class, fields) = self.object(store, &current)?;
-            let tail = match class {
-                Class::Cons | Class::List => {
-                    if class == Class::List {
-                        counts.push((result.len(), count_field(store, &fields[3])?));
-                    }
-                    let (entry_class, entry) = self.object(store, &fields[1])?;
-                    let head = match entry_class {
-                        Class::MapEntry | Class::BlackNode | Class::RedNode => {
-                            self.value(store, &entry[projection], depth + 1)?
-                        }
-                        Class::Vector => {
-                            if count(store, &entry[1])? != 2 {
-                                return Err(wasmtime::Error::msg("Projected vector entry width"));
-                            }
-                            self.vector_slice(store, &entry, projection, projection + 1, depth + 1)?
-                                .remove(0)
-                        }
-                        _ => {
-                            return Err(wasmtime::Error::msg(
-                                "Projection needs canonical stored entry",
-                            ));
-                        }
-                    };
-                    result.push(head);
-                    current = fields[2].clone();
-                    continue;
-                }
-                Class::EmptyList => break,
-                Class::ArrayMapSeq => {
-                    self.array_map_seq(store, &fields, depth + 1, Some(projection))?
-                }
-                Class::NodeSeq | Class::ArrayNodeSeq => {
-                    self.hash_seq(store, class, &fields, depth + 1, Some(projection))?
-                }
-                Class::TreeSeq => self.tree_seq(store, &fields, depth + 1, Some(projection))?,
-                _ => return Err(wasmtime::Error::msg("Unsupported stored entry sequence")),
-            };
-            let Observation::List(tail) = tail else {
-                unreachable!()
-            };
-            result.extend(tail);
-            break;
-        }
-        for (start, declared) in counts {
-            if result.len() - start != declared {
-                return Err(wasmtime::Error::msg(
-                    "Projected list count disagrees with storage",
-                ));
-            }
-        }
-        Ok(Observation::List(result))
-    }
-
-    fn array_map_seq(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        data: &[Val],
-        depth: usize,
-        projection: Option<usize>,
-    ) -> wasmtime::Result<Observation> {
-        let array = self.raw_array(store, &data[0])?;
-        let index = count_field(store, &data[1])?;
-        if index >= array.len() || index % 2 != 0 || array.len() % 2 != 0 {
-            return Err(wasmtime::Error::msg("Malformed array-map sequence bounds"));
-        }
-        let mut result = Vec::new();
-        for pair in array[index..].chunks_exact(2) {
-            result.push(self.entry_fields(store, &pair[0], &pair[1], depth, projection)?);
-        }
-        Ok(Observation::List(result))
-    }
-
-    fn hash_seq(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        class: Class,
-        data: &[Val],
-        depth: usize,
-        projection: Option<usize>,
-    ) -> wasmtime::Result<Observation> {
-        let nodes = self.raw_array(store, &data[1])?;
-        let index = count_field(store, &data[2])?;
-        let array_node = class == Class::ArrayNodeSeq;
-        if index > nodes.len() || (!array_node && (index % 2 != 0 || nodes.len() % 2 != 0)) {
-            return Err(wasmtime::Error::msg("Malformed hash sequence bounds"));
-        }
-        let has_tail = sentinel(store, &data[3])? != Some(0);
-        if array_node {
-            if nodes.len() != 32 || index == 0 || !has_tail {
-                return Err(wasmtime::Error::msg("Malformed array-node sequence cursor"));
-            }
-        } else if !has_tail && (index == nodes.len() || internal_absent(store, &nodes[index])?) {
-            return Err(wasmtime::Error::msg(
-                "Malformed node sequence current entry",
-            ));
-        }
-        let mut result = Vec::new();
-        if has_tail {
-            let Observation::List(tail) = (match projection {
-                Some(index) => self.entry_sequence(store, &data[3], index, depth + 1)?,
-                None => self.value(store, &data[3], depth + 1)?,
-            }) else {
-                return Err(wasmtime::Error::msg("Malformed hash sequence current tail"));
-            };
-            result.extend(tail);
-        }
-        let mut pairs = Vec::new();
-        let bound = self.remaining / 2;
-        if array_node {
-            for child in &nodes[index..] {
-                if !internal_absent(store, child)? {
-                    self.hash_node_values(store, child, 0, depth, bound, &mut pairs)?;
-                }
-            }
-        } else {
-            for pair in nodes[index..].chunks_exact(2) {
-                if internal_absent(store, &pair[0])? {
-                    if !internal_absent(store, &pair[1])? {
-                        self.hash_node_values(store, &pair[1], 0, depth, bound, &mut pairs)?;
-                    }
-                } else {
-                    pairs.push((pair[0].clone(), pair[1].clone()));
-                }
-            }
-        }
-        for (key, value) in pairs {
-            result.push(self.entry_fields(store, &key, &value, depth, projection)?);
-        }
-        Ok(Observation::List(result))
-    }
-
-    fn tree_seq(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        data: &[Val],
-        depth: usize,
-        projection: Option<usize>,
-    ) -> wasmtime::Result<Observation> {
-        let ascending = match sentinel(store, &data[2])? {
-            Some(4) => true,
-            Some(2) => false,
-            _ => return Err(wasmtime::Error::msg("Malformed tree sequence direction")),
-        };
-        let count = f64::from_bits(number_bits(store, &data[3])?);
-        // sorted-seq-from starts at -1; rest/next decrement even an unknown
-        // count. Every negative integer is therefore a valid unknown count.
-        if !count.is_finite() || count.fract() != 0.0 || count > self.remaining as f64 {
-            return Err(wasmtime::Error::msg("Malformed tree sequence count"));
-        }
-        let mut stack = Vec::new();
-        let mut current = data[1].clone();
-        let mut counts = Vec::new();
-        while sentinel(store, &current)? != Some(0) {
-            self.spend(1)?;
-            let (class, fields) = self.object(store, &current)?;
-            match class {
-                Class::EmptyList => break,
-                Class::List | Class::Cons => {
-                    if class == Class::List {
-                        counts.push((stack.len(), count_field(store, &fields[3])?));
-                    }
-                    stack.push(fields[1].clone());
-                    current = fields[2].clone();
-                }
-                _ => return Err(wasmtime::Error::msg("Malformed tree sequence stack")),
-            }
-        }
-        for (start, declared) in counts {
-            if stack.len() - start != declared {
-                return Err(wasmtime::Error::msg(
-                    "Tree stack count disagrees with storage",
-                ));
-            }
-        }
-        if stack.is_empty() {
-            return Err(wasmtime::Error::msg(
-                "Tree sequence needs nonempty node stack",
-            ));
-        }
-        stack.reverse();
-        let mut result = Vec::new();
-        while let Some(node) = stack.pop() {
-            self.spend(1)?;
-            let (class, fields) = self.object(store, &node)?;
-            if !matches!(class, Class::BlackNode | Class::RedNode) {
-                return Err(wasmtime::Error::msg("Tree stack needs canonical tree node"));
-            }
-            result.push(self.entry_fields(store, &fields[0], &fields[1], depth, projection)?);
-            let mut child = fields[if ascending { 3 } else { 2 }].clone();
-            let mut path = 0;
-            while sentinel(store, &child)? != Some(0) {
-                self.spend(1)?;
-                path += 1;
-                if path >= 128 {
-                    return Err(wasmtime::Error::msg("ABI2 decoder tree path limit"));
-                }
-                let (class, fields) = self.object(store, &child)?;
-                if !matches!(class, Class::BlackNode | Class::RedNode) {
-                    return Err(wasmtime::Error::msg("Malformed tree sequence child"));
-                }
-                stack.push(child);
-                child = fields[if ascending { 2 } else { 3 }].clone();
-            }
-        }
-        if count >= 0.0 && count as usize != result.len() {
-            return Err(wasmtime::Error::msg(
-                "Tree sequence count disagrees with storage",
-            ));
-        }
-        Ok(Observation::List(result))
-    }
-
-    fn list(
-        &mut self,
-        store: &mut StoreContextMut<'_, ()>,
-        value: &Val,
-        depth: usize,
-    ) -> wasmtime::Result<Observation> {
-        let mut result = Vec::new();
-        let mut counts = Vec::new();
-        let mut current = value.clone();
-        loop {
-            self.spend(1)?;
-            if let Some(sentinel) = sentinel(store, &current)? {
-                if sentinel == 0 {
-                    break;
-                }
-                return Err(wasmtime::Error::msg("Invalid list tail"));
-            }
-            let (class, data) = self.object(store, &current)?;
-            match class {
-                Class::EmptyList => break,
-                Class::LazySeq => {
-                    if sentinel(store, &data[1])? != Some(0) {
-                        return Err(wasmtime::Error::msg(
-                            "ABI2 decoder cannot force unrealized lazy sequence",
-                        ));
-                    }
-                    current = data[2].clone();
-                }
-                Class::ChunkedCons => {
-                    let (class, chunk) = self.object(store, &data[0])?;
-                    if class != Class::ArrayChunk {
-                        return Err(wasmtime::Error::msg(
-                            "Chunked cons needs canonical array chunk",
-                        ));
-                    }
-                    let array = self.raw_array(store, &chunk[0])?;
-                    let start = count_field(store, &chunk[1])?;
-                    let end = count_field(store, &chunk[2])?;
-                    if start >= end || end > array.len() {
-                        return Err(wasmtime::Error::msg("Malformed chunked cons bounds"));
-                    }
-                    for item in &array[start..end] {
-                        result.push(self.value(store, item, depth + 1)?);
-                    }
-                    current = data[1].clone();
-                }
-                Class::Vector => {
-                    let Observation::Vector(tail) = self.vector(store, &data, depth)? else {
-                        unreachable!()
-                    };
-                    result.extend(tail);
-                    break;
-                }
-                Class::IndexedSeq => {
-                    let Observation::List(tail) = self.indexed(store, &data, depth)? else {
-                        unreachable!()
-                    };
-                    result.extend(tail);
-                    break;
-                }
-                Class::ChunkedSeq => {
-                    let Observation::List(tail) = self.chunked(store, &data, depth)? else {
-                        unreachable!()
-                    };
-                    result.extend(tail);
-                    break;
-                }
-                Class::List | Class::Cons => {
-                    if class == Class::List {
-                        let count = count(store, &data[3])?;
-                        if count == 0 || count > self.remaining {
-                            return Err(wasmtime::Error::msg(
-                                "Invalid list count or traversal limit",
-                            ));
-                        }
-                        counts.push((result.len(), count));
-                    }
-                    result.push(self.value(store, &data[1], depth + 1)?);
-                    current = data[2].clone();
-                }
-                Class::IntegerRange
-                | Class::Range
-                | Class::ArrayMapSeq
-                | Class::KeySeq
-                | Class::RSeq
-                | Class::ValSeq
-                | Class::NodeSeq
-                | Class::ArrayNodeSeq
-                | Class::TreeSeq => {
-                    let Observation::List(tail) = self.value(store, &current, depth + 1)? else {
-                        return Err(wasmtime::Error::msg("Invalid list sequence tail"));
-                    };
-                    result.extend(tail);
-                    break;
-                }
-                _ => return Err(wasmtime::Error::msg("Invalid list tail")),
-            }
-        }
-        for (start, count) in counts {
-            if result.len() - start != count {
-                return Err(wasmtime::Error::msg("List count disagrees with storage"));
-            }
-        }
-        Ok(Observation::List(result))
     }
 
     fn spend(&mut self, count: usize) -> wasmtime::Result<()> {

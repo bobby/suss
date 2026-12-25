@@ -22,13 +22,11 @@ fn check_body(stem: &str, namespace: &str, count: usize) {
         std::fs::copy(&captured, directory.join(format!("{stem}-observations.json"))).unwrap();
     }
     let compared = Command::new("python3").arg("-c").arg(r#"
-import hashlib,json,sys
+import json,sys
 from pathlib import Path
 root=Path(sys.argv[1]);sys.path.insert(0,str(root/'scripts'))
 import clojure_test_suite as suite
-raw=(root/'tests/oracle/clojure-test-suite-observations.json').read_bytes()
-assert hashlib.sha256(raw).hexdigest()=='449264ab6bca1dcf761d0204e4a64de4de91562e576615c4e84a63246839f4c7'
-reference=json.loads(raw);namespace=sys.argv[3];count=int(sys.argv[4])
+reference=suite.pinned_reference();namespace=sys.argv[3];count=int(sys.argv[4])
 test=namespace+'/test-'+namespace.rsplit('.',1)[1]
 reference.update(namespaces=[namespace],tests=[test],
  assertions=[r for r in reference['assertions'] if r['test']==test],

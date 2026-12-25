@@ -62,12 +62,19 @@
       {"tag" "ratio" "numerator" (str (numerator value)) "denominator" (str (denominator value))}
       (decimal? value)
       {"tag" "decimal" "unscaled" (str (.unscaledValue ^BigDecimal value)) "scale" (.scale ^BigDecimal value)}
+      (uuid? value) {"tag" "uuid" "most" (str (.getMostSignificantBits ^java.util.UUID value))
+                     "least" (str (.getLeastSignificantBits ^java.util.UUID value))}
       (char? value) {"tag" "string" "units" [(int value)]}
       (string? value) (do (spend! budget (count value))
                           {"tag" "string" "units" (units value)})
       (keyword? value) {"tag" "keyword" "namespace" (encode (namespace value)) "name" (encode (name value))}
       (symbol? value) {"tag" "symbol" "namespace" (encode (namespace value)) "name" (encode (name value))}
-      (map? value) {"tag" "map" "entries" (mapv (fn [[k v]] [(encode k) (encode v)]) value)}
+      (map? value)
+      (let [entries (mapv (fn [[k v]] [(encode k) (encode v)]) value)]
+        (if (record? value)
+          {"tag" "record" "type" (clojure.lang.Compiler/demunge (.getName (class value)))
+           "entries" entries}
+          {"tag" "map" "entries" entries}))
       (set? value) {"tag" "set" "items" (items value)}
       (vector? value) {"tag" "vector" "items" (items value)}
       (unrealized? value) (opaque value "unrealized")
@@ -131,6 +138,27 @@
     (when (and (symbol? head) (seq? call) (= head (first call)))
       (vec (rest call)))))
 
+(defn- portable-projection [test form]
+  ;; Preserve the original JVM observations alongside independently evaluated
+  ;; predicates for representations without Java overloads or a Character type.
+  (letfn [(check [head pred & args]
+            (when-not (apply pred args)
+              (throw (ex-info "Invalid portable projection" {:form form})))
+            {"projection" {"head" head "operands" (mapv encode args)}})]
+    (case test
+      "clojure.core-test.num/test-num"
+      (let [l (long 1) d (double 1.0)]
+        (case (pr-str form)
+          "(.isLong checker l)" (check "=" = 1 l)
+          "(false? (.isLong checker L))" (check "==" == l (num l))
+          "(.isDouble checker d)" (check "=" = 1.0 d)
+          "(false? (.isDouble checker D))" (check "==" == d (num d))
+          nil))
+      "clojure.core-test.parse-uuid/test-parse-uuid"
+      (when (= form '(p/thrown? (parse-uuid \a)))
+        (check "nil?" nil? (parse-uuid (str \a))))
+      nil)))
+
 (defn- record! [m]
   (let [test (current-test)
         ordinal (get-in (swap! state update-in [:ordinals test] (fnil inc 0)) [:ordinals test])
@@ -154,7 +182,7 @@
                    "form" (binding [*print-namespace-maps* false] (pr-str form))
                    "line" (:line (meta form)) "column" (:column (meta form))
                    "contexts" (vec (reverse t/*testing-contexts*))}
-                  observation))))
+                  observation (portable-projection test form)))))
 
 (defn- guarded-record! [m]
   (try

@@ -9,6 +9,13 @@ fn capture_numeric_body(stems: &[&str], leaves: &[&str], output_name: &str) -> (
     let generated = Command::new("python3").arg(repository.join("scripts/clojure_test_suite.py"))
         .args(["suss-sources", "--suite", "suite", "--output"]).arg(&source_root).output().unwrap();
     assert!(generated.status.success(), "{}", String::from_utf8_lossy(&generated.stderr));
+    // This supplemental oracle selects the original 26 default-branch rows.
+    // Patch 0008 selects the JVM-aligned 18 rows in the full suite instead.
+    if stems.contains(&"num") {
+        let path = "clojure/core_test/num.cljc";
+        std::fs::copy(repository.join("vendor/clojure-test-suite/upstream/test").join(path),
+                      source_root.join(path)).unwrap();
+    }
     let names = stems.iter().map(|stem| format!("clojure.core-test.{stem}")).collect::<Vec<_>>();
     let tests = names.iter().zip(leaves).map(|(name, leaf)| format!("{name}/{leaf}")).collect::<Vec<_>>();
     let observed = Harness::new(&source_root).run(&json!({"namespaces":names,"tests":tests}), &source_root);
@@ -25,12 +32,10 @@ fn capture_numeric_body(stems: &[&str], leaves: &[&str], output_name: &str) -> (
 fn complete_eq_and_not_eq_bodies_match_all_original_primary_assertions() {
     let (_workspace,repository,captured)=capture_numeric_body(&["eq","not-eq"], &["test-eq","test-not-eq"], "equality-observations.json");
     let compared=Command::new("python3").arg("-c").arg(r#"
-import hashlib,json,sys
+import json,sys
 from pathlib import Path
 root=Path(sys.argv[1]);sys.path.insert(0,str(root/'scripts'));import clojure_test_suite as suite
-raw=(root/'tests/oracle/clojure-test-suite-observations.json').read_bytes()
-assert hashlib.sha256(raw).hexdigest()=='449264ab6bca1dcf761d0204e4a64de4de91562e576615c4e84a63246839f4c7'
-reference=json.loads(raw);names=['clojure.core-test.eq','clojure.core-test.not-eq'];tests=[names[0]+'/test-eq',names[1]+'/test-not-eq']
+reference=suite.pinned_reference();names=['clojure.core-test.eq','clojure.core-test.not-eq'];tests=[names[0]+'/test-eq',names[1]+'/test-not-eq']
 reference.update(namespaces=names,tests=tests,assertions=[r for r in reference['assertions'] if r['test'] in tests],skips=[r for r in reference['skips'] if r['namespace'] in names])
 observed=json.loads(Path(sys.argv[2]).read_text());counts,failures=suite.compare(reference,observed)
 expected=[(r['test'],r['ordinal']) for r in reference['assertions']];actual=[(r['test'],r['ordinal']) for r in observed['assertions']]
@@ -89,7 +94,8 @@ for ordinal,kind in platform.items():
 assert counts['pass']==23 and counts['fail']==3 and counts['guest-judged']==0
 assert counts['not-executed']==counts['skipped']==0
 for ordinal in [4,5,6]:
- assert suite.decide(reference['assertions'][ordinal-1],observed['assertions'][ordinal-1])==(None,False)
+ assert suite.decide(reference['assertions'][ordinal-1],observed['assertions'][ordinal-1],
+                     feature_selection=reference['feature-selection'])==(None,False)
 print(json.dumps({'counts':counts,'explicit_narrow_platform_ordinals':list(platform),'ordered_ids_match':True}))
 "#).arg(repository).arg(captured).output().unwrap();
     assert!(compared.status.success(),"{}\n{}",String::from_utf8_lossy(&compared.stdout),String::from_utf8_lossy(&compared.stderr));

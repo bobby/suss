@@ -11,7 +11,7 @@
     }
   ],
   "license_path": "vendor/clojure-test-suite/upstream/LICENSE",
-  "adaptation": "retain four Jank record dissoc cases and portable cljs empty->nil expectation; plain functions and WIT numeric checks replace clojure.test wrappers, no wholesale namespace completion claim; original TestDissocRecord. constructor is replaced by the public positional ->TestDissocRecord factory with the same declared values",
+  "adaptation": "Retain four Jank record dissoc cases and the :clj expectation that empty throws on a record. Plain functions and WIT numeric checks replace clojure.test wrappers. The public positional ->TestDissocRecord factory supplies the original constructor values.",
   "authored_checks": [
     "nominal equality and equal hashes",
     "metadata and persistence of assoc/dissoc",
