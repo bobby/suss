@@ -1,0 +1,58 @@
+;   Copyright (c) Rich Hickey. All rights reserved.
+;   The use and distribution terms for this software are covered by the
+;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;   which can be found in the file epl-v10.html at the root of this distribution.
+;   By using this software in any fashion, you are agreeing to be bound by
+;   the terms of this license.
+;   You must not remove this notice, or any other, from this software.
+
+;; Adapted from clojure/math.clj in org.clojure/clojure 1.12.6.
+;; EPL-1.0, see runtime/core-import/epl-v10.html. Use direct function
+;; bindings so Runtime and Macro can both load the embedded source.
+(ns clojure.math)
+
+(def E 2.718281828459045)
+(def PI 3.141592653589793)
+
+(def sqrt (fn [a] (suss.bootstrap/f64-sqrt (double a))))
+(def ceil (fn [a] (suss.bootstrap/f64-ceil (double a))))
+(def floor (fn [a] (suss.bootstrap/f64-floor (double a))))
+(def rint (fn [a] (suss.bootstrap/f64-nearest (double a))))
+(def copy-sign (fn [magnitude sign] (suss.bootstrap/f64-copy-sign (double magnitude) (double sign))))
+
+(def signum
+  (fn [d]
+    (let [d (double d)]
+      (if (or (zero? d) (NaN? d)) d (copy-sign 1.0 d)))))
+
+(def to-degrees (fn [angrad] (* (double angrad) (/ 180.0 PI))))
+(def to-radians (fn [angdeg] (* (double angdeg) (/ PI 180.0))))
+
+(def round
+  (fn [a]
+    (let [x (double a)]
+      (cond
+        (NaN? x) 0
+        (<= x -9223372036854775808.0) -9223372036854775808
+        (>= x 9223372036854775808.0) 9223372036854775807
+        :else (let [n (floor x)]
+                (long (if (< (- x n) 0.5) n (+ n 1.0))))))))
+
+(def add-exact (fn [x y] (+ (long x) (long y))))
+(def subtract-exact (fn [x y] (- (long x) (long y))))
+(def multiply-exact (fn [x y] (* (long x) (long y))))
+(def increment-exact (fn [a] (inc (long a))))
+(def decrement-exact (fn [a] (dec (long a))))
+(def negate-exact (fn [a] (- (long a))))
+
+(def floor-div
+  (fn [x y]
+    (let [x (long x) y (long y)]
+      (if (and (== x -9223372036854775808) (== y -1))
+        x
+        (let [q (quot x y)]
+          (if (and (not= (neg? x) (neg? y)) (not (zero? (rem x y))))
+            (dec q)
+            q))))))
+
+(def floor-mod (fn [x y] (mod (long x) (long y))))

@@ -155,10 +155,12 @@ class LibraryReviewTests(unittest.TestCase):
             library, name, args = row.children
             key = (library.text, name.text)
             self.assertNotIn(key, expected)
-            expected[key] = printable(signature(args.children))
+            expected[key] = None if args.text == 'nil' else printable(signature(args.children))
 
         actual = {}
-        for library, alias in [('string', 'string'), ('set', 'sets')]:
+        aliases = {'string': 'string', 'set': 'sets', 'walk': 'walk', 'zip': 'zip',
+                   'data': 'data', 'math': 'math'}
+        for library, alias in aliases.items():
             path = ROOT / f'crates/suss-compile/src/portable/stdlib/clojure-{library}.sus'
             source = path.read_text()
             for form in Scanner(source).all():
@@ -169,16 +171,22 @@ class LibraryReviewTests(unittest.TestCase):
                 if ':private' in source[target.start:target.end]:
                     continue
                 name = bare(target).text
+                self.assertNotIn((library, name), actual)
+                case = sources[f'library-{library}-{name}']
+                if expected[library, name] is None:
+                    self.assertEqual(value.kind, 'atom')
+                    self.assertIn(f'{alias}/{name}', case)
+                    actual[library, name] = None
+                    continue
                 self.assertEqual(value.children[0].text, 'fn')
                 methods = value.children[1:]
                 if methods[0].kind == 'atom':
                     methods = methods[1:]
                 params = ([methods[0]] if methods[0].kind == 'vector'
                           else [m.children[0] for m in methods])
-                self.assertNotIn((library, name), actual)
                 shape = printable(signature(params))
                 actual[library, name] = shape
-                pending = Scanner(sources[f'library-{library}-{name}']).all()
+                pending = Scanner(case).all()
                 calls = set()
                 while pending:
                     item = pending.pop()

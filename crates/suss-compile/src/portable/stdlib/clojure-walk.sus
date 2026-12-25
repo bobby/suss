@@ -1,0 +1,60 @@
+;   Copyright (c) Rich Hickey. All rights reserved.
+;   The use and distribution terms for this software are covered by the
+;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;   which can be found in the file epl-v10.html at the root of this distribution.
+;   By using this software in any fashion, you are agreeing to be bound by
+;   the terms of this license.
+;   You must not remove this notice, or any other, from this software.
+
+;; Adapted from clojure/walk.clj in org.clojure/clojure 1.12.6.
+;; EPL-1.0, see runtime/core-import/epl-v10.html. Use direct function
+;; bindings so Runtime and Macro can both load the embedded source.
+(ns clojure.walk)
+
+(def walk
+  (fn walk [inner outer form]
+    (cond
+     (list? form) (outer (with-meta (apply list (map inner form)) (meta form)))
+     (map-entry? form)
+     (outer (MapEntry. (inner (key form)) (inner (val form)) nil))
+     (seq? form) (outer (with-meta (doall (map inner form)) (meta form)))
+     (record? form)
+       (outer (reduce (fn [r x] (conj r (inner x))) form form))
+     (coll? form) (outer (into (empty form) (map inner form)))
+     :else (outer form))))
+
+(def postwalk
+  (fn postwalk [f form]
+    (walk (partial postwalk f) f form)))
+
+(def prewalk
+  (fn prewalk [f form]
+    (walk (partial prewalk f) identity (f form))))
+
+(def postwalk-demo
+  (fn postwalk-demo [form]
+    (postwalk (fn [x] (print "Walked: ") (prn x) x) form)))
+
+(def prewalk-demo
+  (fn prewalk-demo [form]
+    (prewalk (fn [x] (print "Walked: ") (prn x) x) form)))
+
+(def keywordize-keys
+  (fn keywordize-keys [m]
+    (let [f (fn [[k v]] (if (string? k) [(keyword k) v] [k v]))]
+      ;; only apply to maps
+      (postwalk (fn [x] (if (map? x) (into {} (map f x)) x)) m))))
+
+(def stringify-keys
+  (fn stringify-keys [m]
+    (let [f (fn [[k v]] (if (keyword? k) [(name k) v] [k v]))]
+      ;; only apply to maps
+      (postwalk (fn [x] (if (map? x) (into {} (map f x)) x)) m))))
+
+(def prewalk-replace
+  (fn prewalk-replace [smap form]
+    (prewalk (fn [x] (if (contains? smap x) (smap x) x)) form)))
+
+(def postwalk-replace
+  (fn postwalk-replace [smap form]
+    (postwalk (fn [x] (if (contains? smap x) (smap x) x)) form)))

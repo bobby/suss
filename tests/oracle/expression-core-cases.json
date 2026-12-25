@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "7aff0a2bb5d0273c96921218047000ae0d0e9fa22f4e27c08d54fd175fa54148",
+  "cases-sha256": "bf39b764866050ba38da49732b6b8f3ea24261896f4af5738e3671d7d9d0a12c",
   "cases": [
     {
       "id": "expression-core-00",
@@ -1317,6 +1317,331 @@
       "id": "caller-doseq",
       "source": "(doseq [x []] x)",
       "expected": "nil"
+    },
+    {
+      "id": "library-walk-walk",
+      "source": "[(walk/walk inc vec (list 1 2)) (walk/walk identity not true)]",
+      "expected": "[[2 3] false]"
+    },
+    {
+      "id": "library-walk-postwalk",
+      "source": "(let [seen (atom []) result (walk/postwalk (fn [v] (swap! seen conj v) (if (number? v) (inc v) v)) [1 '(2)])] [result @seen])",
+      "expected": "[[2 (3)] [1 2 (3) [2 (3)]]]"
+    },
+    {
+      "id": "library-walk-prewalk",
+      "source": "(let [seen (atom []) result (walk/prewalk (fn [x] (swap! seen conj x) (if (= x :leaf) [1 2] x)) [:leaf 3])] [result @seen])",
+      "expected": "[[[1 2] 3] [[:leaf 3] :leaf 1 2 3]]"
+    },
+    {
+      "id": "library-walk-prewalk-replace",
+      "source": "(walk/prewalk-replace {:a false :b nil [:a] :root} [[:a] :b :a])",
+      "expected": "[:root nil false]"
+    },
+    {
+      "id": "library-walk-postwalk-replace",
+      "source": "(walk/postwalk-replace {:a false :b nil [:a] :root} [[:a] :b :a])",
+      "expected": "[[false] nil false]"
+    },
+    {
+      "id": "library-walk-keywordize-keys",
+      "source": "(walk/keywordize-keys {\"a\" [{\"nested\" \"value\"}]})",
+      "expected": "{:a [{:nested \"value\"}]}"
+    },
+    {
+      "id": "library-walk-stringify-keys",
+      "source": "(walk/stringify-keys {:ns/a [{:nested \"value\"}]})",
+      "expected": "{\"a\" [{\"nested\" \"value\"}]}"
+    },
+    {
+      "id": "library-walk-postwalk-demo",
+      "source": "(with-out-str (walk/postwalk-demo [1 [2]]))",
+      "expected": "\"Walked: 1\\nWalked: 2\\nWalked: [2]\\nWalked: [1 [2]]\\n\""
+    },
+    {
+      "id": "library-walk-prewalk-demo",
+      "source": "(with-out-str (walk/prewalk-demo [1 [2]]))",
+      "expected": "\"Walked: [1 [2]]\\nWalked: 1\\nWalked: [2]\\nWalked: 2\\n\""
+    },
+    {
+      "id": "library-walk-shapes",
+      "source": "(let [f (fn [x] (if (number? x) (inc x) x)) r (walk/postwalk f (assoc (->WalkRecord 1) :more 2)) e (walk/postwalk f (first {:k 3}))] [(record? r) (:value r) (:more r) (map-entry? e) (key e) (val e) (= #{2 3} (walk/postwalk f #{1 2})) (meta (walk/postwalk identity (with-meta '(1) {:a 1}))) (meta (walk/postwalk identity (with-meta [2] {:b 2}))) (walk/postwalk f (map inc [1 2]))])",
+      "expected": "[true 2 3 true :k 4 true {:a 1} {:b 2} (3 4)]"
+    },
+    {
+      "id": "library-zip-zipper",
+      "source": "(zip/node (zip/down (zip/zipper vector? seq (fn [_ xs] (vec xs)) [42])))",
+      "expected": "42"
+    },
+    {
+      "id": "library-zip-vector-zip",
+      "source": "(let [loc (zip/down (zip/vector-zip (with-meta [1 2] {:a 1}))) r (zip/root (zip/edit loc inc))] [r (meta r)])",
+      "expected": "[[2 2] {:a 1}]"
+    },
+    {
+      "id": "library-zip-seq-zip",
+      "source": "(zip/root (zip/replace (zip/down (zip/seq-zip '(a (b c)))) :new))",
+      "expected": "(:new (b c))"
+    },
+    {
+      "id": "library-zip-xml-zip",
+      "source": "(zip/root (zip/edit (zip/down (zip/xml-zip {:tag :p :content [\"ok\"]})) str \"!\"))",
+      "expected": "{:tag :p, :content [\"ok!\"]}"
+    },
+    {
+      "id": "library-zip-node",
+      "source": "(zip/node (zip/down (zip/vector-zip [false 2])))",
+      "expected": "false"
+    },
+    {
+      "id": "library-zip-branch?",
+      "source": "(let [z (zip/vector-zip [1])] [(zip/branch? z) (zip/branch? (zip/down z))])",
+      "expected": "[true false]"
+    },
+    {
+      "id": "library-zip-children",
+      "source": "(zip/children (zip/vector-zip [1 2 3]))",
+      "expected": "(1 2 3)"
+    },
+    {
+      "id": "library-zip-make-node",
+      "source": "(let [z (zip/vector-zip [1])] (zip/make-node z [1] (list :a :b)))",
+      "expected": "[:a :b]"
+    },
+    {
+      "id": "library-zip-path",
+      "source": "(zip/path (zip/down (zip/down (zip/vector-zip [[1 2] 3]))))",
+      "expected": "[[[1 2] 3] [1 2]]"
+    },
+    {
+      "id": "library-zip-lefts",
+      "source": "(zip/lefts (zip/rightmost (zip/down (zip/vector-zip [1 2 3]))))",
+      "expected": "(1 2)"
+    },
+    {
+      "id": "library-zip-rights",
+      "source": "(zip/rights (zip/down (zip/vector-zip [nil 2 3])))",
+      "expected": "(2 3)"
+    },
+    {
+      "id": "library-zip-down",
+      "source": "[(zip/down (zip/vector-zip [])) (zip/down (zip/vector-zip :leaf))]",
+      "expected": "[nil nil]"
+    },
+    {
+      "id": "library-zip-up",
+      "source": "(zip/node (zip/up (zip/down (zip/vector-zip [1 2]))))",
+      "expected": "[1 2]"
+    },
+    {
+      "id": "library-zip-root",
+      "source": "(zip/root (zip/down (zip/down (zip/vector-zip [[1] 2]))))",
+      "expected": "[[1] 2]"
+    },
+    {
+      "id": "library-zip-right",
+      "source": "(zip/node (zip/right (zip/down (zip/vector-zip [1 2 3]))))",
+      "expected": "2"
+    },
+    {
+      "id": "library-zip-rightmost",
+      "source": "(zip/node (zip/rightmost (zip/down (zip/vector-zip [1 2 3]))))",
+      "expected": "3"
+    },
+    {
+      "id": "library-zip-left",
+      "source": "(zip/node (zip/left (zip/rightmost (zip/down (zip/vector-zip [1 2 3])))))",
+      "expected": "2"
+    },
+    {
+      "id": "library-zip-leftmost",
+      "source": "(zip/node (zip/leftmost (zip/rightmost (zip/down (zip/vector-zip [1 2 3])))))",
+      "expected": "1"
+    },
+    {
+      "id": "library-zip-insert-left",
+      "source": "(zip/root (zip/insert-left (zip/down (zip/vector-zip [1 2])) :new))",
+      "expected": "[:new 1 2]"
+    },
+    {
+      "id": "library-zip-insert-right",
+      "source": "(zip/root (zip/insert-right (zip/down (zip/vector-zip [1 2])) :new))",
+      "expected": "[1 :new 2]"
+    },
+    {
+      "id": "library-zip-replace",
+      "source": "(zip/root (zip/replace (zip/down (zip/vector-zip [1 2])) :x))",
+      "expected": "[:x 2]"
+    },
+    {
+      "id": "library-zip-edit",
+      "source": "(zip/root (zip/edit (zip/down (zip/down (zip/vector-zip [[1 2] 3]))) + 4 5))",
+      "expected": "[[10 2] 3]"
+    },
+    {
+      "id": "library-zip-insert-child",
+      "source": "(zip/root (zip/insert-child (zip/vector-zip [1 2]) 3))",
+      "expected": "[3 1 2]"
+    },
+    {
+      "id": "library-zip-append-child",
+      "source": "(zip/root (zip/append-child (zip/vector-zip [1 2]) 3))",
+      "expected": "[1 2 3]"
+    },
+    {
+      "id": "library-zip-next",
+      "source": "(loop [z (zip/vector-zip [[1 2] [] 3]) v []] (if (zip/end? z) v (recur (zip/next z) (conj v (zip/node z)))))",
+      "expected": "[[[1 2] [] 3] [1 2] 1 2 [] 3]"
+    },
+    {
+      "id": "library-zip-prev",
+      "source": "(zip/node (zip/prev (zip/right (zip/down (zip/vector-zip [[1 2] 3])))))",
+      "expected": "2"
+    },
+    {
+      "id": "library-zip-end?",
+      "source": "(let [z (zip/next (zip/vector-zip []))] [(zip/end? z) (= z (zip/next z)) (zip/root z)])",
+      "expected": "[true true []]"
+    },
+    {
+      "id": "library-zip-remove",
+      "source": "(let [z (zip/down (zip/vector-zip [[1 2] 3 4])) r (zip/remove (zip/right z))] [(zip/root (zip/remove z)) (zip/node r) (zip/root r)])",
+      "expected": "[[3 4] 2 [[1 2] 4]]"
+    },
+    {
+      "id": "library-zip-leaf-error",
+      "source": "(zip/children (zip/vector-zip :leaf))",
+      "threw": "java.lang.Exception: called children on a leaf node"
+    },
+    {
+      "id": "library-zip-insert-error",
+      "source": "(zip/insert-left (zip/vector-zip []) 1)",
+      "threw": "java.lang.Exception: Insert at top"
+    },
+    {
+      "id": "library-zip-remove-error",
+      "source": "(zip/remove (zip/vector-zip [1]))",
+      "threw": "java.lang.Exception: Remove at top"
+    },
+    {
+      "id": "library-data-diff",
+      "source": "[(data/diff 1 2) (data/diff {:a 1} {:a 1}) (data/diff [1 2 3] '(1 4)) (data/diff #{1 2} #{2 3}) (data/diff {:k [1 2]} {:k [1 3]})]",
+      "expected": "[[1 2 nil] [nil nil {:a 1}] [[nil 2 3] [nil 4] [1]] [#{1} #{3} #{2}] ({:k [nil 2]} {:k [nil 3]} {:k [1]})]"
+    },
+    {
+      "id": "library-data-presence",
+      "source": "[(data/diff {:a nil} {}) (data/diff [] [nil]) (data/diff {:a false :b 1} {:a false}) (data/diff [1 nil] [1 nil 3]) (data/diff [1] #{1})]",
+      "expected": "[({:a nil} nil nil) [nil [nil] nil] ({:b 1} nil {:a false}) [nil [nil nil 3] [1 nil]] [[1] #{1} nil]]"
+    },
+    {
+      "id": "library-math-E",
+      "source": "(< 2.71 math/E 2.72)",
+      "expected": "true"
+    },
+    {
+      "id": "library-math-PI",
+      "source": "(< 3.14 math/PI 3.15)",
+      "expected": "true"
+    },
+    {
+      "id": "library-math-sqrt",
+      "source": "[(math/sqrt 9) (math/sqrt 2.25) (math/sqrt -0.0) (NaN? (math/sqrt -1)) (math/sqrt ##Inf)]",
+      "expected": "[3.0 1.5 -0.0 true ##Inf]"
+    },
+    {
+      "id": "library-math-ceil",
+      "source": "[(math/ceil -0.4) (math/ceil 1.2) (math/ceil 3)]",
+      "expected": "[-0.0 2.0 3.0]"
+    },
+    {
+      "id": "library-math-floor",
+      "source": "[(math/floor -0.4) (math/floor 1.2) (math/floor 3)]",
+      "expected": "[-1.0 1.0 3.0]"
+    },
+    {
+      "id": "library-math-rint",
+      "source": "[(math/rint -0.5) (math/rint 2.5) (math/rint 3.5)]",
+      "expected": "[-0.0 2.0 4.0]"
+    },
+    {
+      "id": "library-math-round",
+      "source": "[(math/round -1.5) (math/round 1.5) (math/round 0.49999999999999994) (math/round ##NaN) (math/round ##Inf) (math/round ##-Inf)]",
+      "expected": "[-1 2 0 0 9223372036854775807 -9223372036854775808]"
+    },
+    {
+      "id": "library-math-copy-sign",
+      "source": "[(math/copy-sign -1.25 0.0) (math/copy-sign 1.25 -0.0)]",
+      "expected": "[1.25 -1.25]"
+    },
+    {
+      "id": "library-math-signum",
+      "source": "[(math/signum 32) (math/signum -0.0) (math/signum ##-Inf) (NaN? (math/signum ##NaN))]",
+      "expected": "[1.0 -0.0 -1.0 true]"
+    },
+    {
+      "id": "library-math-to-degrees",
+      "source": "(math/to-degrees math/PI)",
+      "expected": "180.0"
+    },
+    {
+      "id": "library-math-to-radians",
+      "source": "(= math/PI (math/to-radians 180))",
+      "expected": "true"
+    },
+    {
+      "id": "library-math-add-exact",
+      "source": "(math/add-exact 7 4)",
+      "expected": "11"
+    },
+    {
+      "id": "library-math-subtract-exact",
+      "source": "(math/subtract-exact 7 4)",
+      "expected": "3"
+    },
+    {
+      "id": "library-math-multiply-exact",
+      "source": "(math/multiply-exact 7 4)",
+      "expected": "28"
+    },
+    {
+      "id": "library-math-increment-exact",
+      "source": "(math/increment-exact 8)",
+      "expected": "9"
+    },
+    {
+      "id": "library-math-decrement-exact",
+      "source": "(math/decrement-exact 8)",
+      "expected": "7"
+    },
+    {
+      "id": "library-math-negate-exact",
+      "source": "(math/negate-exact 8)",
+      "expected": "-8"
+    },
+    {
+      "id": "library-math-floor-div",
+      "source": "[(math/floor-div -5 2) (math/floor-div 5 -2) (math/floor-div -4 2) (math/floor-div -9223372036854775808 -1)]",
+      "expected": "[-3 -3 -2 -9223372036854775808]"
+    },
+    {
+      "id": "library-math-floor-mod",
+      "source": "[(math/floor-mod -5 2) (math/floor-mod 5 -2) (math/floor-mod -4 2) (math/floor-mod -9223372036854775808 -1)]",
+      "expected": "[1 -1 0 0]"
+    },
+    {
+      "id": "library-math-overflow",
+      "source": "(math/add-exact 9223372036854775807 1)",
+      "threw": "java.lang.ArithmeticException: long overflow"
+    },
+    {
+      "id": "library-math-zero-divisor",
+      "source": "(math/floor-div 1 0)",
+      "threw": "java.lang.ArithmeticException: / by zero"
+    },
+    {
+      "id": "library-math-bad-arg",
+      "source": "(math/sqrt \"9\")",
+      "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
     }
   ]
 }

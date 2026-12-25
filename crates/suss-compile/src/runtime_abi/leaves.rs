@@ -224,6 +224,9 @@ scalars! {
     F64Word4 "f64-word4" => "primitive-f64-word4" (1) -> Number;
     F64Floor "f64-floor" => "primitive-f64-floor" (1) -> Number;
     F64Ceil "f64-ceil" => "primitive-f64-ceil" (1) -> Number;
+    F64Sqrt "f64-sqrt" => "primitive-f64-sqrt" (1) -> Number;
+    F64Nearest "f64-nearest" => "primitive-f64-nearest" (1) -> Number;
+    F64CopySign "f64-copy-sign" => "primitive-f64-copy-sign" (2) -> Number;
     F64Finite "f64-finite" => "primitive-f64-finite" (1) -> Bool;
     F64SafeInteger "f64-safe-integer" => "primitive-f64-safe-integer" (1) -> Bool;
     F64TimeClip "f64-time-clip" => "primitive-f64-time-clip" (1) -> Number;

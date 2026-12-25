@@ -148,6 +148,27 @@ pub(super) fn intrinsics(b: &mut Builder) {
             End,
         ],
     );
+    // Each operation is one Wasm instruction over unboxed doubles.
+    // clojure.math owns the public coercions and error behaviour.
+    for (name, instruction) in [
+        ("primitive-f64-sqrt", F64Sqrt),
+        ("primitive-f64-nearest", F64Nearest),
+    ] {
+        b.function(
+            name, &[VALUE], &[VALUE],
+            &[LocalGet(0), Call(hash_number), instruction, Call(b.names["number-box"])],
+        );
+    }
+    b.function(
+        "primitive-f64-copy-sign",
+        &[VALUE, VALUE],
+        &[VALUE],
+        &[
+            LocalGet(0), Call(hash_number),
+            LocalGet(1), Call(hash_number),
+            F64Copysign, Call(b.names["number-box"]),
+        ],
+    );
     b.function(
         "primitive-f64-finite",
         &[VALUE],
