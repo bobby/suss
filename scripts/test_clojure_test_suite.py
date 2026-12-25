@@ -42,6 +42,20 @@ def suss_predicate(ordinal=1, operands=(NUMBER_ONE, NUMBER_ONE), verdict='pass',
 class SuiteMatches(unittest.TestCase):
     """Since #335, a JVM long matches only a Suss long of the same value."""
 
+    def test_record_requires_nominal_type_and_all_entries(self):
+        record = {'tag': 'record', 'type': 'a.Point', 'entries': [[NUMBER_ONE, NUMBER_TWO], [NUMBER_TWO, NUMBER_ONE]]}
+        self.assertTrue(suite.suite_matches(record, dict(record, entries=record['entries'][::-1])))
+        for wrong in [dict(record, type='b.Point'), dict(record, tag='map'),
+                      dict(record, entries=[[NUMBER_ONE, NUMBER_ONE], [NUMBER_TWO, NUMBER_ONE]])]:
+            self.assertFalse(suite.suite_matches(record, wrong))
+        self.assertTrue(suite.opaque(dict(record, entries=[[NUMBER_ONE, OPAQUE]])))
+
+    def test_realized_sequences_keep_contents_order_and_shape(self):
+        actual = {'tag': 'seq', 'items': [NUMBER_ONE, NUMBER_TWO]}
+        for wrong in [dict(actual, tag='vector'), dict(actual, items=[NUMBER_TWO, NUMBER_ONE]),
+                      dict(actual, items=[NUMBER_ONE]), dict(actual, items=[NUMBER_ONE, NUMBER_ONE])]:
+            self.assertFalse(suite.suite_matches(actual, wrong))
+
     def test_long_matches_only_an_equal_long(self):
         long_one = {'tag': 'long', 'value': '1'}
         self.assertTrue(suite.suite_matches(long_one, {'tag': 'long', 'value': '1'}))
@@ -160,6 +174,20 @@ class Normalize(unittest.TestCase):
 
 
 class Decide(unittest.TestCase):
+    def test_portable_projection_checks_site_and_independent_operands(self):
+        test = 'clojure.core-test.num/test-num'
+        expected = dict(oracle_assertion(test=test), id=test + '#3', deterministic=True,
+                        contexts=['positive cases', 'doubles'], form='(.isDouble checker d)',
+                        projection={'head': '=', 'operands': [NUMBER_ONE, NUMBER_ONE]})
+        self.assertEqual(suite.decide(expected, suss_predicate()), (None, False))
+        for wrong in [NUMBER_TWO, {'tag': 'long', 'value': '1'}, OPAQUE]:
+            self.assertIsNotNone(suite.decide(expected, suss_predicate(operands=[NUMBER_ONE, wrong]))[0])
+        self.assertIsNotNone(suite.decide(expected, suss_predicate(head='=='))[0])
+        for changed in [dict(expected, id=test + '#1'), dict(expected, contexts=['other']),
+                        dict(expected, form='(.isDouble checker D)'), dict(expected, projection=None)]:
+            with self.assertRaisesRegex(ValueError, 'projection'):
+                suite.decide(changed, suss_predicate())
+
     def setUp(self):
         self.expected = reference(oracle_assertion())['assertions'][0]
 

@@ -43,6 +43,34 @@ These are worth offering upstream as `:default` branches:
 `:default`, and `atom.cljc` checks atoms with `(type (atom nil))` where it names
 `clojure.lang.Atom` (`0004`).
 
+### Host projections
+
+Patch `0008` runs the following portable checks on Suss. JVM Clojure still
+runs the unmodified sources. The host compares the same assertion IDs, counts,
+heads, verdicts and tagged observations except at the five explicitly paired
+sites below.
+
+* For JVM class inheritance checks, the harness combines the actual hierarchy
+  query with protocols satisfied by witnesses of the requested concrete type.
+  It uses counted collections for the Object relationship and IAssociative
+  for associative records. A protocol value passed directly to `parents` or
+  `ancestors` gets no synthetic parents. Class-valued JVM operands remain
+  opaque and count as guest-judged. The tap test detects its completion
+  promise via IPending and checks the delivered values before and after removal.
+* Suss booleans are primitive. Parsing the same three strings and coercing
+  to boolean covers the boxed Boolean inputs. A fieldless type stands in for
+  a plain Object. An ordinary type returns nil from `empty` and a record throws.
+* Suss has no Java overload selection. For the four Checker assertions, the
+  JVM reporter also evaluates numeric predicates over the same inputs before
+  and after `num`. The comparator checks the long or double tags and values.
+  The fifth projection checks `parse-uuid` on the one-unit string corresponding
+  to the character input. The original JVM Character exception is preserved
+  in the recording. Other non-string inputs must still throw on both sides.
+  Both UUID halves are compared as signed longs.
+* A projection requires the reviewed ID, original form, testing contexts and
+  projected head. All JVM runs must agree on its operands. The usual checks
+  for unexpected, missing, shifted and undecodable observations still apply.
+
 ## Oracle
 
 `python3 scripts/clojure_test_suite.py oracle` runs the unpatched suite on JVM
@@ -82,11 +110,9 @@ At `95d4a91` the oracle records 247 tests and **6,939 assertions, 0 failures,
 0 errors**, and no skips: JVM Clojure has every var the suite guards with
 `when-var-exists`. 51 assertions are randomized (verdict only).
 
-Until #335, Suss numbers are binary64, so a recorded `long` matches a Suss
-number holding exactly that integer (within ±2^53), and nothing matches a
-recorded `bigint`, `ratio` or `decimal` yet (`suite_matches` in
-`scripts/clojure_test_suite.py`). Verdicts are still compared, so `(= 1 1.0)`,
-true in Suss today and false in Clojure, fails.
+The comparator requires exact integer and decimal representations. It checks
+longs, BigInts, ratio components and decimal unscaled values and scales
+independently. Doubles retain their bits except for the canonical NaN sign.
 
 ## Suss harness
 
@@ -125,9 +151,9 @@ recorded mismatch. Suss never reports a skip it did not prove.
 The harness `is` evaluates predicate operands once, left to right, then applies
 the predicate, evaluates the message, returns the result as `cljs.test` does and
 records the raw values with the assertion's head symbol. The host decodes them
-with the independent test decoder (`tests/support/portable_decode.rs`). Records
-are decoded in bulk and, when that fails, element by element, so one undecodable
-operand is opaque on its own. Guest equality never decides a result.
+with the independent test decoder in `crates/suss-test-support/src/portable_decode.rs`.
+The decoder captures each operand at assertion time. An undecodable operand
+is opaque on its own.
 
 `scripts/clojure_test_suite.py compare` decides each oracle assertion:
 
@@ -149,10 +175,13 @@ operand is opaque on its own. Guest equality never decides a result.
 Namespace failures record a stage: `read` when the Suss reader reproduces the
 diagnostic, `macro` for compiled macro failures, and `namespace` otherwise.
 
-The test decoder cannot yet decode lazy sequences (even realized ones), ranges,
-records, functions or atoms. Once more namespaces load, correct Suss results of
-those types will appear as `observation:undecodable` failures until the decoder
-learns their layouts; they never pass by default.
+The host reads canonical storage for realized lazy tails, UTF-16 strings,
+bounded ranges, integer chunks and finite repeats. It never invokes a thunk,
+printer or equality method. Pending tails and unbounded repeats stay opaque.
+The harness registers reviewed record constructors and declared fields before
+test execution. The decoder checks descriptor identity and layout, includes
+extension entries and ignores metadata and cached hashes. Record comparison
+requires the same qualified type and unordered entries. A plain map is distinct.
 
 Results must equal the reviewed known-failure baseline exactly:
 `tests/oracle/clojure-test-suite-known-failures.json` lists each failed
@@ -175,7 +204,7 @@ verdict-only)**; the skip namespace fails to load as designed, so its one
 assertion is not executed and the oracle's skip is a recorded mismatch. The
 Python unit tests cover the remaining failure paths.
 
-## Current suite result
+## Historical suite results
 
 With ABI v3's longs and doubles (#335, 2026-11-08), the reviewed baseline
 records 2,151 host-decided passes, 54 guest-judged observations, 268 failures
