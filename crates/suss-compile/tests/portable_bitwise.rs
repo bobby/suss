@@ -87,6 +87,9 @@ fn private_binary64_storage_hir_and_ir_check_unary_result_contract() {
 fn numeric_hash_boundary_hir_ir_preserve_boolean_and_number_contracts() {
     for (operation, arity, ty) in [
         (Bitwise::F64Floor, 1, Type::Number),
+        (Bitwise::F64Sqrt, 1, Type::Number),
+        (Bitwise::F64Nearest, 1, Type::Number),
+        (Bitwise::F64CopySign, 2, Type::Number),
         (Bitwise::F64Finite, 1, Type::Bool),
         (Bitwise::F64SafeInteger, 1, Type::Bool),
         (Bitwise::F64TimeClip, 1, Type::Number),

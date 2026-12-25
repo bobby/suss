@@ -95,6 +95,9 @@ fn numeric_hash_boundaries_keep_effects_typed_errors_and_compile_atomicity() {
     assert_eq!(eval_number(&mut session, "(let [a (array 0)] (suss.bootstrap/safe-integer-remainder (do (aset a 0 17) 19) (do (aset a 0 (+ (aget a 0) 1)) 3)) (aget a 0))"), num(18.0));
     for (name, arity) in [
         ("f64-floor", 1),
+        ("f64-sqrt", 1),
+        ("f64-nearest", 1),
+        ("f64-copy-sign", 2),
         ("f64-finite", 1),
         ("f64-safe-integer", 1),
         ("safe-integer-remainder", 2),

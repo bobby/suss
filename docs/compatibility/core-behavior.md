@@ -4,6 +4,10 @@ Start with the [migration guide](core-migration.md) for runnable examples.
 Look up a name on this page to see which host dependencies it has, how
 its behavior changes and which alternatives work in a portable component.
 
+The [standard library guide](https://github.com/bobby/suss/blob/main/docs/runtime/standard-libraries.md)
+lists supported math operations, traversal examples and alternatives for the
+excluded namespaces `clojure.pprint` and `clojure.test`.
+
 ## Differences from JVM Clojure
 
 | Area | What to expect in Suss |

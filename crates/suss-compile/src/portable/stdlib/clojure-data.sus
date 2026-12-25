@@ -1,0 +1,55 @@
+;   Copyright (c) Rich Hickey. All rights reserved.
+;   The use and distribution terms for this software are covered by the
+;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;   which can be found in the file epl-v10.html at the root of this distribution.
+;   By using this software in any fashion, you are agreeing to be bound by
+;   the terms of this license.
+;   You must not remove this notice, or any other, from this software.
+
+;; Adapted from clojure/data.clj in org.clojure/clojure 1.12.6.
+;; EPL-1.0, see runtime/core-import/epl-v10.html. Use direct function
+;; bindings so Runtime and Macro can both load the embedded source.
+(ns clojure.data
+  (:require [clojure.set :as sets]))
+
+;; A missing position and a present nil are different. Retain keys through
+;; comparison, then fill the holes in each sequential result independently.
+(def ^:private vectorize
+  (fn [m]
+    (when (seq m)
+      (reduce-kv assoc (vec (repeat (inc (apply max (keys m))) nil)) m))))
+
+(def ^:private diff-associative
+  (fn [compare-values a b ks]
+    (reduce
+      (fn [result k]
+        (let [va (get a k)
+              vb (get b k)
+              parts (compare-values va vb)
+              left (nth parts 0)
+              right (nth parts 1)
+              common (nth parts 2)
+              in-a (contains? a k)
+              in-b (contains? b k)
+              same (and in-a in-b (or (some? common) (and (nil? va) (nil? vb))))]
+          (doall (map merge result
+                      [(when (and in-a (or (some? left) (not same))) {k left})
+                       (when (and in-b (or (some? right) (not same))) {k right})
+                       (when same {k common})]))))
+      [nil nil nil]
+      ks)))
+
+(def diff
+  (fn diff [a b]
+    (cond
+      (= a b) [nil nil a]
+      (and (set? a) (set? b))
+      [(not-empty (sets/difference a b))
+       (not-empty (sets/difference b a))
+       (not-empty (sets/intersection a b))]
+      (and (map? a) (map? b))
+      (diff-associative diff a b (sets/union (set (keys a)) (set (keys b))))
+      (and (sequential? a) (sequential? b))
+      (let [a (vec a) b (vec b)]
+        (mapv vectorize (diff-associative diff a b (range (max (count a) (count b))))))
+      :else [a b nil])))
