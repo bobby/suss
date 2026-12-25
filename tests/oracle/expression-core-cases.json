@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "bf39b764866050ba38da49732b6b8f3ea24261896f4af5738e3671d7d9d0a12c",
+  "cases-sha256": "0ad562d6d8508a279772af53f79385758998c7b6e1885c594d02584844d03905",
   "cases": [
     {
       "id": "expression-core-00",
@@ -1535,12 +1535,12 @@
     },
     {
       "id": "library-math-E",
-      "source": "(< 2.71 math/E 2.72)",
+      "source": "(= math/E 2.718281828459045)",
       "expected": "true"
     },
     {
       "id": "library-math-PI",
-      "source": "(< 3.14 math/PI 3.15)",
+      "source": "(= math/PI 3.141592653589793)",
       "expected": "true"
     },
     {

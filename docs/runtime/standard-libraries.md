@@ -31,6 +31,9 @@ Use [clojure.edn](read-string.md) for data-only parsing.
   the visitation order. `macroexpand-all` is excluded because Suss expands
   macros at compile time. Use [macroexpand](compiled-repl-macros.md#inspecting-quoted-forms)
   on a quoted form to inspect its outer expansion.
+  Suss considers `(cons 1 [2 3])` a list, so `walk` rebuilds it with `list`.
+  JVM Clojure treats it as a sequence. Compare the elements when writing
+  portable code that walks a `cons`.
 * `clojure.zip` includes all 28 zipper operations. Use `vector-zip` for a
   vector tree, `seq-zip` for nested sequences, or `zipper` with your own
   branch, children and reconstruction functions. `xml-zip` operates on
