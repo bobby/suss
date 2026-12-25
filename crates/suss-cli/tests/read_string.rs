@@ -410,13 +410,20 @@ fn tags_and_record_literals_follow_clojure() {
 #[test]
 fn suss_edn_follows_clojure_edn() {
     for (mut session, mut macros) in sessions() {
-        for triple in corpus("edn-identifiers").chunks(3) {
+        for triple in [corpus("edn-identifiers"), corpus("edn-map-keys")].concat().chunks(3) {
             let [source, ns, name] = triple else { panic!("incomplete EDN identifier case") };
-            let namespace = if ns.is_empty() { "nil".into() } else { literal(ns) };
-            let predicate = if source.starts_with(':') { "keyword?" } else { "symbol?" };
+            let namespace = if ns == "nil" { "nil".into() } else { literal(ns) };
+            let input = format!("(edn/read-string {})", literal(source));
+            let (predicate, value) = if source.starts_with("#:") {
+                ("keyword?", format!("(ffirst {input})"))
+            } else if source.starts_with(':') {
+                ("keyword?", input)
+            } else {
+                ("symbol?", input)
+            };
             truthy(&mut session, &mut macros, &format!(
-                "(let [x (edn/read-string {})] (and ({predicate} x) (= {namespace} (namespace x)) (= {} (name x))))",
-                literal(source), literal(name)));
+                "(let [x {value}] (and ({predicate} x) (= {namespace} (namespace x)) (= {} (name x))))",
+                literal(name)));
         }
         for pair in corpus("edn-values").chunks(2) {
             let [source, expected] = pair else { panic!("incomplete EDN value case") };
@@ -451,6 +458,11 @@ fn suss_edn_follows_clojure_edn() {
 #[test]
 fn errors_are_catchable_and_carry_their_position() {
     for (mut session, mut macros) in sessions() {
+        for newline in ["\r", "\n", "\r\n"] {
+            let input = literal(&format!(";a{newline}bad/"));
+            truthy(&mut session, &mut macros, &format!(
+                "(= [2 1] (try (edn/read-string {input}) (catch :default e [(-> e ex-data :line) (-> e ex-data :col)])))"));
+        }
         for source in [
             "(= {:type :reader-exception :ex-kind :reader-error :offset 7 :line 2 :col 5}
                 (try (read-string \"[1\\n  2 )\") (catch :default e (ex-data e))))",

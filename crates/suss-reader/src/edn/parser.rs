@@ -4,10 +4,12 @@ use super::*;
 /// itself be "/"), then constructs the identifier by splitting at the
 /// first slash. The stricter source-reader grammar stays separate.
 pub(super) fn valid_name(text: &str) -> bool {
-    if text == "/" {
+    // Validate the whole printed token. A keyword's leading colon can
+    // precede an empty namespace when a later slash ends the prefix.
+    if matches!(text, "/" | ":/") {
         return true;
     }
-    if text.is_empty() || text.starts_with([':', '/']) || text.ends_with(':') || text.contains("::") {
+    if text.is_empty() || text.starts_with('/') || text.ends_with(':') || text.contains("::") {
         return false;
     }
     if let Some(prefix) = text.strip_suffix("//") {
@@ -226,7 +228,7 @@ impl<'s> Parser<'s, '_> {
                 if token.starts_with("::") {
                     return Err(fail(self, "Auto-resolved keywords require namespace resolution"));
                 }
-                if !valid_name(&token[1..]) {
+                if !valid_name(token) {
                     return Err(fail(self, "Invalid keyword"));
                 }
                 Value::Keyword(Keyword::parse(&token[1..]))
@@ -308,7 +310,8 @@ impl<'s> Parser<'s, '_> {
         self.pos += 1; // colon
         self.padding();
         let ns = self.token();
-        if !valid_name(ns) || forms::numeric_start(ns) || ns.contains('/') || ns.starts_with(['#', '\''])
+        if !valid_name(ns) || forms::numeric_start(ns) || (ns != "/" && ns.contains('/'))
+            || ns.starts_with([':', '#', '\''])
             || matches!(ns, "nil" | "true" | "false")
         {
             return Err(failure(start..self.pos, "Namespaced map must specify a valid namespace"));

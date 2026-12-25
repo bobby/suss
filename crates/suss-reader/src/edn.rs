@@ -525,13 +525,14 @@ fn symbol_text(symbol: &Symbol, valid_name: fn(&str) -> bool) -> Result<String, 
 }
 fn keyword_text(keyword: &Keyword, valid_name: fn(&str) -> bool) -> Result<String, Error> {
     let text = qualified(&keyword.namespace, &keyword.name);
+    let token = format!(":{text}");
     // Keyword bodies may start with a digit, as `:1` reads.
     let body_ok = !text.is_empty()
         && !text.chars().any(forms::delimiter)
         && !text.starts_with(':')
-        && valid_name(&text);
+        && valid_name(&token);
     if body_ok && Keyword::parse(&text) == *keyword {
-        Ok(format!(":{text}"))
+        Ok(token)
     } else {
         Err(Error::new(format!("Keyword {text:?} cannot be printed readably")))
     }

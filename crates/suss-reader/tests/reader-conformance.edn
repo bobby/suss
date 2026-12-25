@@ -97,9 +97,12 @@
   "#queue"]
  :edn-malformed
  ["::a"]
- ;; EDN-only identifiers are triples of input, namespace (empty for nil), name.
+ ;; EDN-only identifiers are triples of input, namespace ("nil" for absent), name.
  :edn-identifiers
- [":/" "" "/"
+ [":/" "nil" "/"
+  "://a" "" "/a"
+  ":/a/a" "" "a/a"
+  ":///" "" "//"
   "foo/bar/baz" "foo" "bar/baz"
   ":foo/bar/baz" "foo" "bar/baz"
   "foo//" "foo" "/"
@@ -118,8 +121,12 @@
   ";foo\n4" "4"
   ";foo\r\n5" "5"
   "[;a\r1 ;b\n2 ;c\r\n3]" "[1 2 3]"]
+ ;; Explicit map prefixes can produce a key with no readable literal.
+ :edn-map-keys
+ ["#:/{:a 1}" "/" "a"
+  "#:foo{:_/a/b 1}" "nil" "a/b"]
  :edn-invalid
- ["foo/bar/" ":foo/bar/2" "foo/a::b" "foo/a:/b" ":/a" "//"
+ ["/a/a" "://" ":/a/1" "foo/bar/" ":foo/bar/2" "foo/a::b" "foo/a:/b" ":/a" "//"
   "#:foo{:a 1 :foo/a 2}" "#:foo{foo/a 1 a 2}" "#:foo{:a}"
   "#:foo[]" "#:foo/bar{}" "#:nil{}" "#:1{}" "#::foo{}" "#:{}"
   "#:foo ;comment\n{:x 1}" "#:x{:k #=(+ 1 2)}" "#:x{:k ::auto}"]

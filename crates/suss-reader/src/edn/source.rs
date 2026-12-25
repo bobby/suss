@@ -226,12 +226,16 @@ pub fn print_form(form: &Form) -> Result<String, Error> {
     Ok(out)
 }
 
+fn valid_source_token(token: &str) -> bool {
+    crate::forms::valid_symbol(token.strip_prefix(':').unwrap_or(token))
+}
+
 fn write_form(form: &Form, out: &mut String) -> Result<(), Error> {
     stacker::maybe_grow(64 * 1024, 1024 * 1024, || {
         let meta = metadata(form)?;
         if !meta.is_empty() {
             out.push('^');
-            out.push_str(&super::print_with(&Value::Map(meta), crate::forms::valid_symbol)?);
+            out.push_str(&super::print_with(&Value::Map(meta), valid_source_token)?);
             out.push(' ');
         }
         let items = |open: &str, items: &[Form], close: char, out: &mut String| -> Result<(), Error> {
@@ -278,7 +282,7 @@ fn write_form(form: &Form, out: &mut String) -> Result<(), Error> {
             Kind::Exact(number) => {
                 if let crate::forms::ExactValue::Integer { value, big: false } = &number.value {
                     out.push_str("#suss/biginteger ");
-                    return super::write(out, &Value::String(value.to_string()), crate::forms::valid_symbol);
+                    return super::write(out, &Value::String(value.to_string()), valid_source_token);
                 }
                 // The transport tag is tooling data; emitted source uses the
                 // validated numeric token, retaining spelling and category.
@@ -292,7 +296,7 @@ fn write_form(form: &Form, out: &mut String) -> Result<(), Error> {
             }
             Kind::Tagged { tag, form } => {
                 out.push('#');
-                out.push_str(&super::print_with(&Value::Symbol(tag.clone()), crate::forms::valid_symbol)?);
+                out.push_str(&super::print_with(&Value::Symbol(tag.clone()), valid_source_token)?);
                 out.push(' ');
                 write_form(form, out)
             }
@@ -309,7 +313,7 @@ fn write_form(form: &Form, out: &mut String) -> Result<(), Error> {
             }
             _ => {
                 let bare = Form { span: form.span.clone(), metadata: Vec::new(), kind: form.kind.clone() };
-                out.push_str(&super::print_with(&form_to_value(&bare)?, crate::forms::valid_symbol)?);
+                out.push_str(&super::print_with(&form_to_value(&bare)?, valid_source_token)?);
                 Ok(())
             }
         }

@@ -436,7 +436,7 @@ fn edn_conformance_with_the_compilers_reader() {
     }
     for triple in corpus("edn-identifiers").chunks(3) {
         let [source, ns, name] = triple else { panic!("incomplete EDN identifier case") };
-        let namespace = (!ns.is_empty()).then(|| ns.clone());
+        let namespace = (ns != "nil").then(|| ns.clone());
         let expected = if source.starts_with(':') {
             Value::Keyword(suss_reader::Keyword { namespace, name: name.clone() })
         } else {
@@ -447,6 +447,13 @@ fn edn_conformance_with_the_compilers_reader() {
         let form = edn::source::value_to_form(&expected);
         assert_eq!(edn::source::print_form(&form).is_ok(),
                    suss_reader::forms::read_forms(source).is_ok(), "{source}");
+    }
+    for triple in corpus("edn-map-keys").chunks(3) {
+        let [source, ns, name] = triple else { panic!("incomplete EDN map-key case") };
+        let Value::Map(m) = read(source) else { panic!("{source}") };
+        let Value::Keyword(k) = m.keys().next().unwrap() else { panic!("{source}") };
+        assert_eq!(k.namespace, (ns != "nil").then(|| ns.clone()), "{source}");
+        assert_eq!(&k.name, name, "{source}");
     }
     for pair in corpus("edn-values").chunks(2) {
         let [source, expected] = pair else { panic!("incomplete EDN value case") };

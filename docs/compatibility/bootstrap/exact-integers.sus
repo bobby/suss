@@ -529,9 +529,14 @@
     (let [s (aget st 0)
           position (loop [i 0 line 1 column 1]
                      (if (< i start)
-                       (if (== (.charCodeAt s i) 10)
-                         (recur (inc i) (inc line) 1)
-                         (recur (inc i) line (inc column)))
+                       (let [c (.charCodeAt s i)]
+                         (cond
+                           (== c 10) (recur (inc i) (inc line) 1)
+                           (and (aget st 3) (== c 13))
+                           (let [j (inc i)]
+                             (recur (if (and (< j start) (== (.charCodeAt s j) 10)) (inc j) j)
+                                    (inc line) 1))
+                           :else (recur (inc i) line (inc column))))
                        (array line column)))]
       (throw (ex-info message {:type :reader-exception
                                :ex-kind (if eof :eof :reader-error)
@@ -568,7 +573,6 @@
 (def ^:private reader-edn-name?
   (fn [s from to]
     (and (< from to)
-         (not (== (.charCodeAt s from) 58))
          (not (== (.charCodeAt s (dec to)) 58))
          (if (== (.charCodeAt s from) 47)
            (== (inc from) to)
@@ -1506,7 +1510,11 @@
           (if (aget st 3)
             (reader-fail st start "Auto-resolved keywords require namespace resolution" false)
             (reader-auto-keyword st s start end))
-          (if (reader-token-name? st s (inc start) end)
+          ;; EDN validates the whole keyword token except for :/ itself.
+          ;; Keep the colon for ://a, whose namespace is the empty string.
+          (if (if (aget st 3)
+                (reader-edn-name? s (if (== length 2) (inc start) start) end)
+                (reader-valid-name? s (inc start) end))
             (reader-make-keyword s (inc start) end)
             (reader-fail st start "Invalid keyword" false)))
         (if (if (<= 48 c) (<= c 57) false)
@@ -1529,7 +1537,8 @@
           end (reader-token-end s n from)
           prefix (suss.bootstrap/string-slice s from end)]
       (when (or (not (reader-edn-name? s from end))
-                (<= 0 (reader-index-of s 47 from end))
+                (== (.charCodeAt s from) 58)
+                (<= 0 (reader-name-slash s from end))
                 (= prefix "nil") (= prefix "true") (= prefix "false")
                 (let [c (.charCodeAt s from)]
                   (or (== c 35) (== c 39)
