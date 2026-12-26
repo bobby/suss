@@ -1,3 +1,9 @@
+[Portable standard libraries](../runtime/standard-libraries.md) covers the
+[reviewed call shapes](library-publics.edn) for tree walking, zippers, data
+diffs, math, strings and sets. See the [excluded namespaces and alternatives](../runtime/standard-libraries.md#excluded-namespaces)
+for `clojure.pprint` and `clojure.test`. See the [math guide](../runtime/standard-libraries.md#math)
+for the supported subset and host math alternatives.
+
 [Browser packaging](../runtime/browser.md) runs compiled namespace exports through
 ES modules. The [package suite](../../tests/browser/package.test.mjs) exercises
 exact 64-bit calls, Unicode, isolated state, asset mismatches and Promise

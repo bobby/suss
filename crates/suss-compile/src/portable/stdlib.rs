@@ -30,6 +30,22 @@ pub(super) fn source(
         ("suss.edn", Phase::Runtime | Phase::Macro) => {
             Some(("<suss-stdlib>/suss/edn.sus", include_str!("stdlib/edn.sus")))
         }
+        ("clojure.walk", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/walk.sus",
+            include_str!("stdlib/clojure-walk.sus"),
+        )),
+        ("clojure.zip", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/zip.sus",
+            include_str!("stdlib/clojure-zip.sus"),
+        )),
+        ("clojure.data", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/data.sus",
+            include_str!("stdlib/clojure-data.sus"),
+        )),
+        ("clojure.math", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/math.sus",
+            include_str!("stdlib/clojure-math.sus"),
+        )),
         ("clojure.set", Phase::Runtime | Phase::Macro) => Some((
             "<suss-stdlib>/clojure/set.sus",
             include_str!("stdlib/clojure-set.sus"),

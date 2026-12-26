@@ -6,6 +6,10 @@ Start with the [migration guide](core-migration.md) for runnable examples.
 Look up a name on this page to see which host dependencies it has, how
 its behavior changes and which alternatives work in a portable component.
 
+The [standard library guide](https://github.com/bobby/suss/blob/main/docs/runtime/standard-libraries.md)
+lists supported math operations, traversal examples and alternatives for the
+excluded namespaces `clojure.pprint` and `clojure.test`.
+
 ## Differences from JVM Clojure
 
 | Area | What to expect in Suss |
@@ -34,6 +38,14 @@ known gaps from deliberate platform differences.
 
 ## Library functions
 
+### `clojure.data`
+
+`diff`
+
+### `clojure.math`
+
+`E`, `PI`, `add-exact`, `ceil`, `copy-sign`, `decrement-exact`, `floor`, `floor-div`, `floor-mod`, `increment-exact`, `multiply-exact`, `negate-exact`, `rint`, `round`, `signum`, `sqrt`, `subtract-exact`, `to-degrees`, `to-radians`
+
 ### `clojure.set`
 
 `difference`, `index`, `intersection`, `join`, `map-invert`, `project`, `rename`, `rename-keys`, `select`, `subset?`, `superset?`, `union`
@@ -41,6 +53,14 @@ known gaps from deliberate platform differences.
 ### `clojure.string`
 
 `blank?`, `capitalize`, `ends-with?`, `escape`, `includes?`, `index-of`, `join`, `last-index-of`, `lower-case`, `re-quote-replacement`, `replace`, `replace-first`, `reverse`, `split`, `split-lines`, `starts-with?`, `trim`, `trim-newline`, `triml`, `trimr`, `upper-case`
+
+### `clojure.walk`
+
+`keywordize-keys`, `postwalk`, `postwalk-demo`, `postwalk-replace`, `prewalk`, `prewalk-demo`, `prewalk-replace`, `stringify-keys`, `walk`
+
+### `clojure.zip`
+
+`append-child`, `branch?`, `children`, `down`, `edit`, `end?`, `insert-child`, `insert-left`, `insert-right`, `left`, `leftmost`, `lefts`, `make-node`, `next`, `node`, `path`, `prev`, `remove`, `replace`, `right`, `rightmost`, `rights`, `root`, `seq-zip`, `up`, `vector-zip`, `xml-zip`, `zipper`
 
 ## Scope of the core inventory
 

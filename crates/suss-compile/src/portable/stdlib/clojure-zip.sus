@@ -1,0 +1,196 @@
+;   Copyright (c) Rich Hickey. All rights reserved.
+;   The use and distribution terms for this software are covered by the
+;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;   which can be found in the file epl-v10.html at the root of this distribution.
+;   By using this software in any fashion, you are agreeing to be bound by
+;   the terms of this license.
+;   You must not remove this notice, or any other, from this software.
+
+;; Adapted from clojure/zip.clj in org.clojure/clojure 1.12.6.
+;; EPL-1.0, see runtime/core-import/epl-v10.html. Use direct function
+;; bindings so Runtime and Macro can both load the embedded source.
+(ns clojure.zip
+  (:refer-clojure :exclude [replace remove next]))
+
+(def zipper
+  (fn zipper [branch? children make-node root]
+    (with-meta [root nil]
+      {:zip/branch? branch? :zip/children children :zip/make-node make-node})))
+
+(def seq-zip
+  (fn seq-zip [root]
+    (zipper seq?
+            identity
+            (fn [node children] (with-meta children (meta node)))
+            root)))
+
+(def vector-zip
+  (fn vector-zip [root]
+    (zipper vector?
+            seq
+            (fn [node children] (with-meta (vec children) (meta node)))
+            root)))
+
+(def xml-zip
+  (fn xml-zip [root]
+    (zipper (complement string?)
+            (comp seq :content)
+            (fn [node children]
+              (assoc node :content (and children (apply vector children))))
+            root)))
+
+(def node
+  (fn node [loc] (loc 0)))
+
+(def branch?
+  (fn branch? [loc]
+    ((:zip/branch? (meta loc)) (node loc))))
+
+(def children
+  (fn children [loc]
+    (if (branch? loc)
+      ((:zip/children (meta loc)) (node loc))
+      (throw (ex-info "called children on a leaf node" {})))))
+
+(def make-node
+  (fn make-node [loc node children]
+    ((:zip/make-node (meta loc)) node children)))
+
+(def path
+  (fn path [loc]
+    (:pnodes (loc 1))))
+
+(def lefts
+  (fn lefts [loc]
+    (seq (:l (loc 1)))))
+
+(def rights
+  (fn rights [loc]
+    (:r (loc 1))))
+
+(def down
+  (fn down [loc]
+    (when (branch? loc)
+      (let [[node path] loc
+            [c & cnext :as cs] (children loc)]
+        (when cs
+          (with-meta [c {:l []
+                         :pnodes (if path (conj (:pnodes path) node) [node])
+                         :ppath path
+                         :r cnext}] (meta loc)))))))
+
+(def up
+  (fn up [loc]
+    (let [[node {l :l, ppath :ppath, pnodes :pnodes r :r, changed? :changed?, :as path}] loc]
+      (when pnodes
+        (let [pnode (peek pnodes)]
+          (with-meta (if changed?
+                       [(make-node loc pnode (concat l (cons node r)))
+                        (and ppath (assoc ppath :changed? true))]
+                       [pnode ppath])
+                     (meta loc)))))))
+
+(def root
+  (fn root [loc]
+    (if (= :end (loc 1))
+      (node loc)
+      (let [p (up loc)]
+        (if p
+          (recur p)
+          (node loc))))))
+
+(def right
+  (fn right [loc]
+    (let [[node {l :l  [r & rnext :as rs] :r :as path}] loc]
+      (when (and path rs)
+        (with-meta [r (assoc path :l (conj l node) :r rnext)] (meta loc))))))
+
+(def rightmost
+  (fn rightmost [loc]
+    (let [[node {l :l r :r :as path}] loc]
+      (if (and path r)
+        (with-meta [(last r) (assoc path :l (apply conj l node (butlast r)) :r nil)] (meta loc))
+        loc))))
+
+(def left
+  (fn left [loc]
+    (let [[node {l :l r :r :as path}] loc]
+      (when (and path (seq l))
+        (with-meta [(peek l) (assoc path :l (pop l) :r (cons node r))] (meta loc))))))
+
+(def leftmost
+  (fn leftmost [loc]
+    (let [[node {l :l r :r :as path}] loc]
+      (if (and path (seq l))
+        (with-meta [(first l) (assoc path :l [] :r (concat (rest l) [node] r))] (meta loc))
+        loc))))
+
+(def insert-left
+  (fn insert-left [loc item]
+    (let [[node {l :l :as path}] loc]
+      (if (nil? path)
+        (throw (ex-info "Insert at top" {}))
+        (with-meta [node (assoc path :l (conj l item) :changed? true)] (meta loc))))))
+
+(def insert-right
+  (fn insert-right [loc item]
+    (let [[node {r :r :as path}] loc]
+      (if (nil? path)
+        (throw (ex-info "Insert at top" {}))
+        (with-meta [node (assoc path :r (cons item r) :changed? true)] (meta loc))))))
+
+(def replace
+  (fn replace [loc node]
+    (let [[_ path] loc]
+      (with-meta [node (assoc path :changed? true)] (meta loc)))))
+
+(def edit
+  (fn edit [loc f & args]
+    (replace loc (apply f (node loc) args))))
+
+(def insert-child
+  (fn insert-child [loc item]
+    (replace loc (make-node loc (node loc) (cons item (children loc))))))
+
+(def append-child
+  (fn append-child [loc item]
+    (replace loc (make-node loc (node loc) (concat (children loc) [item])))))
+
+(def next
+  (fn next [loc]
+    (if (= :end (loc 1))
+      loc
+      (or
+       (and (branch? loc) (down loc))
+       (right loc)
+       (loop [p loc]
+         (if (up p)
+           (or (right (up p)) (recur (up p)))
+           [(node p) :end]))))))
+
+(def prev
+  (fn prev [loc]
+    (if-let [lloc (left loc)]
+      (loop [loc lloc]
+        (if-let [child (and (branch? loc) (down loc))]
+          (recur (rightmost child))
+          loc))
+      (up loc))))
+
+(def end?
+  (fn end? [loc]
+    (= :end (loc 1))))
+
+(def remove
+  (fn remove [loc]
+    (let [[node {l :l, ppath :ppath, pnodes :pnodes, rs :r, :as path}] loc]
+      (if (nil? path)
+        (throw (ex-info "Remove at top" {}))
+        (if (pos? (count l))
+          (loop [loc (with-meta [(peek l) (assoc path :l (pop l) :changed? true)] (meta loc))]
+            (if-let [child (and (branch? loc) (down loc))]
+              (recur (rightmost child))
+              loc))
+          (with-meta [(make-node loc (peek pnodes) rs)
+                      (and ppath (assoc ppath :changed? true))]
+                     (meta loc)))))))
