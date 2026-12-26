@@ -228,9 +228,7 @@ impl Analyzer<'_> {
         } else {
             None
         };
-        let native_vars = self.environment.resolve(self.phase, &suss_reader::Symbol::namespaced("suss.core", "make-binding-var"), form.span.clone())
-            .ok().and_then(|binding| self.environment.existing_core_link(binding.global())).is_some();
-        let result = if !self.privileged && native_vars {
+        let result = if !self.privileged && self.has_native_vars(form) {
             Some(Box::new(self.binding_var(form, &global, true)?))
         } else { None };
         Ok(Hir {

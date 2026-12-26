@@ -134,9 +134,7 @@ impl Analyzer<'_> {
                 checks.push(self.control_if(form, test, self.literal_form(form, Literal::Nil), error));
                 // Shipped core Vars are lazy. Make the Var visible in the
                 // frame even when the body never refers to it by name.
-                if global.namespace() == "suss.core"
-                    && self.environment.existing_core_link(global).is_some()
-                {
+                if global.namespace() == "suss.core" && self.has_native_vars(form) {
                     checks.push(self.binding_var(form, global, false)?);
                 }
             }

@@ -125,6 +125,14 @@ impl Analyzer<'_> {
         })
     }
 
+    pub(super) fn has_native_vars(&self, form: &Form) -> bool {
+        self.environment
+            .resolve(self.phase, &Symbol::namespaced("suss.core", "make-binding-var"), form.span.clone())
+            .ok()
+            .and_then(|binding| self.environment.existing_core_link(binding.global()))
+            .is_some()
+    }
+
     pub(super) fn binding_var(
         &mut self,
         form: &Form,
@@ -206,6 +214,17 @@ impl Analyzer<'_> {
             "make-binding-var",
             vec![getter, namespace, name, initial_metadata],
         )?;
+        // Read-only requests (including a lexical binding) only need to
+        // build the immutable metadata when first interning the Var.
+        let mut metadata_bindings = vec![metadata];
+        let construction = if update {
+            construction
+        } else {
+            node(Expression::Let {
+                bindings: std::mem::take(&mut metadata_bindings),
+                body: Box::new(construction),
+            })
+        };
         let initialize = node(Expression::Definition {
             compiler_root: false, bindable: None,
             result: None,
@@ -251,8 +270,9 @@ impl Analyzer<'_> {
         } else {
             self.do_hir(form, vec![initialize, result])
         };
+        if !update { return Ok(body); }
         Ok(node(Expression::Let {
-            bindings: vec![metadata],
+            bindings: metadata_bindings,
             body: Box::new(body),
         }))
     }

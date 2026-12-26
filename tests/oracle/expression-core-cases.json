@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "5f32487e7f2361a9a1ac4abe1b8a1e90927895bb49871bf3c481ae0f82b63551",
+  "cases-sha256": "c7890b147cd85a07d4c048141e3d6cc71b5d655aa91e0be542e06242403050da",
   "cases": [
     {
       "id": "expression-core-00",
@@ -1990,18 +1990,133 @@
       "expected": "[[] :root [:head :tail] \"a\" [:head :tail] \"b\" [:head :tail]]"
     },
     {
-      "id": "math-accuracy-sin",
-      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 -1.0E-20] [0.1 0.09983341664682815] [0.9 0.7833269096274834] [0.9999999999999999 0.8414709848078964] [1e+300 -0.8178819121159085] [1.7976931348623157e+308 0.004961954789184062] [3.141592653589793 1.2246467991473532E-16] [0.5235987755982988 0.49999999999999994] [1.5707963267948963 1.0]])",
+      "id": "math-accuracy-sin-1",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 -1.0E-20]])",
       "expected": "true"
     },
     {
-      "id": "math-accuracy-cos",
-      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 1.0] [0.1 0.9950041652780258] [0.9999999999999999 0.5403023058681398] [1e+300 -0.5753861119575491] [1.7976931348623157e+308 -0.9999876894265599] [3.141592653589793 -1.0] [0.5235987755982988 0.8660254037844387] [1.5707963267948963 2.83276944882399E-16]])",
+      "id": "math-accuracy-sin-2",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[0.1 0.09983341664682815]])",
       "expected": "true"
     },
     {
-      "id": "math-accuracy-tan",
-      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[-1e-20 -1.0E-20] [0.01 0.010000333346667207] [0.1 0.10033467208545055] [0.9999999999999999 1.5574077246549018] [1e+300 1.4214488238747245] [1.7976931348623157e+308 -0.004962015874444895] [3.141592653589793 -1.2246467991473532E-16] [0.5235987755982988 0.5773502691896257] [1.5707963267948963 3.5301143212171575E15]])",
+      "id": "math-accuracy-sin-3",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[0.9 0.7833269096274834]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-4",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[0.9999999999999999 0.8414709848078964]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-5",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[1e+300 -0.8178819121159085]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-6",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[1.7976931348623157e+308 0.004961954789184062]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-7",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[3.141592653589793 1.2246467991473532E-16]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-8",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[0.5235987755982988 0.49999999999999994]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-9",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[1.5707963267948963 1.0]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-1",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 1.0]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-2",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[0.1 0.9950041652780258]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-3",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[0.9999999999999999 0.5403023058681398]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-4",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[1e+300 -0.5753861119575491]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-5",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[1.7976931348623157e+308 -0.9999876894265599]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-6",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[3.141592653589793 -1.0]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-7",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[0.5235987755982988 0.8660254037844387]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-8",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[1.5707963267948963 2.83276944882399E-16]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-1",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[-1e-20 -1.0E-20]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-2",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[0.01 0.010000333346667207]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-3",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[0.1 0.10033467208545055]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-4",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[0.9999999999999999 1.5574077246549018]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-5",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[1e+300 1.4214488238747245]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-6",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[1.7976931348623157e+308 -0.004962015874444895]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-7",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[3.141592653589793 -1.2246467991473532E-16]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-8",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[0.5235987755982988 0.5773502691896257]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-9",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[1.5707963267948963 3.5301143212171575E15]])",
       "expected": "true"
     },
     {
