@@ -217,6 +217,10 @@
     "tasks": {
       "path": "docs/compatibility/bootstrap/portable-tasks.sus",
       "sha256": "426c2a76801938a7de3176bfe614d7c43b1ad2b95309ec6cd1c96e5d81809352"
+    },
+    "text": {
+      "path": "docs/compatibility/bootstrap/text-io.sus",
+      "sha256": "77f92603f6869e9605052792a64014d41539696c746acb4a6a0566dedb02ef72"
     }
   }
 }

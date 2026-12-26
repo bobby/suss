@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "0ad562d6d8508a279772af53f79385758998c7b6e1885c594d02584844d03905",
+  "cases-sha256": "2ed91dab85e571e2b0c5a0626dac5a18608f94433346e1eb916d45a49c7b7dc4",
   "cases": [
     {
       "id": "expression-core-00",
@@ -1642,6 +1642,70 @@
       "id": "library-math-bad-arg",
       "source": "(math/sqrt \"9\")",
       "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "io-lines",
+      "source": "(with-in-str \"a\\rb\\nc\\r\\n\\r\\n\ud83d\udeb2\\n\" (vec (repeatedly 6 read-line)))",
+      "expected": "[\"a\" \"b\" \"c\" \"\" \"\ud83d\udeb2\" nil]"
+    },
+    {
+      "id": "io-empty",
+      "source": "(with-in-str \"\" [(read-line) (read *in* false nil) (read *in* false :done false) (read {:eof :end} *in*)])",
+      "expected": "[nil nil :done :end]"
+    },
+    {
+      "id": "io-scope",
+      "source": "(with-in-str \"a\\nb\" [(read-line) (with-in-str \"z\" (read-line)) (try (with-in-str \"fail\" (throw (ex-info \"failure\" {}))) (catch :default _ :caught)) (read-line)])",
+      "expected": "[\"a\" \"z\" :caught \"b\"]"
+    },
+    {
+      "id": "io-forms",
+      "source": "(with-in-str \"1, [2] ; comment\\n {:a 3} #_false :next\" [(read) (read *in*) (clojure.edn/read) (clojure.edn/read *in*) (clojure.edn/read {:eof :end} *in*)])",
+      "expected": "[1 [2] {:a 3} :next :end]"
+    },
+    {
+      "id": "io-options",
+      "source": "(with-in-str \"#t 4 #?(:custom 7 :default 9)\" [(clojure.edn/read {:readers {'t inc}} *in*) (read {:read-cond :allow :features #{:custom}} *in*)])",
+      "expected": "[5 7]"
+    },
+    {
+      "id": "io-eof",
+      "source": "(with-in-str \"\" (read))",
+      "threw": "clojure.lang.LispReader$ReaderException: java.lang.RuntimeException: EOF while reading"
+    },
+    {
+      "id": "io-bad",
+      "source": "(with-in-str \"[\" (read {:eof :end} *in*))",
+      "threw": "clojure.lang.LispReader$ReaderException: java.lang.RuntimeException: EOF while reading, starting at line 1"
+    },
+    {
+      "id": "io-data",
+      "source": "(with-in-str \"#=(+ 1 2)\" (clojure.edn/read))",
+      "threw": "clojure.lang.EdnReader$ReaderException: java.lang.RuntimeException: No dispatch macro for: ="
+    },
+    {
+      "id": "io-slurp",
+      "source": "(with-in-str \"first\\nsecond\\nlast\" [(read-line) (slurp *in* :encoding \"UTF-8\")])",
+      "expected": "[\"first\" \"second\\nlast\"]"
+    },
+    {
+      "id": "io-close",
+      "source": "(with-in-str \"hello\" (with-open [r *in*] (read-line)))",
+      "expected": "\"hello\""
+    },
+    {
+      "id": "io-resources",
+      "source": "(let [r (string-reader \"a\\rb\\r\\n\\nc\\n\") w (string-writer)] (binding [*out* w] (print \"text\") (flush)) (spit w \"!\" :append true) [(with-open [input r] (vec (line-seq input))) (.toString w) (try (.write w \"!\") (catch :default _ :closed)) (try (slurp r) (catch :default _ :closed)) (try (spit (string-writer) \"x\" :encoding \"bad\") (catch :default _ :encoding))])",
+      "oracle": "suss",
+      "why": "Suss uses explicit text readers and protocol writers in place of Java classes.",
+      "expected": "[[\"a\" \"b\" \"\" \"c\"] \"text!\" :closed :closed :encoding]"
+    },
+    {
+      "id": "io-cleanup",
+      "source": "(let [log (atom []) item (fn [tag] (reify Object (close [_] (swap! log conj tag) (when (= tag :bad) (throw (ex-info \"close\" {}))))))] (with-open [a (item :first) b (item :second)] (swap! log conj :done)) (try (with-open [a (item :opened) b (throw (ex-info \"open\" {}))] :unreachable) (catch :default _ (swap! log conj :partial))) (try (with-open [a (item :other) b (item :bad)] (throw (ex-info \"body\" {}))) (catch :default e (when (= \"close\" (ex-message e)) (swap! log conj :error)))) @log)",
+      "oracle": "suss",
+      "why": "Suss resources expose close directly without a Java Closeable interface.",
+      "expected": "[:done :second :first :opened :partial :bad :other :error]"
     }
   ]
 }

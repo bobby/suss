@@ -4,3 +4,4 @@
   (:require [suss.edn :as edn]))
 
 (def read-string edn/read-string)
+(def read edn/read)

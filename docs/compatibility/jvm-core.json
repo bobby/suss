@@ -684,6 +684,19 @@
   "groups": [
     {
       "names": [
+        "*in*",
+        "line-seq",
+        "read",
+        "read-line",
+        "slurp",
+        "spit",
+        "with-in-str",
+        "with-open"
+      ],
+      "behavior": "Bind an explicit text reader or use with-in-str. Use with-open for resources with a close method. Slurp and spit operate on in-memory text or a granted path with an asynchronous result."
+    },
+    {
+      "names": [
         "*'",
         "*math-context*",
         "+'",
@@ -869,13 +882,8 @@
     {
       "names": [
         "*err*",
-        "*in*",
         "PrintWriter-on",
-        "line-seq",
-        "read",
-        "read+string",
-        "read-line",
-        "with-in-str"
+        "read+string"
       ],
       "rationale": "These require implicit streams or Java Reader and Writer objects.",
       "alternative": "Receive text explicitly, split it with clojure.string/split-lines and use read-string on an individual form. Route output through a supplied function."
@@ -1057,8 +1065,6 @@
     {
       "names": [
         "file-seq",
-        "slurp",
-        "spit",
         "xml-seq"
       ],
       "rationale": "Filesystem access and XML document objects depend on external capabilities or a parser.",
@@ -1096,13 +1102,6 @@
       ],
       "rationale": "Suss tracks loaded modules per phase. Direct mutation or reflection of a global library registry is unavailable.",
       "alternative": "Declare aliases and referrals with :require. Inspect all-ns, ns-aliases, ns-refers and ns-interns and use ns-resolve after loading."
-    },
-    {
-      "names": [
-        "with-open"
-      ],
-      "rationale": "Java Closeable and its close method are absent from the component contract.",
-      "alternative": "Acquire resources explicitly and release them in finally or a Suss resource scope."
     },
     {
       "names": [

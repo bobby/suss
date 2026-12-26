@@ -15003,3 +15003,104 @@ reduces them without incurring seq initialization"
                             p))
                         agents)]
       (run! deref markers))))
+;; In-memory text stays synchronous. A capability can implement the same
+;; operations with a task result when it must suspend to talk to a host.
+(defprotocol ITextSource
+  (-slurp [source]))
+(defprotocol ITextSink
+  (-spit [sink text append-mode]))
+
+(def ^:private check-open
+  (fn [closed]
+    (when closed (throw (ex-info "Text resource is closed" {})))))
+
+(def ^:private read-text-form
+  (fn [text offset opts edn]
+    (let [mode (when-not edn (:read-cond opts))
+          features (when (= mode :allow) (into #{:suss :default} (:features opts)))
+          st (reader-state text edn mode features
+                           (when edn (:readers opts)) (when edn (:default opts)))]
+      (aset st 1 @offset)
+      (try (reader-read st opts)
+           (finally (vreset! offset (aget st 1)))))))
+
+(def ^:private text-line
+  (fn [text offset]
+    (let [start @offset n (.-length text)]
+      (when (< start n)
+        (loop [i start]
+          (if (= i n)
+            (do (vreset! offset n) (subs text start))
+            (let [unit (.charCodeAt text i)]
+              (if (or (= unit 10) (= unit 13))
+                (do (vreset! offset (if (and (= unit 13) (< (inc i) n)
+                                             (= 10 (.charCodeAt text (inc i))))
+                                      (+ i 2) (inc i)))
+                    (subs text start i))
+                (recur (inc i))))))))))
+
+(deftype TextReader [text offset ^:mutable closed]
+  ITextSource
+  (-slurp [_]
+    (check-open closed)
+    (let [remaining (subs text @offset)]
+      (vreset! offset (.-length text))
+      (set! closed true)
+      remaining))
+  Object
+  (readLine [_] (check-open closed) (text-line text offset))
+  (readForm [_ opts edn] (check-open closed) (read-text-form text offset opts edn))
+  (close [_] (set! closed true) nil))
+
+(def string-reader
+  (fn [s]
+    (when-not (string? s) (throw (ex-info "Expected a string" {})))
+    (TextReader. s (volatile! 0) false)))
+
+(def ^:dynamic *in* nil)
+(def read-line (fn [] (.readLine *in*)))
+(def line-seq
+  (fn lines [r]
+    (let [line (.readLine r)]
+      (when line
+        (cons line (LazySeq. nil (fn* [] (lines r)) nil nil))))))
+
+(def read
+  (fn
+    ([] (.readForm *in* {} false))
+    ([r] (.readForm r {} false))
+    ([opts r] (.readForm r (if (= :eofthrow (:eof opts)) (dissoc opts :eof) opts) false))
+    ([r eof-error? eof-value] (.readForm r (if eof-error? {} {:eof eof-value}) false))
+    ([r eof-error? eof-value recursive?] (read r eof-error? eof-value))))
+
+(deftype TextWriter [buffer ^:mutable closed]
+  IWriter
+  (-write [_ s] (check-open closed) (.append buffer s) nil)
+  (-flush [_] (check-open closed))
+  ITextSink
+  (-spit [this text _]
+    (try (-write this text) (-flush this) (finally (.close this))))
+  Object
+  (write [this s] (-write this s))
+  (append [this s] (-write this s) this)
+  (flush [this] (-flush this))
+  (close [_] (set! closed true) nil)
+  (toString [_] (.toString buffer)))
+
+(def string-writer (fn [] (TextWriter. (BootstrapPrinterStringBuffer. nil) false)))
+
+(def ^:private text-options
+  (fn [opts writing]
+    (let [options (apply hash-map opts)]
+      (when (or (not (contains? #{"UTF-8" "utf-8"} (:encoding options "UTF-8")))
+                (seq (dissoc (if writing (dissoc options :append) options) :encoding)))
+        (throw (ex-info "Unsupported text options" options)))
+      options)))
+(def slurp
+  (fn [source & opts]
+    (text-options opts false)
+    (-slurp source)))
+(def spit
+  (fn [sink content & opts]
+    (let [options (text-options opts true)]
+      (-spit sink (str content) (:append options false)))))

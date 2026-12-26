@@ -351,3 +351,21 @@
 
 (defmacro dosync [& body]
   (list* 'clojure.core/sync nil body))
+
+;; As in clojure.core, each acquisition is inside the previous try.
+(defmacro with-open [bindings & body]
+  (when-not (and (vector? bindings) (even? (count bindings)))
+    (throw (ex-info "with-open expects a vector of binding pairs" {})))
+  (if (empty? bindings)
+    `(do ~@body)
+    (let [name (first bindings)]
+      (when-not (symbol? name)
+        (throw (ex-info "with-open expects symbols" {})))
+      `(let [~name ~(second bindings)]
+         (try
+           (suss.core/with-open ~(subvec bindings 2) ~@body)
+           (finally (.close ~name)))))))
+
+(defmacro with-in-str [s & body]
+  `(suss.core/with-open [input# (suss.core/string-reader ~s)]
+     (binding [suss.core/*in* input#] ~@body)))
