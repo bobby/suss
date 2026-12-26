@@ -369,3 +369,6 @@
 (defmacro with-in-str [s & body]
   `(suss.core/with-open [input# (suss.core/string-reader ~s)]
      (binding [suss.core/*in* input#] ~@body)))
+
+(defmacro with-bindings [binding-map & body]
+  `(suss.core/with-bindings* ~binding-map (fn [] ~@body)))

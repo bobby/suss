@@ -755,6 +755,7 @@ pub(super) fn functions(b: &mut Builder, binding_restore: u32, try_invoke: u32) 
         ],
     );
     }
+    var_scopes(b);
     vec![callback]
 }
 
@@ -783,4 +784,75 @@ pub(super) fn namespace_input_owner(b: &mut Builder) {
         LocalGet(3), LocalGet(4), RefEq, I32And]);
     b.function_with_locals("dynamic-namespace-input-owner", &[VALUE, VALUE], &[ValType::I32],
         &[(4, VALUE), (1, ValType::I32)], &body);
+}
+
+/// Adapt a Suss object array of getter / placeholder / new value triples to
+/// the same internal frame ABI as lexical binding and with-redefs. Never
+/// publish a raw cell or retain mutable storage owned by the caller.
+fn var_scopes(b: &mut Builder) {
+    use Instruction::*;
+    for (name, invoke, roots) in [
+        ("binding-scope-invoke", "dynamic-invoke", false),
+        ("binding-roots-invoke", "root-redefs-invoke", true),
+    ] {
+        let mut body = vec![LocalGet(0), Call(b.names["array-storage"]), LocalSet(2)];
+        shape(&mut body, 2);
+        array(&mut body, 2);
+        body.extend([
+            ArrayLen, LocalSet(3), Block(BlockType::Empty), Loop(BlockType::Empty),
+            LocalGet(3), I32Eqz, BrIf(1), LocalGet(3), I32Const(3), I32Sub, LocalSet(3),
+        ]);
+        array(&mut body, 2);
+        body.push(LocalGet(3));
+        array(&mut body, 2);
+        body.extend([
+            LocalGet(3), ArrayGet(ARGS), Call(b.names["binding-getter-cell"]), LocalSet(4),
+        ]);
+        guard(&mut body, 4, BINDING);
+        body.extend([LocalGet(4), ArraySet(ARGS)]);
+        if !roots {
+            array(&mut body, 2);
+            body.extend([
+                LocalGet(3), I32Const(1), I32Add,
+                LocalGet(4), Call(b.names["binding-snapshot"]), ArraySet(ARGS),
+            ]);
+        }
+        body.extend([Br(0), End, End, LocalGet(2), LocalGet(1), Call(b.names[invoke])]);
+        b.function_with_locals(
+            name, &[VALUE, VALUE], &[VALUE],
+            &[(1, VALUE), (1, ValType::I32), (1, VALUE)], &body,
+        );
+    }
+
+    // The unbound marker retains the canonical Var, even for a bound root.
+    // Return a fresh array of those markers. Root replacement leases have
+    // no marker. The library decides which Vars shadow earlier bindings.
+    let mut body = vec![];
+    guard(&mut body, 0, FRAME);
+    frame(&mut body, 0, 0);
+    b.function("binding-parent", &[VALUE], &[VALUE], &body);
+    let mut body = vec![];
+    guard(&mut body, 0, FRAME);
+    frame(&mut body, 0, 1);
+    body.push(LocalSet(1));
+    shape(&mut body, 1);
+    body.push(sentinel_value(NIL));
+    array(&mut body, 1);
+    body.extend([
+        ArrayLen, I32Const(3), I32DivU, LocalTee(2), ArrayNew(ARGS), LocalSet(3),
+        Block(BlockType::Empty), Loop(BlockType::Empty),
+        LocalGet(2), I32Eqz, BrIf(1), LocalGet(2), I32Const(1), I32Sub, LocalSet(2),
+        LocalGet(3), LocalGet(2),
+    ]);
+    array(&mut body, 1);
+    body.extend([
+        LocalGet(2), I32Const(3), I32Mul, ArrayGet(ARGS),
+        RefCastNonNull(HeapType::Concrete(BINDING)),
+        StructGet { struct_type_index: BINDING, field_index: 2 }, ArraySet(ARGS),
+        Br(0), End, End, LocalGet(3), Call(b.names["object-array-new"]),
+    ]);
+    b.function_with_locals(
+        "binding-markers", &[VALUE], &[VALUE],
+        &[(1, VALUE), (1, ValType::I32), (1, reference(ARGS))], &body,
+    );
 }

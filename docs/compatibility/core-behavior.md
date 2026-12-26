@@ -33,3 +33,25 @@ The [language design](https://github.com/bobby/suss/blob/main/docs/design/suss-0
 and [numeric decisions](https://github.com/bobby/suss/blob/main/docs/adr/0003-clojure-numeric-tower.md)
 give the contracts behind these choices. The suite section below distinguishes
 known gaps from deliberate platform differences.
+
+## Reading the JVM coverage numbers
+
+The [Clojure 1.12.6 snapshot](https://github.com/bobby/suss/blob/main/docs/compatibility/jvm-core.json)
+has 679 distinct public names. Count a name once across both phases,
+including declarations, protocol methods and constructors. Of 475 names
+shared with the ClojureScript inventory, 463 have implemented declarations.
+Three more have same-name Suss implementations even though their upstream
+declarations are excluded, namely `*ns*`, `find-ns` and `ns-name`.
+The JVM-only inventory adds 97 adaptations out of 204 names. That gives
+**563 of 679 names (82.9%)** with a public implementation. This measures
+names. It does not guarantee every arity, host class or edge case.
+
+The remaining 116 names include several different kinds of limitations.
+
+* Portable omissions include `read+string`, `char-name-string`,
+  `char-escape-string`, `default-data-readers` and `ns-map`.
+* Other names require a platform capability or a different execution
+  model. Examples include `file-seq`, `time`, `pmap` and `locking`.
+* JVM-specific names include class and classpath operations, proxy
+  generation, Java stream conversions and concrete vector classes.
+  Review each entry below for its alternative.

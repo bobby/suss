@@ -16,8 +16,8 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
             RefCastNonNull(HeapType::Concrete(ARGS)),
         ]
     };
-    // Params: 0 keyword. Locals: 1 fqn, 2 hash, 3 index, 4 bucket table,
-    // 5 node, 6 other fqn, 7 equal.
+    // Keep validation of newly constructed keywords outside the shared
+    // probe. A lookup supplies just the two strings and no candidate.
     let mut body = vec![
         LocalGet(0),
         RefTestNonNull(HeapType::Concrete(7)),
@@ -46,9 +46,18 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         LocalGet(0),
         Return,
         End,
+    ]);
+    body.extend([LocalGet(0), LocalGet(1)]);
+    body.extend(fields(0));
+    body.extend([I32Const(1), ArrayGet(ARGS)]);
+    let mut intern = body;
+    // CALL + 2 takes three values: candidate (nil to probe only), fqn,
+    // and name. Locals: 3 index, 4 table, 5 node, 6 other fqn, 7 equal,
+    // 8 hash or character offset.
+    let mut body = vec![
         // FNV-1a over the name's UTF-16 units.
         I32Const(-2128831035),
-        LocalSet(2),
+        LocalSet(8),
         I32Const(0),
         LocalSet(3),
         Block(BlockType::Empty),
@@ -59,7 +68,7 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         ArrayLen,
         I32GeU,
         BrIf(1),
-        LocalGet(2),
+        LocalGet(8),
         LocalGet(1),
         RefCastNonNull(string),
         LocalGet(3),
@@ -67,7 +76,7 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         I32Xor,
         I32Const(16777619),
         I32Mul,
-        LocalSet(2),
+        LocalSet(8),
         LocalGet(3),
         I32Const(1),
         I32Add,
@@ -75,13 +84,14 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         Br(0),
         End,
         End,
-        LocalGet(2),
+        LocalGet(8),
         I32Const(KEYWORD_BUCKETS - 1),
         I32And,
         LocalSet(3),
         GlobalGet(KEYWORDS_GLOBAL),
         RefIsNull,
         If(BlockType::Empty),
+        LocalGet(0), RefIsNull, If(BlockType::Empty), sentinel_value(NIL), Return, End,
         sentinel_value(NIL),
         I32Const(KEYWORD_BUCKETS),
         ArrayNew(ARGS),
@@ -104,13 +114,12 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         I32Const(0),
         ArrayGet(ARGS),
         LocalSet(6),
-    ]);
+    ];
     // Equal FQNs can have different split points (nil + "a/b" and "a" + "b").
     // Compare the suffix length as well, without allocating a composite key.
-    for object in [0, 6] {
-        body.extend(fields(object));
-        body.extend([I32Const(1), ArrayGet(ARGS), RefCastNonNull(string), ArrayLen]);
-    }
+    body.extend([LocalGet(2), RefCastNonNull(string), ArrayLen]);
+    body.extend(fields(6));
+    body.extend([I32Const(1), ArrayGet(ARGS), RefCastNonNull(string), ArrayLen]);
     body.push(I32Eq);
     body.extend(fields(6));
     body.extend([
@@ -129,10 +138,10 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         LocalGet(7),
         If(BlockType::Empty),
         I32Const(0),
-        LocalSet(2),
+        LocalSet(8),
         Block(BlockType::Empty),
         Loop(BlockType::Empty),
-        LocalGet(2),
+        LocalGet(8),
         LocalGet(1),
         RefCastNonNull(string),
         ArrayLen,
@@ -140,11 +149,11 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         BrIf(1),
         LocalGet(6),
         RefCastNonNull(string),
-        LocalGet(2),
+        LocalGet(8),
         ArrayGetU(STRING),
         LocalGet(1),
         RefCastNonNull(string),
-        LocalGet(2),
+        LocalGet(8),
         ArrayGetU(STRING),
         I32Ne,
         If(BlockType::Empty),
@@ -152,10 +161,10 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         LocalSet(7),
         Br(2),
         End,
-        LocalGet(2),
+        LocalGet(8),
         I32Const(1),
         I32Add,
-        LocalSet(2),
+        LocalSet(8),
         Br(0),
         End,
         End,
@@ -176,6 +185,7 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         Br(0),
         End,
         End,
+        LocalGet(0), RefIsNull, If(BlockType::Empty), sentinel_value(NIL), Return, End,
         // The first of its name: chain it at the bucket's head, and remember
         // the keywords' descriptor.
         LocalGet(0),
@@ -192,13 +202,22 @@ pub(super) fn keyword_intern(b: &mut Builder) -> u32 {
         ArraySet(ARGS),
         LocalGet(0),
     ]);
-    b.function_with_locals(
-        "keyword-intern",
-        &[VALUE],
-        &[VALUE],
-        &[(1, VALUE), (2, ValType::I32), (1, reference(ARGS)), (2, VALUE), (1, ValType::I32)],
+    let probe = b.typed(
+        CALL + 2,
+        &[(1, ValType::I32), (1, reference(ARGS)), (2, VALUE), (2, ValType::I32)],
         &body,
-    )
+    );
+    b.function(
+        "keyword-find", &[VALUE, VALUE], &[VALUE],
+        &[
+            LocalGet(0), RefTestNonNull(string), LocalGet(1), RefTestNonNull(string), I32And,
+            If(BlockType::Result(VALUE)),
+            sentinel_value(NIL), LocalGet(0), LocalGet(1), Call(probe),
+            Else, sentinel_value(NIL), End,
+        ],
+    );
+    intern.push(Call(probe));
+    b.function_with_locals("keyword-intern", &[VALUE], &[VALUE], &[(1, VALUE)], &intern)
 }
 
 pub(super) fn keyword_test(b: &mut Builder) {

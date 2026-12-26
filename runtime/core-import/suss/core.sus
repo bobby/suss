@@ -15108,3 +15108,63 @@ reduces them without incurring seq initialization"
   (fn [sink content & opts]
     (let [options (text-options opts true)]
       (-spit sink (str content) (:append options false)))))
+;; Portable clojure.core operations. A lookup probes the store's table
+;; without constructing a Keyword, even for equal text with different splits.
+(def find-keyword
+  (fn
+    ([x]
+     (cond
+       (keyword? x) x
+       (string? x) (find-keyword (symbol x))
+       (symbol? x) (suss.bootstrap/keyword-find (.-str x) (.-name x))))
+    ([ns name] (find-keyword (symbol ns name)))))
+
+(def ^:private var-entries
+  (fn [bindings dynamic]
+    (when-not (or (nil? bindings) (map? bindings))
+      (throw (ex-info "Expected a map of Vars to values" {})))
+    (let [entries (object-array (* 3 (count bindings)))]
+      (loop [s (seq bindings) i 0]
+        (if s
+          (let [entry (first s) v (key entry)]
+            (when-not (var? v) (throw (ex-info "Expected a Var" {:key v})))
+            (when (and dynamic (not (:dynamic (meta v))))
+              (throw (ex-info "Can't dynamically bind non-dynamic var" {:var v})))
+            (aset entries i (.-val v))
+            (aset entries (+ i 2) (val entry))
+            (recur (next s) (+ i 3)))
+          entries)))))
+
+(def with-bindings*
+  (fn [binding-map f & args]
+    (suss.bootstrap/binding-scope-invoke (var-entries binding-map true)
+                                         (fn [] (apply f args)))))
+
+(def with-redefs-fn
+  (fn [binding-map f]
+    (suss.bootstrap/binding-roots-invoke (var-entries binding-map false) (fn [] (f)))))
+
+(def get-thread-bindings
+  (fn []
+    (loop [frame (suss.bootstrap/dynamic-save) out {}]
+      (if (nil? frame)
+        out
+        (recur (suss.bootstrap/binding-parent frame)
+               (reduce (fn [m marker]
+                         (if (instance? VarUnbound marker)
+                           (let [v (.-v marker)]
+                             (if (contains? m v) m (assoc m v (var-get v))))
+                           m))
+                       out (suss.bootstrap/binding-markers frame)))))))
+
+(def thread-bound?
+  (fn [& vars]
+    (let [bindings (get-thread-bindings)]
+      (every? (fn [v]
+                (when-not (var? v) (throw (ex-info "Expected a Var" {:key v})))
+                (contains? bindings v))
+              vars))))
+
+(def xml-seq
+  (fn [root]
+    (tree-seq (fn [x] (not (string? x))) (fn [node] (seq (:content node))) root)))

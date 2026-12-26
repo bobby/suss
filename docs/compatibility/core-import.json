@@ -221,6 +221,10 @@
     "text": {
       "path": "docs/compatibility/bootstrap/text-io.sus",
       "sha256": "2dd7124b11dfdeee42e3e781ad6bb61f46323954bd870f164082f97fc330c22a"
+    },
+    "scopes": {
+      "path": "docs/compatibility/bootstrap/portable-scopes.sus",
+      "sha256": "5ff750a73e4fbfd6991d000f175b5affbb24131b849a3f17cc2715878cd87184"
     }
   }
 }

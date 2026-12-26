@@ -2,7 +2,7 @@
 [reviewed call shapes](library-publics.edn) for tree walking, zippers, data
 diffs, math, strings and sets. See [pretty printing](../runtime/pprint.md),
 [text I/O](../runtime/text-io.md) and the [clojure.test inventory](../runtime/testing.md). See the [math guide](../runtime/standard-libraries.md#math)
-for the supported subset and host math alternatives.
+for algorithms and numerical accuracy.
 
 [Browser packaging](../runtime/browser.md) runs compiled namespace exports through
 ES modules. The [package suite](../../tests/browser/package.test.mjs) exercises

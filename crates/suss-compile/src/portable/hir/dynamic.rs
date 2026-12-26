@@ -132,6 +132,13 @@ impl Analyzer<'_> {
                     global.namespace(), global.name());
                 let error = self.language_error(form, message);
                 checks.push(self.control_if(form, test, self.literal_form(form, Literal::Nil), error));
+                // Shipped core Vars are lazy. Make the Var visible in the
+                // frame even when the body never refers to it by name.
+                if global.namespace() == "suss.core"
+                    && self.environment.existing_core_link(global).is_some()
+                {
+                    checks.push(self.binding_var(form, global, false)?);
+                }
             }
             if let Some((_, last)) = bindings.last_mut() {
                 let init = self.fresh_binding(form, last.clone());

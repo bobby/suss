@@ -3,3 +3,4 @@
                    [clojure.pprint :as pp] [clojure.data :as data] [clojure.math :as math]))
 (def ^:dynamic *portable-binding* :unset)
 (defrecord WalkRecord [value])
+(def portable-root 10)

@@ -244,6 +244,11 @@ scalars! {
     HashUnencodedChars "hash-unencoded-chars" => "hash-unencoded-chars" (1) -> Number effects true;
     BindingGetterUnboundInit "binding-getter-unbound-init!" => "binding-getter-unbound-init!" (2) -> Value effects true;
     BindingGetterRootSet "binding-getter-root-set!" => "binding-getter-root-set!" (3) -> Value effects true;
+    BindingScopeInvoke "binding-scope-invoke" => "binding-scope-invoke" (2) -> Value effects true;
+    BindingRootsInvoke "binding-roots-invoke" => "binding-roots-invoke" (2) -> Value effects true;
+    BindingParent "binding-parent" => "binding-parent" (1) -> Value effects true;
+    BindingMarkers "binding-markers" => "binding-markers" (1) -> Value effects true;
+    KeywordFind "keyword-find" => "keyword-find" (2) -> Value effects true;
     BindingGetterRootGet "binding-getter-root-get" => "binding-getter-root-get" (1) -> Value effects true;
     SafeIntegerRemainder "safe-integer-remainder" => "primitive-safe-integer-remainder" (2) -> Number;
     F64Remainder "f64-remainder" => "primitive-f64-remainder" (2) -> Number;
