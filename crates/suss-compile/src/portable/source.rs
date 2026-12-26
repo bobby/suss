@@ -193,7 +193,7 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
         return Err(error(spec, "Use requires an :only sequence"));
     }
     for (original, _) in &renamed {
-        if !referred
+        if !refer_all && !referred
             .iter()
             .any(|name| symbol(name).ok() == symbol(original).ok())
         {
@@ -238,28 +238,37 @@ fn apply_requirement(
     // Use the same isolated loader as :require-macros, including publication
     // after a nested native-host call. Runtime aliases already resolve macros.
     let mut macros = Vec::new();
-    if phase == Phase::Runtime
-        && let Some(public) = super::stdlib::paired_exports(namespace)
-    {
+    if phase == Phase::Runtime && super::stdlib::paired_exports(namespace).is_some() {
         let span = requirement.namespace.span.clone();
         macros = expander.load_macro_namespace(namespace, span.clone())?;
         expander.refresh_native_environment(env, span)?;
         env.declare_macro_exports(phase, namespace, &macros)?;
         located(env.record_requirement(phase, namespace, true), requirement.namespace)?;
-        if requirement.refer_all {
-            for name in public {
-                located(env.refer(phase, name, namespace, name), requirement.namespace)?;
-            }
-            for name in &macros {
-                located(env.macro_refer(phase, name, namespace, name), requirement.namespace)?;
+    }
+    let mut names = Vec::new();
+    if requirement.refer_all {
+        if phase != Phase::Runtime {
+            return Err(error(requirement.namespace, "Refer-all requires a paired runtime namespace"));
+        }
+        let public = super::stdlib::paired_exports(namespace).unwrap_or_default();
+        names.extend(public.iter().map(|name| (*name, requirement.namespace)));
+        names.extend(macros.iter().map(|name| (name.as_str(), requirement.namespace)));
+        for (original, _) in &requirement.renamed {
+            let requested = symbol(original)?;
+            if !names.iter().any(|(name, _)| *name == requested) {
+                return Err(error(original, "Renamed name must be referred"));
             }
         }
     }
     for original in &requirement.referred {
-        let name = symbol(original)?;
+        names.push((symbol(original)?, *original));
+    }
+    for (name, original) in names {
         let rename = requirement.renamed.iter().find(|(old, _)| symbol(old).ok() == Some(name));
-        let target = rename.map_or(*original, |(_, new)| *new);
-        let local = symbol(target)?;
+        let (local, target) = match rename {
+            Some((_, new)) => (symbol(new)?, *new),
+            None => (name, original),
+        };
         let result = if macros.iter().any(|export| export == name) {
             env.macro_refer_with_role(phase, local, namespace, name, rename.is_some())
         } else {

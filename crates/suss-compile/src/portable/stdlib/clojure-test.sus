@@ -21,7 +21,7 @@
 (def inc-report-counter
   (fn [k]
     (when *report-counters*
-      (dosync (commute *report-counters* update k inc)))))
+      (dosync (commute *report-counters* update k (fnil inc 0))))))
 
 (def testing-vars-str
   (fn [_] (str (reverse (map (fn [v] (:name (meta v))) *testing-vars*)))))
@@ -29,7 +29,7 @@
 (def testing-contexts-str
   (fn [] (str/join " " (reverse *testing-contexts*))))
 
-(defmulti report :type)
+(defmulti ^:dynamic report :type)
 (defmethod report :default [m] (binding [*out* *test-out*] (prn m)))
 (defmethod report :pass [_] (inc-report-counter :pass))
 (defmethod report :begin-test-ns [m] (binding [*out* *test-out*] (println "\nTesting" (ns-name (:ns m)))))

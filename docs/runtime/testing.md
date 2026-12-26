@@ -43,13 +43,17 @@ vendored-suite observation harness is absent from this library.
 
 The native script runner and REPL discover tests in loaded namespaces
 through Var metadata and `ns-interns`. They do not scan a classpath.
-Load the namespaces before calling the runner. A namespace can supply a
+Load the namespaces before calling the runner. An unfiltered
+`(run-all-tests)` inspects every loaded namespace, including core. Allow
+for this work with `suss tests.cljc --compile-fuel 10000000000 --fuel 10000000000`
+or select just your test namespaces with a regex. A namespace can supply a
 zero-argument `test-ns-hook` for explicit ordering or selection. A pure
 component lacks the native namespace-inspection capability.
 
 Fixtures wrap a thunk. Use `try` with `finally` for cleanup. The first
 fixture registered in one call runs outermost. A later call replaces that
-namespace's fixtures of the same kind. A report method can inspect events
+namespace's fixtures of the same kind. Bind `report` to intercept all events or define individual methods.
+A report method can inspect events
 and the current dynamic bindings. A replacement for a pass, fail or error
 method must call `inc-report-counter` to keep counts.
 

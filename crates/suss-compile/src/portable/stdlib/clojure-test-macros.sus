@@ -36,7 +36,11 @@
      (alter-meta! v# assoc :test (fn [] ~@body))
      v#))
 
-(defmacro run-test [name] `(clojure.test/run-test-var (var ~name)))
+(defmacro run-test [name]
+  `(let [v# (var ~name)]
+     (if (:test (meta v#))
+       (clojure.test/run-test-var v#)
+       (clojure.test/with-test-out (println '~name "is not a test.")))))
 
 (defmacro are [argv expr & args]
   (let [width (count argv)]

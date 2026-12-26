@@ -310,7 +310,10 @@ fn public_clojure_test_projects_match_the_pinned_jvm_runs() {
             "ERROR in (broken)", "inside", "outside",
         ]),
         ("hooks", 0, &[
+            ":non-test nil",
+            ":reported [:begin-test-ns :begin-test-var :pass :end-test-var :end-test-ns :summary]",
             ":events [selected :called selected :called]",
+            ":custom 1 1",
             ":results [[1 1 0 0] [1 1 0 0]]",
         ]),
     ];
