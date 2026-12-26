@@ -154,7 +154,7 @@ fn runtime_abi_numeric_samples_match_jvm_formatting_and_round_trip() {
             store.gc(None).unwrap();
         }
     }
-    assert_eq!(identities.len(), 1034);
+    assert_eq!(identities.len(), 1047);
     assert!(mismatches.is_empty(), "{} formatting mismatches: {mismatches:#?}", mismatches.len());
 }
 
