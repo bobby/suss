@@ -1,0 +1,18 @@
+;   Copyright (c) Rich Hickey. All rights reserved.
+;   The use and distribution terms for this software are covered by the
+;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;   which can be found in the file epl-v10.html at the root of this distribution.
+;   By using this software in any fashion, you are agreeing to be bound by
+;   the terms of this license.
+;   You must not remove this notice, or any other, from this software.
+
+;; Adapted from Stuart Sierra's clojure/template.clj in Clojure 1.12.6.
+;; EPL-1.0, see runtime/core-import/epl-v10.html.
+(ns suss.template
+  (:require [clojure.walk :as walk]))
+
+(def apply-template
+  (fn [argv expr values]
+    (when-not (and (vector? argv) (every? symbol? argv))
+      (throw (ex-info "Expected a vector of template symbols" {:argv argv})))
+    (walk/postwalk-replace (zipmap argv values) expr)))

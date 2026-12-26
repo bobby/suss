@@ -54,6 +54,10 @@ pub(super) fn source(
             "<suss-stdlib>/clojure/core/reducers.sus",
             include_str!("stdlib/clojure-reducers.sus"),
         )),
+        ("suss.template", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/suss/template.sus",
+            include_str!("stdlib/template.sus"),
+        )),
         ("clojure.template", Phase::Runtime) => Some((
             "<suss-stdlib>/clojure/template.sus",
             include_str!("stdlib/clojure-template.sus"),

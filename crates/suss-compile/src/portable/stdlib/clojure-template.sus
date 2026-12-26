@@ -9,10 +9,9 @@
 ;; Adapted from Stuart Sierra's clojure/template.clj in Clojure 1.12.6.
 ;; EPL-1.0, see runtime/core-import/epl-v10.html.
 (ns clojure.template
-  (:require [clojure.walk :as walk]))
+  (:require [suss.template :as impl]))
 
+;; The compiler loads the macro declaration in a separate environment.
+;; Share the implementation through an explicit namespace dependency.
 (def apply-template
-  (fn [argv expr values]
-    (when-not (and (vector? argv) (every? symbol? argv))
-      (throw (ex-info "Expected a vector of template symbols" {:argv argv})))
-    (walk/postwalk-replace (zipmap argv values) expr)))
+  (fn [argv expr values] (impl/apply-template argv expr values)))

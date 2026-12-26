@@ -13,5 +13,5 @@
     (when (and (zero? width) (seq values))
       (throw (ex-info "Cannot partition values with an empty template" {})))
     (cons 'do
-          (map (fn [group] (apply-template argv expr group))
+          (map (fn [group] (impl/apply-template argv expr group))
                (partition width values)))))
