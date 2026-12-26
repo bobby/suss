@@ -220,6 +220,8 @@ scalars! {
     IntValue "int-value" => "number-int-value" (1) -> Number;
     /// Private scalar binary64 storage adapters; never public bitwise macros.
     F64Coerce "f64-coerce" => "primitive-f64-coerce" (1) -> Number;
+    F64Bits "f64-bits" => "primitive-f64-bits" (1) -> Number;
+    F64FromBits "f64-from-bits" => "primitive-f64-from-bits" (1) -> Number;
     F64Word0 "f64-word0" => "primitive-f64-word0" (1) -> Number;
     F64Word4 "f64-word4" => "primitive-f64-word4" (1) -> Number;
     F64Floor "f64-floor" => "primitive-f64-floor" (1) -> Number;

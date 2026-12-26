@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8851268056bdde03e8827cb8d23b8f45e7371552f69779a91ffaa8649d8f89d9",
+  "cases-sha256": "80d588cf71ffadcf1d006d14457eac95671b93809ebf679470cb530c39da6031",
   "cases": [
     {
       "id": "expression-core-00",
@@ -1793,6 +1793,136 @@
       "id": "pprint-shorthand",
       "source": "(pp/write '(quote [1 2]) :stream nil :level 0)",
       "expected": "\"'#\""
+    },
+    {
+      "id": "library-math-random",
+      "source": "(let [x (math/random)] [(double? x) (<= 0.0 x) (< x 1.0)])",
+      "expected": "[true true true]"
+    },
+    {
+      "id": "library-math-get-exponent",
+      "source": "(mapv (fn [d] (math/get-exponent d)) [0.0 -0.0 4.9e-324 2.2250738585072014e-308 0.25 3.0 1.7976931348623157e308 ##Inf ##-Inf ##NaN])",
+      "expected": "[-1023 -1023 -1023 -1022 -2 1 1023 1024 1024 1024]"
+    },
+    {
+      "id": "library-math-next-after",
+      "source": "(mapv (fn [[a b]] (math/next-after a b)) [[0.0 -0.0] [-0.0 0.0] [-0.0 -1] [1 0] [-1 0] [0 1] [##Inf 1] [##-Inf 0] [##NaN 1] [1 ##NaN]])",
+      "expected": "[-0.0 0.0 -4.9E-324 0.9999999999999999 -0.9999999999999999 4.9E-324 1.7976931348623157E308 -1.7976931348623157E308 ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-next-up",
+      "source": "(mapv (fn [d] (math/next-up d)) [0 -0.0 1 -1 4.9e-324 -4.9e-324 1.7976931348623157e308 ##Inf ##-Inf ##NaN])",
+      "expected": "[4.9E-324 4.9E-324 1.0000000000000002 -0.9999999999999999 9.9E-324 -0.0 ##Inf ##Inf -1.7976931348623157E308 ##NaN]"
+    },
+    {
+      "id": "library-math-next-down",
+      "source": "(mapv (fn [d] (math/next-down d)) [0 -0.0 1 -1 4.9e-324 -4.9e-324 -1.7976931348623157e308 ##Inf ##-Inf ##NaN])",
+      "expected": "[-4.9E-324 -4.9E-324 0.9999999999999999 -1.0000000000000002 0.0 -9.9E-324 ##-Inf 1.7976931348623157E308 ##-Inf ##NaN]"
+    },
+    {
+      "id": "library-math-scalb",
+      "source": "(mapv (fn [[v n]] (math/scalb v n)) [[-0.0 42] [0.5 -1074] [1.5 -1074] [1 -1022] [0.5 1024] [1 1024] [4.9e-324 1074] [1.7976931348623157e308 -2098] [1.0 3000] [-1 -3000] [##Inf 4] [##NaN 5]])",
+      "expected": "[-0.0 0.0 9.9E-324 2.2250738585072014E-308 8.98846567431158E307 ##Inf 1.0 4.9E-324 ##Inf -0.0 ##Inf ##NaN]"
+    },
+    {
+      "id": "library-math-ulp",
+      "source": "(mapv (fn [d] (math/ulp d)) [0 -0.0 1 -1 4.9e-324 2.2250738585072014e-308 1.7976931348623157e308 ##Inf ##-Inf ##NaN])",
+      "expected": "[4.9E-324 4.9E-324 2.220446049250313E-16 2.220446049250313E-16 4.9E-324 4.9E-324 1.99584030953472E292 ##Inf ##Inf ##NaN]"
+    },
+    {
+      "id": "library-math-IEEE-remainder",
+      "source": "(mapv (fn [[x y]] (math/IEEE-remainder x y)) [[3 2] [5 2] [-7 2] [7 -2] [-4 2] [-0.0 3] [1 0] [##Inf 1] [1 ##Inf] [1 ##NaN] [1.0e30 3.1] [4.9e-324 1.0e-323]])",
+      "expected": "[-1.0 1.0 1.0 -1.0 -0.0 -0.0 ##NaN ##NaN 1.0 ##NaN -0.46853396367822997 4.9E-324]"
+    },
+    {
+      "id": "library-math-sin",
+      "source": "[(math/sin -0.0) (math/sin 0) (math/sin ##Inf) (math/sin ##NaN)]",
+      "expected": "[-0.0 0.0 ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-cos",
+      "source": "[(math/cos -0.0) (math/cos 0) (math/cos ##-Inf)]",
+      "expected": "[1.0 1.0 ##NaN]"
+    },
+    {
+      "id": "library-math-tan",
+      "source": "[(math/tan -0.0) (math/tan 0) (math/tan ##Inf)]",
+      "expected": "[-0.0 0.0 ##NaN]"
+    },
+    {
+      "id": "library-math-asin",
+      "source": "(mapv (fn [x] (math/asin x)) [-0.0 0 -1 1 2 ##Inf ##NaN])",
+      "expected": "[-0.0 0.0 -1.5707963267948966 1.5707963267948966 ##NaN ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-acos",
+      "source": "(mapv (fn [x] (math/acos x)) [-0.0 0 -1 1 -2 ##-Inf ##NaN])",
+      "expected": "[1.5707963267948966 1.5707963267948966 3.141592653589793 0.0 ##NaN ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-atan",
+      "source": "(mapv (fn [x] (math/atan x)) [-0.0 0 1 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 0.7853981633974483 1.5707963267948966 -1.5707963267948966 ##NaN]"
+    },
+    {
+      "id": "library-math-atan2",
+      "source": "(mapv (fn [[a b]] (math/atan2 a b)) [[0.0 -0.0] [-0.0 -0.0] [-0.0 0.0] [1 0] [-1 -1] [##Inf ##Inf] [##-Inf ##-Inf] [1 ##Inf] [##NaN 0]])",
+      "expected": "[3.141592653589793 -3.141592653589793 -0.0 1.5707963267948966 -2.356194490192345 0.7853981633974483 -2.356194490192345 0.0 ##NaN]"
+    },
+    {
+      "id": "library-math-sinh",
+      "source": "(mapv (fn [x] (math/sinh x)) [-0.0 0 4.9e-324 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 4.9E-324 ##Inf ##-Inf ##NaN]"
+    },
+    {
+      "id": "library-math-cosh",
+      "source": "(mapv (fn [x] (math/cosh x)) [-0.0 0 1.0e-18 ##Inf ##-Inf ##NaN])",
+      "expected": "[1.0 1.0 1.0 ##Inf ##Inf ##NaN]"
+    },
+    {
+      "id": "library-math-tanh",
+      "source": "(mapv (fn [x] (math/tanh x)) [-0.0 0 4.9e-324 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 4.9E-324 1.0 -1.0 ##NaN]"
+    },
+    {
+      "id": "library-math-exp",
+      "source": "(mapv (fn [x] (math/exp x)) [-0.0 0 -1000 1000 ##Inf ##-Inf ##NaN])",
+      "expected": "[1.0 1.0 0.0 ##Inf ##Inf 0.0 ##NaN]"
+    },
+    {
+      "id": "library-math-expm1",
+      "source": "(mapv (fn [x] (math/expm1 x)) [-0.0 0 1.0e-20 -1.0e-20 -1000 1000 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 1.0E-20 -1.0E-20 -1.0 ##Inf ##Inf -1.0 ##NaN]"
+    },
+    {
+      "id": "library-math-log",
+      "source": "(mapv (fn [x] (math/log x)) [-0.0 0 1 -1 ##Inf ##-Inf ##NaN])",
+      "expected": "[##-Inf ##-Inf 0.0 ##NaN ##Inf ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-log1p",
+      "source": "(mapv (fn [x] (math/log1p x)) [-0.0 0 1.0e-20 -1.0e-20 -1 -2 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 1.0E-20 -1.0E-20 ##-Inf ##NaN ##Inf ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-log10",
+      "source": "(mapv (fn [x] (math/log10 x)) [-0.0 0 1 -1 10 1000 ##Inf ##-Inf ##NaN])",
+      "expected": "[##-Inf ##-Inf 0.0 ##NaN 1.0 3.0 ##Inf ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-cbrt",
+      "source": "(mapv (fn [x] (math/cbrt x)) [-0.0 0 -8 27 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 -2.0 3.0 ##Inf ##-Inf ##NaN]"
+    },
+    {
+      "id": "library-math-hypot",
+      "source": "(mapv (fn [[a b]] (math/hypot a b)) [[-0.0 0] [-3 4] [4.9e-324 4.9e-324] [##Inf ##NaN] [##NaN 1]])",
+      "expected": "[0.0 5.0 4.9E-324 ##Inf ##NaN]"
+    },
+    {
+      "id": "library-math-pow",
+      "source": "(mapv (fn [[a b]] (math/pow a b)) [[0 0] [##NaN 0] [1 ##Inf] [1 ##NaN] [-2 0.5] [-2 3] [-0.0 -3] [-0.0 3] [2 1024] [2 -1074] [##-Inf -3] [##Inf -2] [##-Inf 3]])",
+      "expected": "[1.0 1.0 ##NaN ##NaN ##NaN -8.0 ##-Inf -0.0 ##Inf 4.9E-324 -0.0 0.0 ##-Inf]"
     }
   ]
 }

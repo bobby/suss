@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "7814ab751b8652475aa2c88386c20a8be7c26c504fc590fc72ad146d48cbc8ad",
+  "cases-sha256": "a1d8afa56535eceaa5b0ed9b6f913a63e5dd5f35350717f4e0cac15238dfb9f5",
   "cases": [
     {
       "id": "0000000000000000",
@@ -5172,6 +5172,71 @@
       "id": "3fd3333333333334",
       "source": "(Double/toString (Double/longBitsToDouble 4599075939470750516))",
       "expected": "\"0.30000000000000004\""
+    },
+    {
+      "id": "3fe921fb54442d18",
+      "source": "(Double/toString (Double/longBitsToDouble 4605249457297304856))",
+      "expected": "\"0.7853981633974483\""
+    },
+    {
+      "id": "3ff921fb54442d18",
+      "source": "(Double/toString (Double/longBitsToDouble 4609753056924675352))",
+      "expected": "\"1.5707963267948966\""
+    },
+    {
+      "id": "3fe62e42fee00000",
+      "source": "(Double/toString (Double/longBitsToDouble 4604418534311723008))",
+      "expected": "\"0.6931471803691238\""
+    },
+    {
+      "id": "3dea39ef35793c76",
+      "source": "(Double/toString (Double/longBitsToDouble 4461442080421002358))",
+      "expected": "\"1.9082149292705877E-10\""
+    },
+    {
+      "id": "3ff71547652b82fe",
+      "source": "(Double/toString (Double/longBitsToDouble 4609176140021203710))",
+      "expected": "\"1.4426950408889634\""
+    },
+    {
+      "id": "3fdbcb7b1526e50e",
+      "source": "(Double/toString (Double/longBitsToDouble 4601495173785380110))",
+      "expected": "\"0.4342944819032518\""
+    },
+    {
+      "id": "3c695355baaafad3",
+      "source": "(Double/toString (Double/longBitsToDouble 4353102142499388115))",
+      "expected": "\"1.098319650216765E-17\""
+    },
+    {
+      "id": "4003504f333f9de6",
+      "source": "(Double/toString (Double/longBitsToDouble 4612618744449965542))",
+      "expected": "\"2.414213562373095\""
+    },
+    {
+      "id": "3fda827999fcef32",
+      "source": "(Double/toString (Double/longBitsToDouble 4601133428098527026))",
+      "expected": "\"0.41421356237309503\""
+    },
+    {
+      "id": "3ff6a09e667f3bcd",
+      "source": "(Double/toString (Double/longBitsToDouble 4609047870845172685))",
+      "expected": "\"1.4142135623730951\""
+    },
+    {
+      "id": "3bc79ca10c924223",
+      "source": "(Double/toString (Double/longBitsToDouble 4307583784117748259))",
+      "expected": "\"1.0E-20\""
+    },
+    {
+      "id": "7e37e43c8800759c",
+      "source": "(Double/toString (Double/longBitsToDouble 9094988921128908188))",
+      "expected": "\"1.0E300\""
+    },
+    {
+      "id": "01a56e1fc2f8f359",
+      "source": "(Double/toString (Double/longBitsToDouble 118622047889322841))",
+      "expected": "\"1.0E-300\""
     }
   ]
 }

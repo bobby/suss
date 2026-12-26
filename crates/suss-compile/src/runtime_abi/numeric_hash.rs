@@ -148,6 +148,17 @@ pub(super) fn intrinsics(b: &mut Builder) {
             End,
         ],
     );
+    // Expose the two reinterpret operations without normalizing zero,
+    // rounding a significand or losing a NaN payload to arithmetic.
+    for (name, test, unbox, instruction, pack) in [
+        ("primitive-f64-bits", "number-test", "number-unbox", I64ReinterpretF64, "long-box"),
+        ("primitive-f64-from-bits", "long-test", "long-unbox", F64ReinterpretI64, "number-box"),
+    ] {
+        let mut body = vec![LocalGet(0), Call(b.names[test]), I32Eqz, If(BlockType::Empty)];
+        nominal::error(&mut body);
+        body.extend([End, LocalGet(0), Call(b.names[unbox]), instruction, Call(b.names[pack])]);
+        b.function(name, &[VALUE], &[VALUE], &body);
+    }
     // Each operation is one Wasm instruction over unboxed doubles.
     // clojure.math owns the public coercions and error behaviour.
     for (name, instruction) in [
