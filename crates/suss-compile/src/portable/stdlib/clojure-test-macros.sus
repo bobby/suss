@@ -48,31 +48,32 @@
                         (list 'clojure.test/is (walk/postwalk-replace (zipmap argv group) expr)))
                       (partition width args))))))
 
-;; Capture the result or exception before constructing the report. This
-;; also keeps user messages and reporter effects outside the tested try.
+;; Separate thunks preserve body-before-message order and never evaluate the
+;; message or the regexp again while handling a failure.
 (defmacro is
   ([form] `(clojure.test/is ~form nil))
   ([form msg]
    (let [head (when (seq? form) (first form))
-         thrown (= 'thrown? head)
          match (= 'thrown-with-msg? head)]
-     (if (or thrown match)
+     (cond
+       (or match (= 'thrown? head))
        (let [kind (second form)
+             info (contains? '#{clojure.lang.ExceptionInfo ExceptionInfo suss.core/ExceptionInfo} kind)
              body (drop (if match 3 2) form)
-             pattern (when match (nth form 2))]
-         (when-not (or (= kind :default) (contains? '#{Throwable Exception java.lang.Exception java.lang.Throwable clojure.lang.ExceptionInfo ExceptionInfo} kind))
+             pattern (when match (list 'fn [] (nth form 2)))]
+         (when-not (or info (= kind :default)
+                       (contains? '#{Throwable Exception java.lang.Exception java.lang.Throwable} kind))
            (throw (ex-info "Unsupported exception class in assertion" {:class kind})))
-         `(let [outcome# (try ~@body [:fail nil]
-                              (catch :default e#
-                                (if (or ~(not (contains? '#{clojure.lang.ExceptionInfo ExceptionInfo} kind))
-                                        (instance? suss.core/ExceptionInfo e#))
-                                  [(if (or ~(not match) (re-find ~pattern (ex-message e#))) :pass :fail) e#]
-                                  [:error e#])))]
-            (clojure.test/do-report {:type (first outcome#) :message ~msg
-                                     :expected '~form :actual (second outcome#)})
-            (second outcome#)))
-       `(let [outcome# (try (let [result# ~form] [(if result# :pass :fail) result#])
-                            (catch :default e# [:error e#]))]
-          (clojure.test/do-report {:type (first outcome#) :message ~msg
-                                   :expected '~form :actual (second outcome#)})
-          (when-not (= :error (first outcome#)) (second outcome#)))))))
+         `(clojure.test/check-assertion '~form
+            (fn [] (clojure.test/check-thrown (fn [] ~@body) ~info ~pattern))
+            (fn [] ~msg)))
+
+       (contains? '#{= not= == < <= > >= identical?} head)
+       `(clojure.test/check-assertion '~form
+          (fn [] (clojure.test/check-predicate '~head ~head [~@(rest form)]))
+          (fn [] ~msg))
+
+       :else
+       `(clojure.test/check-assertion '~form
+          (fn [] (clojure.test/check-value ~form))
+          (fn [] ~msg))))))

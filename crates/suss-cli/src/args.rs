@@ -29,7 +29,7 @@ pub enum Command {
     /// Evaluate an expression and print the result
     Eval { expr: String, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Run a file
-    RunFile { path: String },
+    RunFile { path: String, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Compile a source file to a WASM component (file mode with WIT)
     CompileFile {
         browser: bool,
@@ -193,7 +193,10 @@ fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlags, Command)
                     "run" => parse_run(&mut parser)?,
                     "cache" => parse_cache(&mut parser)?,
                     "analyze" => parse_analyze(&mut parser)?,
-                    _ => Command::RunFile { path: val_str },
+                    _ => {
+                        let (fuel, compile_fuel) = parse_limits(&mut parser, None, None)?;
+                        Command::RunFile { path: val_str, fuel, compile_fuel }
+                    }
                 };
             }
             Some(arg) => return Err(arg.unexpected()),
@@ -449,14 +452,25 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     }
 }
 
-/// Both evaluation modes accept the same operation limits. The defaults
-/// differ because only the interactive REPL supports interrupting an input.
+/// Only the interactive REPL supports interrupting an input.
 fn parse_evaluation(
     parser: &mut lexopt::Parser,
     expr: Option<String>,
+    fuel: Option<u64>,
+    compile_fuel: Option<u64>,
+) -> Result<Command, lexopt::Error> {
+    let (fuel, compile_fuel) = parse_limits(parser, fuel, compile_fuel)?;
+    Ok(match expr {
+        Some(expr) => Command::Eval { expr, fuel, compile_fuel },
+        None => Command::Repl { fuel, compile_fuel },
+    })
+}
+
+fn parse_limits(
+    parser: &mut lexopt::Parser,
     mut fuel: Option<u64>,
     mut compile_fuel: Option<u64>,
-) -> Result<Command, lexopt::Error> {
+) -> Result<(Option<u64>, Option<u64>), lexopt::Error> {
     while let Some(arg) = parser.next()? {
         match arg {
             Long("fuel") => fuel = Some(parser.value()?.parse()?),
@@ -464,10 +478,7 @@ fn parse_evaluation(
             _ => return Err(arg.unexpected()),
         }
     }
-    Ok(match expr {
-        Some(expr) => Command::Eval { expr, fuel, compile_fuel },
-        None => Command::Repl { fuel, compile_fuel },
-    })
+    Ok((fuel, compile_fuel))
 }
 
 fn parse_cache(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
@@ -626,6 +637,7 @@ Suss - A Clojure dialect for WASM
 
 USAGE:
     suss [GLOBAL OPTIONS] [OPTIONS] [FILE]
+    suss [GLOBAL OPTIONS] <FILE> [--fuel <N>] [--compile-fuel <N>]
     suss compile --target browser -n <NS> [-w <WORLD.wit>] [-o <DIR>]
     suss compile [OPTIONS]                              (project mode)
     suss compile <FILE> -w <WIT> --export <PATH=VAR> -o <OUTPUT.wasm>
@@ -814,7 +826,10 @@ mod tests {
         let parse = |args: &[&str]| parse_command(lexopt::Parser::from_args(args.iter().copied()));
         let cmd = parse(&["--compile-fuel", "1", "-e", "-4", "--fuel", "20"]).unwrap();
         assert!(matches!(cmd, Command::Eval { expr, fuel: Some(20), compile_fuel: Some(1) } if expr == "-4"));
-        for args in [&["--fuel", "1", "doctor"][..], &["-e", "1", "--fuel"],
+        assert!(matches!(parse(&["tests.cljc", "--compile-fuel", "30", "--fuel", "20"]).unwrap(),
+            Command::RunFile { fuel: Some(20), compile_fuel: Some(30), .. }));
+        for args in [&["tests.cljc", "--fuel", "-1"][..], &["tests.cljc", "--compile-fuel"],
+                     &["--fuel", "1", "doctor"][..], &["-e", "1", "--fuel"],
                      &["-e", "1", "--fuel", "-1"], &["-e", "1", "--bad"]] {
             assert!(parse(args).is_err(), "{args:?}");
         }

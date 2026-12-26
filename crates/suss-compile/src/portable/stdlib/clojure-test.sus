@@ -37,6 +37,12 @@
 (defmethod report :begin-test-var [_] nil)
 (defmethod report :end-test-var [_] nil)
 
+;; A thrown value may itself have a failing printer. Preserve the failure
+;; and continue running the suite even when rendering its payload fails.
+(def ^:private describe-value
+  (fn [x] (try (pr-str x)
+               (catch :default _ (or (ex-message x) "#<unprintable>")))))
+
 (def ^:private problem
   (fn [label m]
     (inc-report-counter (:type m))
@@ -44,8 +50,8 @@
       (println (str "\n" label " in " (testing-vars-str m)))
       (when (seq *testing-contexts*) (println (testing-contexts-str)))
       (when-let [message (:message m)] (println message))
-      (println "expected:" (pr-str (:expected m)))
-      (println "  actual:" (pr-str (:actual m))))))
+      (println "expected:" (describe-value (:expected m)))
+      (println "  actual:" (describe-value (:actual m))))))
 (defmethod report :fail [m] (problem "FAIL" m))
 (defmethod report :error [m] (problem "ERROR" m))
 (defmethod report :summary [m]
@@ -54,6 +60,30 @@
     (println (str (:fail m) " failures, " (:error m) " errors."))))
 
 (def do-report (fn [event] (report event)))
+
+(def check-assertion
+  (fn [form evaluate message]
+    (let [[status actual result] (try (evaluate) (catch :default e [:error e nil]))]
+      (do-report {:type status :message (message) :expected form :actual actual})
+      result)))
+
+(def check-value
+  (fn [result] [(if result :pass :fail) result result]))
+
+(def check-predicate
+  (fn [head pred args]
+    (let [result (apply pred args)
+          call (cons head args)]
+      [(if result :pass :fail) (if result call (list 'not call)) result])))
+
+(def check-thrown
+  (fn [body info-only pattern]
+    (let [[threw e] (try (body) [false nil] (catch :default e [true e]))]
+      (cond
+        (not threw) [:fail nil nil]
+        (and info-only (not (instance? ExceptionInfo e))) [:error e nil]
+        (and pattern (not (re-find (pattern) (ex-message e)))) [:fail e e]
+        :else [:pass e e]))))
 
 ;; Namespace objects carry no mutable user metadata in Suss. Fixtures are
 ;; scoped to the loaded namespace in this store and replaced on redefinition.

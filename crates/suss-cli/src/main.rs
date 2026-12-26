@@ -115,8 +115,8 @@ fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
         args::Command::Eval { expr, fuel, compile_fuel } => {
             run_eval(&expr, fuel, compile_fuel);
         }
-        args::Command::RunFile { path } => {
-            run_file(&path);
+        args::Command::RunFile { path, fuel, compile_fuel } => {
+            run_file(&path, fuel, compile_fuel);
         }
         args::Command::CompileFile { browser, source, world_wit, wit_world, src_paths, exports, imports, output, optimize, compile_fuel } => {
             compile_source(browser, Some(&source), None, &world_wit, wit_world.as_deref(), &src_paths, &exports, &imports, &output, optimize, compile_fuel);
@@ -236,7 +236,7 @@ fn run_eval_compiled(
 }
 
 /// Run a Suss file using WASM compilation
-fn run_file(path: &str) {
+fn run_file(path: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
     let contents = match suss_compile::portable::memory::read_source(std::path::Path::new(path)) {
         Ok(c) => c,
         Err(e) => {
@@ -246,7 +246,7 @@ fn run_file(path: &str) {
     };
 
     // Each source form imports the same persistent runtime and compiled macro phase.
-    if let Err(e) = run_eval_compiled(&contents, Some(std::path::PathBuf::from(path)), None, None) {
+    if let Err(e) = run_eval_compiled(&contents, Some(std::path::PathBuf::from(path)), fuel, compile_fuel) {
         eprintln!("Error: {}", e);
         std::process::exit(1);
     }
