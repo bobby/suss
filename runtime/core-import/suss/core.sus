@@ -15116,12 +15116,16 @@ reduces them without incurring seq initialization"
      (cond
        (keyword? x) x
        (string? x) (find-keyword (symbol x))
-       (symbol? x) (suss.bootstrap/keyword-find (.-str x) (.-name x))))
+       (symbol? x)
+       (let [name (.-name x)]
+         (when (nil? name)
+           (throw (ex-info "Expected a keyword name" {})))
+         (suss.bootstrap/keyword-find (.-str x) name))))
     ([ns name] (find-keyword (symbol ns name)))))
 
 (def ^:private var-entries
   (fn [bindings dynamic]
-    (when-not (or (nil? bindings) (map? bindings))
+    (when-not (or (map? bindings) (and (not dynamic) (nil? bindings)))
       (throw (ex-info "Expected a map of Vars to values" {})))
     (let [entries (object-array (* 3 (count bindings)))]
       (loop [s (seq bindings) i 0]

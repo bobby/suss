@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c7890b147cd85a07d4c048141e3d6cc71b5d655aa91e0be542e06242403050da",
+  "cases-sha256": "766f5cf474686300ce56664449edbb914216ecda26211f390405a4a617718e48",
   "cases": [
     {
       "id": "expression-core-00",
@@ -2213,6 +2213,16 @@
       "id": "portable-scope-metadata",
       "source": "(let [v #'portable-root orig (meta v)] (try (alter-meta! v assoc :dynamic true) (with-bindings {v 3} :wrong) (catch :default _ :rejected) (finally (reset-meta! v orig))))",
       "expected": ":rejected"
+    },
+    {
+      "id": "portable-keyword-nil-name",
+      "source": "[(find-keyword nil) (try (find-keyword \"ns\" nil) (catch :default _ :invalid)) (try (find-keyword nil nil) (catch :default _ :invalid)) (try (find-keyword (symbol \"ns\" nil)) (catch :default _ :invalid)) (try (find-keyword (symbol nil nil)) (catch :default _ :invalid))]",
+      "expected": "[nil :invalid :invalid :invalid :invalid]"
+    },
+    {
+      "id": "portable-scope-nil",
+      "source": "(let [entered (atom 0)] [(try (with-bindings nil (swap! entered inc)) (catch :default _ :invalid)) (try (with-bindings* nil swap! entered inc) (catch :default _ :invalid)) @entered (with-redefs-fn nil (fn [] :ok))])",
+      "expected": "[:invalid :invalid 0 :ok]"
     }
   ]
 }
