@@ -348,3 +348,115 @@ fn pprint_is_opt_in_and_pp_uses_the_last_repl_result() {
     assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
     assert_eq!(String::from_utf8(output.stdout).unwrap(), "nil\n[1 2 3]\n[1\n 2\n 3]\nnil\n[1 2 3]\n");
 }
+
+const LIBRARY_RUNNER: &str = include_str!("../../../tests/oracle/fixtures/library-run.cljc");
+
+fn library_output(root: &std::path::Path, expr: &str, exit: i32) -> (String, String) {
+    let fuel = suss_test_support::compilation_fuel::COMPILATION_FUEL.to_string();
+    let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(root)
+        .args(["--compile-fuel", &fuel, "--fuel", &fuel, "-e", expr])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(output.status.code(), Some(exit), "{stdout}\n{stderr}");
+    (stdout, stderr)
+}
+
+fn check_reports(stdout: &str, ns: &str, expected: &serde_json::Map<String, serde_json::Value>) {
+    let mut reports = Vec::new();
+    let mut totals = [0; 3];
+    for (name, counts) in expected {
+        let [p, f, e]: [u64; 3] = serde_json::from_value(counts.clone()).unwrap();
+        reports.push(format!("VAR {name} {p} {f} {e}"));
+        totals[0] += p;
+        totals[1] += f;
+        totals[2] += e;
+    }
+    let [p, f, e] = totals;
+    assert!(!reports.is_empty() && p + f + e > 0);
+    reports.push(format!("TOTAL {ns} {} {p} {f} {e}", expected.len()));
+    let mut actual: Vec<_> = stdout.lines()
+        .filter(|s| s.starts_with("VAR ") || s.starts_with("TOTAL "))
+        .map(str::to_owned)
+        .collect();
+    actual.sort();
+    reports.sort();
+    assert_eq!(actual, reports, "{stdout}");
+}
+
+#[test]
+fn unchanged_library_projects_match_the_reviewed_observations() {
+    use sha2::{Digest, Sha256};
+    use std::fs;
+
+    let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let lock: serde_json::Value =
+        serde_json::from_str(include_str!("../../../tests/oracle/libraries.json")).unwrap();
+    for row in lock["libraries"].as_array().unwrap() {
+        let name = row["repo"].as_str().unwrap().split('/').next_back().unwrap();
+        let base = repo.join("vendor/portability").join(name);
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let src = row["source"].as_str().unwrap();
+        let ns = row["tests"].as_str().unwrap();
+        let result = &row["suss"];
+        // Check the source by itself before making the test namespace available.
+        for (index, namespace) in [src, ns].iter().enumerate() {
+            let relative = namespace.replace('.', "/").replace('-', "_") + ".cljc";
+            let input = format!("{}/{relative}", row["roots"][index].as_str().unwrap());
+            let bytes = fs::read(base.join(&input)).unwrap();
+            let digest = format!("{:x}", Sha256::digest(&bytes));
+            assert_eq!(digest, row["sha256"][&input], "{input}");
+            let output = root.join("src").join(relative);
+            fs::create_dir_all(output.parent().unwrap()).unwrap();
+            fs::write(output, bytes).unwrap();
+            if index == 0 {
+                let expr = format!("(ns user (:require [{src}])) (println :loaded)");
+                if let Some(error) = result["source-error"].as_str() {
+                    let (out, err) = library_output(root, &expr, 1);
+                    assert!(err.contains(error) && !out.contains(":loaded"), "{err}");
+                } else {
+                    let (out, _) = library_output(root, &expr, 0);
+                    assert!(out.lines().any(|line| line == ":loaded"));
+                }
+            }
+        }
+
+        let expr = format!("(ns user (:require [clojure.test :as t] [{ns}]))\n\
+                            {LIBRARY_RUNNER}\n(observe-library '{ns})");
+        if let Some(error) = result["tests-error"].as_str() {
+            let (out, err) = library_output(root, &expr, 1);
+            assert!(err.contains(error), "{ns}: {err}");
+            assert!(!out.contains("VAR ") && !out.contains("TOTAL "), "{out}");
+        } else {
+            let expected = result["observations"].as_object().unwrap();
+            let failed = expected.values().any(|v| v[1] != 0 || v[2] != 0);
+            let (out, err) = library_output(root, &expr, i32::from(failed));
+            if failed {
+                assert!(err.contains("Incomplete or failing library tests"), "{err}");
+            }
+            check_reports(&out, ns, expected);
+        }
+    }
+}
+
+#[test]
+fn library_controls_reject_failures_missing_tests_and_unavailable_dependencies() {
+    let root = tempfile::tempdir().unwrap();
+    for (definition, summary) in [
+        ("(t/deftest broken (t/is (= 1 2)))", "1 0 1 0"),
+        ("(def ordinary 1)", "0 0 0 0"),
+    ] {
+        let expr = format!("(ns control (:require [clojure.test :as t]))\n\
+                            {definition}\n{LIBRARY_RUNNER}\n(observe-library 'control)");
+        let (out, err) = library_output(root.path(), &expr, 1);
+        assert!(out.contains(&format!("TOTAL control {summary}")), "{out}");
+        assert!(err.contains("Incomplete or failing library tests"), "{err}");
+    }
+    let (out, err) = library_output(
+        root.path(), "(ns user (:require [portability.no-such-dependency])) (prn :loaded)", 1,
+    );
+    assert!(err.contains("No source for namespace portability.no-such-dependency") && !out.contains(":loaded"), "{err}");
+}

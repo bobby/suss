@@ -465,7 +465,7 @@ def compatibility_page(rows, jvm, differences):
     libraries = {}
     for entry in Scanner((COMPATIBILITY / 'library-publics.edn').read_text()).all():
         lib, name, _ = entry.children
-        libraries.setdefault(lib.text, []).append(name.text)
+        libraries.setdefault("core.reducers" if lib.text == "reducers" else lib.text, []).append(name.text)
     for lib, names in sorted(libraries.items()):
         lines.extend([f'### `clojure.{lib}`', '', ', '.join(f'`{n}`' for n in sorted(names)), ''])
     lines.extend(['## Scope of the core inventory', '',

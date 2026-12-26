@@ -60,6 +60,10 @@ The remaining 116 names include several different kinds of limitations.
 
 ## Library functions
 
+### `clojure.core.reducers`
+
+`->Cat`, `CollFold`, `append!`, `cat`, `coll-fold`, `drop`, `filter`, `flatten`, `fold`, `foldcat`, `folder`, `map`, `mapcat`, `monoid`, `reduce`, `reducer`, `remove`, `take`, `take-while`
+
 ### `clojure.data`
 
 `Diff`, `EqualityPartition`, `diff`, `diff-similar`, `equality-partition`
@@ -67,10 +71,6 @@ The remaining 116 names include several different kinds of limitations.
 ### `clojure.math`
 
 `E`, `IEEE-remainder`, `PI`, `acos`, `add-exact`, `asin`, `atan`, `atan2`, `cbrt`, `ceil`, `copy-sign`, `cos`, `cosh`, `decrement-exact`, `exp`, `expm1`, `floor`, `floor-div`, `floor-mod`, `get-exponent`, `hypot`, `increment-exact`, `log`, `log10`, `log1p`, `multiply-exact`, `negate-exact`, `next-after`, `next-down`, `next-up`, `pow`, `random`, `rint`, `round`, `scalb`, `signum`, `sin`, `sinh`, `sqrt`, `subtract-exact`, `tan`, `tanh`, `to-degrees`, `to-radians`, `ulp`
-
-### `clojure.reducers`
-
-`->Cat`, `CollFold`, `append!`, `cat`, `coll-fold`, `drop`, `filter`, `flatten`, `fold`, `foldcat`, `folder`, `map`, `mapcat`, `monoid`, `reduce`, `reducer`, `remove`, `take`, `take-while`
 
 ### `clojure.set`
 

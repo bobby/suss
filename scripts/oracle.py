@@ -241,11 +241,76 @@ def check_entry(entry, clojure, root=ROOT):
     return problems
 
 
+def check_libraries(root, clojure, replay=False):
+    """Verify immutable upstream projects separately from expression fixtures."""
+    lock = read_json(root / 'tests/oracle/libraries.json')
+    if lock['clojure'] != clojure:
+        raise ValueError('library oracle version differs from the expression oracle')
+    projects = root / 'vendor/portability'
+    rows = lock['libraries']
+    names = {row['repo'].split('/')[-1] for row in rows}
+    if len(rows) < 3 or len(names) != len(rows) or names != {p.name for p in projects.iterdir()}:
+        raise ValueError('missing, duplicate or unexpected portability library')
+    for row in rows:
+        repo = row['repo']
+        if not (re.fullmatch(r'[\w.-]+/[\w.-]+', repo) and re.fullmatch(r'[0-9a-f]{40}', row['revision'])
+                and row['license'] and row['source'] != row['tests']):
+            raise ValueError(f'{repo}: incomplete provenance')
+        base = projects / repo.split('/')[-1]
+        files = {p.relative_to(base).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                 for p in base.rglob('*') if p.is_file()}
+        if files != row['sha256'] or not any(path.startswith('LICENSE') for path in files):
+            raise ValueError(f'{repo}: pinned files differ')
+        for path, key in zip(row['roots'], ['source', 'tests'], strict=True):
+            filename = row[key].replace('.', '/').replace('-', '_') + '.cljc'
+            if f'{path}/{filename}' not in files:
+                raise ValueError(f'{repo}: missing {key} namespace')
+        counts = row['jvm']
+        if not counts or any(type(n) is not int or n <= 0 for n in counts.values()):
+            raise ValueError(f'{repo}: expected named tests with assertions')
+        result = row['suss']
+        if 'tests-error' in result:
+            if not result['tests-error'] or 'observations' in result:
+                raise ValueError(f'{repo}: ambiguous blocked suite')
+        else:
+            observations = result['observations']
+            if ('source-error' in result or observations.keys() != counts.keys()
+                    or any(len(v) != 3 or any(type(n) is not int or n < 0 for n in v)
+                           or sum(v) != counts[k] for k, v in observations.items())):
+                raise ValueError(f'{repo}: test identities or assertion counts differ')
+        if replay:
+            replay_library(root, base, row, clojure)
+
+
+def replay_library(root, base, row, clojure):
+    ns = row['tests']
+    paths = json.dumps([str(base / directory) for directory in row['roots']])
+    deps = '{:paths %s :deps {org.clojure/clojure {:mvn/version "%s"}}}' % (paths, clojure)
+    driver = (root / 'tests/oracle/fixtures/library-run.cljc').read_text()
+    source = (f"(ns user (:require [clojure.test :as t] [{ns}]))\n"
+              f"(println \"VERSION\" (clojure-version))\n{driver}\n(observe-library '{ns})")
+    with tempfile.TemporaryDirectory() as directory:
+        result = subprocess.run(['clojure', '-Srepro', '-Sdeps', deps, '-M', '-e', source],
+                                cwd=directory, capture_output=True, text=True, timeout=TIMEOUT)
+    counts = row['jvm']
+    expected = [f'VAR {name} {n} 0 0' for name, n in counts.items()]
+    total = f'TOTAL {ns} {len(counts)} {sum(counts.values())} 0 0'
+    expected.extend([total, f'VERSION {clojure}'])
+    actual = [line for line in result.stdout.splitlines() if line.startswith(('VAR ', 'TOTAL ', 'VERSION '))]
+    if result.returncode or sorted(actual) != sorted(expected):
+        raise ValueError(f'{ns}: JVM observations differ\n{result.stderr}\n{result.stdout}')
+    print(total)
+
+
 def main(argv):
     manifest = load_manifest()
     clojure = manifest['clojure']
     entries = {entry['name']: entry for entry in manifest['corpora']}
+    if argv == ['--libraries']:
+        check_libraries(ROOT, clojure, replay=True)
+        return 0
     if argv == ['--check']:
+        check_libraries(ROOT, clojure)
         failed = False
         if len(entries) != len(manifest['corpora']):
             raise ValueError('duplicate manifest name')
@@ -272,7 +337,7 @@ def main(argv):
         for name in names:
             print(f'{name}: {record(entries[name], clojure)} cases recorded with pinned oracle versions')
         return 0
-    raise SystemExit('usage: oracle.py --check | record [name ...]')
+    raise SystemExit('usage: oracle.py --check | --libraries | record [name ...]')
 
 
 if __name__ == '__main__':

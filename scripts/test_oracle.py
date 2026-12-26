@@ -205,6 +205,36 @@ class OracleTest(unittest.TestCase):
             self.assertEqual(oracle.check_entry(entry, manifest['clojure']), [], entry['name'])
 
 
+class LibraryLock(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.lock = self.root / 'tests/oracle/libraries.json'
+        self.lock.parent.mkdir(parents=True)
+        shutil.copy(oracle.ROOT / 'tests/oracle/libraries.json', self.lock)
+        shutil.copytree(oracle.ROOT / 'vendor/portability', self.root / 'vendor/portability')
+        self.clojure = oracle.load_manifest()['clojure']
+
+    def test_missing_or_substituted_test_cannot_hide_behind_equal_counts(self):
+        for replace in [True, False]:
+            lock = oracle.read_json(oracle.ROOT / 'tests/oracle/libraries.json')
+            actual = lock['libraries'][0]['suss']['observations']
+            name = next(iter(actual))
+            counts = actual.pop(name)
+            if replace:
+                actual[name + '-substitute'] = counts
+            self.lock.write_text(json.dumps(lock))
+            with self.assertRaisesRegex(ValueError, 'test identities'):
+                oracle.check_libraries(self.root, self.clojure)
+
+    def test_changed_source_fails_even_when_outcomes_are_unchanged(self):
+        path = next((self.root / 'vendor/portability').rglob('*.cljc'))
+        path.write_bytes(path.read_bytes() + b'\n')
+        with self.assertRaisesRegex(ValueError, 'pinned files'):
+            oracle.check_libraries(self.root, self.clojure)
+
+
 class MigrationExamples(unittest.TestCase):
     def test_guide_matches_cases_executed_in_both_stores(self):
         import re
