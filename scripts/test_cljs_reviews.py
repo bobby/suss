@@ -157,33 +157,49 @@ class LibraryReviewTests(unittest.TestCase):
             self.assertNotIn(key, expected)
             expected[key] = None if args.text == 'nil' else printable(signature(args.children))
 
+        def declarations(source):
+            for form in Scanner(source).all():
+                kind, target, *body = form.children
+                if kind.text in ('ns', 'extend-type') or ':private' in source[target.start:target.end]:
+                    continue
+                name = bare(target).text
+                if kind.text == 'defprotocol':
+                    yield name, None
+                    for method in body:
+                        method_name, *params = method.children
+                        yield method_name.text, params
+                elif kind.text == 'deftype':
+                    yield '->' + name, [body[0]]
+                elif kind.text == 'defmacro':
+                    yield name, [body[0]]
+                else:
+                    self.assertEqual(kind.text, 'def')
+                    value, = body
+                    if value.kind == 'atom':
+                        yield name, None
+                        continue
+                    self.assertEqual(value.children[0].text, 'fn')
+                    methods = value.children[1:]
+                    if methods[0].kind == 'atom':
+                        methods = methods[1:]
+                    yield name, ([methods[0]] if methods[0].kind == 'vector'
+                                 else [m.children[0] for m in methods])
+
         actual = {}
         aliases = {'string': 'string', 'set': 'sets', 'walk': 'walk', 'zip': 'zip',
-                   'data': 'data', 'math': 'math'}
+                   'data': 'data', 'math': 'math', 'reducers': 'r', 'template': 'tmpl'}
         for library, alias in aliases.items():
             path = ROOT / f'crates/suss-compile/src/portable/stdlib/clojure-{library}.sus'
             source = path.read_text()
-            for form in Scanner(source).all():
-                if form.children[0].text == 'ns':
-                    continue
-                kind, target, value = form.children
-                self.assertEqual(kind.text, 'def')
-                if ':private' in source[target.start:target.end]:
-                    continue
-                name = bare(target).text
+            if library == 'template':
+                source += path.with_name('clojure-template-macros.sus').read_text()
+            for name, params in declarations(source):
                 self.assertNotIn((library, name), actual)
                 case = sources[f'library-{library}-{name}']
-                if expected[library, name] is None:
-                    self.assertEqual(value.kind, 'atom')
+                if params is None:
                     self.assertIn(f'{alias}/{name}', case)
                     actual[library, name] = None
                     continue
-                self.assertEqual(value.children[0].text, 'fn')
-                methods = value.children[1:]
-                if methods[0].kind == 'atom':
-                    methods = methods[1:]
-                params = ([methods[0]] if methods[0].kind == 'vector'
-                          else [m.children[0] for m in methods])
                 shape = printable(signature(params))
                 actual[library, name] = shape
                 pending = Scanner(case).all()

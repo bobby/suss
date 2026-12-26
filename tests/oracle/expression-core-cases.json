@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "766f5cf474686300ce56664449edbb914216ecda26211f390405a4a617718e48",
+  "cases-sha256": "25ced881f1c153a8afa48c1b35e195f1be0ebcbd01df54662e8607a15983f80e",
   "cases": [
     {
       "id": "expression-core-00",
@@ -2223,6 +2223,190 @@
       "id": "portable-scope-nil",
       "source": "(let [entered (atom 0)] [(try (with-bindings nil (swap! entered inc)) (catch :default _ :invalid)) (try (with-bindings* nil swap! entered inc) (catch :default _ :invalid)) @entered (with-redefs-fn nil (fn [] :ok))])",
       "expected": "[:invalid :invalid 0 :ok]"
+    },
+    {
+      "id": "library-reducers-CollFold",
+      "source": "(satisfies? r/CollFold (r/map inc [1]))",
+      "expected": "true"
+    },
+    {
+      "id": "library-reducers-coll-fold",
+      "source": "[(r/coll-fold [1 2 3] 2 + +) (r/coll-fold nil 2 + +) (r/coll-fold (reify r/CollFold (coll-fold [_ n combine step] (step (combine) n))) 42 + +)]",
+      "expected": "[6 0 42]"
+    },
+    {
+      "id": "library-reducers-reduce",
+      "source": "[(r/reduce + []) (r/reduce + [1 2 3]) (r/reduce - 10 [2 3]) (r/reduce (fn [r k v] (conj r [k v])) [] (array-map :a 1 :b 2))]",
+      "expected": "[0 6 5 [[:a 1] [:b 2]]]"
+    },
+    {
+      "id": "library-reducers-fold",
+      "source": "[(r/fold + [1 2 3]) (r/fold + * []) (r/fold 2 (r/monoid into vector) conj [1 2 3 4 5]) (r/fold 1 + (fn [s k v] (+ s v)) {:a 10 :b 20})]",
+      "expected": "[6 0 [1 2 3 4 5] 30]"
+    },
+    {
+      "id": "reducers-fold-tree",
+      "source": "(let [calls (atom 0) combine (fn ([] (swap! calls inc) []) ([x y] [x y])) out (r/fold 2 combine conj [1 2 3 4 5])] [out @calls])",
+      "expected": "[[[1 2] [[3] [4 5]]] 3]"
+    },
+    {
+      "id": "library-reducers-reducer",
+      "source": "(let [c (r/reducer [1 2 3] (map inc))] [(reduce + c) (r/reduce + 1 c) (r/fold + c)])",
+      "expected": "[9 10 9]"
+    },
+    {
+      "id": "library-reducers-folder",
+      "source": "(let [c (r/folder [1 2 3] (filter odd?))] [(reduce + c) (r/reduce + 2 c) (r/fold 1 + + c)])",
+      "expected": "[4 6 4]"
+    },
+    {
+      "id": "library-reducers-map",
+      "source": "[(r/reduce + ((r/map inc) [1 2])) (r/reduce conj [] (r/map vector {:x 4})) (r/fold 5 (r/monoid into vector) conj (r/map vector {:x 4}))]",
+      "expected": "[5 [[[:x 4]]] [[:x 4]]]"
+    },
+    {
+      "id": "library-reducers-mapcat",
+      "source": "[(r/reduce conj [] ((r/mapcat (fn [x] [x x])) [1 2])) (r/reduce + (r/mapcat identity [[1 2] [3 4]]))]",
+      "expected": "[[1 1 2 2] 10]"
+    },
+    {
+      "id": "reducers-early-mapcat",
+      "source": "(let [seen (atom []) c (r/mapcat (fn [x] (swap! seen conj x) [x x]) [1 2 3])] [(r/reduce (fn [r x] (if (= x 2) (reduced r) (+ r x))) 0 c) @seen])",
+      "expected": "[2 [1 2]]"
+    },
+    {
+      "id": "library-reducers-filter",
+      "source": "[(r/reduce + ((r/filter even?) [1 2 3 4])) (r/fold 2 + + (r/filter odd? [1 2 3]))]",
+      "expected": "[6 4]"
+    },
+    {
+      "id": "library-reducers-remove",
+      "source": "[(r/reduce + ((r/remove odd?) [1 2 3])) (r/fold + (r/remove even? [1 2 3]))]",
+      "expected": "[2 4]"
+    },
+    {
+      "id": "library-reducers-flatten",
+      "source": "[(r/reduce conj [] ((r/flatten) [1 [2] nil])) (r/reduce + (r/flatten [1 [[2 3] ()] 4]))]",
+      "expected": "[[1 2 nil] 10]"
+    },
+    {
+      "id": "library-reducers-take",
+      "source": "[(r/reduce conj [] ((r/take 2) [1 2 3])) (r/reduce + (r/take 0 [3 4]))]",
+      "expected": "[[1 2] 0]"
+    },
+    {
+      "id": "library-reducers-take-while",
+      "source": "[(r/reduce conj [] ((r/take-while odd?) [1 3 2 1])) (r/reduce + (r/take-while pos? [9 0 4]))]",
+      "expected": "[[1 3] 9]"
+    },
+    {
+      "id": "library-reducers-drop",
+      "source": "[(r/reduce + ((r/drop 2) [1 2 3])) (r/reduce + (r/drop 0 [3 4]))]",
+      "expected": "[3 7]"
+    },
+    {
+      "id": "reducers-reuse",
+      "source": "(let [seen (atom []) c (r/take 2 (r/map (fn [x] (swap! seen conj x) x) [1 2 3 4]))] [(r/reduce + c) (r/reduce + c) @seen])",
+      "expected": "[3 3 [1 2 3 1 2 3]]"
+    },
+    {
+      "id": "library-reducers-->Cat",
+      "source": "(let [x (r/->Cat 3 [1 2] [3])] [(count x) (vec (seq x)) (r/reduce + x) (r/fold + x)])",
+      "expected": "[3 [1 2 3] 6 6]"
+    },
+    {
+      "id": "library-reducers-cat",
+      "source": "(let [c (r/cat [1 2] [3 4]) f (r/cat vector)] [(count (r/cat)) (count c) (vec (seq c)) (r/reduce + c) (r/fold 1 + + c) (f) (vec (seq (f [1] [2])))])",
+      "expected": "[0 4 [1 2 3 4] 10 10 [] [1 2]]"
+    },
+    {
+      "id": "library-reducers-append!",
+      "source": "(let [a (r/cat)] [(identical? a (r/append! a 5)) (vec a) (count a)])",
+      "expected": "[true [5] 1]"
+    },
+    {
+      "id": "library-reducers-foldcat",
+      "source": "(vec (seq (r/foldcat (r/map inc (r/filter even? [1 2 3 4])))))",
+      "expected": "[3 5]"
+    },
+    {
+      "id": "library-reducers-monoid",
+      "source": "(let [op (r/monoid * (fn [] 1))] [(op) (op 3 4) (r/fold 1 op * [1 2 3 4])])",
+      "expected": "[1 12 24]"
+    },
+    {
+      "id": "library-template-apply-template",
+      "source": "[(tmpl/apply-template '[x y] '(+ x [x {y x}]) '[2 3]) (tmpl/apply-template '[x y] '[x y] '[z]) (tmpl/apply-template '[x] '(quote x) '[42])]",
+      "expected": "[(+ 2 [2 {3 2}]) [z y] (quote 42)]"
+    },
+    {
+      "id": "template-invalid",
+      "source": "[(try (tmpl/apply-template '(x) 'x [1]) (catch :default _ :invalid)) (try (tmpl/apply-template '[x 2] 'x [1 2]) (catch :default _ :invalid))]",
+      "expected": "[:invalid :invalid]"
+    },
+    {
+      "id": "library-template-do-template",
+      "source": "(let [seen (atom []) result (tmpl/do-template [x y] (swap! seen conj [y x x]) 1 2 3 4 5)] [result @seen (tmpl/do-template [x] (+ x 2))])",
+      "expected": "[[[2 1 1] [4 3 3]] [[2 1 1] [4 3 3]] nil]"
+    },
+    {
+      "id": "template-evaluation",
+      "source": "(let [a (atom 0)] [(tmpl/do-template [x] [x x] (swap! a inc) (swap! a inc)) @a])",
+      "expected": "[[3 4] 4]"
+    },
+    {
+      "id": "template-expansion",
+      "source": "(macroexpand '(tmpl/do-template [x y] (+ y x) 2 4 3 5))",
+      "expected": "(do (+ 4 2) (+ 5 3))"
+    },
+    {
+      "id": "library-walk-macroexpand-all",
+      "source": "(walk/macroexpand-all '(when flag [(when ok x) {:a (when b c)} (quote (when p q))]))",
+      "expected": "(if flag (do [(if ok (do x)) {:a (if b (do c))} (quote (if p (do q)))]))"
+    },
+    {
+      "id": "walk-template-expansion",
+      "source": "(walk/macroexpand-all '(tmpl/do-template [x] (when x x) a b))",
+      "expected": "(do (if a (do a)) (if b (do b)))"
+    },
+    {
+      "id": "library-data-EqualityPartition",
+      "source": "(satisfies? data/EqualityPartition (DiffValue. 3))",
+      "expected": "true"
+    },
+    {
+      "id": "library-data-Diff",
+      "source": "(satisfies? data/Diff (DiffValue. 3))",
+      "expected": "true"
+    },
+    {
+      "id": "library-data-equality-partition",
+      "source": "[(data/equality-partition (DiffValue. 3)) (data/equality-partition nil) (data/equality-partition {}) (data/equality-partition #{1}) (data/equality-partition '(1)) (data/equality-partition \"a\")]",
+      "expected": "[:custom :atom :map :set :sequential :atom]"
+    },
+    {
+      "id": "library-data-diff-similar",
+      "source": "[(data/diff-similar (DiffValue. 1) (DiffValue. 2)) (data/diff-similar {:x 1} {:x 2}) (data/diff-similar [1 2] [2 2])]",
+      "expected": "[[1 2 :custom] ({:x 1} {:x 2} nil) [[1] [2] [nil 2]]]"
+    },
+    {
+      "id": "data-diff-custom",
+      "source": "[(data/diff {:v (DiffValue. 3)} {:v (DiffValue. 7)}) (nil? (last (data/diff 1 (DiffValue. 4)))) (data/diff nil 2)]",
+      "expected": "[({:v 3} {:v 7} {:v :custom}) true [nil 2 nil]]"
+    },
+    {
+      "id": "reducers-custom",
+      "source": "(let [x (reify IReduce (-reduce [_ f] (f 1 5)) (-reduce [_ f init] (f (f init 1) 5)))] [(r/reduce + (r/map (fn [n] (* 2 n)) x)) (r/reduce + 9 x) (r/fold + x)])",
+      "oracle": "suss",
+      "why": "Suss custom reducibles implement IReduce, equivalent to JVM CollReduce.",
+      "expected": "[12 15 6]"
+    },
+    {
+      "id": "reducers-invalid",
+      "source": "(try (r/fold 0 + + [1]) (catch :default _ :invalid))",
+      "oracle": "suss",
+      "why": "Reject nonpositive vector thresholds before recursively splitting. JVM has no termination guarantee for this input.",
+      "expected": ":invalid"
     }
   ]
 }

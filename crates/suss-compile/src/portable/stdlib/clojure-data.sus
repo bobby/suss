@@ -39,17 +39,37 @@
       [nil nil nil]
       ks)))
 
+(defprotocol EqualityPartition
+  (equality-partition [x]))
+
+(defprotocol Diff
+  (diff-similar [a b]))
+
 (def diff
-  (fn diff [a b]
+  (fn [a b]
     (cond
       (= a b) [nil nil a]
-      (and (set? a) (set? b))
+      (= (equality-partition a) (equality-partition b)) (diff-similar a b)
+      :else [a b nil])))
+
+(extend-type default
+  EqualityPartition
+  (equality-partition [x]
+    (cond
+      (set? x) :set
+      (map? x) :map
+      (or (sequential? x) (array? x)) :sequential
+      :else :atom))
+  Diff
+  (diff-similar [a b]
+    (cond
+      (set? a)
       [(not-empty (sets/difference a b))
        (not-empty (sets/difference b a))
        (not-empty (sets/intersection a b))]
-      (and (map? a) (map? b))
+      (map? a)
       (diff-associative diff a b (sets/union (set (keys a)) (set (keys b))))
-      (and (sequential? a) (sequential? b))
+      (or (sequential? a) (array? a))
       (let [a (vec a) b (vec b)]
         (mapv vectorize (diff-associative diff a b (range (max (count a) (count b))))))
       :else [a b nil])))
