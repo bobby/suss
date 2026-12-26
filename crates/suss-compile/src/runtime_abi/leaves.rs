@@ -242,6 +242,7 @@ scalars! {
     DisableBinding => "binding-disable" (1) -> Value effects true;
     DeclareBinding => "binding-declare" (1) -> Value effects true;
     HashUnencodedChars "hash-unencoded-chars" => "hash-unencoded-chars" (1) -> Number effects true;
+    BindingGetterEligible "binding-getter-eligible?" => "binding-getter-eligible?" (1) -> Bool effects true;
     BindingGetterUnboundInit "binding-getter-unbound-init!" => "binding-getter-unbound-init!" (2) -> Value effects true;
     BindingGetterRootSet "binding-getter-root-set!" => "binding-getter-root-set!" (3) -> Value effects true;
     BindingScopeInvoke "binding-scope-invoke" => "binding-scope-invoke" (2) -> Value effects true;

@@ -139,6 +139,13 @@ pub(super) fn functions(b: &mut Builder) -> Entries {
             LocalGet(2), RefCastNonNull(HeapType::Concrete(BINDING)), LocalGet(1),
             StructSet { struct_type_index: BINDING, field_index: 2 }, End, LocalGet(0),
         ]);
+    // Eligibility is a cell flag. Mutating Var metadata cannot enable it.
+    b.function_with_locals("binding-getter-eligible?", &[VALUE], &[VALUE],
+        &[(1, VALUE)], &[
+            LocalGet(0), Call(getter_cell), LocalTee(1), RefIsNull,
+            If(BlockType::Result(VALUE)), sentinel_value(FALSE),
+            Else, LocalGet(1), Call(b.names["binding-eligible"]), End,
+        ]);
     b.function_with_locals("binding-getter-macro?", &[VALUE], &[ValType::I32],
         &[(1, VALUE)], &[
             LocalGet(0), Call(getter_cell), LocalTee(1), RefIsNull,

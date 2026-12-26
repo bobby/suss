@@ -15128,7 +15128,7 @@ reduces them without incurring seq initialization"
         (if s
           (let [entry (first s) v (key entry)]
             (when-not (var? v) (throw (ex-info "Expected a Var" {:key v})))
-            (when (and dynamic (not (:dynamic (meta v))))
+            (when (and dynamic (not (suss.bootstrap/binding-getter-eligible? (.-val v))))
               (throw (ex-info "Can't dynamically bind non-dynamic var" {:var v})))
             (aset entries i (.-val v))
             (aset entries (+ i 2) (val entry))

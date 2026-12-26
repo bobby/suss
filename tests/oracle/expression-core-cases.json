@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "364b329f9a0d4219101da55baebb358b83ac54022e56d67da91f6559e876f438",
+  "cases-sha256": "5f32487e7f2361a9a1ac4abe1b8a1e90927895bb49871bf3c481ae0f82b63551",
   "cases": [
     {
       "id": "expression-core-00",
@@ -290,12 +290,12 @@
     },
     {
       "id": "subs-both-bounds",
-      "source": "(subs \"a😀z\" 1 3)",
-      "expected": "\"😀\""
+      "source": "(subs \"a\ud83d\ude00z\" 1 3)",
+      "expected": "\"\ud83d\ude00\""
     },
     {
       "id": "subs-code-unit",
-      "source": "(subs \"a😀z\" 2 3)",
+      "source": "(subs \"a\ud83d\ude00z\" 2 3)",
       "expected-utf16": [
         34,
         56832,
@@ -476,8 +476,8 @@
     },
     {
       "id": "library-string-capitalize",
-      "source": "(string/capitalize \"hÉLLO\")",
-      "expected": "\"Héllo\""
+      "source": "(string/capitalize \"h\u00c9LLO\")",
+      "expected": "\"H\u00e9llo\""
     },
     {
       "id": "library-string-ends-with?",
@@ -496,7 +496,7 @@
     },
     {
       "id": "library-string-index-of",
-      "source": "[(string/index-of \"😀a\" \"a\") (string/index-of \"ababa\" \"ba\" 2) (string/index-of \"\" \"\" 3)]",
+      "source": "[(string/index-of \"\ud83d\ude00a\" \"a\") (string/index-of \"ababa\" \"ba\" 2) (string/index-of \"\" \"\" 3)]",
       "expected": "[2 3 0]"
     },
     {
@@ -511,8 +511,8 @@
     },
     {
       "id": "library-string-lower-case",
-      "source": "(string/lower-case \"ÁBCİ\")",
-      "expected": "\"ábci̇\""
+      "source": "(string/lower-case \"\u00c1BC\u0130\")",
+      "expected": "\"\u00e1bci\u0307\""
     },
     {
       "id": "library-string-re-quote-replacement",
@@ -531,8 +531,8 @@
     },
     {
       "id": "library-string-reverse",
-      "source": "(string/reverse \"A😀B\")",
-      "expected": "\"B😀A\""
+      "source": "(string/reverse \"A\ud83d\ude00B\")",
+      "expected": "\"B\ud83d\ude00A\""
     },
     {
       "id": "library-string-split",
@@ -571,7 +571,7 @@
     },
     {
       "id": "library-string-upper-case",
-      "source": "(string/upper-case \"straße\")",
+      "source": "(string/upper-case \"stra\u00dfe\")",
       "expected": "\"STRASSE\""
     },
     {
@@ -661,8 +661,8 @@
     },
     {
       "id": "library-string-sigma",
-      "source": "(mapv string/lower-case [\"ΟΣ\" \"Σ\" \"ΟΣΟΣ\" \"ΌΣ\" \"ΌΣ́Α\" \"Ο.Σ\" \"ΟΣ Β\"])",
-      "expected": "[\"ος\" \"σ\" \"οσος\" \"ός\" \"όσ́α\" \"ο.ς\" \"ος β\"]"
+      "source": "(mapv string/lower-case [\"\u039f\u03a3\" \"\u03a3\" \"\u039f\u03a3\u039f\u03a3\" \"\u039f\u0301\u03a3\" \"\u039f\u0301\u03a3\u0301\u0391\" \"\u039f.\u03a3\" \"\u039f\u03a3 \u0392\"])",
+      "expected": "[\"\u03bf\u03c2\" \"\u03c3\" \"\u03bf\u03c3\u03bf\u03c2\" \"\u03bf\u0301\u03c2\" \"\u03bf\u0301\u03c3\u0301\u03b1\" \"\u03bf.\u03c2\" \"\u03bf\u03c2 \u03b2\"]"
     },
     {
       "id": "library-expand-invalid-binding",
@@ -1121,7 +1121,7 @@
     },
     {
       "id": "migration-chars",
-      "source": "[(char? \"a\") (string? \\a) (= \\a \"a\") (pr-str \\a) (count \"😀\")]",
+      "source": "[(char? \"a\") (string? \\a) (= \\a \"a\") (pr-str \\a) (count \"\ud83d\ude00\")]",
       "oracle": "suss",
       "why": "The Suss design represents each character as a one-unit UTF-16 string.",
       "expected": "[true true true \"\\\"a\\\"\" 2]"
@@ -1645,8 +1645,8 @@
     },
     {
       "id": "io-lines",
-      "source": "(with-in-str \"a\\rb\\nc\\r\\n\\r\\n🚲\\n\" (vec (repeatedly 6 read-line)))",
-      "expected": "[\"a\" \"b\" \"c\" \"\" \"🚲\" nil]"
+      "source": "(with-in-str \"a\\rb\\nc\\r\\n\\r\\n\ud83d\udeb2\\n\" (vec (repeatedly 6 read-line)))",
+      "expected": "[\"a\" \"b\" \"c\" \"\" \"\ud83d\udeb2\" nil]"
     },
     {
       "id": "io-empty",
@@ -1729,8 +1729,8 @@
     },
     {
       "id": "pprint-escape",
-      "source": "(pp/write [\"a\\nb\" \"λ🚲\" \"\\\\\\\"\"] :stream nil :right-margin 8)",
-      "expected": "\"[\\\"a\\\\nb\\\"\\n \\\"λ🚲\\\"\\n \\\"\\\\\\\\\\\\\\\"\\\"]\""
+      "source": "(pp/write [\"a\\nb\" \"\u03bb\ud83d\udeb2\" \"\\\\\\\"\"] :stream nil :right-margin 8)",
+      "expected": "\"[\\\"a\\\\nb\\\"\\n \\\"\u03bb\ud83d\udeb2\\\"\\n \\\"\\\\\\\\\\\\\\\"\\\"]\""
     },
     {
       "id": "pprint-capture",
@@ -1749,8 +1749,8 @@
     },
     {
       "id": "pprint-table",
-      "source": "(with-out-str (pp/print-table []) (pp/print-table [{:a 1} {:a 42}]) (pp/print-table [:a :b] [{:b \"λ\"} {:a 23 :b \"long\"}]))",
-      "expected": "\"\\n| :a |\\n|----|\\n|  1 |\\n| 42 |\\n\\n| :a |   :b |\\n|----+------|\\n|    |    λ |\\n| 23 | long |\\n\""
+      "source": "(with-out-str (pp/print-table []) (pp/print-table [{:a 1} {:a 42}]) (pp/print-table [:a :b] [{:b \"\u03bb\"} {:a 23 :b \"long\"}]))",
+      "expected": "\"\\n| :a |\\n|----|\\n|  1 |\\n| 42 |\\n\\n| :a |   :b |\\n|----+------|\\n|    |    \u03bb |\\n| 23 | long |\\n\""
     },
     {
       "id": "pprint-dispatch",
@@ -2086,11 +2086,18 @@
     },
     {
       "id": "portable-binding-implicit",
-      "source": "(binding [*print-meta* true] (boolean (some (fn [[v flag]] (and (= (:name (meta v)) '*print-meta*) flag)) (get-thread-bindings))))"
+      "source": "(binding [*print-meta* true] (boolean (some (fn [[v flag]] (and (= (:name (meta v)) '*print-meta*) flag)) (get-thread-bindings))))",
+      "expected": "true"
     },
     {
       "id": "portable-roots-invalid",
-      "source": "(let [v #'portable-root] [(try (with-redefs-fn {v 1 :bad 2} (fn [] :wrong)) (catch :default _ :bad-key)) portable-root])"
+      "source": "(let [v #'portable-root] [(try (with-redefs-fn {v 1 :bad 2} (fn [] :wrong)) (catch :default _ :bad-key)) portable-root])",
+      "expected": "[:bad-key 10]"
+    },
+    {
+      "id": "portable-scope-metadata",
+      "source": "(let [v #'portable-root orig (meta v)] (try (alter-meta! v assoc :dynamic true) (with-bindings {v 3} :wrong) (catch :default _ :rejected) (finally (reset-meta! v orig))))",
+      "expected": ":rejected"
     }
   ]
 }
