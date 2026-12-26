@@ -33,7 +33,9 @@ Use [clojure.edn](read-string.md) for data-only parsing.
   and then recursively visits its expansion, even inside nested quotes.
   It uses the same caller environment, expansion limits and generated
   forms as [macroexpand](compiled-repl-macros.md#inspecting-quoted-forms).
-  Pass a quoted form. Indirect invocation throws because runtime values
+  Keys that become equal during expansion collapse as in `into`. The
+  last value wins. The walk resolves quoted macro names independently
+  of surrounding local bindings. Pass a quoted form. Indirect invocation throws because runtime values
   have no compiler environment.
   Suss considers `(cons 1 [2 3])` a list, so `walk` rebuilds it with `list`.
   JVM Clojure treats it as a sequence. Compare the elements when writing
@@ -79,7 +81,7 @@ reduction. `map`, `mapcat`, `filter`, `remove` and `flatten` preserve folding.
 
 `fold` calls `(coll-fold coll n combinef reducef)` with a default threshold
 of 512. Vectors split in half until each leaf has at most n values.
-Use a positive threshold. The leaves start with `(combinef)` and combine
+Use a threshold of at least one. The leaves start with `(combinef)` and combine
 left to right in tree order. Supply an associative combiner with an identity,
 for example `(r/monoid into vector)`. Other collections use one serial
 reduction unless they implement `CollFold`. A reduced result stops its
@@ -92,6 +94,10 @@ it. Use `foldcat` to build a collection, `(r/cat ctor)` for another identity
 constructor, or `(r/cat left right)` to concatenate counted, reducible,
 seqable pieces. Prefer `cat` over the raw `->Cat` constructor, which trusts
 the supplied count. Consume the result with `seq`, `count` or `r/reduce`.
+For indexing, sequential equality or printed vector syntax use `(vec (seq result))`.
+A reduced value stops the current child in `cat` or `flatten`. Each child
+unwraps its own result. `mapcat` also stops the enclosing
+reduction.
 
 ## Math
 

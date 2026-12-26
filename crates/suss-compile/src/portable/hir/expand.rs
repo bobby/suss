@@ -94,7 +94,11 @@ impl Analyzer<'_> {
         if let Some(message) = self.inspect_form(&mut expanded, context, mode)? {
             return Ok(self.language_error(form, message));
         }
-        self.quote_data(&expanded, 0)
+        if mode == Inspection::Recursive {
+            self.quote_walk_result(&expanded)
+        } else {
+            self.quote_data(&expanded, 0)
+        }
     }
 
     /// The pre-order traversal used by clojure.walk/macroexpand-all also
@@ -108,7 +112,9 @@ impl Analyzer<'_> {
     ) -> Result<Option<String>, Diagnostic> {
         while let Kind::List(call) = &current.kind {
             let Some(Form { kind: Kind::Symbol(symbol), .. }) = call.first() else { break };
-            if symbol.namespace.is_none()
+            // A recursive walk considers the quoted tree as data. A
+            // lexical binding outside that tree cannot shadow a macro in it.
+            if mode != Inspection::Recursive && symbol.namespace.is_none()
                 && (self.locals.contains_key(&symbol.name) || self.fields.contains_key(&symbol.name))
             {
                 break;

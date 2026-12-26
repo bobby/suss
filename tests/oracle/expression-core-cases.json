@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "25ced881f1c153a8afa48c1b35e195f1be0ebcbd01df54662e8607a15983f80e",
+  "cases-sha256": "c813fa9ec133abd9817378a21ae9ecfb32eb8d7afa4c4dd3cf443f440cdd1b57",
   "cases": [
     {
       "id": "expression-core-00",
@@ -2402,11 +2402,51 @@
       "expected": "[12 15 6]"
     },
     {
+      "id": "library-check-cat-left",
+      "source": "(let [s (atom [])] [(r/reduce (fn [acc x] (swap! s conj x) (if (= x 2) (reduced acc) (conj acc x))) [] (r/cat [1 2] [3 4])) @s])",
+      "expected": "[[1 3 4] [1 2 3 4]]"
+    },
+    {
+      "id": "library-check-flatten-early",
+      "source": "(let [s (atom [])] [(r/reduce (fn [acc x] (swap! s conj x) (if (= x 2) (reduced acc) (conj acc x))) [] (r/flatten [[1 2] [3 4]])) @s])",
+      "expected": "[[1 3 4] [1 2 3 4]]"
+    },
+    {
+      "id": "library-check-reducer-init",
+      "source": "(let [s (atom [])] [(reduce (fn ([] (swap! s conj :init) 0) ([x y] (+ x y))) (r/reducer [1 2 3] (fn [rf] (swap! s conj :transform) rf))) @s])",
+      "expected": "[6 [:init :transform]]"
+    },
+    {
+      "id": "library-check-folder-init",
+      "source": "(let [s (atom [])] [(reduce (fn ([] (swap! s conj :init) 0) ([x y] (+ x y))) (r/folder [1 2 3] (fn [rf] (swap! s conj :transform) rf))) @s])",
+      "expected": "[6 [:transform :init]]"
+    },
+    {
+      "id": "library-check-walk-collision",
+      "source": "(walk/macroexpand-all '#{(when true 1) (if true (do 1))})",
+      "expected": "#{(if true (do 1))}"
+    },
+    {
+      "id": "library-check-walk-map-collision",
+      "source": "(walk/macroexpand-all '{(when true 1) :a (if true (do 1)) :b})",
+      "expected": "{(if true (do 1)) :b}"
+    },
+    {
+      "id": "library-check-shadow-macro",
+      "source": "(let [when :local] (walk/macroexpand-all '(when ok (when x y))))",
+      "expected": "(if ok (do (if x (do y))))"
+    },
+    {
+      "id": "library-check-diff-array",
+      "source": "(data/diff (object-array [1 2]) [1 3])",
+      "expected": "[[nil 2] [nil 3] [1]]"
+    },
+    {
       "id": "reducers-invalid",
-      "source": "(try (r/fold 0 + + [1]) (catch :default _ :invalid))",
+      "source": "(mapv (fn [n] (try (r/fold n + + [1]) (catch :default _ :invalid))) [0 0.5])",
       "oracle": "suss",
-      "why": "Reject nonpositive vector thresholds before recursively splitting. JVM has no termination guarantee for this input.",
-      "expected": ":invalid"
+      "why": "Vector splitting must make progress. JVM has no termination guarantee for thresholds below one.",
+      "expected": "[:invalid :invalid]"
     }
   ]
 }

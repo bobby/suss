@@ -14,6 +14,13 @@
 //! This is original Rust lowering; the source-backed core owns the actual types.
 use super::*;
 
+#[derive(Clone, Copy, PartialEq)]
+enum Quotation {
+    Literal,
+    Reader,
+    WalkResult,
+}
+
 impl Analyzer<'_> {
     pub(super) fn identifier_literal(
         &mut self,
@@ -107,29 +114,32 @@ impl Analyzer<'_> {
         ))
     }
     pub(super) fn quote_data(&mut self, form: &Form, depth: usize) -> Result<Hir, Diagnostic> {
-        self.quote_data_impl(form, depth, false)
+        self.quote_data_impl(form, depth, Quotation::Literal)
+    }
+    pub(super) fn quote_walk_result(&mut self, form: &Form) -> Result<Hir, Diagnostic> {
+        self.quote_data_impl(form, 0, Quotation::WalkResult)
     }
     /// Native form transport uses the same lowering while retaining reader data
     /// that the pinned compiler elides from ordinary runtime quoted constants.
     pub(super) fn quote_form_data(&mut self, form: &Form) -> Result<Hir, Diagnostic> {
-        self.quote_data_impl(form, 0, true)
+        self.quote_data_impl(form, 0, Quotation::Reader)
     }
     fn quote_data_impl(
         &mut self,
         form: &Form,
         depth: usize,
-        reader_data: bool,
+        mode: Quotation,
     ) -> Result<Hir, Diagnostic> {
         self.expander.charge_expansion_work(1, form.span.clone())?;
         stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || {
-            self.quote_data_inner(form, depth, reader_data)
+            self.quote_data_inner(form, depth, mode)
         })
     }
     fn quote_data_inner(
         &mut self,
         form: &Form,
         depth: usize,
-        reader_data: bool,
+        mode: Quotation,
     ) -> Result<Hir, Diagnostic> {
         if !form.metadata.is_empty() {
             if !matches!(
@@ -148,8 +158,8 @@ impl Analyzer<'_> {
             }
             let mut bare = form.clone();
             bare.metadata.clear();
-            let value = self.quote_data_impl(&bare, depth, reader_data)?;
-            return self.attach_data_metadata(form, value, depth, reader_data);
+            let value = self.quote_data_impl(&bare, depth, mode)?;
+            return self.attach_data_metadata(form, value, depth, mode == Quotation::Reader);
         }
         match &form.kind {
             Kind::NativeConstant { owner, index } => self.native_constant(form, *owner, *index),
@@ -176,7 +186,7 @@ impl Analyzer<'_> {
             Kind::Vector(items) => {
                 let entries = items
                     .iter()
-                    .map(|item| self.quote_data_impl(item, depth + 1, reader_data))
+                    .map(|item| self.quote_data_impl(item, depth + 1, mode))
                     .collect::<Result<Vec<_>, _>>()?;
                 self.vector_values(form, entries)
             }
@@ -189,16 +199,27 @@ impl Analyzer<'_> {
                 }
                 let entries = items
                     .iter()
-                    .map(|item| self.quote_data_impl(item, depth + 1, reader_data))
+                    .map(|item| self.quote_data_impl(item, depth + 1, mode))
                     .collect::<Result<Vec<_>, _>>()?;
-                self.map_values(form, items, entries)
+                // Unlike reader literals, clojure.walk reconstructs data
+                // through into. Expanded keys may now be equal.
+                if mode == Quotation::WalkResult {
+                    let constructor = if items.len() <= 16 { "array-map" } else { "hash-map" };
+                    self.core_helper_call(form, constructor, entries)
+                } else {
+                    self.map_values(form, items, entries)
+                }
             }
             Kind::Set(items) => {
                 let entries = items
                     .iter()
-                    .map(|item| self.quote_data_impl(item, depth + 1, reader_data))
+                    .map(|item| self.quote_data_impl(item, depth + 1, mode))
                     .collect::<Result<Vec<_>, _>>()?;
-                self.set_values(form, entries)
+                if mode == Quotation::WalkResult {
+                    self.core_helper_call(form, "hash-set", entries)
+                } else {
+                    self.set_values(form, entries)
+                }
             }
             Kind::List(items) => {
                 let symbol = suss_reader::Symbol {
@@ -215,7 +236,7 @@ impl Analyzer<'_> {
                 };
                 let arguments = items
                     .iter()
-                    .map(|value| self.quote_data_impl(value, depth + 1, reader_data))
+                    .map(|value| self.quote_data_impl(value, depth + 1, mode))
                     .collect::<Result<Vec<_>, _>>()?;
                 Ok(Hir {
                     source: None,
@@ -234,7 +255,7 @@ impl Analyzer<'_> {
                 };
                 let entries = items
                     .iter()
-                    .map(|item| self.quote_data_impl(item, depth + 1, reader_data))
+                    .map(|item| self.quote_data_impl(item, depth + 1, mode))
                     .collect::<Result<Vec<_>, _>>()?;
                 let elements = self.vector_values(target, entries)?;
                 self.queue_value(form, elements, items.is_empty())
@@ -368,6 +389,8 @@ impl Analyzer<'_> {
         let empty = self.map_values(form, &[], vec![])?;
         let mut result = self.fresh_binding(form, empty);
         let mut bindings = vec![result.clone()];
+        // Metadata itself is not traversed by clojure.walk.
+        let mode = if reader_data { Quotation::Reader } else { Quotation::Literal };
         let mut retained = reader_data;
         // Reader-data merging precedes construction. Actual source -assoc
         // supplies equality of the resulting compiled runtime keys.
@@ -378,8 +401,8 @@ impl Analyzer<'_> {
             normalize_metadata_key(&mut pair[0], true, &mut |work| {
                 self.expander.charge_expansion_work(work, form.span.clone())
             })?;
-            let key = self.quote_data_impl(&pair[0], depth + 2, reader_data)?;
-            let item = self.quote_data_impl(&pair[1], depth + 2, reader_data)?;
+            let key = self.quote_data_impl(&pair[0], depth + 2, mode)?;
+            let item = self.quote_data_impl(&pair[1], depth + 2, mode)?;
             let previous = self.local(form, result.id);
             let next = self.data_core_call(form, "-assoc", vec![previous, key, item])?;
             result = self.fresh_binding(form, next);

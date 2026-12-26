@@ -39,9 +39,9 @@
     (cond
       (nil? coll) (combinef)
       (vector? coll)
-      (if (pos? n)
+      (if (>= n 1)
         (foldvec coll n combinef reducef)
-        (throw (ex-info "Expected a positive fold threshold" {:n n})))
+        (throw (ex-info "Expected a fold threshold of at least one" {:n n})))
       :else (reduce reducef (combinef) coll))))
 
 (def fold
@@ -56,7 +56,7 @@
   (fn [coll xf]
     (reify
       IReduce
-      (-reduce [_ f] (clojure.core/reduce (xf f) (f) coll))
+      (-reduce [this f] (-reduce this f (f)))
       (-reduce [_ f init] (clojure.core/reduce (xf f) init coll)))))
 
 (def folder
@@ -127,7 +127,7 @@
            ([] (step))
            ([r x]
             (if (sequential? x)
-              (clojure.core/reduce (preserving-reduced step) r (flatten x))
+              (clojure.core/reduce step r (flatten x))
               (step r x)))))))))
 
 (def take-while
@@ -173,8 +173,8 @@
   IReduce
   (-reduce [this f] (-reduce this f (f)))
   (-reduce [_ f init]
-    (let [result (clojure.core/reduce (preserving-reduced f) init left)]
-      (if (reduced? result) @result (clojure.core/reduce f result right))))
+    ;; As in the JVM implementation, each child unwraps its own Reduced.
+    (clojure.core/reduce f (clojure.core/reduce f init left) right))
   CollFold
   (coll-fold [_ n combinef reducef]
     (combinef (coll-fold left n combinef reducef)
