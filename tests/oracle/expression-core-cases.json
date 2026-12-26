@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "cf5f98c9bb64cd35055a9e2f292d806db3518a4750d155e4460011bca71e6b7f",
+  "cases-sha256": "8851268056bdde03e8827cb8d23b8f45e7371552f69779a91ffaa8649d8f89d9",
   "cases": [
     {
       "id": "expression-core-00",
@@ -1768,6 +1768,31 @@
       "oracle": "suss",
       "why": "Portable writers implement IWriter in place of java.io.Writer.",
       "expected": "[:write \"[1 2]\\n\" \"ok\"]"
+    },
+    {
+      "id": "io-tag-reentry",
+      "source": "(with-in-str \"#t 1 rest\\nend\" [(clojure.edn/read {:readers {'t (fn [x] [x (read-line)])}} *in*) (read-line)])",
+      "expected": "[[1 \" rest\"] \"end\"]"
+    },
+    {
+      "id": "io-nested-forms",
+      "source": "(binding [*data-readers* {'twice (fn [x] [x (read)])}] (with-in-str \"#twice 1 #twice 2 3 4\" [(read) (read)]))",
+      "expected": "[[1 [2 3]] 4]"
+    },
+    {
+      "id": "pprint-nested-dispatch",
+      "source": "(let [seen (atom []) out (pp/write [:private {:k :hidden}] :stream nil :dispatch (fn [x] (swap! seen conj (if (coll? x) :collection x)) (if (keyword? x) (print \"REDACTED\") (pp/simple-dispatch x))))] [out @seen])",
+      "expected": "[\"[REDACTED {REDACTED REDACTED}]\" [:collection :private :collection :k :hidden]]"
+    },
+    {
+      "id": "pprint-adjacent",
+      "source": "(mapv (fn [w] [(pp/write [[1 2 3] [4 5 6]] :stream nil :right-margin w) (pp/write {:a [1 2] :b 3} :stream nil :right-margin w)]) [6 7 8 9 10 11])",
+      "expected": "[[\"[[1\\n  2\\n  3]\\n [4\\n  5\\n  6]]\" \"{:a\\n [1\\n  2],\\n :b 3}\"] [\"[[1\\n  2\\n  3]\\n [4\\n  5\\n  6]]\" \"{:a\\n [1\\n  2],\\n :b 3}\"] [\"[[1\\n  2\\n  3]\\n [4\\n  5\\n  6]]\" \"{:a\\n [1 2],\\n :b 3}\"] [\"[[1 2 3]\\n [4 5 6]]\" \"{:a\\n [1 2],\\n :b 3}\"] [\"[[1 2 3]\\n [4 5 6]]\" \"{:a\\n [1 2],\\n :b 3}\"] [\"[[1 2 3]\\n [4 5 6]]\" \"{:a [1 2],\\n :b 3}\"]]"
+    },
+    {
+      "id": "pprint-shorthand",
+      "source": "(pp/write '(quote [1 2]) :stream nil :level 0)",
+      "expected": "\"'#\""
     }
   ]
 }

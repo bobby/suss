@@ -15015,47 +15015,51 @@ reduces them without incurring seq initialization"
     (when closed (throw (ex-info "Text resource is closed" {})))))
 
 (def ^:private read-text-form
-  (fn [text offset opts edn]
-    (let [mode (when-not edn (:read-cond opts))
+  (fn [text cursor opts edn]
+    ;; Tag readers can re-enter this reader. Publish the live parser state
+    ;; and propagate nested progress into its parent even on an exception.
+    (let [parent @cursor
+          mode (when-not edn (:read-cond opts))
           features (when (= mode :allow) (into #{:suss :default} (:features opts)))
           st (reader-state text edn mode features
                            (when edn (:readers opts)) (when edn (:default opts)))]
-      (aset st 1 @offset)
+      (aset st 1 (aget parent 1))
+      (vreset! cursor st)
       (try (reader-read st opts)
-           (finally (vreset! offset (aget st 1)))))))
+           (finally (aset parent 1 (aget st 1)) (vreset! cursor parent))))))
 
 (def ^:private text-line
-  (fn [text offset]
-    (let [start @offset n (.-length text)]
+  (fn [text cursor]
+    (let [start (aget @cursor 1) n (.-length text)]
       (when (< start n)
         (loop [i start]
           (if (= i n)
-            (do (vreset! offset n) (subs text start))
+            (do (aset @cursor 1 n) (subs text start))
             (let [unit (.charCodeAt text i)]
               (if (or (= unit 10) (= unit 13))
-                (do (vreset! offset (if (and (= unit 13) (< (inc i) n)
+                (do (aset @cursor 1 (if (and (= unit 13) (< (inc i) n)
                                              (= 10 (.charCodeAt text (inc i))))
                                       (+ i 2) (inc i)))
                     (subs text start i))
                 (recur (inc i))))))))))
 
-(deftype TextReader [text offset ^:mutable closed]
+(deftype TextReader [text cursor ^:mutable closed]
   ITextSource
   (-slurp [_]
     (check-open closed)
-    (let [remaining (subs text @offset)]
-      (vreset! offset (.-length text))
+    (let [remaining (subs text (aget @cursor 1))]
+      (aset @cursor 1 (.-length text))
       (set! closed true)
       remaining))
   Object
-  (readLine [_] (check-open closed) (text-line text offset))
-  (readForm [_ opts edn] (check-open closed) (read-text-form text offset opts edn))
+  (readLine [_] (check-open closed) (text-line text cursor))
+  (readForm [_ opts edn] (check-open closed) (read-text-form text cursor opts edn))
   (close [_] (set! closed true) nil))
 
 (def string-reader
   (fn [s]
     (when-not (string? s) (throw (ex-info "Expected a string" {})))
-    (TextReader. s (volatile! 0) false)))
+    (TextReader. s (volatile! (array nil 0)) false)))
 
 (def ^:dynamic *in* nil)
 (def read-line (fn [] (.readLine *in*)))

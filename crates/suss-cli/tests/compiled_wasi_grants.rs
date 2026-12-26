@@ -118,6 +118,7 @@ fn text_io_uses_granted_paths_and_checks_stream_completion() {
     assert!(imports.iter().any(|name| name.starts_with("wasi:filesystem/preopens")), "{imports:?}");
     let data = root.join("data");
     fs::create_dir(&data).unwrap();
+    fs::write(data.join("cancel.txt"), "cancel this read").unwrap();
     fs::write(data.join("empty.txt"), "").unwrap();
     // The four-byte scalar straddles the 16-byte stream read boundary.
     fs::write(data.join("input.txt"), "123456789012345🙂λ中").unwrap();
@@ -129,6 +130,7 @@ fn text_io_uses_granted_paths_and_checks_stream_completion() {
     assert_eq!(app.run(&[], "input.txt"), 0);
     assert_eq!(app.run(&ro, "input.txt"), 19);
     assert_eq!(app.run(&ro, "empty.txt"), 0);
+    assert_eq!(app.run(&ro, "cancel.txt"), 1);
     for input in ["bad.txt", "missing.txt", ".", "../outside.txt", "output.txt"] {
         assert_eq!(app.run(&ro, input), 99999, "{input}");
     }

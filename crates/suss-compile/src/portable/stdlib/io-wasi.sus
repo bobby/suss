@@ -4,41 +4,44 @@
   (:require [descriptor] [suss.result :as result] [suss.async] [suss.io.utf8 :as utf8])
   (:require-macros [suss.async :refer [future await]]))
 
-(defn- read-file [file]
-  (future
-    (let [[stream done] (descriptor/read-via-stream file 0)
-          completion (suss.wit.future/read done)]
-      (try
-        (loop [input stream data []]
-          (let [[items more] (await (suss.wit.stream/read input 16))
-                bytes (into data items)]
-            (if (= more [:none])
-              (do (result/unwrap! (await completion)) (utf8/decode bytes))
-              (recur (second more) bytes))))
-        (finally (suss.async/cancel! completion))))))
-
-(defn- write-file [file data append-mode]
-  (future
-    (let [[stream sent] (suss.wit.stream/write "u8" data)]
-      (try
-        (let [done (if append-mode
-                     (descriptor/append-via-stream file stream)
-                     (descriptor/write-via-stream file stream 0))]
-          (result/unwrap! (await (suss.wit.future/read done)))
-          (when-not (= [:sent (count data)] (await sent))
-            (throw (ex-info "Incomplete write" {})))
-          nil)
-        (finally (suss.async/cancel! sent))))))
-
+;; Keep the descriptor and stream operations in one task so cancellation
+;; cannot leave a child using the file after the parent releases it.
 (defn- transfer [directory name data append-mode]
   (future
     (let [writing (some? data)
           flags (cond (not writing) #{} append-mode #{:create} :else #{:create :truncate})
           permissions (if writing #{:write} #{:read})
-          opened (await (descriptor/open-at directory #{} name flags permissions))
+          request (descriptor/open-at directory #{} name flags permissions)
+          opened (try (await request)
+                      (catch :default e
+                        (suss.async/cancel! request)
+                        (await (suss.resource/await-borrows directory))
+                        (throw e)))
           file (result/unwrap! opened)]
       (try
-        (if writing (await (write-file file data append-mode)) (await (read-file file)))
+        (if writing
+          (let [[stream sent] (suss.wit.stream/write "u8" data)]
+            (try
+              (let [done (if append-mode
+                           (descriptor/append-via-stream file stream)
+                           (descriptor/write-via-stream file stream 0))
+                    completion (suss.wit.future/read done)]
+                (try (result/unwrap! (await completion))
+                     (finally (suss.async/cancel! completion)))
+                (when-not (= [:sent (count data)] (await sent))
+                  (throw (ex-info "Incomplete write" {})))
+                nil)
+              (finally (suss.async/cancel! sent))))
+          (let [[stream done] (descriptor/read-via-stream file 0)
+                completion (suss.wit.future/read done)]
+            (try
+              (loop [input stream data []]
+                (let [[items more] (await (suss.wit.stream/read input 16))
+                      bytes (into data items)]
+                  (if (= more [:none])
+                    (do (result/unwrap! (await completion)) (utf8/decode bytes))
+                    (recur (second more) bytes))))
+              (finally (suss.async/cancel! completion)))))
         (finally (suss.resource/close! file))))))
 
 (defn path [directory name]

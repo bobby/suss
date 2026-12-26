@@ -13,7 +13,12 @@
               (do (await (spit file "λ"))
                   (await (spit file "🙂" :append true)))
               nil)
-            (count (await (slurp file))))
+            (let [request (slurp file)]
+              (if (= input "cancel.txt")
+                ;; Exercise immediate close of the directory after cancellation.
+                (let [won (suss.async/cancel! request)]
+                  (try (await request) 99999 (catch :default _ (if won 1 99999))))
+                (count (await request)))))
           0)
         (catch :default e 99999)
         (finally (doseq [[dir name] dirs] (suss.resource/close! dir)))))))
