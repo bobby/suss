@@ -1,0 +1,78 @@
+;   Copyright (c) Rich Hickey. All rights reserved.
+;   The use and distribution terms for this software are covered by the
+;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;   which can be found in the file epl-v10.html at the root of this distribution.
+;   By using this software in any fashion, you are agreeing to be bound by
+;   the terms of this license.
+;   You must not remove this notice, or any other, from this software.
+
+
+;; Adapted from clojure/test.clj (Stuart Sierra), org.clojure/clojure 1.12.6.
+;; EPL-1.0, see runtime/core-import/epl-v10.html.
+(ns clojure.test
+  (:require [clojure.walk :as walk]))
+
+(defmacro with-test-out [& body]
+  `(binding [*out* clojure.test/*test-out*] ~@body))
+
+(defmacro testing [label & body]
+  `(binding [clojure.test/*testing-contexts* (conj clojure.test/*testing-contexts* ~label)]
+     ~@body))
+
+(defmacro deftest [name & body]
+  `(do
+     (def ~name (fn [] (clojure.test/test-var (var ~name))))
+     (alter-meta! (var ~name) assoc :test (fn [] ~@body))
+     (var ~name)))
+
+(defmacro deftest- [name & body]
+  `(clojure.test/deftest ~(vary-meta name assoc :private true) ~@body))
+
+(defmacro set-test [name & body]
+  `(alter-meta! (var ~name) assoc :test (fn [] ~@body)))
+
+(defmacro with-test [definition & body]
+  `(let [v# ~definition]
+     (alter-meta! v# assoc :test (fn [] ~@body))
+     v#))
+
+(defmacro run-test [name] `(clojure.test/run-test-var (var ~name)))
+
+(defmacro are [argv expr & args]
+  (let [width (count argv)]
+    (when-not (or (and (zero? width) (empty? args))
+                  (and (pos? width) (seq args) (zero? (mod (count args) width))))
+      (throw (ex-info "The number of args doesn't match are's argv." {:argv argv})))
+    (when (pos? width)
+      (cons 'do (mapv (fn [group]
+                        (list 'clojure.test/is (walk/postwalk-replace (zipmap argv group) expr)))
+                      (partition width args))))))
+
+;; Capture the result or exception before constructing the report. This
+;; also keeps user messages and reporter effects outside the tested try.
+(defmacro is
+  ([form] `(clojure.test/is ~form nil))
+  ([form msg]
+   (let [head (when (seq? form) (first form))
+         thrown (= 'thrown? head)
+         match (= 'thrown-with-msg? head)]
+     (if (or thrown match)
+       (let [kind (second form)
+             body (drop (if match 3 2) form)
+             pattern (when match (nth form 2))]
+         (when-not (or (= kind :default) (contains? '#{Throwable Exception java.lang.Exception java.lang.Throwable clojure.lang.ExceptionInfo ExceptionInfo} kind))
+           (throw (ex-info "Unsupported exception class in assertion" {:class kind})))
+         `(let [outcome# (try ~@body [:fail nil]
+                              (catch :default e#
+                                (if (or ~(not (contains? '#{clojure.lang.ExceptionInfo ExceptionInfo} kind))
+                                        (instance? suss.core/ExceptionInfo e#))
+                                  [(if (or ~(not match) (re-find ~pattern (ex-message e#))) :pass :fail) e#]
+                                  [:error e#])))]
+            (clojure.test/do-report {:type (first outcome#) :message ~msg
+                                     :expected '~form :actual (second outcome#)})
+            (second outcome#)))
+       `(let [outcome# (try (let [result# ~form] [(if result# :pass :fail) result#])
+                            (catch :default e# [:error e#]))]
+          (clojure.test/do-report {:type (first outcome#) :message ~msg
+                                   :expected '~form :actual (second outcome#)})
+          (when-not (= :error (first outcome#)) (second outcome#)))))))

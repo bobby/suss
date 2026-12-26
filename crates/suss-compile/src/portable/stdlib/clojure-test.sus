@@ -1,0 +1,127 @@
+;   Copyright (c) Rich Hickey. All rights reserved.
+;   The use and distribution terms for this software are covered by the
+;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;   which can be found in the file epl-v10.html at the root of this distribution.
+;   By using this software in any fashion, you are agreeing to be bound by
+;   the terms of this license.
+;   You must not remove this notice, or any other, from this software.
+
+
+;; Adapted from clojure/test.clj (Stuart Sierra), org.clojure/clojure 1.12.6.
+;; EPL-1.0, see runtime/core-import/epl-v10.html.
+(ns clojure.test
+  (:require [clojure.string :as str]))
+
+(def ^:dynamic *report-counters* nil)
+(def ^:dynamic *initial-report-counters* {:test 0 :pass 0 :fail 0 :error 0})
+(def ^:dynamic *testing-vars* ())
+(def ^:dynamic *testing-contexts* ())
+(def ^:dynamic *test-out* *out*)
+
+(def inc-report-counter
+  (fn [k]
+    (when *report-counters*
+      (dosync (commute *report-counters* update k inc)))))
+
+(def testing-vars-str
+  (fn [_] (str (reverse (map (fn [v] (:name (meta v))) *testing-vars*)))))
+
+(def testing-contexts-str
+  (fn [] (str/join " " (reverse *testing-contexts*))))
+
+(defmulti report :type)
+(defmethod report :default [m] (binding [*out* *test-out*] (prn m)))
+(defmethod report :pass [_] (inc-report-counter :pass))
+(defmethod report :begin-test-ns [m] (binding [*out* *test-out*] (println "\nTesting" (ns-name (:ns m)))))
+(defmethod report :end-test-ns [_] nil)
+(defmethod report :begin-test-var [_] nil)
+(defmethod report :end-test-var [_] nil)
+
+(def ^:private problem
+  (fn [label m]
+    (inc-report-counter (:type m))
+    (binding [*out* *test-out*]
+      (println (str "\n" label " in " (testing-vars-str m)))
+      (when (seq *testing-contexts*) (println (testing-contexts-str)))
+      (when-let [message (:message m)] (println message))
+      (println "expected:" (pr-str (:expected m)))
+      (println "  actual:" (pr-str (:actual m))))))
+(defmethod report :fail [m] (problem "FAIL" m))
+(defmethod report :error [m] (problem "ERROR" m))
+(defmethod report :summary [m]
+  (binding [*out* *test-out*]
+    (println "\nRan" (:test m) "tests containing" (+ (:pass m) (:fail m) (:error m)) "assertions.")
+    (println (str (:fail m) " failures, " (:error m) " errors."))))
+
+(def do-report (fn [event] (report event)))
+
+;; Namespace objects carry no mutable user metadata in Suss. Fixtures are
+;; scoped to the loaded namespace in this store and replaced on redefinition.
+(def ^:private fixtures (atom {}))
+(def use-fixtures
+  (fn [kind & fs]
+    (when-not (#{:once :each} kind)
+      (throw (ex-info "Expected :once or :each" {:kind kind})))
+    (swap! fixtures assoc-in [(ns-name *ns*) kind] fs)
+    nil))
+(def compose-fixtures (fn [a b] (fn [f] (a (fn [] (b f))))))
+(def join-fixtures (fn [fs] (reduce compose-fixtures (fn [f] (f)) fs)))
+
+(def ^:dynamic test-var
+  (fn [v]
+    (when-let [t (:test (meta v))]
+      (binding [*testing-vars* (conj *testing-vars* v)]
+        (do-report {:type :begin-test-var :var v})
+        (inc-report-counter :test)
+        (try (t)
+             (catch :default e
+               (do-report {:type :error :message "Uncaught exception, not in assertion."
+                           :expected nil :actual e})))
+        (do-report {:type :end-test-var :var v})))))
+
+(def test-vars
+  (fn [vars]
+    (doseq [[n vs] (group-by (fn [v] (:ns (meta v))) vars)]
+      (let [fs (get @fixtures (ns-name n))
+            once (join-fixtures (:once fs))
+            each (join-fixtures (:each fs))]
+        (once (fn []
+                (doseq [v vs]
+                  (when (:test (meta v))
+                    (each (fn [] (test-var v)))))))))))
+
+(def test-all-vars (fn [n] (test-vars (vals (ns-interns n)))))
+(def test-ns
+  (fn [n]
+    (binding [*report-counters* (ref *initial-report-counters*)]
+      (let [ns-obj (the-ns n)]
+        (do-report {:type :begin-test-ns :ns ns-obj})
+        (if-let [hook (find-var (symbol (str (ns-name ns-obj)) "test-ns-hook"))]
+          ((var-get hook))
+          (test-all-vars ns-obj))
+        (do-report {:type :end-test-ns :ns ns-obj}))
+      @*report-counters*)))
+
+(def run-tests
+  (fn run-tests
+    ([] (run-tests *ns*))
+    ([& namespaces]
+     (let [summary (assoc (apply merge-with + (map test-ns namespaces)) :type :summary)]
+       (do-report summary)
+       summary))))
+(def run-all-tests
+  (fn run-all-tests
+    ([] (apply run-tests (all-ns)))
+    ([re] (apply run-tests (filter (fn [n] (re-matches re (name (ns-name n)))) (all-ns))))))
+(def successful?
+  (fn [summary] (and (zero? (:fail summary 0)) (zero? (:error summary 0)))))
+(def run-test-var
+  (fn [v]
+    (binding [*report-counters* (ref *initial-report-counters*)]
+      (let [n (:ns (meta v))]
+        (do-report {:type :begin-test-ns :ns n})
+        (test-vars [v])
+        (do-report {:type :end-test-ns :ns n}))
+      (let [summary (assoc @*report-counters* :type :summary)]
+        (do-report summary)
+        summary))))
