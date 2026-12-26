@@ -68,7 +68,9 @@ SUSS_INPUT=output.txt suss run --dir-rw data::/data --env SUSS_INPUT out.wasm
 This writes λ and appends 🙂, then returns the UTF-16 length, 3. With
 `--dir` instead, the write fails and the example returns 99999. Missing
 directories return zero. Set `SUSS_INPUT` to a different filename to read
-it without writing. See the [text resource contract](../../docs/runtime/text-io.md).
+it without writing. The special name `cancel.txt` starts a read and cancels
+it after yielding once. A return value of 1 means cancellation was observed
+and the directory was released. See the [text resource contract](../../docs/runtime/text-io.md).
 
 ## Bind an ephemeral port
 

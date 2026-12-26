@@ -15,8 +15,9 @@
               nil)
             (let [request (slurp file)]
               (if (= input "cancel.txt")
-                ;; Exercise immediate close of the directory after cancellation.
-                (let [won (suss.async/cancel! request)]
+                ;; Let the transfer start before cancelling and closing.
+                (let [_ (await (future nil))
+                      won (suss.async/cancel! request)]
                   (try (await request) 99999 (catch :default _ (if won 1 99999))))
                 (count (await request)))))
           0)

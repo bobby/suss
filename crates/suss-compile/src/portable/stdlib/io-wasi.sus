@@ -11,12 +11,18 @@
     (let [writing (some? data)
           flags (cond (not writing) #{} append-mode #{:create} :else #{:create :truncate})
           permissions (if writing #{:write} #{:read})
+          complete (volatile! false)
           request (descriptor/open-at directory #{} name flags permissions)
-          opened (try (await request)
-                      (catch :default e
-                        (suss.async/cancel! request)
-                        (await (suss.resource/await-borrows directory))
-                        (throw e)))
+          ;; Task cancellation bypasses catch. Release the directory
+          ;; loan before the owner's finally can close the preopen.
+          opened (try
+                   (let [v (await request)]
+                     (vreset! complete true)
+                     v)
+                   (finally
+                     (when-not @complete
+                       (suss.async/cancel! request)
+                       (await (suss.resource/await-borrows directory)))))
           file (result/unwrap! opened)]
       (try
         (if writing
