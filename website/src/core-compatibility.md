@@ -7,8 +7,7 @@ Look up a name on this page to see which host dependencies it has, how
 its behavior changes and which alternatives work in a portable component.
 
 The [standard library guide](https://github.com/bobby/suss/blob/main/docs/runtime/standard-libraries.md)
-lists supported math operations, traversal examples and alternatives for the
-excluded namespace `clojure.pprint`. The [testing guide](https://github.com/bobby/suss/blob/main/docs/runtime/testing.md)
+covers math operations, tree traversal, text I/O and pretty printing. The [testing guide](https://github.com/bobby/suss/blob/main/docs/runtime/testing.md)
 covers the public `clojure.test` namespace.
 
 ## Differences from JVM Clojure
@@ -20,7 +19,7 @@ covers the public `clojure.test` namespace.
 | Numbers | Longs, doubles, BigInts, ratios and BigDecimals are distinct. `float` rounds to binary32 and returns a double. `double?` therefore accepts the result. JVM boxed classes and primitive overload selection have no portable equivalent. |
 | Namespaces | Use literal imports in the leading `ns` form. Interactive top-level `require` and `in-ns` affect following forms. There is no ambient classpath or runtime loading of a computed library. Macro and Runtime environments are separate. Reader conditionals select `:suss` and `:default` in source order. Neither `:clj` nor `:cljs` is selected automatically. |
 | Host interop | Java class names, constructors, reflection, monitors and static calls are unavailable. Use Suss types and protocols or declare a WIT import. Catch a portable error with `catch :default` and inspect `ex-data`. A JVM exception class cannot select a handler. |
-| Reading | `clojure.edn/read-string` reads data. Reader evaluation cannot run arbitrary code. `#inst` stores epoch milliseconds and prints in UTC. The portable value exposes milliseconds without a JVM Date object. |
+| Reading | `clojure.edn/read` and `clojure.edn/read-string` read data. Reader evaluation cannot run arbitrary code. `#inst` stores epoch milliseconds and prints in UTC. The portable value exposes milliseconds without a JVM Date object. |
 | Pattern matching | Use the portable regex engine and its match cursor. Java Pattern and Matcher methods and Java-specific extensions are outside the portable contract. |
 | Printing and formatting | `format` uses fixed decimal punctuation and supports a subset of the JVM formatter. Locale, date and scientific directives are unavailable. Output and elapsed time depend on host capabilities. |
 | Subvectors | A negative index in `assoc` always throws. Clojure can write outside the view when the translated index still falls inside the backing vector. See the [subvector decision](https://github.com/bobby/suss/blob/main/docs/design/suss-0.3.1.md#12-session-protocol-and-decisions). |

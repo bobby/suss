@@ -403,7 +403,13 @@ fn components_print_with_options_and_no_hidden_imports() {
     std::fs::write(
         root.path().join("src/app/printing.sus"),
         concat!(
-            "(ns app.printing)\n",
+            "(ns app.printing (:require [clojure.pprint :as pp] [clojure.edn]))\n",
+            r#"(defn pretty []
+                 (with-in-str "[1 2 3] :done"
+                   (let [w (string-writer)]
+                     (pp/write (clojure.edn/read) :right-margin 4 :stream w)
+                     (str (.toString w) (read)))))"#,
+            "\n",
             "(defrecord P [x y])\n",
             "(defn limited [] (binding [*print-length* 1 *print-meta* true] (pr-str [(with-meta [1 2] {:k 1})])))\n",
             "(defn levels [] (binding [*print-level* 1] (pr-str (->P [1] 2))))\n",
@@ -417,7 +423,7 @@ fn components_print_with_options_and_no_hidden_imports() {
     .unwrap();
     std::fs::write(
         root.path().join("printing.wit"),
-        "package test:printing;\nworld printing {\n export limited: func() -> string;\n export levels: func() -> string;\n export dup: func() -> string;\n export custom: func() -> string;\n}\n",
+        "package test:printing;\nworld printing {\n export limited: func() -> string;\n export levels: func() -> string;\n export dup: func() -> string;\n export custom: func() -> string;\n export pretty: func() -> string;\n}\n",
     )
     .unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_suss"))
@@ -425,7 +431,7 @@ fn components_print_with_options_and_no_hidden_imports() {
         .args(["compile", "-n", "app.printing", "--src", "src", "-w", "printing.wit", "--wit-world", "printing", "-o", "printing.wasm"])
         .arg("--compile-fuel")
         .arg(compilation_fuel::COMPILATION_FUEL.to_string())
-        .args(["--export", "limited=app.printing/limited", "--export", "levels=app.printing/levels", "--export", "dup=app.printing/dup", "--export", "custom=app.printing/custom"])
+        .args(["--export", "limited=app.printing/limited", "--export", "levels=app.printing/levels", "--export", "dup=app.printing/dup", "--export", "custom=app.printing/custom", "--export", "pretty=app.printing/pretty"])
         .output()
         .unwrap();
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
@@ -443,6 +449,7 @@ fn components_print_with_options_and_no_hidden_imports() {
         ("levels", "#app.printing.P{:x #, :y 2}"),
         ("dup", "#app.printing.P[1, 2]"),
         ("custom", "[#t [1 ...] ...]"),
+        ("pretty", "[1\n 2\n 3]:done"),
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_suss"))
             .current_dir(root.path())

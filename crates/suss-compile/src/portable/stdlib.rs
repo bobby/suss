@@ -9,6 +9,10 @@ pub(crate) fn binding_library(namespace: &str, phase: Phase) -> bool {
 /// Keep the runtime refer-all surface explicit so private helpers never leak.
 pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]> {
     match namespace {
+        "clojure.pprint" => Some(&[
+            "*print-pprint-dispatch*", "*print-pretty*", "*print-right-margin*", "pprint",
+            "print-table", "set-pprint-dispatch", "simple-dispatch", "write", "write-out",
+        ]),
         "clojure.test" => Some(&[
             "*initial-report-counters*", "*report-counters*", "*test-out*", "*testing-contexts*",
             "*testing-vars*", "compose-fixtures", "do-report", "inc-report-counter",
@@ -45,6 +49,22 @@ pub(super) fn source(
         ("suss.edn", Phase::Runtime | Phase::Macro) => {
             Some(("<suss-stdlib>/suss/edn.sus", include_str!("stdlib/edn.sus")))
         }
+        ("clojure.pprint", Phase::Runtime) => Some((
+            "<suss-stdlib>/clojure/pprint.sus",
+            include_str!("stdlib/clojure-pprint.sus"),
+        )),
+        ("clojure.pprint", Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/pprint-macros.sus",
+            concat!(include_str!("stdlib/clojure-pprint.sus"), include_str!("stdlib/clojure-pprint-macros.sus")),
+        )),
+        ("suss.io.utf8", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/suss/io/utf8.sus",
+            include_str!("stdlib/io-utf8.sus"),
+        )),
+        ("suss.io.wasi", Phase::Runtime) => Some((
+            "<suss-stdlib>/suss/io/wasi.sus",
+            include_str!("stdlib/io-wasi.sus"),
+        )),
         ("clojure.test", Phase::Runtime) => Some((
             "<suss-stdlib>/clojure/test.sus",
             include_str!("stdlib/clojure-test.sus"),

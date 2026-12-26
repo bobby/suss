@@ -72,8 +72,9 @@ or declare an explicit host function through [WIT imports](wit-imports.md).
 Use [clojure.test](testing.md) in a native Suss script or the REPL. Load
 test namespaces with an ordinary require and use `run-tests` for a summary.
 
-## Excluded namespaces
+## Text and data output
 
-| Namespace | Why | Portable alternative |
-| --- | --- | --- |
-| `clojure.pprint` | The Common Lisp formatter and column-sensitive writer dispatch are unavailable. | Use `pr-str` for strings, `prn` to print data and `format` for fixed layouts. In Rust tooling use `suss_reader::edn::print_pretty` for EDN. |
+See [text I/O](text-io.md) for successive reads, scoped resource management
+and granted file access. [Pretty printing](pprint.md) covers the data and
+table APIs of `clojure.pprint`, supported writer options and alternatives
+for the Common Lisp formatter and code layout.

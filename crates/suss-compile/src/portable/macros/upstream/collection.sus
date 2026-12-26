@@ -363,7 +363,7 @@
         (throw (ex-info "with-open expects symbols" {})))
       `(let [~name ~(second bindings)]
          (try
-           (suss.core/with-open ~(subvec bindings 2) ~@body)
+           (suss.core/with-open ~(into [] (drop 2 bindings)) ~@body)
            (finally (.close ~name)))))))
 
 (defmacro with-in-str [s & body]

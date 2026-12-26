@@ -8,9 +8,16 @@ use suss_compile::portable::aot::optimize::{OptLevel, OptimizeConfig};
 
 #[derive(Debug, Default)]
 pub struct Grants {
-    pub directories: Vec<(String, String)>,
+    pub directories: Vec<DirectoryGrant>,
     pub environment: Vec<String>,
     pub loopback: bool,
+}
+
+#[derive(Debug)]
+pub struct DirectoryGrant {
+    pub host: String,
+    pub guest: String,
+    pub writable: bool,
 }
 
 #[derive(Debug)]
@@ -564,19 +571,22 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
             Long("next") if component_path.is_none() && next.is_none() => {
                 next = Some(parser.value()?.string()?);
             }
-            Long("dir") if component_path.is_none() => {
+            Long(flag @ ("dir" | "dir-rw")) if component_path.is_none() => {
+                let flag = flag.to_owned();
                 let value = parser.value()?.string()?;
                 let Some((host, guest)) = value.split_once("::") else {
-                    return Err(lexopt::Error::Custom("--dir expects HOST::/GUEST".into()));
+                    return Err(lexopt::Error::Custom(format!("--{flag} expects HOST::/GUEST").into()));
                 };
                 if host.is_empty() || !guest.starts_with('/') || guest.contains("::")
                     || guest.contains("//") || (guest != "/" && guest.ends_with('/'))
                     || guest.split('/').any(|part| matches!(part, "." | ".."))
-                    || grants.directories.iter().any(|(_, path)| path == guest)
+                    || grants.directories.iter().any(|grant| grant.guest == guest)
                 {
-                    return Err(lexopt::Error::Custom(format!("Invalid or duplicate --dir mapping {value:?}").into()));
+                    return Err(lexopt::Error::Custom(format!("Invalid or duplicate --{flag} mapping {value:?}").into()));
                 }
-                grants.directories.push((host.into(), guest.into()));
+                grants.directories.push(DirectoryGrant {
+                    host: host.into(), guest: guest.into(), writable: flag == "dir-rw",
+                });
             }
             Long("env") if component_path.is_none() => {
                 let name = parser.value()?.string()?;
@@ -725,6 +735,7 @@ COMMANDS:
         --http PATH          Send one local GET to a WASI HTTP handler
         --next SERVICE       Supply a downstream service to HTTP middleware
         --dir HOST::/GUEST   Preopen a read-only directory (repeatable)
+        --dir-rw HOST::/GUEST  Preopen a writable directory (repeatable)
         --env NAME           Pass one host environment variable (repeatable)
         --allow-loopback     Permit loopback socket addresses
         --invoke <FUNC>      Function or INTERFACE#FUNCTION to invoke
@@ -754,6 +765,8 @@ mod tests {
         for args in [
             &["run", "--dir", "a::/folder/../b", "app"][..],
             &["run", "--dir", "a::/dir", "--dir", "b::/dir", "app"],
+            &["run", "--dir", "a::/dir", "--dir-rw", "b::/dir", "app"],
+            &["run", "--dir-rw", "a::/../dir", "app"],
             &["run", "--dir", "a:://dir", "app"],
             &["run", "--env", "NAME=VALUE", "app"],
             &["run", "--env", "NAME", "--env", "NAME", "app"],

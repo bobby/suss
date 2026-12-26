@@ -1,7 +1,7 @@
 [Portable standard libraries](../runtime/standard-libraries.md) covers the
 [reviewed call shapes](library-publics.edn) for tree walking, zippers, data
-diffs, math, strings and sets. See the [excluded namespaces and alternatives](../runtime/standard-libraries.md#excluded-namespaces)
-for `clojure.pprint` and the [clojure.test inventory](../runtime/testing.md). See the [math guide](../runtime/standard-libraries.md#math)
+diffs, math, strings and sets. See [pretty printing](../runtime/pprint.md),
+[text I/O](../runtime/text-io.md) and the [clojure.test inventory](../runtime/testing.md). See the [math guide](../runtime/standard-libraries.md#math)
 for the supported subset and host math alternatives.
 
 [Browser packaging](../runtime/browser.md) runs compiled namespace exports through

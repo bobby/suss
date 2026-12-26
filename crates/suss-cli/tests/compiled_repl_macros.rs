@@ -335,3 +335,16 @@ fn public_clojure_test_projects_match_the_pinned_jvm_runs() {
         }
     }
 }
+
+#[test]
+fn pprint_is_opt_in_and_pp_uses_the_last_repl_result() {
+    let output = repl(concat!(
+        "(require '[clojure.pprint :as pp])\n",
+        "[1 2 3]\n",
+        "(binding [pp/*print-right-margin* 4] (pp/pp))\n",
+        "[1 2 3]\n",
+    ));
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), "nil\n[1 2 3]\n[1\n 2\n 3]\nnil\n[1 2 3]\n");
+}
