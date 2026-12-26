@@ -103,79 +103,8 @@ fn load_stage(error: &SessionError) -> String {
     }
 }
 
-fn tagged(value: &Observation) -> Value {
-    let units = |units: &[u16]| json!({"tag": "string", "units": units});
-    match value {
-        Observation::Nil => json!({"tag": "nil"}),
-        Observation::Bool(value) => json!({"tag": "bool", "value": value}),
-        Observation::Number(bits) => json!({"tag": "f64", "bits": format!("{bits:016x}")}),
-        Observation::Long(value) => json!({"tag":"long", "value":value.to_string()}),
-        Observation::Uuid { most, least } => json!({"tag":"uuid", "most":most.to_string(), "least":least.to_string()}),
-        Observation::BigInt(value) => json!({"tag":"bigint", "value":value}),
-        Observation::Decimal { unscaled, scale } => json!({"tag":"decimal", "unscaled":unscaled, "scale":scale}),
-        Observation::Ratio(numerator, denominator) => json!({"tag":"ratio", "numerator":numerator, "denominator":denominator}),
-        Observation::String(value) => units(value),
-        Observation::Keyword(namespace, name) | Observation::Symbol(namespace, name) => {
-            let tag = if matches!(value, Observation::Keyword(..)) {
-                "keyword"
-            } else {
-                "symbol"
-            };
-            json!({"tag": tag, "namespace": namespace.as_ref().map(|value| units(value))
-                .unwrap_or(json!({"tag": "nil"})), "name": units(name)})
-        }
-        Observation::Vector(items) | Observation::List(items) | Observation::Set(items) => {
-            let tag = match value {
-                Observation::Vector(_) => "vector",
-                Observation::List(_) => "seq",
-                _ => "set",
-            };
-            json!({"tag": tag, "items": items.iter().map(tagged).collect::<Vec<_>>()})
-        }
-        Observation::Map(entries) => json!({"tag": "map", "entries": entries.iter()
-            .map(|(key, value)| vec![tagged(key), tagged(value)])
-            .collect::<Vec<_>>()}),
-        Observation::ExceptionInfo {
-            message,
-            data,
-            cause,
-        } => json!({
-            "tag": "exception-info", "message": tagged(message),
-            "data": tagged(data), "cause": tagged(cause),
-        }),
-    }
-}
-
-fn text(units: &[u16]) -> String {
-    String::from_utf16_lossy(units)
-}
-
-/// Harness keywords and symbols, as written (`p/thrown?` keeps its alias).
-fn name(value: &Observation) -> Option<String> {
-    match value {
-        Observation::Keyword(namespace, name) | Observation::Symbol(namespace, name) => {
-            Some(match namespace {
-                Some(namespace) => format!("{}/{}", text(namespace), text(name)),
-                None => text(name),
-            })
-        }
-        _ => None,
-    }
-}
-
-fn items(value: Observation) -> Option<Vec<Observation>> {
-    match value {
-        Observation::Vector(items) | Observation::List(items) => Some(items),
-        _ => None,
-    }
-}
-
-fn count(value: &Observation) -> Option<usize> {
-    match value {
-        Observation::Long(value) => usize::try_from(*value).ok(),
-        _ => None,
-    }
-}
+mod observations;
+use observations::{count, items, name, tagged, text};
 
 struct Harness {
     session: Session,
@@ -347,6 +276,17 @@ impl Harness {
                 loaded.push(json!({"namespace": namespace, "status": "failure",
                                    "stage": load_stage(&error), "diagnostic": self.diagnostic(&error)}));
                 continue;
+            }
+            if namespace == "clojure.core-test.dissoc" {
+                self.decoder
+                    .lock()
+                    .unwrap()
+                    .capture_record(
+                        &mut self.session,
+                        "clojure.core-test.dissoc/TestDissocRecord",
+                        &["a", "b", "c"],
+                    )
+                    .unwrap();
             }
             loaded.push(json!({"namespace": namespace, "status": "loaded"}));
             self.query(&format!("({HARNESS}/attach-fixtures! {namespace_index})"));
@@ -565,6 +505,21 @@ fn observation_capture_and_host_decoding_do_not_force_pending_guest_values() {
     }
     let captured = harness.assertions(0, "pending");
     assert_eq!(captured[0]["operands"][0]["tag"], "opaque");
+    // A registered record keeps its identity and extension entries. A
+    // same-shaped record must not pass through the same descriptor, and a
+    // pending extension must stay pending.
+    harness.eval("(defrecord Seen [x]) (defrecord Other [x])").unwrap();
+    harness.decoder.lock().unwrap()
+        .capture_record(&mut harness.session, "user/Seen", &["x"]).unwrap();
+    let record = harness.query("(with-meta (assoc (->Seen 1) :y 2) {:hidden 3})");
+    let keyword = |k: &str| Observation::Keyword(None, k.encode_utf16().collect());
+    assert_eq!(record, Observation::Record("user.Seen".into(), vec![
+        (keyword("x"), Observation::Long(1)), (keyword("y"), Observation::Long(2))
+    ]));
+    for source in ["(->Other 1)", "(assoc (->Seen 1) :y capture-pending)"] {
+        let value = harness.eval(source).unwrap();
+        assert!(harness.decode(&value).is_err(), "{source}");
+    }
     assert_eq!(
         harness.query("capture-effects"),
         Observation::Long(0)

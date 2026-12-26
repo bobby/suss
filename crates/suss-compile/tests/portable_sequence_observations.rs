@@ -23,6 +23,8 @@ fn sequence_decoding_preserves_pending_effects_and_reports_bounds() {
             )
             .unwrap();
         assert!(decoder.decode_session(&mut session, &pending).is_err());
+        let nested = session.eval("(repeat 2 observation-pending)").unwrap();
+        assert!(decoder.decode_session(&mut session, &nested).is_err());
         let effects = session.eval("observation-effects").unwrap();
         assert_eq!(
             decoder.decode_session(&mut session, &effects).unwrap(),
@@ -42,9 +44,41 @@ fn sequence_decoding_preserves_pending_effects_and_reports_bounds() {
 
         let partial = session.eval("(cons 1 (new suss.core/LazySeq nil (fn [] (throw (suss.bootstrap/error \"forced\"))) nil nil))").unwrap();
         assert!(decoder.decode_session(&mut session, &partial).is_err());
+        for source in [
+            "(repeat 7)",
+            "(repeat 1000000 1)",
+        ] {
+            let value = session.eval(source).unwrap();
+            assert!(
+                decoder.decode_session(&mut session, &value).is_err(),
+                "{source}"
+            );
+        }
         let unbounded = session.eval("(range)").unwrap();
         assert!(decoder.decode_session(&mut session, &unbounded).is_err());
         decoder.refill(4096);
+        for (source, expected) in [
+            ("(repeat 3.99 7)", vec![7, 7, 7]),
+            (
+                "(doall (mapcat (fn [n] (range n 0 -1)) [1 3]))",
+                vec![1, 3, 2, 1],
+            ),
+            ("(doall (mapcat range [34]))", (0..34).collect()),
+        ] {
+            let value = session.eval(source).unwrap();
+            assert_eq!(
+                decoder.decode_session(&mut session, &value).unwrap(),
+                numbers(&expected)
+            );
+        }
+        let chars = session.eval(r#"(doall (mapcat identity ["hi"]))"#).unwrap();
+        assert_eq!(
+            decoder.decode_session(&mut session, &chars).unwrap(),
+            Observation::List(vec![
+                Observation::String(vec![104]),
+                Observation::String(vec![105])
+            ])
+        );
         let finite = session.eval("(drop 1 (range 1 7 2))").unwrap();
         assert_eq!(
             decoder.decode_session(&mut session, &finite).unwrap(),

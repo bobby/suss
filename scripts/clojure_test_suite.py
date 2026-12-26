@@ -52,7 +52,8 @@ SUSS_PATCHES = ('0003-clojure-numeric-operand-suss-branches.patch',
                 '0004-atom-clojure-references-suss-branches.patch',
                 '0005-hierarchy-type-tags-suss-branches.patch',
                 '0006-clojure-jvm-rules-suss-branches.patch',
-                '0007-narrow-cast-suss-representations.patch')
+                '0007-narrow-cast-suss-representations.patch',
+                '0008-portable-host-projections.patch')
 PORTABILITY = 'clojure.core-test.portability'
 # The oracle runs the suite this many times; assertions whose observations
 # differ between runs are nondeterministic and keep only their kind and verdict.
@@ -261,6 +262,14 @@ OBSERVATION_KEYS = {'thrown': ('threw',), 'predicate': ('operands',), 'value': (
                     'error': ('thrown', 'message')}
 
 
+def pinned_reference():
+    """Share the reviewed JVM recording with the isolated source-body tests."""
+    raw = SUITES['suite']['reference'].read_bytes()
+    if sha256(raw) != '6d852d6651daee3777d07fa687aeb985bc3e289e7ecd03f1202170b1e223a7ac':
+        raise ValueError('JVM suite recording changed. Review the oracle diff and update pinned_reference.')
+    return json.loads(raw, object_pairs_hook=unique)
+
+
 def canonical_form(form):
     """Printed forms embed process-global auto-gensym counters (`p1__22266#`)."""
     return re.sub(r'__\d+', '__N', form)
@@ -280,7 +289,7 @@ def canonical_value(node):
     key = lambda item: json.dumps(item, sort_keys=True)
     if tag == 'set':
         return dict(node, items=sorted((canonical_value(i) for i in node['items']), key=key))
-    if tag == 'map':
+    if tag in ('map', 'record'):
         entries = [[canonical_value(k), canonical_value(v)] for k, v in node['entries']]
         return dict(node, entries=sorted(entries, key=key))
     if tag in ('seq', 'vector'):
@@ -298,6 +307,29 @@ def canonical_assertion(assertion):
     if 'operands' in result:
         result['operands'] = [canonical_value(o) for o in result['operands']]
     return result
+
+
+# Only these exact JVM assertion sites have a separate, checked portable
+# predicate in the reporter. A moved or changed case needs renewed review.
+PROJECTIONS = {
+    'clojure.core-test.num/test-num#1': ('(.isLong checker l)', ['positive cases', 'longs'], '='),
+    'clojure.core-test.num/test-num#2': ('(false? (.isLong checker L))', ['positive cases', 'longs'], '=='),
+    'clojure.core-test.num/test-num#3': ('(.isDouble checker d)', ['positive cases', 'doubles'], '='),
+    'clojure.core-test.num/test-num#4': ('(false? (.isDouble checker D))', ['positive cases', 'doubles'], '=='),
+    'clojure.core-test.parse-uuid/test-parse-uuid#15': (r'(p/thrown? (parse-uuid \a))', ['exceptions'], 'nil?'),
+}
+
+
+def validate_projection(entry, feature_selection=None):
+    projection = entry.get('projection')
+    # The supplemental default-branch num recording reuses the first four
+    # ordinals for ordinary numeric checks. It must never use JVM projections.
+    site = None if feature_selection == ['suss', 'default'] else PROJECTIONS.get(entry['id'])
+    if not projection and not site:
+        return
+    if not projection or site != (entry['form'], entry['contexts'], projection['head']) or \
+            not entry['deterministic'] or not projection['operands'] or any(map(opaque, projection['operands'])):
+        raise ValueError(f"Unreviewed portable projection: {entry['id']}")
 
 
 def normalize(*runs, suite='suite'):
@@ -341,6 +373,11 @@ def normalize(*runs, suite='suite'):
                  'contexts': left['contexts']}
         if deterministic:
             entry.update({k: left[k] for k in keys})
+        if any(other.get('projection') != left.get('projection') for other in variants):
+            raise ValueError(f'inconsistent portable projection: {identity}')
+        if 'projection' in left:
+            entry['projection'] = left['projection']
+        validate_projection(entry)
         assertions.append(entry)
     unused = set(RANDOMIZED) - seen - {a['test'] for a in assertions}
     if suite == 'suite' and unused:
@@ -363,14 +400,19 @@ def opaque(node):
     if node['tag'] == 'opaque':
         return True
     children = {'map': lambda n: [x for entry in n['entries'] for x in entry],
+                'record': lambda n: [x for entry in n['entries'] for x in entry],
                 'set': lambda n: n['items'], 'vector': lambda n: n['items'], 'seq': lambda n: n['items'],
                 'keyword': lambda n: [n['namespace'], n['name']], 'symbol': lambda n: [n['namespace'], n['name']],
                 'exception-info': lambda n: [n['data'], n['message'], n['cause']]}.get(node['tag'])
     return bool(children) and any(opaque(child) for child in children(node))
 
 
-def decide(expected, actual):
+def decide(expected, actual, *, feature_selection=None):
     """Return (reason or None, guest_judged) for one oracle assertion and its Suss observation."""
+    validate_projection(expected, feature_selection)
+    if projection := expected.get('projection'):
+        expected = dict(expected, kind='predicate', form=f"({projection['head']})",
+                        operands=projection['operands'])
     if expected['kind'] == 'value' and actual['kind'] == 'predicate':
         # clojure.test reports a call through a local or non-function var by its
         # result; the harness evaluates the same call and keeps that result.
@@ -440,7 +482,9 @@ def suite_matches(oracle, suss):
         return False
     if tag == 'exception-info':
         return all(suite_matches(oracle[key], suss[key]) for key in ('data', 'message', 'cause'))
-    if tag == 'map':
+    if tag in ('map', 'record'):
+        if tag == 'record' and oracle['type'] != suss['type']:
+            return False
         return unordered(oracle['entries'], suss['entries'],
                                         lambda a, b: suite_matches(a[0], b[0]) and suite_matches(a[1], b[1]))
     if tag == 'set':
@@ -497,7 +541,7 @@ def compare(reference, observed):
         elif found is None:
             reason = 'missing'
         else:
-            reason, judged = decide(entry, found)
+            reason, judged = decide(entry, found, feature_selection=reference.get('feature-selection'))
             if not reason:
                 counts['guest-judged' if judged else 'pass'] += 1
                 continue
@@ -620,6 +664,7 @@ def main():
         return
     if args.command in ('check', 'lock'):
         if args.command == 'check' and args.suite == 'suite':
+            pinned_reference()
             check_differences(json.loads(suite['baseline'].read_text(), object_pairs_hook=unique))
         print(f"clojure-test-suite lock: {len(lock['files'])} files at {COMMIT[:12]}; "
               f"{verify_interop()} classified js/ references")

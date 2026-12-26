@@ -164,10 +164,4 @@ The [reviewed list](https://github.com/bobby/suss/blob/main/docs/compatibility/s
 
 - The result of float has binary32 precision and retains the double representation. [Design decision](https://github.com/bobby/suss/blob/main/docs/adr/0003-clojure-numeric-tower.md)
 
-- The hierarchy and tap tests refer to Java interfaces for protocols and pending values. [Issue #793](https://github.com/bobby/suss/issues/793)
-
-- The boolean?, empty, num and parse-uuid tests take different host branches. Their assertions cannot be paired by position. [Issue #794](https://github.com/bobby/suss/issues/794)
-
-- Record and lazy sequence operands can be opaque to the host comparator. [Issue #795](https://github.com/bobby/suss/issues/795)
-
 - The EDN reader differs for some slash tokens, namespaced maps and comments ending at a carriage return. [Issue #796](https://github.com/bobby/suss/issues/796)

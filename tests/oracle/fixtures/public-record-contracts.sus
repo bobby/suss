@@ -2,7 +2,7 @@
 ;; Adapted test inputs from jank-lang/clojure-test-suite at
 ;; 95d4a9112cfc5fe6629be3d14bb99080ea00af2f; see vendor/clojure-test-suite/upstream/LICENSE in the repository.
 ;; Portable excerpts guided by retained Jank dissoc/empty record cases.
-;; Jank empty.cljs branch expects nil; no JVM record-empty exception contract.
+;; Follow the :clj branch of empty.cljc, which requires empty to throw.
 ;; Additional authored nominal/hash/meta/factory/Reduced checks are separate.
 (ns app-records)
 (defrecord TestDissocRecord [a b c])
@@ -14,7 +14,9 @@
              (= {:b 2 :c nil} (dissoc r :a :d))
              (= {} (dissoc r :a :b :c))
              (= r (dissoc r :d))) 1 0))))
-(def jank-empty (fn [] (if (nil? (empty (->TestDissocRecord 1 2 nil))) 1 0)))
+(def jank-empty (fn []
+  (let [r (->TestDissocRecord 1 2 nil)]
+    (try (empty r) 0 (catch :default _ 1)))))
 (def nominal-hash (fn []
   (let [r (->TestDissocRecord 1 2 nil)
         same (->TestDissocRecord 1 2 nil)

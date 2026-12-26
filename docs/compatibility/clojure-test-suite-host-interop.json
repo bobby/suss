@@ -41,7 +41,7 @@
    ],
    "classification": "host-specific",
    "rationale": "JavaScript boxed Boolean objects have no portable counterpart.",
-   "alternative": "None needed; Suss booleans are always primitive."
+   "alternative": "Patch 0008 checks primitive booleans produced from the same strings."
   },
   {
    "file": "clojure/core_test/ancestors.cljc",
@@ -50,7 +50,7 @@
    ],
    "classification": "host-specific",
    "rationale": "Uses the JavaScript Object constructor as a hierarchy type tag.",
-   "alternative": "A :suss branch using a nominal Suss type once hierarchies accept type tags."
+   "alternative": "Patch 0008 checks a counted collection against ICounted using a concrete witness."
   },
   {
    "file": "clojure/core_test/descendants.cljc",
@@ -102,7 +102,7 @@
    ],
    "classification": "host-specific",
    "rationale": "JavaScript Date objects are host values.",
-   "alternative": "A host-neutral time value when a portable time API exists."
+   "alternative": "Patch 0008 uses a fieldless type for the JVM plain Object case."
   },
   {
    "file": "clojure/core_test/taps.cljc",
@@ -114,7 +114,7 @@
    ],
    "classification": "host-specific",
    "rationale": "The asynchronous tap test is written against JavaScript Promise and setTimeout.",
-   "alternative": "A :suss branch over Suss futures (M6) with the same tap ordering assertions."
+   "alternative": "Patch 0008 uses IPending and a promise to check delivery and removal."
   }
  ]
 }
