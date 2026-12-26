@@ -1913,7 +1913,7 @@
   IEquiv
   (-equiv [_ other]
     (if (instance? Symbol other)
-      (identical? str (.-str other))
+      (and (identical? ns (.-ns other)) (identical? name (.-name other)))
       false))
 
   IFn
@@ -1948,7 +1948,7 @@
   IEquiv
   (-equiv [_ other]
     (if (instance? Keyword other)
-      (identical? fqn (.-fqn other))
+      (and (identical? ns (.-ns other)) (identical? name (.-name other)))
       false))
   IFn
   (-invoke [kw coll]
@@ -1999,7 +1999,7 @@
   (if (identical? x y)
     true
     (if (and (keyword? x) (keyword? y))
-      (identical? (.-fqn x) (.-fqn y))
+      (and (identical? (.-ns x) (.-ns y)) (identical? (.-name x) (.-name y)))
       false))))
 
 (def symbol-identical?
@@ -2008,7 +2008,7 @@
   (if (identical? x y)
     true
     (if (and (symbol? x) (symbol? y))
-      (identical? (.-str x) (.-str y))
+      (and (identical? (.-ns x) (.-ns y)) (identical? (.-name x) (.-name y)))
       false))))
 
 (defprotocol ILookup
@@ -2727,14 +2727,12 @@
 
 (def array-index-of-symbol?
   (fn [^objects arr k]
-(let [len  (alength arr)
-        kstr (.-str k)]
-    (loop [i 0]
-      (cond
-        (<= len i) -1
-        (and (symbol? (aget arr i))
-             (identical? kstr (.-str (aget arr i)))) i
-        :else (recur (+ i 2)))))))
+    (let [len (alength arr)]
+      (loop [i 0]
+        (cond
+          (<= len i) -1
+          (symbol-identical? k (aget arr i)) i
+          :else (recur (+ i 2)))))))
 
 (def array-index-of-identical?
   (fn [^objects arr k]
@@ -6797,7 +6795,6 @@ reduces them without incurring seq initialization"
 (def ^:private compare-symbols
   (fn [a b]
   (cond
-   (cljs.core/== (.-str a) (.-str b)) 0
    (and (not (.-ns a)) (.-ns b)) -1
    (.-ns a) (if-not (.-ns b)
               1
@@ -6810,7 +6807,6 @@ reduces them without incurring seq initialization"
 (def ^:private compare-keywords
   (fn [a b]
   (cond
-   (cljs.core/== (.-fqn a) (.-fqn b)) 0
    (and (not (.-ns a)) (.-ns b)) -1
    (.-ns a) (if-not (.-ns b)
               1
@@ -11246,21 +11242,28 @@ reduces them without incurring seq initialization"
 (def ^:private reader-delimiter?
   (fn [c] (if (< c 128) (< 0 (aget reader-classes c)) (reader-wide-space? c))))
 ;; The first index at or after i that is not whitespace, a comma or a comment.
-(def ^:private reader-skip
-  (fn [s n i]
-    (let [classes reader-classes]
+(def ^:private reader-padding
+  (fn [st i comments]
+    (let [s (aget st 0) n (aget st 2) classes reader-classes]
       (loop [i i]
         (if (< i n)
           (let [c (.charCodeAt s i)]
             (if (< c 128)
               (if (== (aget classes c) 1)
                 (recur (inc i))
-                (if (== c 59)
+                (if (and comments (== c 59))
                   (recur (loop [j (inc i)]
-                           (if (< j n) (if (== (.charCodeAt s j) 10) (inc j) (recur (inc j))) j)))
+                           (if (< j n)
+                             (let [u (.charCodeAt s j)]
+                               (if (or (== u 10) (and (aget st 3) (== u 13)))
+                                 (inc j)
+                                 (recur (inc j))))
+                             j)))
                   i))
               (if (reader-wide-space? c) (recur (inc i)) i)))
           i)))))
+(def ^:private reader-skip
+  (fn [st i] (reader-padding st i true)))
 ;; The end of the token that starts at i.
 (def ^:private reader-token-end
   (fn [s n i]
@@ -11293,9 +11296,14 @@ reduces them without incurring seq initialization"
     (let [s (aget st 0)
           position (loop [i 0 line 1 column 1]
                      (if (< i start)
-                       (if (== (.charCodeAt s i) 10)
-                         (recur (inc i) (inc line) 1)
-                         (recur (inc i) line (inc column)))
+                       (let [c (.charCodeAt s i)]
+                         (cond
+                           (== c 10) (recur (inc i) (inc line) 1)
+                           (and (aget st 3) (== c 13))
+                           (let [j (inc i)]
+                             (recur (if (and (< j start) (== (.charCodeAt s j) 10)) (inc j) j)
+                                    (inc line) 1))
+                           :else (recur (inc i) line (inc column))))
                        (array line column)))]
       (throw (ex-info message {:type :reader-exception
                                :ex-kind (if eof :eof :reader-error)
@@ -11327,6 +11335,30 @@ reduces them without incurring seq initialization"
                             true
                             (< (reader-index-of s 47 name to) 0))))))))))))
       false)))
+;; EDN validates the final segment, including the special name "/".
+;; Both readers construct identifiers by splitting at the first slash.
+(def ^:private reader-edn-name?
+  (fn [s from to]
+    (and (< from to)
+         (not (== (.charCodeAt s (dec to)) 58))
+         (if (== (.charCodeAt s from) 47)
+           (== (inc from) to)
+           (loop [i from slash -1 prev -1]
+             (if (< i to)
+               (let [c (.charCodeAt s i)]
+                 (cond
+                   (and (== c 58) (== prev 58)) false
+                   (and (== c 47) (== prev 47) (== (inc i) to))
+                   (not (== (.charCodeAt s (- i 2)) 58))
+                   :else (recur (inc i) (if (== c 47) i slash) c)))
+               (or (< slash 0)
+                   (and (< (inc slash) to)
+                        (not (== (.charCodeAt s (dec slash)) 58))
+                        (let [c (.charCodeAt s (inc slash))]
+                          (or (< c 48) (< 57 c)))))))))))
+(def ^:private reader-token-name?
+  (fn [st s from to]
+    (if (aget st 3) (reader-edn-name? s from to) (reader-valid-name? s from to))))
 ;; The slash separating namespace and name in a valid s[from, to), or -1.
 (def ^:private reader-name-slash
   (fn [s from to] (if (== (- to from) 1) -1 (reader-index-of s 47 from to))))
@@ -11717,7 +11749,7 @@ reduces them without incurring seq initialization"
       (loop []
         (let [pending (aget st 11)]
           (if (nil? pending)
-            (let [i (reader-skip s n (aget st 1))]
+            (let [i (reader-skip st (aget st 1))]
               (aset st 1 i)
               (if (< i n)
                 (let [value (read-form st)]
@@ -11754,7 +11786,7 @@ reduces them without incurring seq initialization"
     (loop []
       (let [pending (aget st 11)]
         (if (nil? pending)
-          (let [s (aget st 0) i (reader-skip s (aget st 2) (aget st 1))]
+          (let [s (aget st 0) i (reader-skip st (aget st 1))]
             (aset st 1 i)
             (aset st 13 i)
             (if (< i (aget st 2))
@@ -11776,7 +11808,7 @@ reduces them without incurring seq initialization"
     (aset st 12 (inc (aget st 12)))
     (loop [items items]
       (let [pending (aget st 11)
-            i (if (nil? pending) (reader-skip (aget st 0) (aget st 2) (aget st 1)) -1)
+            i (if (nil? pending) (reader-skip st (aget st 1)) -1)
             value (if (nil? pending)
                     (if (< i (aget st 2))
                       (if (== (.charCodeAt (aget st 0) i) close)
@@ -11790,8 +11822,19 @@ reduces them without incurring seq initialization"
           (instance? ReaderSplice value) (do (aset st 11 (seq (.-items value))) (recur items))
           (== kind 0) (recur (conj! items value))
           :else (recur (reader-add-unique st items value (if (< i 0) (aget st 13) i))))))))
+;; Transform direct keys before insertion so an explicit and an implicit
+;; reference to the same qualified key trigger the ordinary duplicate check.
+(def ^:private reader-map-key
+  (fn [prefix key]
+    (if (and prefix (ident? key))
+      (let [ns (namespace key)]
+        (if (or (nil? ns) (= ns "_"))
+          (let [target (if (nil? ns) prefix nil)]
+            (if (keyword? key) (keyword target (name key)) (symbol target (name key))))
+          key))
+      key)))
 (def ^:private reader-map
-  (fn [st start]
+  (fn [st start prefix]
     (aset st 12 (inc (aget st 12)))
     (loop [entries (transient {}) key reader-nothing at start]
       (let [value (reader-item st start 125)]
@@ -11801,7 +11844,7 @@ reduces them without incurring seq initialization"
               (if (identical? key reader-nothing)
                 (persistent! entries)
                 (reader-fail st start "Map requires an even number of forms" false)))
-          (identical? key reader-nothing) (recur entries value (aget st 13))
+          (identical? key reader-nothing) (recur entries (reader-map-key prefix value) (aget st 13))
           :else (let [size (count entries) entries (assoc! entries key value)]
                   (if (== size (count entries))
                     (reader-duplicate st at key)
@@ -11812,14 +11855,14 @@ reduces them without incurring seq initialization"
 (def ^:private reader-metadata
   (fn [st start]
     (aset st 1 (inc start))
-    (let [at (reader-skip (aget st 0) (aget st 2) (inc start))
+    (let [at (reader-skip st (inc start))
           metadata (reader-required st)
           entries (cond
                     (map? metadata) metadata
                     (keyword? metadata) {metadata true}
                     (if (symbol? metadata) true (string? metadata)) {:tag metadata}
                     :else (reader-fail st at "Metadata must be a keyword, symbol, string or map" false))
-          target-at (reader-skip (aget st 0) (aget st 2) (aget st 1))
+          target-at (reader-skip st (aget st 1))
           target (reader-required st)]
       (if (implements? IWithMeta target)
         nil
@@ -11903,7 +11946,7 @@ reduces them without incurring seq initialization"
             false)
         (reader-fail st start "Reader tag must be a symbol" false)
         nil)
-      (if (reader-valid-name? s (inc start) end) nil (reader-fail st start "Invalid tag" false))
+      (if (reader-token-name? st s (inc start) end) nil (reader-fail st start "Invalid tag" false))
       (let [tag (reader-make-symbol s (inc start) end)
             value (reader-required st)]
         (if edn
@@ -11946,7 +11989,7 @@ reduces them without incurring seq initialization"
     (let [features (aget st 5)]
       (loop [selected reader-nothing]
         (let [pending (aget st 11)
-              i (if (nil? pending) (reader-skip s n (aget st 1)) (aget st 1))
+              i (if (nil? pending) (reader-skip st (aget st 1)) (aget st 1))
               feature (if (nil? pending)
                         (if (< i n)
                           (if (== (.charCodeAt s i) 41)
@@ -11960,7 +12003,7 @@ reduces them without incurring seq initialization"
             (instance? ReaderSplice feature) (do (aset st 11 (seq (.-items feature))) (recur selected))
             (not (keyword? feature)) (reader-fail st i "Reader feature must be a keyword" false)
             :else
-            (let [j (if (nil? (aget st 11)) (reader-skip s n (aget st 1)) -1)]
+            (let [j (if (nil? (aget st 11)) (reader-skip st (aget st 1)) -1)]
               (cond
                 (<= n j) (reader-fail st start "Unclosed collection; expected )" true)
                 (if (<= 0 j) (== (.charCodeAt s j) 41) false)
@@ -11984,7 +12027,7 @@ reduces them without incurring seq initialization"
         (if (if splicing (if (== (aget st 12) 0) (not (keyword-identical? mode :preserve)) false) false)
           (do (aset st 1 at) (reader-fail st start "Splicing conditional requires a delimited collection" false))
           nil)
-        (let [open (reader-skip s n at)]
+        (let [open (reader-skip st at)]
           (if (if (< open n) (== (.charCodeAt s open) 40) false)
             nil
             (do (aset st 1 (if (< open n) (inc open) n))
@@ -12234,7 +12277,11 @@ reduces them without incurring seq initialization"
           (if (aget st 3)
             (reader-fail st start "Auto-resolved keywords require namespace resolution" false)
             (reader-auto-keyword st s start end))
-          (if (reader-valid-name? s (inc start) end)
+          ;; EDN validates the whole keyword token except for :/ itself.
+          ;; Keep the colon for ://a, whose namespace is the empty string.
+          (if (if (aget st 3)
+                (reader-edn-name? s (if (== length 2) (inc start) start) end)
+                (reader-valid-name? s (inc start) end))
             (reader-make-keyword s (inc start) end)
             (reader-fail st start "Invalid keyword" false)))
         (if (if (<= 48 c) (<= c 57) false)
@@ -12246,8 +12293,30 @@ reduces them without incurring seq initialization"
         (if (== length 3) (= (suss.bootstrap/string-slice s start end) "nil") false) nil
         (if (== length 4) (= (suss.bootstrap/string-slice s start end) "true") false) true
         (if (== length 5) (= (suss.bootstrap/string-slice s start end) "false") false) false
-        (reader-valid-name? s start end) (reader-make-symbol s start end)
+        (reader-token-name? st s start end) (reader-make-symbol s start end)
         :else (reader-fail st start "Invalid symbol" false)))))
+;; Only an explicit symbol namespace is allowed. Never resolve aliases,
+;; invoke tag readers, or evaluate forms to obtain a map prefix.
+(def ^:private reader-namespaced-map
+  (fn [st start]
+    (let [s (aget st 0) n (aget st 2)
+          from (reader-skip st (+ start 2))
+          end (reader-token-end s n from)
+          prefix (suss.bootstrap/string-slice s from end)]
+      (when (or (not (reader-edn-name? s from end))
+                (== (.charCodeAt s from) 58)
+                (<= 0 (reader-name-slash s from end))
+                (= prefix "nil") (= prefix "true") (= prefix "false")
+                (let [c (.charCodeAt s from)]
+                  (or (== c 35) (== c 39)
+                      (and (<= 48 c) (<= c 57))
+                      (and (or (== c 43) (== c 45)) (< (inc from) end)
+                           (let [d (.charCodeAt s (inc from))] (and (<= 48 d) (<= d 57)))))))
+        (reader-fail st start "Namespaced map must specify a valid namespace" false))
+      (let [open (reader-padding st end false)]
+        (if (and (< open n) (== (.charCodeAt s open) 123))
+          (do (aset st 1 (inc open)) (reader-map st start prefix))
+          (reader-fail st start "Namespaced map must specify a map" false))))))
 ;; ' ` ~ ~@ @, which EDN does not have.
 (def ^:private reader-prefix
   (fn [st start]
@@ -12282,7 +12351,7 @@ reduces them without incurring seq initialization"
       (aset leads 91 (fn [st start]
                        (aset st 1 (inc start))
                        (persistent! (reader-items st start 93 0 (transient [])))))
-      (aset leads 123 (fn [st start] (aset st 1 (inc start)) (reader-map st start)))
+      (aset leads 123 (fn [st start] (aset st 1 (inc start)) (reader-map st start nil)))
       (set-units! leads (array 41 93 125)
                   (fn [st start]
                     (aset st 1 (inc start))
@@ -12314,6 +12383,10 @@ reduces them without incurring seq initialization"
                             (reader-required st)
                             (aset st 14 (dec (aget st 14)))
                             reader-nothing))
+      (aset dispatches 58 (fn [st start]
+                            (if (aget st 3)
+                              (reader-namespaced-map st start)
+                              (unsupported st start))))
       (aset dispatches 35 reader-symbolic)
       (aset dispatches 40 (fn [st start]
                             (if (aget st 3)
@@ -12357,7 +12430,7 @@ reduces them without incurring seq initialization"
   (fn [st opts]
     (let [s (aget st 0) n (aget st 2)]
       (loop []
-        (let [i (reader-skip s n (aget st 1))]
+        (let [i (reader-skip st (aget st 1))]
           (aset st 1 i)
           (if (< i n)
             (let [value (read-form st)]

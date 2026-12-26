@@ -42,7 +42,7 @@
     },
     {
       "name": "identifiers",
-      "sha256": "ce66a7883746c98f42536b2105e1d6788d7bc7f59030cca30f8559a6eeaab3c6"
+      "sha256": "4b18f67e5075bbef4fa833f6a1fec842e98e77070bf7448c9d0c48f74fd9b988"
     },
     {
       "name": "persistent-vectors",
@@ -188,7 +188,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "9bd0aca03a7781b8a2adc07cb495d504272b5f31ea9faf55c4cd9be9a9fab41b"
+      "sha256": "0db1d77b95ce97974e2e0cc799532fe7a88d5991299a6142e2cd6bedf1790f58"
     },
     "strings": {
       "path": "docs/compatibility/bootstrap/string-methods.sus",

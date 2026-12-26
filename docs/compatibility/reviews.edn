@@ -1028,23 +1028,23 @@
    :visibility :public
    :arities nil
    :dependencies ["runtime:INamed:888" "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter" "retained hash-combine/m3/string helpers" "pending get/str_/writer functions"]
-   :classification :portable
-   :rationale "Retain complete pinned identifier types and named/equality/hash protocols as real GC-owned values needed by compiled macro forms. Fixed defn bootstrap adaptation preserves every source branch; general constructor conversions, IFn lookup/get, writer printing, runtime collection metadata, private Var policy and compiled macro bootstrap remain unfinished. All declarations remain in-progress; quoted literals use source-compatible constant hashes and canonical core classes, never string substitutes or constructor fixtures."
+   :classification :adapted
+   :rationale "Use the namespace and name pair for identity, as in Clojure. After EDN namespaced map qualification, distinct identifiers can have the same printed spelling."
    :status :implemented
-   :adaptation-path nil
+   :adaptation-path "docs/compatibility/patches/identifier-symbol.json"
    :alternative nil
-   :tests ["crates/suss-cli/tests/portable_quoted_identifiers.rs" "docs/runtime/quoted-identifiers.md"]}
+   :tests ["crates/suss-cli/tests/read_string.rs" "crates/suss-cli/tests/portable_quoted_identifiers.rs" "docs/runtime/quoted-identifiers.md"]}
   "runtime:Keyword:3474"
   {:source-sha256 "913f043e0ef32980493963b62ddbac05abfbec891de173946c2c543110e1fa8c"
    :visibility :public
    :arities nil
    :dependencies ["runtime:INamed:888" "IEquiv/IFn/IHash/IMeta/IWithMeta/IPrintWithWriter" "retained hash-combine/m3/string helpers" "pending get/str_/writer functions"]
-   :classification :portable
-   :rationale "Retain complete pinned identifier types and named/equality/hash protocols as real GC-owned values needed by compiled macro forms. Fixed defn bootstrap adaptation preserves every source branch; general constructor conversions, IFn lookup/get, writer printing, runtime collection metadata, private Var policy and compiled macro bootstrap remain unfinished. All declarations remain in-progress; quoted literals use source-compatible constant hashes and canonical core classes, never string substitutes or constructor fixtures."
+   :classification :adapted
+   :rationale "Use the namespace and name pair for identity, as in Clojure. After EDN namespaced map qualification, distinct identifiers can have the same printed spelling."
    :status :implemented
-   :adaptation-path nil
+   :adaptation-path "docs/compatibility/patches/identifier-keyword.json"
    :alternative nil
-   :tests ["crates/suss-cli/tests/portable_quoted_identifiers.rs" "docs/runtime/quoted-identifiers.md"]}
+   :tests ["crates/suss-cli/tests/read_string.rs" "crates/suss-cli/tests/portable_quoted_identifiers.rs" "docs/runtime/quoted-identifiers.md"]}
   "runtime:symbol?:1105"
   {:source-sha256 "f7197c7cdb7ab810a9a05a7b0f1b8c35d5181687b267393bea498d5167ef3b50"
    :visibility :public

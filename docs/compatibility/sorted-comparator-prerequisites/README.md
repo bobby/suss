@@ -18,7 +18,8 @@ still resolve protocol methods dynamically. Public reduced?/deref calls remain
 live. Full malformed/native-owner boundary equivalence is not established by
 this source checkpoint and needs executing validation.
 
-The identifier comparators test stored identity and namespace presence.
+The identifier comparators check namespace presence. Printed spellings can
+coincide when an EDN map key contains a slash, so they cannot decide equality.
 Both namespace and name comparisons call the private `compare-utf16`
 helper directly. A namespace tie falls through to the name.
 

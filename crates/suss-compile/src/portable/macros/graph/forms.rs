@@ -63,7 +63,7 @@ impl<'a, 'store> AnalysisGraph<'a, 'store> {
         self.charge(name.len().saturating_add(2))?;
         if let Some(value) = self.keys.get(name) { return Ok(*value); }
         self.charge(name.encode_utf16().count() * 2)?;
-        let (namespace, name_part) = name.split_once('/').map_or((None, name), |(ns, name)| (Some(ns), name));
+        let (namespace, name_part) = name.split_once('/').filter(|_| name != "/").map_or((None, name), |(ns, name)| (Some(ns), name));
         let value = self.recipe(Recipe::Identifier {
             namespace: namespace.map(str::to_owned), name: name_part.into(), keyword: true,
         })?;
