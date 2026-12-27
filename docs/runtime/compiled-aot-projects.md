@@ -232,7 +232,8 @@ The application can declare its contract and provider in `deps.edn`.
   A binding defaults to the import name and can use `:export` to select
   a differently named export. A matching name still requires compatible
   component types. Bare core modules are rejected.
-- Selected aliases can replace named package, component or build entries.
+- Selected aliases can replace package and component entries. Build aliases
+  override fields of the named build before world inheritance.
   A build can also refer directly to a WIT path. Existing `:suss/worlds`
   paths and explicit Runtime Var mappings retain their compilation behavior.
 

@@ -10,7 +10,16 @@ impl Basis {
         let mut worlds = declarations(&self.data, "suss/worlds")?;
         worlds.extend(declarations(&self.args, "suss/worlds")?);
         let mut builds = declarations(&self.data, "suss/builds")?;
-        builds.extend(declarations(&self.args, "suss/builds")?);
+        // Alias settings override individual fields before :world inheritance.
+        for (name, overlay) in declarations(&self.args, "suss/builds")? {
+            let entry = builds
+                .entry(name)
+                .or_insert_with(|| Value::Map(Manifest::new()));
+            let Value::Map(settings) = entry else {
+                return Err("each :suss/builds entry must be a map".into());
+            };
+            settings.extend(map(&overlay, ":suss/builds")?.clone());
+        }
         for (name, entry) in &mut builds {
             let context = edn::print(name).map_err(|e| e.to_string())?;
             let options = map(entry, &context)?;
@@ -119,7 +128,9 @@ fn named_build_overlays_leave_sibling_targets_isolated() {
         :suss/builds {:native {:world :api :target :wasi}
                       :web {:world :api :target :browser :output "dist"}
                       :future {:world :api :keep-vars [app/run]}}
-        :aliases {:dev {:suss/build :web :suss/build-dir "dev-cache"}}}"#,
+        :aliases {:dev {:suss/build :web :suss/build-dir "dev-cache"
+                        :suss/builds {:web {:output "dev-dist"}
+                                      :future {:keep-namespaces #{plugin} :tree-shake true}}}}}"#,
     )
     .unwrap();
     let (basis, _) = Basis::from_layers(
@@ -139,7 +150,7 @@ fn named_build_overlays_leave_sibling_targets_isolated() {
     );
     for (name, output, target) in [
         ("native", "app.wasm", "component"),
-        ("web", "dist", "browser"),
+        ("web", "dev-dist", "browser"),
     ] {
         let options = basis.project_options(Some(name)).unwrap();
         assert_eq!(options[&kw("build-dir")], Value::String("dev-cache".into()));
@@ -147,6 +158,16 @@ fn named_build_overlays_leave_sibling_targets_isolated() {
         let api = map(&worlds[&kw("api")], "api").unwrap();
         assert_eq!(api[&kw("output")], Value::String(output.into()));
         assert_eq!(api[&kw("target")], kw(target));
+    }
+    let builds = basis.named_builds().unwrap();
+    let future = map(&builds[&kw("future")], "future").unwrap();
+    for field in ["tree-shake", "keep-vars", "keep-namespaces"] {
+        assert!(future.contains_key(&kw(field)));
+        assert!(
+            !map(&builds[&kw("native")], "native")
+                .unwrap()
+                .contains_key(&kw(field))
+        );
     }
     assert!(
         basis
