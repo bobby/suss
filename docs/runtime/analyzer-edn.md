@@ -239,3 +239,7 @@ cljfmt runs in check mode with a pattern including .sus. Both linters
 reported a JVM-only unresolved symbol inside an inactive branch. Use the
 Suss index for target-aware navigation and diagnostics. None of these
 commands enables the :cljs reader feature in Suss.
+
+For a command entrypoint use `suss analyze --main -n example.core --index json`.
+This selects the command's `wasi.cli/exit-with-code` declaration instead of a
+world's import table. It grants no runtime capabilities.
