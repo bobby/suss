@@ -3,6 +3,7 @@ pub mod contracts;
 pub mod exec;
 pub mod git;
 mod graph;
+mod maven;
 mod lock;
 pub mod migration;
 pub mod importer;

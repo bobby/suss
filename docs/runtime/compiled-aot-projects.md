@@ -181,8 +181,45 @@ suss basis --resource templates/index.html
 
 Resource inspection returns the first matching file under the ordered
 roots and conveys no guest filesystem grant. Directory libraries using
-`:deps/manifest :deps` are supported. JARs, Maven coordinates and automated library
-preparation are unsupported.
+`:deps/manifest :deps` are supported. Library preparation is explicit.
+
+### Source-bearing JARs
+
+```clojure
+{:deps {org.clojure/math.combinatorics {:mvn/version "0.3.0"}
+        lambdaisland/ansi {:mvn/version "0.2.37"}}}
+```
+
+The resolver reads release POMs and JARs from Central and Clojars.
+Add an HTTPS repository with `:mvn/repos {"company" {:url "https://repo.example/releases"}}`.
+A `file://` URL can supply a local repository. Set `SUSS_MVN_NETRC` to
+a private netrc file for curl credentials. Keep credentials out of EDN.
+Artifacts require a SHA-256 or SHA-1 sidecar. Commit the SHA-256 lock
+after reviewing a first download. Use `-P` to populate the cache and
+`--offline --locked` to reproduce the selection. Keep the project lock
+and cache separate from the JVM's local repository.
+
+Direct dependencies win. For transitive conflicts the resolver compares
+numeric release segments. Pin an override for competing qualifiers.
+The supported POM subset includes parent coordinates, property references,
+managed versions, compile and runtime scopes and explicit exclusions.
+Optional, test and provided dependencies do not enter the graph. Dependency
+profiles, imported BOMs, version ranges, snapshots and classifiers are
+unsupported. No plugin or lifecycle runs.
+
+A local JAR uses `:local/root "vendor/lib.jar"` and can have a sibling
+`lib.pom`. A local directory with `:deps/manifest :pom` uses its
+`pom.xml` source and resource paths. Only Suss, CLJS and CLJC source can
+compile. Archives without portable source are rejected. Class files are
+excluded. To distribute a library, include source namespaces and resources
+at the archive root, include its license and publish the POM and release
+artifact using the [Clojars publication instructions](https://github.com/clojars/clojars-web/wiki/Pushing).
+
+`-Strace` records Maven requests for `org.clojure/clojure` and
+`org.clojure/clojurescript` as `platform-provided`. The requested versions
+are informational. They cannot replace the bootstrap, enable a host branch,
+install a JVM or grant access to JavaScript. Check application compatibility
+with `suss compatibility -n NAMESPACE`.
 
 ### Pinned Git source libraries
 
@@ -572,8 +609,7 @@ foreign settings. Unknown keys already in `deps.edn` stay in the preview.
 
 Paths, literal dependency coordinates and qualified task calls with a
 literal argument map can be reused. Leiningen input must be a literal
-`defproject`. Dynamic forms and hooks never run. Maven coordinates require
-a resolver that supports them. A Babashka task becomes an `-X` alias
+`defproject`. Dynamic forms and hooks never run. Maven coordinates use the source JAR resolver. A Babashka task becomes an `-X` alias
 whose implementation must compile independently on Suss.
 
 For a browser entry, define the WIT world and explicit exports in the

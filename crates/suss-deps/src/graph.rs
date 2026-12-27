@@ -58,6 +58,7 @@ fn name(key: &Value) -> Result<String, String> {
 
 #[derive(Debug, Clone)]
 struct Selection {
+    jar: Option<crate::maven::Source>,
     root: PathBuf,
     checkout: Option<Checkout>,
 }
@@ -74,19 +75,43 @@ impl Resolver<'_> {
     fn acquire(
         &mut self,
         lib: &str,
+        data: &Manifest,
         base: &Path,
         coord: &Manifest,
         parent: Option<&Checkout>,
     ) -> Result<Selection, String> {
+        let maven = crate::maven::Context {
+            data,
+            cache: self.cache,
+        };
+        let pom = coord.get(&Value::keyword("deps/manifest")) == Some(&Value::keyword("pom"));
         if let Some(manifest) = coord.get(&Value::keyword("deps/manifest")) {
-            if *manifest != Value::keyword("deps") {
-                return Err("unsupported :deps/manifest, expected :deps".into());
+            if !pom && *manifest != Value::keyword("deps") {
+                return Err("unsupported :deps/manifest, expected :deps or :pom".into());
             }
         }
+        let select = |source: crate::maven::Source| Selection {
+            root: source.root.clone(),
+            checkout: None,
+            jar: Some(source),
+        };
         let is_git = ["git/url", "git/sha", "git/tag", "sha", "tag"]
             .iter()
             .any(|k| coord.contains_key(&Value::keyword(k)));
         let local = coord.get(&Value::keyword("local/root"));
+        if let Some(Value::String(version)) = coord.get(&Value::keyword("mvn/version")) {
+            if is_git
+                || local.is_some()
+                || coord.keys().any(|k| {
+                    !["mvn/version", "deps/manifest", "exclusions"]
+                        .iter()
+                        .any(|opt| *k == Value::keyword(opt))
+                })
+            {
+                return Err("unsupported Maven options or conflicting coordinate kinds".into());
+            }
+            return Ok(select(maven.acquire(lib, version)?));
+        }
         if (is_git && local.is_some()) || coord.contains_key(&Value::keyword("mvn/version")) {
             return Err("unsupported or conflicting dependency coordinate kinds".into());
         }
@@ -130,13 +155,26 @@ impl Resolver<'_> {
             }
             root = child;
         }
+        if root.is_file() && root.extension().is_some_and(|e| e == "jar") {
+            return Ok(select(maven.local(&root)?));
+        }
+        if pom {
+            if checkout.is_some() {
+                return Err("Git-hosted :pom source paths unsupported, use a source JAR".into());
+            }
+            return Ok(select(maven.pom(root)?));
+        }
         if !root.is_dir() {
             return Err(format!(
                 "expected a project directory at {}",
                 root.display()
             ));
         }
-        Ok(Selection { root, checkout })
+        Ok(Selection {
+            root,
+            checkout,
+            jar: None,
+        })
     }
 
     fn select(&mut self, lib: &str, candidate: Selection) -> Result<Selection, String> {
@@ -154,6 +192,14 @@ impl Resolver<'_> {
                             "divergent Git revisions {} and {}",
                             a.revision, b.revision
                         ));
+                    }
+                }
+                _ if candidate.jar.is_some() && winner.jar.is_some() => {
+                    let numeric = |s: &Selection| {
+                        s.jar.as_ref().and_then(|j|j.version.as_ref()).and_then(|v|v.split('.').map(|part|part.parse::<u64>().ok()).collect::<Option<Vec<_>>>()).ok_or("conflicting Maven versions require numeric releases or :override-deps")
+                    };
+                    if numeric(&candidate)? > numeric(winner)? {
+                        *winner = candidate.clone()
                     }
                 }
                 _ => {
@@ -294,13 +340,34 @@ impl Graph {
                 } else {
                     edge.checkout.as_ref()
                 };
+                if matches!(
+                    lib.as_str(),
+                    "org.clojure/clojure" | "org.clojure/clojurescript"
+                ) {
+                    let Some(Value::String(version)) = coord.get(&Value::keyword("mvn/version"))
+                    else {
+                        return Err(context("reserved platform library identity".into()));
+                    };
+                    if coord.len() != 1 || version.is_empty() {
+                        return Err(context("platform libraries require only a version".into()));
+                    }
+                    record("platform-provided", Some(version.clone()));
+                    return Ok(());
+                }
                 let candidate = resolver
-                    .acquire(&lib, base, coord, parent)
+                    .acquire(&lib, &basis.data, base, coord, parent)
                     .map_err(context)?;
-                let revision = candidate.checkout.as_ref().map(|c| c.revision.clone());
+                let revision = candidate
+                    .checkout
+                    .as_ref()
+                    .map(|c| c.revision.clone())
+                    .or_else(|| candidate.jar.as_ref()?.version.clone());
                 let requested = candidate.root.clone();
-                let Selection { root, checkout } =
-                    resolver.select(&lib, candidate).map_err(context)?;
+                let Selection {
+                    root,
+                    checkout,
+                    jar,
+                } = resolver.select(&lib, candidate).map_err(context)?;
                 if root != requested {
                     record("older-version", revision);
                     return Ok(());
@@ -342,9 +409,15 @@ impl Graph {
                     prior.push(excluded.clone());
                     record("newly-included", revision);
                 } else {
-                    let path = root.join("deps.edn");
-                    let source = fs::read_to_string(&path)
-                        .map_err(|e| context(format!("{}: {e}", path.display())))?;
+                    let (path, source) =
+                        if let Some(model) = jar.as_ref().and_then(|j| j.pom.as_ref()) {
+                            (root.join("pom.xml"), model.clone())
+                        } else {
+                            let path = root.join("deps.edn");
+                            let source = fs::read_to_string(&path)
+                                .map_err(|e| context(format!("{}: {e}", path.display())))?;
+                            (path, source)
+                        };
                     let layer =
                         parse(&source).map_err(|e| context(format!("{}: {e}", path.display())))?;
                     let data = Layers {
@@ -385,14 +458,17 @@ impl Graph {
                             remote: checkout.as_ref().map(|c| c.remote.clone()),
                             root: root.clone(),
                             manifest: path.clone(),
-                            revision: checkout.as_ref().map(|c| c.revision.clone()),
-                            digest: checkout.as_ref().map(|c| c.digest.clone()),
+                            revision: revision.clone(),
+                            digest: checkout
+                                .as_ref()
+                                .map(|c| c.digest.clone())
+                                .or_else(|| jar.as_ref()?.digest.clone()),
                             paths: project.paths(),
                         },
                     );
                     for item in &mut project.roots {
                         item.library = Some(lib.clone());
-                        item.revision = checkout.as_ref().map(|c| c.revision.clone());
+                        item.revision = revision.clone();
                     }
                     graph.roots.extend(project.roots);
                     graph.inputs.insert(path, source);
