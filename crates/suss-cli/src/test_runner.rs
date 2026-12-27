@@ -16,6 +16,7 @@ pub struct Request {
     include: BTreeSet<String>,
     exclude: BTreeSet<String>,
     seed: Option<u32>,
+    fuel: Option<u64>,
     compile_fuel: Option<u64>,
     junit: Option<PathBuf>,
     watch: bool,
@@ -65,6 +66,7 @@ pub fn parse(parser: &mut lexopt::Parser) -> Result<Request, lexopt::Error> {
                     req.exclude.insert(key.into());
                 }
             }
+            Long("fuel") if req.fuel.is_none() => req.fuel = Some(parser.value()?.parse()?),
             Long("compile-fuel") if req.compile_fuel.is_none() => {
                 req.compile_fuel = Some(parser.value()?.parse()?)
             }
@@ -256,8 +258,15 @@ fn execute(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Result
         return Ok(Suite::default());
     }
     let source = req.script(names)?;
-    let result =
-        super::evaluate_source(paths.to_vec(), &source, None, None, req.compile_fuel, None, true)?;
+    let result = super::evaluate_source(
+        paths.to_vec(),
+        &source,
+        None,
+        req.fuel,
+        req.compile_fuel,
+        None,
+        true,
+    )?;
     edn::from_str(&result).map_err(|e| format!("invalid test results: {e}"))
 }
 
