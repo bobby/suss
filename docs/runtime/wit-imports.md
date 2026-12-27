@@ -80,7 +80,8 @@ The output describes the package, world, WIT paths, parameters, result,
 documentation and export templates. It is editor data and is never loaded
 as a source namespace. Use `--rename increment=host/step` to preview a rename.
 Two versions that would create the same Var require explicit renames.
-`--check` fails on stale or missing data. Generation refuses to replace
+`--check` fails on stale or missing data. The view includes a digest of the encoded WIT package so nested type changes invalidate it and implementation-only changes preserve it.
+Generation refuses to replace
 differing files, so regenerate into a fresh file for comparison. Export
 templates are strings in the view. Implement them in your application.
 

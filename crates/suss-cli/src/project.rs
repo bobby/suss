@@ -119,7 +119,7 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                 Some(&path),
                 flags,
             )?;
-            let mut options: Manifest = ["worlds", "build-dir", "optimize"]
+            let mut options: Manifest = ["build-dir", "optimize"]
                 .into_iter()
                 .filter_map(|key| {
                     basis
@@ -128,6 +128,10 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                         .map(|v| (Value::keyword(key), v.clone()))
                 })
                 .collect();
+            options.insert(
+                Value::keyword("worlds"),
+                Value::Map(basis.effective_worlds()?),
+            );
             if let Some(Value::Map(worlds)) = options.get_mut(&Value::keyword("worlds")) {
                 for value in worlds.values_mut() {
                     if let Value::Map(world) = value {
@@ -221,6 +225,22 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         _ => (),
     }
     let project = Project::discover(&cwd, explicit.map(Path::new))?;
+    // Inspection and binding generation must work before the project has
+    // implementations for all exports, or a working provider installation.
+    if let (Project::Edn(path), Command::Deps(crate::args::DependencyAction::Wit(request))) =
+        (&project, &*cmd)
+    {
+        let basis = layered(
+            path.parent().ok_or("missing manifest directory")?,
+            Some(path),
+            flags,
+        )?;
+        if flags.locked {
+            basis.verify_lock()?;
+        }
+        request.run(&basis)?;
+        return Ok(Default::default());
+    }
     let (mut basis, config) = resolve(project, flags)?;
     if let Command::MainMode(args) = cmd {
         *cmd = main_mode(&basis, args)?;
