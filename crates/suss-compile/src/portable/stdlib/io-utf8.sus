@@ -1,0 +1,54 @@
+;; RFC 3629. Offsets refer to UTF-16 units on encode and octets on decode.
+(ns suss.io.utf8)
+
+(defn- malformed [i]
+  (throw (ex-info "Malformed UTF-8 or unpaired surrogate" {:offset i})))
+
+(defn- continuation [n] (+ 128 (bit-and n 63)))
+
+(defn encode [s]
+  (loop [i 0 out (transient [])]
+    (if (= i (count s))
+      (persistent! out)
+      (let [u (.charCodeAt s i) j (inc i)]
+        (cond
+          (< u 128) (recur j (conj! out u))
+          (< u 2048) (recur j (-> out (conj! (+ 192 (bit-shift-right u 6)))
+                                      (conj! (continuation u))))
+          (<= 55296 u 57343)
+          (let [v (if (< j (count s)) (.charCodeAt s j) 0)]
+            (when-not (and (< u 56320) (<= 56320 v 57343)) (malformed i))
+            (let [c (+ 65536 (* (- u 55296) 1024) (- v 56320))]
+              (recur (inc j) (-> out (conj! (+ 240 (bit-shift-right c 18)))
+                                     (conj! (continuation (bit-shift-right c 12)))
+                                     (conj! (continuation (bit-shift-right c 6)))
+                                     (conj! (continuation c))))))
+          :else (recur j (-> out (conj! (+ 224 (bit-shift-right u 12)))
+                                 (conj! (continuation (bit-shift-right u 6)))
+                                 (conj! (continuation u)))))))))
+
+(defn- point [octets i n initial]
+  (loop [j (inc i) value initial]
+    (if (= j (+ i n))
+      value
+      (let [b (get octets j)]
+        (when-not (and b (<= 128 b 191)) (malformed j))
+        (recur (inc j) (+ (* value 64) (- b 128)))))))
+
+(defn decode [octets]
+  (let [w (string-writer)]
+    (loop [i 0]
+      (if (= i (count octets))
+        (.toString w)
+        (let [b (nth octets i)
+              n (cond (< b 128) 1 (< b 194) (malformed i)
+                      (< b 224) 2 (< b 240) 3 (< b 245) 4 :else (malformed i))
+              c (point octets i n (- b (nth [0 0 192 224 240] n)))]
+          (when (or (< c (nth [0 0 128 2048 65536] n))
+                    (<= 55296 c 57343) (> c 1114111))
+            (malformed i))
+          (if (< c 65536)
+            (.write w (str (char c)))
+            (.write w (str (char (+ 55296 (bit-shift-right (- c 65536) 10)))
+                           (char (+ 56320 (bit-and c 1023))))))
+          (recur (+ i n)))))))

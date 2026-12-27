@@ -6,11 +6,16 @@ struct App(TempDir);
 
 impl App {
     fn compile(example: &str) -> Self {
+        Self::compile_source(example, "app.sus")
+    }
+
+    fn compile_source(example: &str, entry: &str) -> Self {
         let app = Self(tempfile::tempdir().unwrap());
         let source = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../examples/wasi")
             .join(example);
-        for name in ["app.sus", "api.wit", "deps.sus"] {
+        fs::copy(source.join(entry), app.0.path().join("app.sus")).unwrap();
+        for name in ["api.wit", "deps.sus"] {
             fs::copy(source.join(name), app.0.path().join(name)).unwrap();
         }
         app.build();
@@ -95,4 +100,41 @@ fn official_wasi_grants_bind_only_on_loopback() {
     assert_eq!(app.run(&[], ""), 0);
     let port = app.run(&["--allow-loopback"], "");
     assert!((1..=65535).contains(&port), "bound port {port}");
+}
+
+#[test]
+fn text_io_uses_granted_paths_and_checks_stream_completion() {
+    let app = App::compile_source("filesystem", "text-io.sus");
+    let root = app.0.path();
+    let bytes = fs::read(root.join("out.wasm")).unwrap();
+    let mut imports = Vec::new();
+    for payload in wasmparser::Parser::new(0).parse_all(&bytes) {
+        if let wasmparser::Payload::ComponentImportSection(section) = payload.unwrap() {
+            for import in section {
+                imports.push(import.unwrap().name.name);
+            }
+        }
+    }
+    assert!(imports.iter().any(|name| name.starts_with("wasi:filesystem/preopens")), "{imports:?}");
+    let data = root.join("data");
+    fs::create_dir(&data).unwrap();
+    fs::write(data.join("cancel.txt"), "cancel this read").unwrap();
+    fs::write(data.join("empty.txt"), "").unwrap();
+    // The four-byte scalar straddles the 16-byte stream read boundary.
+    fs::write(data.join("input.txt"), "123456789012345🙂λ中").unwrap();
+    fs::write(data.join("bad.txt"), [0xf0, 0x9f, 0x81]).unwrap();
+    fs::write(data.join("output.txt"), "original content").unwrap();
+    fs::write(root.join("outside.txt"), "secret").unwrap();
+    let ro = ["--dir", "data::/data", "--env", "SUSS_INPUT"];
+    let rw = ["--dir-rw", "data::/data", "--env", "SUSS_INPUT"];
+    assert_eq!(app.run(&[], "input.txt"), 0);
+    assert_eq!(app.run(&ro, "input.txt"), 19);
+    assert_eq!(app.run(&ro, "empty.txt"), 0);
+    assert_eq!(app.run(&ro, "cancel.txt"), 1);
+    for input in ["bad.txt", "missing.txt", ".", "../outside.txt", "output.txt"] {
+        assert_eq!(app.run(&ro, input), 99999, "{input}");
+    }
+    assert_eq!(fs::read_to_string(data.join("output.txt")).unwrap(), "original content");
+    assert_eq!(app.run(&rw, "output.txt"), 3);
+    assert_eq!(fs::read_to_string(data.join("output.txt")).unwrap(), "λ🙂");
 }

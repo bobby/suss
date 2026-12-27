@@ -20,6 +20,7 @@ arguments to the guest.
 | Option | Authority |
 | --- | --- |
 | `--dir HOST::/GUEST` | Open an existing directory read-only under an absolute guest name. Repeat for distinct guest paths. |
+| `--dir-rw HOST::/GUEST` | Open a directory with read and write access. The guest can create, modify or remove files in it. |
 | `--env NAME` | Copy one named Unicode variable from the caller. Missing variables are errors. Repeat for distinct names. |
 | `--allow-loopback` | Enable TCP and UDP with a loopback address check. Wildcard binds, external addresses and host name resolution remain disabled. |
 
@@ -48,6 +49,28 @@ The calls print `0`, `5` and `7`. The example opens a path relative to the first
 preopen, reads chunks until EOF and checks the stream's completion future.
 It returns zero for a missing directory, an open error or an empty file.
 Use a WIT result to distinguish those cases in an application.
+
+## Read and write UTF-8 text
+
+The [text variant](filesystem/text-io.sus) uses the same world. From
+`examples/wasi/filesystem`, build it in an empty temporary directory.
+
+```sh
+project=$(mktemp -d)
+cp deps.sus api.wit "$project"
+cp text-io.sus "$project/app.sus"
+cd "$project"
+mkdir data
+suss compile --config deps.sus
+SUSS_INPUT=output.txt suss run --dir-rw data::/data --env SUSS_INPUT out.wasm
+```
+
+This writes λ and appends 🙂, then returns the UTF-16 length, 3. With
+`--dir` instead, the write fails and the example returns 99999. Missing
+directories return zero. Set `SUSS_INPUT` to a different filename to read
+it without writing. The special name `cancel.txt` starts a read and cancels
+it after yielding once. A return value of 1 means cancellation was observed
+and the directory was released. See the [text resource contract](../../docs/runtime/text-io.md).
 
 ## Bind an ephemeral port
 

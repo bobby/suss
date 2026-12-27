@@ -15003,3 +15003,108 @@ reduces them without incurring seq initialization"
                             p))
                         agents)]
       (run! deref markers))))
+;; In-memory text stays synchronous. A capability can implement the same
+;; operations with a task result when it must suspend to talk to a host.
+(defprotocol ITextSource
+  (-slurp [source]))
+(defprotocol ITextSink
+  (-spit [sink text append-mode]))
+
+(def ^:private check-open
+  (fn [closed]
+    (when closed (throw (ex-info "Text resource is closed" {})))))
+
+(def ^:private read-text-form
+  (fn [text cursor opts edn]
+    ;; Tag readers can re-enter this reader. Publish the live parser state
+    ;; and propagate nested progress into its parent even on an exception.
+    (let [parent @cursor
+          mode (when-not edn (:read-cond opts))
+          features (when (= mode :allow) (into #{:suss :default} (:features opts)))
+          st (reader-state text edn mode features
+                           (when edn (:readers opts)) (when edn (:default opts)))]
+      (aset st 1 (aget parent 1))
+      (vreset! cursor st)
+      (try (reader-read st opts)
+           (finally (aset parent 1 (aget st 1)) (vreset! cursor parent))))))
+
+(def ^:private text-line
+  (fn [text cursor]
+    (let [start (aget @cursor 1) n (.-length text)]
+      (when (< start n)
+        (loop [i start]
+          (if (= i n)
+            (do (aset @cursor 1 n) (subs text start))
+            (let [unit (.charCodeAt text i)]
+              (if (or (= unit 10) (= unit 13))
+                (do (aset @cursor 1 (if (and (= unit 13) (< (inc i) n)
+                                             (= 10 (.charCodeAt text (inc i))))
+                                      (+ i 2) (inc i)))
+                    (subs text start i))
+                (recur (inc i))))))))))
+
+(deftype TextReader [text cursor ^:mutable closed]
+  ITextSource
+  (-slurp [_]
+    (check-open closed)
+    (let [remaining (subs text (aget @cursor 1))]
+      (aset @cursor 1 (.-length text))
+      (set! closed true)
+      remaining))
+  Object
+  (readLine [_] (check-open closed) (text-line text cursor))
+  (readForm [_ opts edn] (check-open closed) (read-text-form text cursor opts edn))
+  (close [_] (set! closed true) nil))
+
+(def string-reader
+  (fn [s]
+    (when-not (string? s) (throw (ex-info "Expected a string" {})))
+    (TextReader. s (volatile! (array nil 0)) false)))
+
+(def ^:dynamic *in* nil)
+(def read-line (fn [] (.readLine *in*)))
+(def line-seq
+  (fn lines [r]
+    (let [line (.readLine r)]
+      (when line
+        (cons line (LazySeq. nil (fn* [] (lines r)) nil nil))))))
+
+(def read
+  (fn
+    ([] (.readForm *in* {} false))
+    ([r] (.readForm r {} false))
+    ([opts r] (.readForm r (if (= :eofthrow (:eof opts)) (dissoc opts :eof) opts) false))
+    ([r eof-error? eof-value] (.readForm r (if eof-error? {} {:eof eof-value}) false))
+    ([r eof-error? eof-value recursive?] (read r eof-error? eof-value))))
+
+(deftype TextWriter [buffer ^:mutable closed]
+  IWriter
+  (-write [_ s] (check-open closed) (.append buffer s) nil)
+  (-flush [_] (check-open closed))
+  ITextSink
+  (-spit [this text _]
+    (try (-write this text) (-flush this) (finally (.close this))))
+  Object
+  (write [this s] (-write this s))
+  (append [this s] (-write this s) this)
+  (flush [this] (-flush this))
+  (close [_] (set! closed true) nil)
+  (toString [_] (.toString buffer)))
+
+(def string-writer (fn [] (TextWriter. (BootstrapPrinterStringBuffer. nil) false)))
+
+(def ^:private text-options
+  (fn [opts writing]
+    (let [options (apply hash-map opts)]
+      (when (or (not (contains? #{"UTF-8" "utf-8"} (:encoding options "UTF-8")))
+                (seq (dissoc (if writing (dissoc options :append) options) :encoding)))
+        (throw (ex-info "Unsupported text options" options)))
+      options)))
+(def slurp
+  (fn [source & opts]
+    (text-options opts false)
+    (-slurp source)))
+(def spit
+  (fn [sink content & opts]
+    (let [options (text-options opts true)]
+      (-spit sink (str content) (:append options false)))))

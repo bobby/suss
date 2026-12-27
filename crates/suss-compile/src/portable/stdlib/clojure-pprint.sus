@@ -1,0 +1,191 @@
+;   Copyright (c) Rich Hickey. All rights reserved.
+;   The use and distribution terms for this software are covered by the
+;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;   which can be found in the file epl-v10.html at the root of this distribution.
+;   By using this software in any fashion, you are agreeing to be bound by
+;   the terms of this license.
+;   You must not remove this notice, or any other, from this software.
+
+;; Data dispatch, option names and table layout adapted from Tom Faulhaber's
+;; clojure/pprint/{dispatch,pprint_base,print_table}.clj in Clojure 1.12.6.
+;; Original bounded layout implementation. EPL-1.0, runtime/core-import/epl-v10.html.
+(ns clojure.pprint
+  (:require [clojure.string :as string]))
+
+(def ^:dynamic *print-right-margin* 72)
+(def ^:dynamic *print-pretty* true)
+
+;; Measure a logical block once. Layout only walks the resulting tree, so
+;; trying a narrower margin never replays dispatch or touches the source.
+(def ^:private leaf
+  (fn leaf [s] {:width (count s) :text s}))
+
+(def ^:private block
+  (fn block [prefix parts separator suffix]
+    {:prefix prefix :parts parts :separator separator :suffix suffix
+     :width (+ (count prefix) (count suffix)
+               (* (max 0 (dec (count parts))) (inc (count separator)))
+               (reduce + 0 (map :width parts)))}))
+
+(def ^:private spaces
+  (fn spaces [n] (apply str (repeat n " "))))
+
+(def ^:private render
+  (fn render [doc column pending]
+    (if-let [s (:text doc)]
+      (-write *out* s)
+      (let [prefix (:prefix doc)
+            indent (+ column (count prefix))
+            split (and (not (:joined doc)) *print-right-margin*
+                       (> (+ column (:width doc) pending) *print-right-margin*))
+            separator (:separator doc)
+            gap (if (:joined doc) "" (str separator (if split (str "\n" (spaces indent)) " ")))]
+        (-write *out* prefix)
+        (loop [parts (seq (:parts doc)) offset indent]
+          (when parts
+            ;; The next separator (including its space) or the closing
+            ;; delimiters are already committed to this line.
+            (render (first parts) offset
+                    (if (next parts) (inc (count separator))
+                        (+ pending (count (:suffix doc)))))
+            (when (next parts)
+              (-write *out* gap)
+              (recur (next parts) (if split indent (+ offset (:width (first parts)) (count gap)))))))
+        (-write *out* (:suffix doc))))))
+
+(def ^:private limited
+  (fn limited [items build]
+    (loop [s (seq items) out []]
+      (cond
+        (nil? s) out
+        (and *print-length* (>= (count out) *print-length*)) (conj out (leaf "..."))
+        :else (let [part (build (first s))] (recur (next s) (conj out part)))))))
+
+(def ^:private short-form
+  (fn short-form [x]
+    (when (seq? x)
+      (when-let [prefix (get '{quote "'" clojure.core/deref "@" var "#'" clojure.core/unquote "~"} (first x))]
+        (when (and (next x) (nil? (nnext x))) prefix)))))
+
+(def ^:private collection-doc
+  (fn collection-doc [x depth build]
+    (let [child (fn [v] (build v (inc depth)))]
+      (cond
+        (map? x)
+        (let [lifted (when-not (record? x) (suss.core/lift-ns x))
+              entries (if lifted (aget lifted 1) x)
+              prefix (if lifted (str "#:" (aget lifted 0) "{") "{")]
+          (block prefix
+                 (limited entries
+                          (fn [[k v]]
+                            (if (and *print-level* (>= (inc depth) *print-level*))
+                              (leaf "#")
+                              (block "" [(build k (+ depth 2)) (build v (+ depth 2))] "" ""))))
+                 "," "}"))
+        (vector? x) (block "[" (limited x child) "" "]")
+        (set? x) (block "#{" (limited x child) "" "}")
+        :else (block "(" (limited x child) "" ")")))))
+
+(def ^:private document
+  (fn [x depth build]
+    (if-let [prefix (short-form x)]
+      (block prefix [(build (second x) depth)] "" "")
+      (cond
+        (not (or (map? x) (sequential? x) (set? x))) (leaf (pr-str x))
+        (and *print-level* (>= depth *print-level*)) (leaf "#")
+        :else
+        (let [metadata (when (and *print-meta* (meta x))
+                         (block "^" [(collection-doc (meta x) depth build)] "" ""))
+              doc (collection-doc x depth build)]
+          (if metadata (block "" [metadata doc] "" "") doc))))))
+
+;; A custom dispatcher can delegate a subtree to simple-dispatch. Capture
+;; that subtree as layout, preserving the dynamic dispatcher for its children.
+(def ^{:private true :dynamic true} *capture* nil)
+
+(def simple-dispatch
+  (fn [object]
+    (if *capture*
+      (*capture* object)
+      (let [build (fn build [v depth] (document v depth build))]
+        (render (build object 0) 0 0)))
+    nil))
+
+(def ^:dynamic *print-pprint-dispatch* simple-dispatch)
+
+(def ^:private dispatched
+  (fn dispatched [x depth]
+    (let [parts (volatile! [])
+          emit (fn [part] (vreset! parts (conj @parts part)) nil)
+          writer (reify
+                   IWriter
+                   (-write [_ text] (emit (leaf text)))
+                   (-flush [_] nil)
+                   Object
+                   (write [this text] (-write this text))
+                   (append [this text] (-write this text) this)
+                   (flush [_] nil))]
+      (binding [*out* writer
+                *capture* (fn [obj] (emit (document obj depth dispatched)))]
+        (*print-pprint-dispatch* x))
+      (if (= 1 (count @parts))
+        (first @parts)
+        {:joined true :prefix "" :suffix "" :parts @parts
+         :width (reduce + 0 (map :width @parts))}))))
+
+(def set-pprint-dispatch
+  (fn set-pprint-dispatch [f]
+    (alter-var-root (var *print-pprint-dispatch*) (constantly f))
+    nil))
+
+(def write-out
+  (fn write-out [object]
+    (cond
+      (not *print-pretty*) (pr object)
+      (or *capture* (identical? simple-dispatch *print-pprint-dispatch*))
+      (*print-pprint-dispatch* object)
+      :else (render (dispatched object 0) 0 0))
+    nil))
+
+(def write
+  (fn write [object & args]
+    (let [opts (apply hash-map args)
+          stream (get opts :stream true)
+          writer (cond (nil? stream) (string-writer) (true? stream) *out* :else stream)]
+      (binding [*out* writer *capture* nil
+                *print-pretty* (get opts :pretty *print-pretty*)
+                *print-right-margin* (get opts :right-margin *print-right-margin*)
+                *print-length* (get opts :length *print-length*)
+                *print-level* (get opts :level *print-level*)
+                *print-pprint-dispatch* (get opts :dispatch *print-pprint-dispatch*)]
+        (write-out object)
+        (when (nil? stream) (.toString writer))))))
+
+(def pprint
+  (fn pprint
+    ([object] (pprint object *out*))
+    ([object writer]
+     (let [text (write object :stream nil :pretty true)]
+       (-write writer text)
+       (when-not (or (empty? text) (string/ends-with? text "\n")) (-write writer "\n"))
+       nil))))
+
+(def ^:private table-line
+  (fn table-line [left gap right cells]
+    (println (str left (string/join gap cells) right))))
+
+(def print-table
+  (fn print-table
+    ([rows] (print-table (keys (first rows)) rows))
+    ([ks rows]
+     (when (seq rows)
+       (let [widths (mapv (fn [k] (reduce max (count (str k)) (map #(count (str (get % k))) rows))) ks)
+             line (fn [row]
+                    (table-line "| " " | " " |"
+                      (map (fn [k width]
+                             (let [cell (str (get row k))]
+                               (str (spaces (- width (count cell))) cell))) ks widths)))]
+         (println)
+         (line (zipmap ks ks))
+         (table-line "|-" "-+-" "-|" (map #(apply str (repeat % "-")) widths))
+         (run! line rows))))))

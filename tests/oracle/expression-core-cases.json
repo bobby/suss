@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "0ad562d6d8508a279772af53f79385758998c7b6e1885c594d02584844d03905",
+  "cases-sha256": "8851268056bdde03e8827cb8d23b8f45e7371552f69779a91ffaa8649d8f89d9",
   "cases": [
     {
       "id": "expression-core-00",
@@ -1642,6 +1642,157 @@
       "id": "library-math-bad-arg",
       "source": "(math/sqrt \"9\")",
       "threw": "java.lang.ClassCastException: class java.lang.String cannot be cast to class java.lang.Number (java.lang.String and java.lang.Number are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "io-lines",
+      "source": "(with-in-str \"a\\rb\\nc\\r\\n\\r\\n\ud83d\udeb2\\n\" (vec (repeatedly 6 read-line)))",
+      "expected": "[\"a\" \"b\" \"c\" \"\" \"\ud83d\udeb2\" nil]"
+    },
+    {
+      "id": "io-empty",
+      "source": "(with-in-str \"\" [(read-line) (read *in* false nil) (read *in* false :done false) (read {:eof :end} *in*)])",
+      "expected": "[nil nil :done :end]"
+    },
+    {
+      "id": "io-scope",
+      "source": "(with-in-str \"a\\nb\" [(read-line) (with-in-str \"z\" (read-line)) (try (with-in-str \"fail\" (throw (ex-info \"failure\" {}))) (catch :default _ :caught)) (read-line)])",
+      "expected": "[\"a\" \"z\" :caught \"b\"]"
+    },
+    {
+      "id": "io-forms",
+      "source": "(with-in-str \"1, [2] ; comment\\n {:a 3} #_false :next\" [(read) (read *in*) (clojure.edn/read) (clojure.edn/read *in*) (clojure.edn/read {:eof :end} *in*)])",
+      "expected": "[1 [2] {:a 3} :next :end]"
+    },
+    {
+      "id": "io-options",
+      "source": "(with-in-str \"#t 4 #?(:custom 7 :default 9)\" [(clojure.edn/read {:readers {'t inc}} *in*) (read {:read-cond :allow :features #{:custom}} *in*)])",
+      "expected": "[5 7]"
+    },
+    {
+      "id": "io-eof",
+      "source": "(with-in-str \"\" (read))",
+      "threw": "clojure.lang.LispReader$ReaderException: java.lang.RuntimeException: EOF while reading"
+    },
+    {
+      "id": "io-bad",
+      "source": "(with-in-str \"[\" (read {:eof :end} *in*))",
+      "threw": "clojure.lang.LispReader$ReaderException: java.lang.RuntimeException: EOF while reading, starting at line 1"
+    },
+    {
+      "id": "io-data",
+      "source": "(with-in-str \"#=(+ 1 2)\" (clojure.edn/read))",
+      "threw": "clojure.lang.EdnReader$ReaderException: java.lang.RuntimeException: No dispatch macro for: ="
+    },
+    {
+      "id": "io-slurp",
+      "source": "(with-in-str \"first\\nsecond\\nlast\" [(read-line) (slurp *in* :encoding \"UTF-8\")])",
+      "expected": "[\"first\" \"second\\nlast\"]"
+    },
+    {
+      "id": "io-close",
+      "source": "(with-in-str \"hello\" (with-open [r *in*] (read-line)))",
+      "expected": "\"hello\""
+    },
+    {
+      "id": "io-resources",
+      "source": "(let [r (string-reader \"a\\rb\\r\\n\\nc\\n\") w (string-writer)] (binding [*out* w] (print \"text\") (flush)) (spit w \"!\" :append true) [(with-open [input r] (vec (line-seq input))) (.toString w) (try (.write w \"!\") (catch :default _ :closed)) (try (slurp r) (catch :default _ :closed)) (try (spit (string-writer) \"x\" :encoding \"bad\") (catch :default _ :encoding))])",
+      "oracle": "suss",
+      "why": "Suss uses explicit text readers and protocol writers in place of Java classes.",
+      "expected": "[[\"a\" \"b\" \"\" \"c\"] \"text!\" :closed :closed :encoding]"
+    },
+    {
+      "id": "io-cleanup",
+      "source": "(let [log (atom []) item (fn [tag] (reify Object (close [_] (swap! log conj tag) (when (= tag :bad) (throw (ex-info \"close\" {}))))))] (with-open [a (item :first) b (item :second)] (swap! log conj :done)) (try (with-open [a (item :opened) b (throw (ex-info \"open\" {}))] :unreachable) (catch :default _ (swap! log conj :partial))) (try (with-open [a (item :other) b (item :bad)] (throw (ex-info \"body\" {}))) (catch :default e (when (= \"close\" (ex-message e)) (swap! log conj :error)))) @log)",
+      "oracle": "suss",
+      "why": "Suss resources expose close directly without a Java Closeable interface.",
+      "expected": "[:done :second :first :opened :partial :bad :other :error]"
+    },
+    {
+      "id": "pprint-data",
+      "source": "(mapv (fn [width] (pp/write {:a [1 2 3] :b 4} :stream nil :right-margin width)) [5 10 15 40])",
+      "expected": "[\"{:a\\n [1\\n  2\\n  3],\\n :b\\n 4}\" \"{:a\\n [1 2 3],\\n :b 4}\" \"{:a [1 2 3],\\n :b 4}\" \"{:a [1 2 3], :b 4}\"]"
+    },
+    {
+      "id": "pprint-collections",
+      "source": "(mapv #(pp/write % :stream nil :right-margin 7) [[1 2 3] [[1 2] [3 4]] '(one two) (sorted-set 12 34 56) [] {} (list) #{}])",
+      "expected": "[\"[1 2 3]\" \"[[1 2]\\n [3 4]]\" \"(one\\n two)\" \"#{12\\n  34\\n  56}\" \"[]\" \"{}\" \"()\" \"#{}\"]"
+    },
+    {
+      "id": "pprint-meta",
+      "source": "(binding [*print-meta* true] (mapv #(pp/write (with-meta [1 2] {:m 1}) :stream nil :right-margin %) [8 20]))",
+      "expected": "[\"^{:m 1}\\n[1 2]\" \"^{:m 1} [1 2]\"]"
+    },
+    {
+      "id": "pprint-record",
+      "source": "(pp/write (->WalkRecord [1 2 3]) :stream nil)",
+      "expected": "\"{:value [1 2 3]}\""
+    },
+    {
+      "id": "pprint-escape",
+      "source": "(pp/write [\"a\\nb\" \"\u03bb\ud83d\udeb2\" \"\\\\\\\"\"] :stream nil :right-margin 8)",
+      "expected": "\"[\\\"a\\\\nb\\\"\\n \\\"\u03bb\ud83d\udeb2\\\"\\n \\\"\\\\\\\\\\\\\\\"\\\"]\""
+    },
+    {
+      "id": "pprint-capture",
+      "source": "(with-out-str (pp/pprint {:a 1}) (pp/pprint [1] *out*) (pp/write :a :stream *out*) (pp/write 'hi))",
+      "expected": "\"{:a 1}\\n[1]\\n:ahi\""
+    },
+    {
+      "id": "pprint-level",
+      "source": "(mapv #(pp/write {:a [1 [2]]} :stream nil :level %) (range 5))",
+      "expected": "[\"#\" \"{#}\" \"{:a #}\" \"{:a [1 #]}\" \"{:a [1 [2]]}\"]"
+    },
+    {
+      "id": "pprint-length",
+      "source": "(mapv #(pp/write (iterate inc 0) :stream nil :length %) [0 1 4])",
+      "expected": "[\"(...)\" \"(0 ...)\" \"(0 1 2 3 ...)\"]"
+    },
+    {
+      "id": "pprint-table",
+      "source": "(with-out-str (pp/print-table []) (pp/print-table [{:a 1} {:a 42}]) (pp/print-table [:a :b] [{:b \"\u03bb\"} {:a 23 :b \"long\"}]))",
+      "expected": "\"\\n| :a |\\n|----|\\n|  1 |\\n| 42 |\\n\\n| :a |   :b |\\n|----+------|\\n|    |    \u03bb |\\n| 23 | long |\\n\""
+    },
+    {
+      "id": "pprint-dispatch",
+      "source": "(let [d (fn [x] (print \"tag\" x))] [(pp/with-pprint-dispatch d (pp/write 1 :stream nil)) (try (pp/with-pprint-dispatch (fn [_] (throw (ex-info \"oops\" {}))) (pp/write 2 :stream nil)) (catch :default _ :caught)) (pp/write 3 :stream nil) (pp/write 4 :stream nil :dispatch d) (binding [*1 [5]] (with-out-str (pp/pp)))])",
+      "expected": "[\"tag 1\" :caught \"3\" \"tag 4\" \"[5]\\n\"]"
+    },
+    {
+      "id": "pprint-disabled",
+      "source": "(binding [pp/*print-right-margin* 4] [(pp/write [1 2 3] :stream nil) (pp/write [1 2 3] :stream nil :pretty false) (pr-str [1 2 3])])",
+      "expected": "[\"[1\\n 2\\n 3]\" \"[1 2 3]\" \"[1 2 3]\"]"
+    },
+    {
+      "id": "pprint-writer",
+      "source": "(let [w (string-writer) bad (reify IWriter (-write [_ _] (throw (ex-info \"bad writer\" {}))) (-flush [_] nil))] [(try (pp/pprint \"bad\" bad) (catch :default _ :write)) (do (pp/pprint [1 2] w) (.toString w)) (with-out-str (print \"ok\"))])",
+      "oracle": "suss",
+      "why": "Portable writers implement IWriter in place of java.io.Writer.",
+      "expected": "[:write \"[1 2]\\n\" \"ok\"]"
+    },
+    {
+      "id": "io-tag-reentry",
+      "source": "(with-in-str \"#t 1 rest\\nend\" [(clojure.edn/read {:readers {'t (fn [x] [x (read-line)])}} *in*) (read-line)])",
+      "expected": "[[1 \" rest\"] \"end\"]"
+    },
+    {
+      "id": "io-nested-forms",
+      "source": "(binding [*data-readers* {'twice (fn [x] [x (read)])}] (with-in-str \"#twice 1 #twice 2 3 4\" [(read) (read)]))",
+      "expected": "[[1 [2 3]] 4]"
+    },
+    {
+      "id": "pprint-nested-dispatch",
+      "source": "(let [seen (atom []) out (pp/write [:private {:k :hidden}] :stream nil :dispatch (fn [x] (swap! seen conj (if (coll? x) :collection x)) (if (keyword? x) (print \"REDACTED\") (pp/simple-dispatch x))))] [out @seen])",
+      "expected": "[\"[REDACTED {REDACTED REDACTED}]\" [:collection :private :collection :k :hidden]]"
+    },
+    {
+      "id": "pprint-adjacent",
+      "source": "(mapv (fn [w] [(pp/write [[1 2 3] [4 5 6]] :stream nil :right-margin w) (pp/write {:a [1 2] :b 3} :stream nil :right-margin w)]) [6 7 8 9 10 11])",
+      "expected": "[[\"[[1\\n  2\\n  3]\\n [4\\n  5\\n  6]]\" \"{:a\\n [1\\n  2],\\n :b 3}\"] [\"[[1\\n  2\\n  3]\\n [4\\n  5\\n  6]]\" \"{:a\\n [1\\n  2],\\n :b 3}\"] [\"[[1\\n  2\\n  3]\\n [4\\n  5\\n  6]]\" \"{:a\\n [1 2],\\n :b 3}\"] [\"[[1 2 3]\\n [4 5 6]]\" \"{:a\\n [1 2],\\n :b 3}\"] [\"[[1 2 3]\\n [4 5 6]]\" \"{:a\\n [1 2],\\n :b 3}\"] [\"[[1 2 3]\\n [4 5 6]]\" \"{:a [1 2],\\n :b 3}\"]]"
+    },
+    {
+      "id": "pprint-shorthand",
+      "source": "(pp/write '(quote [1 2]) :stream nil :level 0)",
+      "expected": "\"'#\""
     }
   ]
 }

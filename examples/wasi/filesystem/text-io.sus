@@ -1,0 +1,25 @@
+(ns app
+  (:require [suss.async] [suss.io.wasi :as io] [host] [preopens])
+  (:require-macros [suss.async :refer [future await]]))
+
+(defn run []
+  (future
+    (let [dirs (preopens/get-directories)]
+      (try
+        (if-let [entry (first dirs)]
+          (let [input (or (some (fn [[k v]] (when (= k "SUSS_INPUT") v)) (host/env)) "input.txt")
+                file (io/path (first entry) input)]
+            (if (= input "output.txt")
+              (do (await (spit file "λ"))
+                  (await (spit file "🙂" :append true)))
+              nil)
+            (let [request (slurp file)]
+              (if (= input "cancel.txt")
+                ;; Let the transfer start before cancelling and closing.
+                (let [_ (await (future nil))
+                      won (suss.async/cancel! request)]
+                  (try (await request) 99999 (catch :default _ (if won 1 99999))))
+                (count (await request)))))
+          0)
+        (catch :default e 99999)
+        (finally (doseq [[dir name] dirs] (suss.resource/close! dir)))))))

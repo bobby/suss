@@ -18,3 +18,9 @@
   (fn
     ([s] (read-string {:eof nil} s))
     ([opts s] (suss.core/read-edn-string opts s))))
+
+(def read
+  (fn
+    ([] (.readForm *in* {} true))
+    ([r] (.readForm r {} true))
+    ([opts r] (.readForm r opts true))))

@@ -361,9 +361,16 @@ fn configure_grants(
     builder: &mut wasmtime_wasi::WasiCtxBuilder,
     grants: &Grants,
 ) -> Result<(), String> {
-    for (host, guest) in &grants.directories {
+    for grant in &grants.directories {
+        let host = &grant.host;
+        let guest = &grant.guest;
+        let permissions = if grant.writable {
+            wasmtime_wasi::FsPerms::ReadWrite
+        } else {
+            wasmtime_wasi::FsPerms::ReadOnly
+        };
         builder
-            .preopened_dir(host, guest, wasmtime_wasi::FsPerms::ReadOnly)
+            .preopened_dir(host, guest, permissions)
             .map_err(|e| format!("Cannot preopen --dir {host:?} as {guest:?}: {e:#}"))?;
     }
     for name in &grants.environment {

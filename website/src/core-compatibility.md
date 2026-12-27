@@ -7,8 +7,7 @@ Look up a name on this page to see which host dependencies it has, how
 its behavior changes and which alternatives work in a portable component.
 
 The [standard library guide](https://github.com/bobby/suss/blob/main/docs/runtime/standard-libraries.md)
-lists supported math operations, traversal examples and alternatives for the
-excluded namespace `clojure.pprint`. The [testing guide](https://github.com/bobby/suss/blob/main/docs/runtime/testing.md)
+covers math operations, tree traversal, text I/O and pretty printing. The [testing guide](https://github.com/bobby/suss/blob/main/docs/runtime/testing.md)
 covers the public `clojure.test` namespace.
 
 ## Differences from JVM Clojure
@@ -20,7 +19,7 @@ covers the public `clojure.test` namespace.
 | Numbers | Longs, doubles, BigInts, ratios and BigDecimals are distinct. `float` rounds to binary32 and returns a double. `double?` therefore accepts the result. JVM boxed classes and primitive overload selection have no portable equivalent. |
 | Namespaces | Use literal imports in the leading `ns` form. Interactive top-level `require` and `in-ns` affect following forms. There is no ambient classpath or runtime loading of a computed library. Macro and Runtime environments are separate. Reader conditionals select `:suss` and `:default` in source order. Neither `:clj` nor `:cljs` is selected automatically. |
 | Host interop | Java class names, constructors, reflection, monitors and static calls are unavailable. Use Suss types and protocols or declare a WIT import. Catch a portable error with `catch :default` and inspect `ex-data`. A JVM exception class cannot select a handler. |
-| Reading | `clojure.edn/read-string` reads data. Reader evaluation cannot run arbitrary code. `#inst` stores epoch milliseconds and prints in UTC. The portable value exposes milliseconds without a JVM Date object. |
+| Reading | `clojure.edn/read` and `clojure.edn/read-string` read data. Reader evaluation cannot run arbitrary code. `#inst` stores epoch milliseconds and prints in UTC. The portable value exposes milliseconds without a JVM Date object. |
 | Pattern matching | Use the portable regex engine and its match cursor. Java Pattern and Matcher methods and Java-specific extensions are outside the portable contract. |
 | Printing and formatting | `format` uses fixed decimal punctuation and supports a subset of the JVM formatter. Locale, date and scientific directives are unavailable. Output and elapsed time depend on host capabilities. |
 | Subvectors | A negative index in `assoc` always throws. Clojure can write outside the view when the translated index still falls inside the backing vector. See the [subvector decision](https://github.com/bobby/suss/blob/main/docs/design/suss-0.3.1.md#12-session-protocol-and-decisions). |
@@ -127,13 +126,14 @@ An exclusion applies to the specified source declaration. For example, Suss prov
 
 The public JVM namespace contributes 204 more names after accounting for the declarations, protocol methods and constructors above.
 
-### Adaptations (82)
+### Adaptations (90)
 
 | Names | Behavior |
 | --- | --- |
 | `*'`, `*math-context*`, `+'`, `-'`, `bigdec`, `bigint`, `biginteger`, `dec'`, `decimal?`, `denominator`, `inc'`, `num`, `numerator`, `ratio?`, `rational?`, `rationalize`, `with-precision` | Use the exact numeric tower and dynamic decimal precision. BigInteger values are represented in Suss without Java interop. |
 | `*agent*`, `agent`, `agent-error`, `await`, `error-handler`, `error-mode`, `restart-agent`, `send`, `send-off`, `set-error-handler!`, `set-error-mode!` | Serialize queued actions in the component. Await runs through a barrier action. No blocking pool or parallel execution is provided. |
 | `*data-readers*`, `*default-data-reader-fn*`, `*read-eval*`, `read-string`, `reader-conditional`, `reader-conditional?` | Read portable forms from strings. Reader hooks run in Suss. \*read-eval\* controls record construction and never enables arbitrary reader evaluation. |
+| `*in*`, `line-seq`, `read`, `read-line`, `slurp`, `spit`, `with-in-str`, `with-open` | Bind an explicit text reader or use with-in-str. Use with-open for resources with a close method. Slurp and spit operate on in-memory text or a granted path with an asynchronous result. |
 | `*verbose-defrecords*`, `print-dup`, `print-method`, `print-simple` | Use the portable printer and its writer interface. Record duplication and the verbose flag affect record spelling. |
 | `alias`, `all-ns`, `alter-var-root`, `bound?`, `find-var`, `intern`, `ns-aliases`, `ns-refers`, `ns-resolve`, `the-ns`, `var-get` | Work with the loaded namespace catalog and live Vars of the current store. |
 | `alter`, `commute`, `dosync`, `ensure`, `ref`, `ref-set`, `sync` | Stage writes and agent sends in single-threaded transactions. Nested transactions share writes. Validate before committing and notify watches after publishing. |
@@ -147,13 +147,13 @@ The public JVM namespace contributes 204 more names after accounting for the dec
 | `unquote`, `unquote-splicing` | Use ~ and ~@ inside syntax quote. These are reader markers. |
 | `vector-of` | Pack :int, :long, :float, :double, :byte and :short vectors. |
 
-### Exclusions (122)
+### Exclusions (114)
 
 | Names | Rationale | Alternative |
 | --- | --- | --- |
 | `*allow-unresolved-vars*`, `*compile-files*`, `*compile-path*`, `*compiler-options*`, `*file*`, `*fn-loader*`, `*reader-resolver*`, `*repl*`, `*source-path*`, `*suppress-read*`, `*unchecked-math*`, `*use-context-classloader*`, `*warn-on-reflection*` | These switches and source locations describe the JVM compiler, reader or class loader. Suss resolves and compiles source in explicit phases. | Pass source roots to the compiler, use reader options on read-string and choose checked or unchecked arithmetic explicitly. |
 | `*clojure-version*`, `clojure-version` | Suss tracks a JVM oracle version without running a Clojure JVM. | Select portable source with reader conditionals. Check the compatibility inventory for the pinned oracle. |
-| `*err*`, `*in*`, `PrintWriter-on`, `line-seq`, `read`, `read+string`, `read-line`, `with-in-str` | These require implicit streams or Java Reader and Writer objects. | Receive text explicitly, split it with clojure.string/split-lines and use read-string on an individual form. Route output through a supplied function. |
+| `*err*`, `PrintWriter-on`, `read+string` | These require implicit streams or Java Reader and Writer objects. | Receive text explicitly, split it with clojure.string/split-lines and use read-string on an individual form. Route output through a supplied function. |
 | `->Vec`, `->VecNode`, `->VecSeq`, `EMPTY-NODE` | These constructors and constants expose JVM vector internals. | Construct a persistent vector with vec, vector or vector-of and walk it with seq. |
 | `-cache-protocol-fn`, `-reset-methods`, `extend`, `extenders`, `extends?`, `find-protocol-impl`, `find-protocol-method`, `method-sig` | These inspect or mutate JVM protocol dispatch tables. The compiler owns Suss protocol descriptors. | Declare implementations with deftype, extend-type or extend-protocol and test instances with satisfies?. |
 | `StackTraceElement->vec`, `bean`, `cast`, `class?`, `primitives-classnames`, `print-ctor` | These operations require Java class, constructor, bean or stack-frame metadata. | Use explicit maps or records, instance? on a Suss type, and ex-data for diagnostic context. |
@@ -166,7 +166,7 @@ The public JVM namespace contributes 204 more names after accounting for the dec
 | `construct-proxy`, `definterface`, `gen-class`, `gen-interface`, `get-proxy-class`, `init-proxy`, `namespace-munge`, `proxy`, `proxy-call-with-super`, `proxy-mappings`, `proxy-name`, `proxy-super`, `update-proxy` | Java classes, interfaces and dynamically generated proxies have no portable component representation. | Use defprotocol and deftype for Suss dispatch, and define host-facing types and functions in WIT. |
 | `default-data-readers` | The reader handles built-in tags directly and has no public map of JVM Vars. | Use read-string for built-in tags and supply overrides in :readers or \*data-readers\*. |
 | `enumeration-seq`, `iterator-seq`, `resultset-seq`, `stream-into!`, `stream-reduce!`, `stream-seq!`, `stream-transduce!` | Java Enumeration, Iterator, JDBC and Stream objects cannot cross the component boundary. | Supply a collection or typed WIT stream. Use into, reduce or transduce for local collections. |
-| `file-seq`, `slurp`, `spit`, `xml-seq` | Filesystem access and XML document objects depend on external capabilities or a parser. | Pass data or a typed filesystem import explicitly and traverse parsed trees with tree-seq. |
+| `file-seq`, `xml-seq` | Filesystem access and XML document objects depend on external capabilities or a parser. | Pass data or a typed filesystem import explicitly and traverse parsed trees with tree-seq. |
 | `find-keyword` | There is no global JVM keyword intern table to query without creating an entry. | Look up known keywords in an application-owned set or map. |
 | `get-thread-bindings`, `pop-thread-bindings`, `push-thread-bindings`, `thread-bound?`, `var-set`, `with-bindings`, `with-bindings*`, `with-local-vars` | Suss keeps dynamic frames private and scoped. There is no JVM thread-local binding map. | Use binding for declared dynamic Vars, bound-fn for capture, and an atom for mutable local state. |
 | `io!` | The JVM transaction side-effect guard has no public equivalent in the Suss transaction API. | Compute data in dosync and perform effects after it returns. |
@@ -174,7 +174,6 @@ The public JVM namespace contributes 204 more names after accounting for the dec
 | `pcalls`, `pmap`, `pvalues`, `send-via`, `seque`, `set-agent-send-executor!`, `set-agent-send-off-executor!`, `shutdown-agents` | The component has no parallel thread pools, executors or blocking queues. | Use map for sequential transformations and suss.async futures or streams for explicitly asynchronous imports. |
 | `ref-history-count`, `ref-max-history`, `ref-min-history` | There is no concurrent transaction history to inspect or size on a single component thread. | Keep snapshots explicitly in a persistent collection if the application needs history. |
 | `release-pending-sends` | Manually releasing pending agent actions bypasses the component's commit or rollback boundary. | Send from a completed action or let successful actions release their sends automatically. |
-| `with-open` | Java Closeable and its close method are absent from the component contract. | Acquire resources explicitly and release them in finally or a Suss resource scope. |
 | `with-redefs-fn` | There is no general map-based temporary root replacement operation in Suss. | Use binding on dynamic Vars or pass replacement functions as parameters. |
 
 ## Vendored suite differences

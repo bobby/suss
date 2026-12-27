@@ -5,7 +5,7 @@ pub(crate) mod core_macros;
 pub(crate) mod state_macros;
 pub(crate) mod when_let;
 
-pub(crate) const COMPILED_MACROS: [&str; 42] = [
+pub(crate) const COMPILED_MACROS: [&str; 44] = [
     "bound-fn",
     "dosync",
     "sync",
@@ -43,6 +43,8 @@ pub(crate) const COMPILED_MACROS: [&str; 42] = [
     "memfn",
     "extend-protocol",
     "with-out-str",
+    "with-in-str",
+    "with-open",
     "dotimes",
     "divide",
     "unsafe-bit-and",
