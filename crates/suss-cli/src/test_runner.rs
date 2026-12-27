@@ -1,12 +1,12 @@
 //! Source selection and presentation. The compiled clojure.test library
 //! executes every fixture, assertion and test body.
 use lexopt::prelude::*;
-use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
 };
+use suss_compile::build_cache::inputs;
 use suss_reader::edn::{self, Value as Data};
 
 #[derive(Debug, Default)]
@@ -86,7 +86,7 @@ pub fn parse(parser: &mut lexopt::Parser) -> Result<Request, lexopt::Error> {
     Ok(req)
 }
 
-type Snapshot = BTreeMap<PathBuf, [u8; 32]>;
+type Snapshot = BTreeSet<PathBuf>;
 
 fn scan(path: &Path, files: &mut Snapshot) -> std::io::Result<()> {
     for entry in fs::read_dir(path)? {
@@ -101,7 +101,7 @@ fn scan(path: &Path, files: &mut Snapshot) -> std::io::Result<()> {
                 Some("sus" | "cljc" | "clj")
             )
         {
-            files.insert(path.clone(), Sha256::digest(fs::read(path)?).into());
+            files.insert(path);
         }
     }
     Ok(())
@@ -123,7 +123,7 @@ impl Request {
             return Ok(self.namespaces.clone());
         }
         let mut names = BTreeSet::new();
-        for file in files.keys() {
+        for file in files {
             if !file
                 .file_stem()
                 .is_some_and(|s| s.to_string_lossy().ends_with("_test"))
@@ -245,32 +245,120 @@ fn report(cases: &[Case], junit: Option<&Path>) -> Result<i32, String> {
     })
 }
 
+fn execute(
+    req: &Request,
+    paths: &[PathBuf],
+    names: &BTreeSet<String>,
+) -> Result<Vec<Case>, String> {
+    if names.is_empty() {
+        return Ok(vec![]);
+    }
+    let source = req.script(names)?;
+    let result = super::evaluate_source(paths.to_vec(), &source, None, None, req.compile_fuel)?;
+    edn::from_str(&result).map_err(|e| format!("invalid test results: {e}"))
+}
+
+fn selection(req: &Request) -> Result<BTreeSet<String>, String> {
+    if !req.namespaces.is_empty() {
+        return Ok(req.namespaces.clone());
+    }
+    req.discover(&snapshot(&req.roots)?)
+}
+
+#[derive(Default)]
+struct Watch {
+    runs: BTreeMap<String, (inputs::Recorded, Result<Vec<Case>, String>)>,
+    initialized: bool,
+}
+
+impl Watch {
+    fn refresh(
+        &mut self,
+        names: &BTreeSet<String>,
+        mut run: impl FnMut(&str) -> Result<Vec<Case>, String>,
+    ) -> bool {
+        let mut changed = !self.initialized || self.runs.len() != names.len();
+        self.initialized = true;
+        self.runs.retain(|name, _| names.contains(name));
+        for name in names {
+            if self
+                .runs
+                .get(name)
+                .is_some_and(|(observed, _)| observed.changed().is_none())
+            {
+                continue;
+            }
+            let (result, observed) = inputs::record(|| run(name));
+            self.runs.insert(name.clone(), (observed, result));
+            changed = true;
+        }
+        changed
+    }
+}
+
 pub fn run(req: Request, paths: Vec<PathBuf>) -> Result<i32, String> {
-    let mut previous = None;
+    if !req.watch {
+        return report(
+            &execute(&req, &paths, &selection(&req)?)?,
+            req.junit.as_deref(),
+        );
+    }
+    // Record the actual resolution probes and reads from each compiled test
+    // namespace. This includes macro inputs and missing source candidates.
+    let mut watch = Watch::default();
     loop {
-        let files = snapshot(&paths)?;
-        if previous.as_ref() != Some(&files) {
-            let result = (|| {
-                let names = req.discover(&files)?;
-                if names.is_empty() {
-                    return report(&[], req.junit.as_deref());
+        let names = selection(&req)?;
+        let changed = watch.refresh(&names, |name| {
+            eprintln!("Running {name}");
+            execute(&req, &paths, &BTreeSet::from([name.to_string()]))
+        });
+        if changed {
+            let mut cases = Vec::new();
+            for (name, (_, result)) in &watch.runs {
+                match result {
+                    Ok(rows) => cases.extend_from_slice(rows),
+                    Err(e) => {
+                        cases.push((format!("{name}/load"), 0, vec![("error".into(), e.clone())]))
+                    }
                 }
-                let source = req.script(&names)?;
-                let result =
-                    super::evaluate_source(paths.clone(), &source, None, None, req.compile_fuel)?;
-                let cases: Vec<Case> =
-                    edn::from_str(&result).map_err(|e| format!("invalid test results: {e}"))?;
-                report(&cases, req.junit.as_deref())
-            })();
-            if !req.watch {
-                return result;
             }
-            if let Err(e) = result {
-                eprintln!("Test error: {e}")
-            }
-            previous = Some(files);
+            report(&cases, req.junit.as_deref())?;
             eprintln!("Watching source roots for changes");
         }
         std::thread::sleep(std::time::Duration::from_millis(750));
     }
+}
+
+#[test]
+fn watch_tracks_dependencies_and_removed_tests() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut state = Watch::default();
+    let mut names = BTreeSet::from(["a".to_owned(), "b".to_owned()]);
+    let dependency = dir.path().join("dep.cljc");
+    fs::write(&dependency, "v1").unwrap();
+    for ns in &names {
+        fs::write(dir.path().join(ns), "v1").unwrap();
+    }
+    let mut refresh = |names: &BTreeSet<String>| {
+        let mut ran = Vec::new();
+        let changed = state.refresh(names, |ns| {
+            ran.push(ns.to_string());
+            let path = dir.path().join(ns);
+            inputs::file(&path, &fs::read(&path).unwrap());
+            if ns == "a" {
+                inputs::file(&dependency, &fs::read(&dependency).unwrap());
+            }
+            Ok(vec![])
+        });
+        (changed, ran)
+    };
+    assert_eq!(refresh(&names).1, ["a", "b"]);
+    assert!(!refresh(&names).0);
+    fs::write(dependency.clone(), "v2").unwrap();
+    assert_eq!(refresh(&names).1, ["a"]);
+    fs::write(dir.path().join("b"), "v2").unwrap();
+    assert_eq!(refresh(&names).1, ["b"]);
+    names.remove("a");
+    assert_eq!(refresh(&names), (true, vec![]));
+    assert!(!state.runs.contains_key("a"));
 }

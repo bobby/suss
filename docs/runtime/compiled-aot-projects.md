@@ -139,9 +139,11 @@ cases. The console counts individual failed assertions and errors.
 For macro-heavy suites, supply an explicit budget such as
 `suss -A:test test --compile-fuel 1000000000`.
 
-Watch mode polls source contents and runs the selection in a fresh session
-after a change. This also removes deleted Vars. It currently reruns the
-whole selection. Restart it after changing manifests or aliases.
+Watch mode runs each test namespace in its own compiled session. The
+compiler records files and resolution probes for that run. An edit to an
+observed input reruns the affected namespaces in fresh sessions. Discovery
+also tracks added and removed test files. Reports combine the latest results
+for the current selection. Restart after changing manifests or aliases.
 
 ### Local projects
 
