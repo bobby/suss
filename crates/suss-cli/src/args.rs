@@ -83,6 +83,7 @@ pub enum Command {
     },
     /// Compile a project from deps.sus
     CompileProject {
+        build: Option<String>,
         browser: bool,
         check: bool,
         /// Optional specific world to compile (if None, compile all)
@@ -337,6 +338,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     let mut src_paths: Vec<String> = Vec::new();
     let mut output: Option<String> = None;
     let mut browser = false;
+    let mut build = None;
     let mut world_target: Option<String> = None;
     let mut config_path: Option<String> = None;
     let mut optimize_enabled = false;
@@ -375,6 +377,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
                 // --src/--src-path for source directories in namespace mode
                 src_paths.push(parser.value()?.string()?);
             }
+            Long("build") if build.is_none() => build = Some(parser.value()?.string()?),
             Long("world") => {
                 // --world for world name in project mode
                 world_target = Some(parser.value()?.string()?);
@@ -438,6 +441,9 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     if browser && (entry_ns.is_some() || (source.is_some() && world_wit.is_some())) {
         world_wit.get_or_insert_with(|| "world.wit".into());
         output.get_or_insert_with(|| "dist".into());
+    }
+    if build.is_some() && (entry_ns.is_some() || world_target.is_some() || main_ns.is_some() || world_wit.is_some()) {
+        return Err("--build selects a project target and cannot be combined with --world, --wit, --main or --namespace".into());
     }
     if check && (entry_ns.is_some() || main_ns.is_some() || world_wit.is_some()) {
         return Err(lexopt::Error::Custom("check requires project mode".into()));
@@ -554,6 +560,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
             optimize.map(Some)
         };
         Ok(Command::CompileProject {
+            build,
             browser,
             check,
             world: world_target,
@@ -765,6 +772,7 @@ USAGE:
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
     suss deps list | why <LIB> | find <NS> | check | outdated
     suss deps lock | update | verify
+    suss compile | check --build NAME
     suss compose APP.wasm --build NAME (--plan | -o OUTPUT.wasm)
     suss wit inspect <PATH|--package NAME> [--world WORLD] [--namespace NS]
     suss wit bind <PATH|--package NAME> [--world WORLD] [--namespace NS]

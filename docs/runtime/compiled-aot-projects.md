@@ -270,6 +270,33 @@ The usual runtime grants still apply. Composition uses the Rust
 The [Component Model composition guide](https://component-model.bytecodealliance.org/composing-and-distributing/composing.html)
 describes the corresponding WAC workflow.
 
+### Named project builds
+
+Use `suss check --build app` to compile and validate without publishing,
+then `suss compile --build app` to write the selected output. The build
+can inherit an existing world and override target-specific settings.
+
+```clojure
+{:suss/worlds {:api {:namespace app :wit "app.wit" :wit-world "api"
+                     :exports {"run" app/run} :output "app.wasm"}}
+ :suss/builds {:app {:world :api :target :wasi}
+               :web {:world :api :target :browser :output "dist"}}
+ :aliases {:dev {:suss/build :web :suss/build-dir "target/dev"}}}
+```
+
+A build may also declare the world fields inline. Build settings override
+inherited fields. The CLI build name takes precedence over an alias or
+project `:suss/build`. With no default or explicit selection, ordinary
+project compilation uses `:suss/worlds`. Use either `--build` or `--world`
+for an explicit selection. The WASI target uses the selected component
+world. Declaring a target grants no capabilities.
+
+When a build has provider wiring, the compiler first builds the consumer
+then runs the same composition checks used by `suss compose`. Swapping a
+provider reruns composition even on a compilation cache hit. Explicit
+`:tree-shake`, `:keep-vars` and `:keep-namespaces` are rejected until the
+emitter supports those requests.
+
 ## Project compilation
 
 Native `suss compile --config deps.sus` uses the portable source/AOT pipeline.

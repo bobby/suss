@@ -1,6 +1,7 @@
 //! Resolve WIT and component types as data. No runtime or foreign build tools.
 use super::*;
 pub mod bindings;
+mod builds;
 pub mod composition;
 use sha2::{Digest, Sha256};
 use wit_parser::{PackageId, Resolve, WorldId};
@@ -331,7 +332,7 @@ impl Basis {
                 );
             }
         }
-        let builds = effective("suss/builds")?;
+        let builds = self.named_builds()?;
         if builds.keys().any(|key| !matches!(key, Value::Keyword(_))) {
             return Err(format!(
                 "{}: :suss/builds requires keyword build names",

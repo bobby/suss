@@ -94,7 +94,15 @@ fn compose_transitive_providers_then_remove_sources_and_invoke() {
       {:suss/components
         {demo/middle {:local/root "middle.wasm" :providers {"value" {:component demo/leaf}}}
          demo/leaf {:local/root "leaf.wasm"}}
-       :suss/builds {:app {:wit "app.wit" :providers {"next" {:component demo/middle}}}}}"#,
+       :suss/builds {:app {:wit "app.wit" :namespace app :bindings host
+                            :output "suss.wasm" :exports {"run" app/run}
+                            :providers {"next" {:component demo/middle}}}}}"#,
+    )
+    .unwrap();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(
+        root.join("src/app.cljc"),
+        "(ns app (:require [host :as h])) (defn run [] (+ 1 (h/next)))",
     )
     .unwrap();
     fs::write(root.join("app.wasm"), consumer("next", "run")).unwrap();
@@ -111,6 +119,15 @@ fn compose_transitive_providers_then_remove_sources_and_invoke() {
     };
     for value in [39, 40] {
         fs::write(root.join("leaf.wasm"), provider(value)).unwrap();
+        if value == 39 {
+            cli(&["check", "--build", "app"]);
+            assert!(!root.join("suss.wasm").exists());
+        }
+        cli(&["compile", "--build", "app"]);
+        assert_eq!(
+            cli(&["run", "suss.wasm", "--invoke", "run"]).trim(),
+            (value + 2).to_string()
+        );
         let check = cli(&["compose", "--build", "app", "app.wasm", "--plan"]);
         let plan: serde_json::Value = serde_json::from_str(&check).unwrap();
         assert_eq!(plan["host-imports"], serde_json::json!([]));
@@ -131,7 +148,11 @@ fn compose_transitive_providers_then_remove_sources_and_invoke() {
     ] {
         fs::remove_file(root.join(path)).unwrap();
     }
-    for (output, expected) in [("out-39.wasm", "41"), ("out-40.wasm", "42")] {
+    for (output, expected) in [
+        ("out-39.wasm", "41"),
+        ("out-40.wasm", "42"),
+        ("suss.wasm", "42"),
+    ] {
         assert_eq!(cli(&["run", output, "--invoke", "run"]).trim(), expected);
     }
 }

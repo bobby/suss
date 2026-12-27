@@ -156,8 +156,8 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         args::Command::CompileNamespace { browser, namespace, src_paths: _, world_wit, wit_world, exports, imports, output, optimize, compile_fuel } => {
             compile_source(&resolution, browser, None, Some(&namespace), &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
         }
-        args::Command::CompileProject { browser, world, config_path, optimize, compile_fuel, check } => {
-            compile_project(browser, &flags, world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
+        args::Command::CompileProject { build, browser, world, config_path, optimize, compile_fuel, check } => {
+            compile_project(browser, &flags, build.as_deref(), world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
         }
         args::Command::Cache { action } => cache_command(action),
         args::Command::Analyze { imports, world: _, file, namespace, src_paths: _, emit, pretty, compile_fuel } => {
@@ -444,6 +444,7 @@ fn build_main(
 fn compile_project(
     browser: bool,
     flags: &args::GlobalFlags,
+    build: Option<&str>,
     world: Option<&str>,
     config_path: Option<&str>,
     optimize: Option<Option<suss_compile::portable::aot::optimize::OptimizeConfig>>,
@@ -455,15 +456,15 @@ fn compile_project(
     let config_path = config_path.unwrap_or("deps.sus");
 
     let load = || {
-        let (mut config, resolution) = project::load_config(Path::new(config_path), flags)?;
+        let (mut config, resolution, composition) = project::load_config(Path::new(config_path), flags, build, world)?;
         if browser {
             for world in config.worlds.values_mut() {
                 world.browser = true;
             }
         }
-        Ok::<_, String>((config, resolution))
+        Ok::<_, String>((config, resolution, composition))
     };
-    let (config, resolution) = match load() {
+    let (config, resolution, mut composition) = match load() {
         Ok(cfg) => cfg,
         Err(e) => {
             eprintln!("Error loading config '{}': {}", config_path, e);
@@ -483,6 +484,7 @@ fn compile_project(
             let worlds = suss_cli::portable_project::compile_project_with_core_policy(
                 &config, world, compile_fuel, optimize, prune_core,
             )?;
+            let worlds = project::compose_outputs(composition.as_ref(), worlds)?;
             if worlds.is_empty() {
                 return Err("No project worlds to check".into());
             }
@@ -548,15 +550,16 @@ fn compile_project(
         build_cache::builds::reuse_or_build(&request, || {
             // Reload under recording, so the manifest holds exactly the
             // configuration this build used; outputs follow the same one.
-            let (fresh, current) = load()
+            let (fresh, current, wiring) = load()
                 .map_err(|error| format!("Error loading config '{config_path}': {error}"))?;
             if current != resolution {
                 return Err("Project resolution changed during compilation, retry the build".to_owned());
             }
             config = fresh;
+            composition = wiring;
             suss_cli::portable_project::compile_project_with_core_policy(&config, world, compile_fuel, optimize, prune_core)
         })
-        .map(|(outputs, _)| outputs)
+        .and_then(|(outputs, _)| project::compose_outputs(composition.as_ref(), outputs))
     })();
     #[cfg(target_family = "wasm")]
     let result: Result<std::collections::BTreeMap<String, Vec<u8>>, String> = Err(

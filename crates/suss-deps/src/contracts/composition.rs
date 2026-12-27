@@ -181,8 +181,7 @@ impl Basis {
             .builds
             .get(&name)
             .ok_or_else(|| format!("no WIT build {name}"))?;
-        let mut builds = declarations(&self.data, "suss/builds")?;
-        builds.extend(declarations(&self.args, "suss/builds")?);
+        let builds = self.named_builds()?;
         let opts = map(&builds[&key], &name)?;
         let package = &contracts.packages[&selected.package];
         let (_, contract) = load(package.path.clone())?;

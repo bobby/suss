@@ -110,48 +110,65 @@ fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
     Ok(cmd)
 }
 
-fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussConfig>), String> {
+fn edn_config(basis: &Basis, build: Option<&str>, path: &Path) -> Result<SussConfig, String> {
+    let mut options = basis.project_options(build)?;
+    if let Some(Value::Map(worlds)) = options.get_mut(&Value::keyword("worlds")) {
+        for value in worlds.values_mut() {
+            if let Value::Map(world) = value {
+                if let Some(path) = basis.bind_world(world)? {
+                    inputs::tree(&path);
+                }
+            }
+        }
+    }
+    let text = edn::print(&Value::Map(options)).map_err(|e| e.to_string())?;
+    let mut config = SussConfig::parse(&text, basis.project_root.clone())
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    config.src_paths = basis.paths();
+    config.discovery_paths = Some(
+        basis
+            .roots
+            .iter()
+            .filter(|root| root.library.is_none())
+            .map(|root| root.path.clone())
+            .collect(),
+    );
+    Ok(config)
+}
+
+fn resolve(
+    project: Project,
+    flags: &GlobalFlags,
+    build: Option<&str>,
+    use_default: bool,
+) -> Result<(Basis, Option<SussConfig>, Option<String>), String> {
     let result = match project {
-        Project::Defaults(base) => Ok::<_, String>((layered(&base, None, flags)?, None)),
+        Project::Defaults(base) => Ok::<_, String>((layered(&base, None, flags)?, None, None)),
         Project::Edn(path) => {
             let basis = layered(
                 path.parent().ok_or("missing manifest directory")?,
                 Some(&path),
                 flags,
             )?;
-            let mut options: Manifest = ["worlds", "build-dir", "optimize"]
-                .into_iter()
-                .filter_map(|key| {
-                    basis
-                        .data
-                        .get(&Value::keyword(&format!("suss/{key}")))
-                        .map(|v| (Value::keyword(key), v.clone()))
-                })
-                .collect();
-            if let Some(Value::Map(worlds)) = options.get_mut(&Value::keyword("worlds")) {
-                for value in worlds.values_mut() {
-                    if let Value::Map(world) = value {
-                        if let Some(path) = basis.bind_world(world)? {
-                            inputs::tree(&path);
-                        }
-                    }
-                }
+            let selected = if use_default || build.is_some() {
+                basis.select_build(build)?
+            } else {
+                None
+            };
+            let config = edn_config(&basis, selected.as_deref(), &path)?;
+            if use_default
+                && selected.is_none()
+                && config.worlds.is_empty()
+                && basis.data.contains_key(&Value::keyword("suss/builds"))
+            {
+                return Err("select a named build with --build NAME or :suss/build".into());
             }
-            let text = edn::print(&Value::Map(options)).map_err(|e| e.to_string())?;
-            let mut config = SussConfig::parse(&text, basis.project_root.clone())
-                .map_err(|e| format!("{}: {e}", path.display()))?;
-            config.src_paths = basis.paths();
-            config.discovery_paths = Some(
-                basis
-                    .roots
-                    .iter()
-                    .filter(|root| root.library.is_none())
-                    .map(|root| root.path.clone())
-                    .collect(),
-            );
-            Ok((basis, Some(config)))
+            Ok((basis, Some(config), selected))
         }
         Project::Legacy(path) => {
+            if build.is_some() {
+                return Err("--build requires deps.edn".into());
+            }
             if !flags.aliases.is_empty() || flags.extra.is_some() || flags.clojure_user {
                 return Err("Clojure configuration layers require deps.edn instead of a legacy deps.sus project".into());
             }
@@ -160,7 +177,7 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                 return Err("Published project dependency loading remains unimplemented; project :deps cannot be ignored".into());
             }
             let basis = Basis::project(&config.base_dir, Some(&path), config.src_paths.clone())?;
-            Ok((basis, Some(config)))
+            Ok((basis, Some(config), None))
         }
     }?;
     if flags.locked {
@@ -183,13 +200,39 @@ fn resolution_key(basis: &Basis) -> Result<String, String> {
     Ok(format!("{:x}", Sha256::digest(bytes)))
 }
 
-pub fn load_config(path: &Path, flags: &GlobalFlags) -> Result<(SussConfig, String), String> {
+pub struct Composition {
+    basis: Basis,
+    name: String,
+}
+
+pub fn compose_outputs(
+    composition: Option<&Composition>,
+    mut outputs: std::collections::BTreeMap<String, Vec<u8>>,
+) -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
+    if let Some(c) = composition {
+        for bytes in outputs.values_mut() {
+            let (_, linked) = c.basis.compose(&c.name, std::mem::take(bytes))?;
+            *bytes = linked;
+        }
+    }
+    Ok(outputs)
+}
+
+pub fn load_config(
+    path: &Path,
+    flags: &GlobalFlags,
+    build: Option<&str>,
+    world: Option<&str>,
+) -> Result<(SussConfig, String, Option<Composition>), String> {
     let project = Project::discover(Path::new("."), Some(path))?;
-    let (basis, config) = resolve(project, flags)?;
-    Ok((
-        config.ok_or("missing project configuration")?,
-        resolution_key(&basis)?,
-    ))
+    let (basis, config, selected) = resolve(project, flags, build, world.is_none())?;
+    let config = config.ok_or("missing project configuration")?;
+    let resolution = format!("{}:{selected:?}", resolution_key(&basis)?);
+    let composition = match selected {
+        Some(name) if basis.needs_composition(&name)? => Some(Composition { basis, name }),
+        _ => None,
+    };
+    Ok((config, resolution, composition))
 }
 
 pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, String), String> {
@@ -221,7 +264,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         _ => (),
     }
     let project = Project::discover(&cwd, explicit.map(Path::new))?;
-    let (mut basis, config) = resolve(project, flags)?;
+    let (mut basis, config, _) = resolve(project, flags, None, false)?;
     if let Command::MainMode(args) = cmd {
         *cmd = main_mode(&basis, args)?;
     }
