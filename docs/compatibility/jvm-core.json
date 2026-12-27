@@ -684,6 +684,33 @@
   "groups": [
     {
       "names": [
+        "find-keyword"
+      ],
+      "behavior": "Probe the keyword intern table of this store by namespace and name. A missing pair returns nil without interning."
+    },
+    {
+      "names": [
+        "get-thread-bindings",
+        "thread-bound?",
+        "with-bindings",
+        "with-bindings*"
+      ],
+      "behavior": "Operate on declared dynamic Vars in the current execution frame. A bound-fn captures its overrides in the same store."
+    },
+    {
+      "names": [
+        "with-redefs-fn"
+      ],
+      "behavior": "Temporarily replace Var roots in this store. Lexical bindings take precedence and statically inlined calls can bypass root lookup."
+    },
+    {
+      "names": [
+        "xml-seq"
+      ],
+      "behavior": "Walk a parsed element tree in depth-first order. The input supplies child nodes under :content."
+    },
+    {
+      "names": [
         "*in*",
         "line-seq",
         "read",
@@ -1064,32 +1091,20 @@
     },
     {
       "names": [
-        "file-seq",
-        "xml-seq"
+        "file-seq"
       ],
-      "rationale": "Filesystem access and XML document objects depend on external capabilities or a parser.",
-      "alternative": "Pass data or a typed filesystem import explicitly and traverse parsed trees with tree-seq."
+      "rationale": "A recursive file walk needs directory enumeration and a traversal policy.",
+      "alternative": "Pass an explicit filesystem capability and enumerate the permitted directories."
     },
     {
       "names": [
-        "find-keyword"
-      ],
-      "rationale": "There is no global JVM keyword intern table to query without creating an entry.",
-      "alternative": "Look up known keywords in an application-owned set or map."
-    },
-    {
-      "names": [
-        "get-thread-bindings",
         "pop-thread-bindings",
         "push-thread-bindings",
-        "thread-bound?",
         "var-set",
-        "with-bindings",
-        "with-bindings*",
         "with-local-vars"
       ],
-      "rationale": "Suss keeps dynamic frames private and scoped. There is no JVM thread-local binding map.",
-      "alternative": "Use binding for declared dynamic Vars, bound-fn for capture, and an atom for mutable local state."
+      "rationale": "Suss exposes scoped dynamic frames. Unbalanced stack changes and lexical JVM Var creation are unsupported.",
+      "alternative": "Use with-bindings or binding, bound-fn for capture and an atom for mutable local state."
     },
     {
       "names": [
@@ -1102,13 +1117,6 @@
       ],
       "rationale": "Suss tracks loaded modules per phase. Direct mutation or reflection of a global library registry is unavailable.",
       "alternative": "Declare aliases and referrals with :require. Inspect all-ns, ns-aliases, ns-refers and ns-interns and use ns-resolve after loading."
-    },
-    {
-      "names": [
-        "with-redefs-fn"
-      ],
-      "rationale": "There is no general map-based temporary root replacement operation in Suss.",
-      "alternative": "Use binding on dynamic Vars or pass replacement functions as parameters."
     }
   ]
 }

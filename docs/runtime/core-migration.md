@@ -7,8 +7,8 @@ except for the character example, which checks the Suss string model.
 ## Load libraries
 
 The [standard library guide](standard-libraries.md)
-covers `clojure.walk`, `clojure.zip`, `clojure.data/diff`, the supported
-`clojure.math` subset, [application testing](https://github.com/bobby/suss/blob/main/docs/runtime/testing.md),
+covers `clojure.walk`, `clojure.zip`, `clojure.data/diff`, the
+`clojure.math` namespace, [application testing](https://github.com/bobby/suss/blob/main/docs/runtime/testing.md),
 [text readers and writers](https://github.com/bobby/suss/blob/main/docs/runtime/text-io.md)
 and [pretty printing](https://github.com/bobby/suss/blob/main/docs/runtime/pprint.md).
 
@@ -49,8 +49,8 @@ for nil on invalid input and overflow.
 
 For code that uses `Math/sqrt` only to test distance against a nonnegative
 radius, compare squared values. Keep inputs within the numeric range of the
-chosen operations. If the actual square root is required, pass in a function
-backed by a math library or a typed host import.
+chosen operations. Use `clojure.math/sqrt` for square roots and
+`clojure.math/hypot` for distance when squaring may overflow.
 
 ```clojure
 (let [within? (fn [x y radius] (<= (+ (* x x) (* y y)) (* radius radius)))] [(within? 3 4 5) (within? 3 4 4)])
@@ -166,6 +166,39 @@ body restores the previous setting, including on an exception.
 (binding [*print-length* 2] (pr-str [1 2 3]))
 ;; => "[1 2 ...]"
 ```
+
+Use `with-bindings` for a map of dynamic Vars to values, or
+`(with-bindings* bindings f & args)` for an existing function. Frame
+values are visible through `(get-thread-bindings)`. Use
+`(thread-bound? & vars)` to ask whether all of them are bound, including
+bindings to nil. Frames are local to a cooperative execution context.
+`bound-fn` carries a snapshot of active overrides into a later invocation.
+
+```clojure
+(with-bindings {#'*print-length* 2}
+  [(thread-bound? #'*print-length*) (get (get-thread-bindings) #'*print-length*)])
+;; => [true 2]
+```
+
+`(with-redefs-fn bindings f)` replaces the corresponding **roots** while
+calling the zero-argument function. An existing dynamic binding still takes
+precedence. Other tasks sharing a store can see temporary roots. Use
+`var-get` or an indirect call when testing replacements. Compiled direct
+calls and inlined operations can bypass Var lookup. Both scopes restore
+previous values on ordinary return or a thrown exception.
+
+## Look up keywords and walk parsed elements
+
+`find-keyword` accepts a keyword, symbol, string or separate namespace
+and name strings. A miss returns nil without adding an intern entry.
+The intern table belongs to the current store. A keyword literal in the
+same compiled unit may already be interned. Use a computed string when
+testing for an absent entry. `(find-keyword nil "a/b")` probes the name
+containing a slash, distinct from `(find-keyword "a" "b")`.
+
+`(xml-seq root)` walks parsed `:tag` and `:content` maps in depth-first
+order, preserving text children. Provide the parsed tree yourself.
+Traversal is lazy, with the same sequence lookahead as `tree-seq`.
 
 ## Check dependencies and assumptions
 

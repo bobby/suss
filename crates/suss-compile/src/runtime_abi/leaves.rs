@@ -220,6 +220,8 @@ scalars! {
     IntValue "int-value" => "number-int-value" (1) -> Number;
     /// Private scalar binary64 storage adapters; never public bitwise macros.
     F64Coerce "f64-coerce" => "primitive-f64-coerce" (1) -> Number;
+    F64Bits "f64-bits" => "primitive-f64-bits" (1) -> Number;
+    F64FromBits "f64-from-bits" => "primitive-f64-from-bits" (1) -> Number;
     F64Word0 "f64-word0" => "primitive-f64-word0" (1) -> Number;
     F64Word4 "f64-word4" => "primitive-f64-word4" (1) -> Number;
     F64Floor "f64-floor" => "primitive-f64-floor" (1) -> Number;
@@ -240,8 +242,14 @@ scalars! {
     DisableBinding => "binding-disable" (1) -> Value effects true;
     DeclareBinding => "binding-declare" (1) -> Value effects true;
     HashUnencodedChars "hash-unencoded-chars" => "hash-unencoded-chars" (1) -> Number effects true;
+    BindingGetterEligible "binding-getter-eligible?" => "binding-getter-eligible?" (1) -> Bool effects true;
     BindingGetterUnboundInit "binding-getter-unbound-init!" => "binding-getter-unbound-init!" (2) -> Value effects true;
     BindingGetterRootSet "binding-getter-root-set!" => "binding-getter-root-set!" (3) -> Value effects true;
+    BindingScopeInvoke "binding-scope-invoke" => "binding-scope-invoke" (2) -> Value effects true;
+    BindingRootsInvoke "binding-roots-invoke" => "binding-roots-invoke" (2) -> Value effects true;
+    BindingParent "binding-parent" => "binding-parent" (1) -> Value effects true;
+    BindingMarkers "binding-markers" => "binding-markers" (1) -> Value effects true;
+    KeywordFind "keyword-find" => "keyword-find" (2) -> Value effects true;
     BindingGetterRootGet "binding-getter-root-get" => "binding-getter-root-get" (1) -> Value effects true;
     SafeIntegerRemainder "safe-integer-remainder" => "primitive-safe-integer-remainder" (2) -> Number;
     F64Remainder "f64-remainder" => "primitive-f64-remainder" (2) -> Number;

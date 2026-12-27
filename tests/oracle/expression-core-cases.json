@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8851268056bdde03e8827cb8d23b8f45e7371552f69779a91ffaa8649d8f89d9",
+  "cases-sha256": "766f5cf474686300ce56664449edbb914216ecda26211f390405a4a617718e48",
   "cases": [
     {
       "id": "expression-core-00",
@@ -1793,6 +1793,436 @@
       "id": "pprint-shorthand",
       "source": "(pp/write '(quote [1 2]) :stream nil :level 0)",
       "expected": "\"'#\""
+    },
+    {
+      "id": "library-math-random",
+      "source": "(let [x (math/random)] [(double? x) (<= 0.0 x) (< x 1.0)])",
+      "expected": "[true true true]"
+    },
+    {
+      "id": "library-math-get-exponent",
+      "source": "(mapv (fn [d] (math/get-exponent d)) [0.0 -0.0 4.9e-324 2.2250738585072014e-308 0.25 3.0 1.7976931348623157e308 ##Inf ##-Inf ##NaN])",
+      "expected": "[-1023 -1023 -1023 -1022 -2 1 1023 1024 1024 1024]"
+    },
+    {
+      "id": "library-math-next-after",
+      "source": "(mapv (fn [[a b]] (math/next-after a b)) [[0.0 -0.0] [-0.0 0.0] [-0.0 -1] [1 0] [-1 0] [0 1] [##Inf 1] [##-Inf 0] [##NaN 1] [1 ##NaN]])",
+      "expected": "[-0.0 0.0 -4.9E-324 0.9999999999999999 -0.9999999999999999 4.9E-324 1.7976931348623157E308 -1.7976931348623157E308 ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-next-up",
+      "source": "(mapv (fn [d] (math/next-up d)) [0 -0.0 1 -1 4.9e-324 -4.9e-324 1.7976931348623157e308 ##Inf ##-Inf ##NaN])",
+      "expected": "[4.9E-324 4.9E-324 1.0000000000000002 -0.9999999999999999 9.9E-324 -0.0 ##Inf ##Inf -1.7976931348623157E308 ##NaN]"
+    },
+    {
+      "id": "library-math-next-down",
+      "source": "(mapv (fn [d] (math/next-down d)) [0 -0.0 1 -1 4.9e-324 -4.9e-324 -1.7976931348623157e308 ##Inf ##-Inf ##NaN])",
+      "expected": "[-4.9E-324 -4.9E-324 0.9999999999999999 -1.0000000000000002 0.0 -9.9E-324 ##-Inf 1.7976931348623157E308 ##-Inf ##NaN]"
+    },
+    {
+      "id": "library-math-scalb",
+      "source": "(mapv (fn [[v n]] (math/scalb v n)) [[-0.0 42] [0.5 -1074] [1.5 -1074] [1 -1022] [0.5 1024] [1 1024] [4.9e-324 1074] [1.7976931348623157e308 -2098] [1.0 3000] [-1 -3000] [##Inf 4] [##NaN 5]])",
+      "expected": "[-0.0 0.0 9.9E-324 2.2250738585072014E-308 8.98846567431158E307 ##Inf 1.0 4.9E-324 ##Inf -0.0 ##Inf ##NaN]"
+    },
+    {
+      "id": "library-math-ulp",
+      "source": "(mapv (fn [d] (math/ulp d)) [0 -0.0 1 -1 4.9e-324 2.2250738585072014e-308 1.7976931348623157e308 ##Inf ##-Inf ##NaN])",
+      "expected": "[4.9E-324 4.9E-324 2.220446049250313E-16 2.220446049250313E-16 4.9E-324 4.9E-324 1.99584030953472E292 ##Inf ##Inf ##NaN]"
+    },
+    {
+      "id": "library-math-IEEE-remainder",
+      "source": "(mapv (fn [[x y]] (math/IEEE-remainder x y)) [[3 2] [5 2] [-7 2] [7 -2] [-4 2] [-0.0 3] [1 0] [##Inf 1] [1 ##Inf] [1 ##NaN] [1.0e30 3.1] [4.9e-324 1.0e-323]])",
+      "expected": "[-1.0 1.0 1.0 -1.0 -0.0 -0.0 ##NaN ##NaN 1.0 ##NaN -0.46853396367822997 4.9E-324]"
+    },
+    {
+      "id": "library-math-sin",
+      "source": "[(math/sin -0.0) (math/sin 0) (math/sin ##Inf) (math/sin ##NaN)]",
+      "expected": "[-0.0 0.0 ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-cos",
+      "source": "[(math/cos -0.0) (math/cos 0) (math/cos ##-Inf)]",
+      "expected": "[1.0 1.0 ##NaN]"
+    },
+    {
+      "id": "library-math-tan",
+      "source": "[(math/tan -0.0) (math/tan 0) (math/tan ##Inf)]",
+      "expected": "[-0.0 0.0 ##NaN]"
+    },
+    {
+      "id": "library-math-asin",
+      "source": "(mapv (fn [x] (math/asin x)) [-0.0 0 -1 1 2 ##Inf ##NaN])",
+      "expected": "[-0.0 0.0 -1.5707963267948966 1.5707963267948966 ##NaN ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-acos",
+      "source": "(mapv (fn [x] (math/acos x)) [-0.0 0 -1 1 -2 ##-Inf ##NaN])",
+      "expected": "[1.5707963267948966 1.5707963267948966 3.141592653589793 0.0 ##NaN ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-atan",
+      "source": "(mapv (fn [x] (math/atan x)) [-0.0 0 1 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 0.7853981633974483 1.5707963267948966 -1.5707963267948966 ##NaN]"
+    },
+    {
+      "id": "library-math-atan2",
+      "source": "(mapv (fn [[a b]] (math/atan2 a b)) [[0.0 -0.0] [-0.0 -0.0] [-0.0 0.0] [1 0] [-1 -1] [##Inf ##Inf] [##-Inf ##-Inf] [1 ##Inf] [##NaN 0]])",
+      "expected": "[3.141592653589793 -3.141592653589793 -0.0 1.5707963267948966 -2.356194490192345 0.7853981633974483 -2.356194490192345 0.0 ##NaN]"
+    },
+    {
+      "id": "library-math-sinh",
+      "source": "(mapv (fn [x] (math/sinh x)) [-0.0 0 4.9e-324 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 4.9E-324 ##Inf ##-Inf ##NaN]"
+    },
+    {
+      "id": "library-math-cosh",
+      "source": "(mapv (fn [x] (math/cosh x)) [-0.0 0 1.0e-18 ##Inf ##-Inf ##NaN])",
+      "expected": "[1.0 1.0 1.0 ##Inf ##Inf ##NaN]"
+    },
+    {
+      "id": "library-math-tanh",
+      "source": "(mapv (fn [x] (math/tanh x)) [-0.0 0 4.9e-324 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 4.9E-324 1.0 -1.0 ##NaN]"
+    },
+    {
+      "id": "library-math-exp",
+      "source": "(mapv (fn [x] (math/exp x)) [-0.0 0 -1000 1000 ##Inf ##-Inf ##NaN])",
+      "expected": "[1.0 1.0 0.0 ##Inf ##Inf 0.0 ##NaN]"
+    },
+    {
+      "id": "library-math-expm1",
+      "source": "(mapv (fn [x] (math/expm1 x)) [-0.0 0 1.0e-20 -1.0e-20 -1000 1000 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 1.0E-20 -1.0E-20 -1.0 ##Inf ##Inf -1.0 ##NaN]"
+    },
+    {
+      "id": "library-math-log",
+      "source": "(mapv (fn [x] (math/log x)) [-0.0 0 1 -1 ##Inf ##-Inf ##NaN])",
+      "expected": "[##-Inf ##-Inf 0.0 ##NaN ##Inf ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-log1p",
+      "source": "(mapv (fn [x] (math/log1p x)) [-0.0 0 1.0e-20 -1.0e-20 -1 -2 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 1.0E-20 -1.0E-20 ##-Inf ##NaN ##Inf ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-log10",
+      "source": "(mapv (fn [x] (math/log10 x)) [-0.0 0 1 -1 10 1000 ##Inf ##-Inf ##NaN])",
+      "expected": "[##-Inf ##-Inf 0.0 ##NaN 1.0 3.0 ##Inf ##NaN ##NaN]"
+    },
+    {
+      "id": "library-math-cbrt",
+      "source": "(mapv (fn [x] (math/cbrt x)) [-0.0 0 -8 27 ##Inf ##-Inf ##NaN])",
+      "expected": "[-0.0 0.0 -2.0 3.0 ##Inf ##-Inf ##NaN]"
+    },
+    {
+      "id": "library-math-hypot",
+      "source": "(mapv (fn [[a b]] (math/hypot a b)) [[-0.0 0] [-3 4] [4.9e-324 4.9e-324] [##Inf ##NaN] [##NaN 1]])",
+      "expected": "[0.0 5.0 4.9E-324 ##Inf ##NaN]"
+    },
+    {
+      "id": "library-math-pow",
+      "source": "(mapv (fn [[a b]] (math/pow a b)) [[0 0] [##NaN 0] [1 ##Inf] [1 ##NaN] [-2 0.5] [-2 3] [-0.0 -3] [-0.0 3] [2 1024] [2 -1074] [##-Inf -3] [##Inf -2] [##-Inf 3]])",
+      "expected": "[1.0 1.0 ##NaN ##NaN ##NaN -8.0 ##-Inf -0.0 ##Inf 4.9E-324 -0.0 0.0 ##-Inf]"
+    },
+    {
+      "id": "portable-kw-lookup",
+      "source": "(let [n (str \"port\" \"-kw\") k (keyword n)] [(identical? k (find-keyword n)) (identical? k (find-keyword (symbol n))) (identical? k (find-keyword k)) (identical? k (find-keyword nil n)) (find-keyword nil) (find-keyword 47) (find-keyword false)])",
+      "expected": "[true true true true nil nil nil]"
+    },
+    {
+      "id": "portable-kw-splits",
+      "source": "(let [n \"m19-a/b\" q (keyword \"m19-a\" \"b\") before (find-keyword nil n) unqualified (keyword nil n)] [(nil? before) (identical? q (find-keyword n)) (identical? unqualified (find-keyword (symbol nil n))) (identical? q (find-keyword \"m19-a\" \"b\")) (identical? q unqualified)])",
+      "expected": "[true true true true false]"
+    },
+    {
+      "id": "portable-kw-miss",
+      "source": "(let [n (str \"lookup-\" 1673)] [(find-keyword n) (find-keyword (symbol n)) (find-keyword nil n) (identical? (keyword n) (find-keyword n))])",
+      "expected": "[nil nil nil true]"
+    },
+    {
+      "id": "portable-kw-invalid",
+      "source": "(find-keyword 42 \"invalid\")",
+      "threw": "java.lang.ClassCastException: class java.lang.Long cannot be cast to class java.lang.String (java.lang.Long and java.lang.String are in module java.base of loader 'bootstrap')"
+    },
+    {
+      "id": "portable-scopes",
+      "source": "(let [v #'*portable-binding*] [(thread-bound?) (thread-bound? v) (with-bindings {v nil} [(thread-bound? v) (contains? (get-thread-bindings) v) (binding [*portable-binding* :child] [(get (get-thread-bindings) v) *portable-binding*]) *portable-binding*]) (thread-bound? v) *portable-binding*])",
+      "expected": "[true false [true true [:child :child] nil] false :unset]"
+    },
+    {
+      "id": "portable-scope-args",
+      "source": "(with-bindings* {#'*portable-binding* 42} (fn [a b] [a b *portable-binding* (thread-bound? #'*portable-binding*)]) 1 2)",
+      "expected": "[1 2 42 true]"
+    },
+    {
+      "id": "portable-scope-failure",
+      "source": "(let [v #'*portable-binding* bad #'portable-root] [(try (with-bindings {v 2 bad 3} :wrong) (catch :default _ :bad)) *portable-binding* (try (with-bindings {v 5} (throw (ex-info \"body\" {}))) (catch :default _ :caught)) *portable-binding* (try (with-bindings {v 4 42 3} :wrong) (catch :default _ :invalid-key)) (thread-bound? v)])",
+      "expected": "[:bad :unset :caught :unset :invalid-key false]"
+    },
+    {
+      "id": "portable-scope-capture",
+      "source": "(let [v #'*portable-binding* f (with-bindings {v 8} (bound-fn [] [(thread-bound? v) *portable-binding*]))] [(f) *portable-binding*])",
+      "expected": "[[true 8] :unset]"
+    },
+    {
+      "id": "portable-scope-roots",
+      "source": "(let [v #'*portable-binding* r #'portable-root] [(with-redefs-fn {v :temporary r 9} (fn [] [(var-get r) (thread-bound? v) *portable-binding* (binding [*portable-binding* :frame] (with-redefs-fn {v :root} (fn [] [(var-get v) (thread-bound? v)]))) *portable-binding*])) (var-get r) *portable-binding*])",
+      "expected": "[[9 false :temporary [:frame true] :temporary] 10 :unset]"
+    },
+    {
+      "id": "portable-root-unwind",
+      "source": "(let [v #'portable-root] [(try (with-redefs-fn {v 8} (fn [] (throw (ex-info \"body\" {})))) (catch :default _ :caught)) (var-get v) (try (with-redefs-fn {v 7 42 8} (fn [] :wrong)) (catch :default _ :invalid)) (var-get v)])",
+      "expected": "[:caught 10 :invalid 10]"
+    },
+    {
+      "id": "portable-thread-invalid",
+      "source": "(thread-bound? :wrong)",
+      "threw": "java.lang.ClassCastException: class clojure.lang.Keyword cannot be cast to class clojure.lang.Var (clojure.lang.Keyword and clojure.lang.Var are in unnamed module of loader 'app')"
+    },
+    {
+      "id": "portable-xml",
+      "source": "(mapv (fn [x] (if (string? x) x (:tag x))) (xml-seq {:tag :outer :content [\"lead\" {:tag :inner :content [\"nested\"]} {:tag :empty} \"tail\"]}))",
+      "expected": "[:outer \"lead\" :inner \"nested\" :empty \"tail\"]"
+    },
+    {
+      "id": "portable-xml-lazy",
+      "source": "(let [calls (atom []) children (lazy-seq (swap! calls conj :head) (cons \"a\" (lazy-seq (swap! calls conj :tail) (list \"b\")))) nodes (xml-seq {:tag :root :content children})] [@calls (:tag (first nodes)) @calls (second nodes) @calls (nth nodes 2) @calls])",
+      "expected": "[[] :root [:head :tail] \"a\" [:head :tail] \"b\" [:head :tail]]"
+    },
+    {
+      "id": "math-accuracy-sin-1",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 -1.0E-20]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-2",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[0.1 0.09983341664682815]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-3",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[0.9 0.7833269096274834]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-4",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[0.9999999999999999 0.8414709848078964]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-5",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[1e+300 -0.8178819121159085]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-6",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[1.7976931348623157e+308 0.004961954789184062]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-7",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[3.141592653589793 1.2246467991473532E-16]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-8",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[0.5235987755982988 0.49999999999999994]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sin-9",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sin x) ref)) (* 2.0 (math/ulp ref)))) [[1.5707963267948963 1.0]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-1",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 1.0]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-2",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[0.1 0.9950041652780258]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-3",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[0.9999999999999999 0.5403023058681398]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-4",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[1e+300 -0.5753861119575491]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-5",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[1.7976931348623157e+308 -0.9999876894265599]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-6",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[3.141592653589793 -1.0]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-7",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[0.5235987755982988 0.8660254037844387]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cos-8",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cos x) ref)) (* 2.0 (math/ulp ref)))) [[1.5707963267948963 2.83276944882399E-16]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-1",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[-1e-20 -1.0E-20]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-2",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[0.01 0.010000333346667207]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-3",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[0.1 0.10033467208545055]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-4",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[0.9999999999999999 1.5574077246549018]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-5",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[1e+300 1.4214488238747245]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-6",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[1.7976931348623157e+308 -0.004962015874444895]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-7",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[3.141592653589793 -1.2246467991473532E-16]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-8",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[0.5235987755982988 0.5773502691896257]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tan-9",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tan x) ref)) (* 4.0 (math/ulp ref)))) [[1.5707963267948963 3.5301143212171575E15]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-atan",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/atan x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 -1.0E-20] [0.01 0.009999666686665238] [0.1 0.09966865249116204] [0.9999999999999999 0.7853981633974483] [1e+300 1.5707963267948966] [1.7976931348623157e+308 1.5707963267948966] [3.141592653589793 1.2626272556789115] [0.5235987755982988 0.48234790710102493] [1.5707963267948963 1.0038848218538872]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cbrt",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cbrt x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 -2.1544346900318838E-7] [0.1 0.4641588833612779] [0.5 0.7937005259840998] [0.9999999999999999 1.0] [1e+300 1.0E100] [1.7976931348623157e+308 5.643803094122362E102] [3.141592653589793 1.4645918875615231] [0.5235987755982988 0.8059959770082348] [1.5707963267948963 1.1624473515096265]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-asin",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/asin x) ref)) (* 4.0 (math/ulp ref)))) [[-1e-20 -1.0E-20] [1e-08 1.0E-8] [0.1 0.1001674211615598] [0.9999999999999999 1.5707963118937354]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-acos",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/acos x) ref)) (* 4.0 (math/ulp ref)))) [[-1e-20 1.5707963267948966] [1e-15 1.5707963267948957] [0.1 1.4706289056333368] [0.9999999999999999 1.4901161193847656E-8]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-exp",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/exp x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 1.0] [0.1 1.1051709180756477] [0.9999999999999999 2.718281828459045] [1.0 2.718281828459045] [-745.0 4.9E-324] [-0.5 0.6065306597126334] [709.0 8.218407461554972E307] [709.78 1.7928227943945155E308]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-expm1",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/expm1 x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 -1.0E-20] [1e-15 1.0000000000000007E-15] [0.1 0.10517091807564763] [0.9999999999999999 1.7182818284590449] [-745.0 -1.0] [-0.5 -0.3934693402873666] [709.0 8.218407461554972E307] [709.78 1.7928227943945155E308]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-cosh",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/cosh x) ref)) (* 2.0 (math/ulp ref)))) [[-1e-20 1.0] [0.01 1.0000500004166681] [0.1 1.0050041680558035] [0.9999999999999999 1.5430806348152437] [-0.5 1.1276259652063807] [709.0 4.109203730777486E307] [709.78 8.964113971972578E307]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-sinh",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/sinh x) ref)) (* 4.0 (math/ulp ref)))) [[-1e-20 -1.0E-20] [0.1 0.10016675001984403] [0.9999999999999999 1.1752011936438014] [-0.5 -0.5210953054937474] [709.0 4.109203730777486E307] [709.78 8.964113971972578E307] [0.22332592413244967 0.22518693588146466]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-tanh",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/tanh x) ref)) (* 4.0 (math/ulp ref)))) [[-1e-20 -1.0E-20] [0.1 0.09966799462495582] [0.9999999999999999 0.7615941559557649] [-745.0 -1.0] [-0.5 -0.46211715726000974] [709.0 1.0] [709.78 1.0]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-log",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/log x) ref)) (* 2.0 (math/ulp ref)))) [[1e-40 -92.10340371976183] [5e-324 -744.4400719213812] [0.3333333333333333 -1.0986122886681098] [1.0 0.0] [2.5 0.9162907318741551] [1.7976931348623157e+308 709.782712893384] [2.2250738585072014e-308 -708.3964185322641]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-log10",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/log10 x) ref)) (* 2.0 (math/ulp ref)))) [[1e-40 -40.0] [5e-324 -323.3062153431158] [0.3333333333333333 -0.47712125471966244] [1.0 0.0] [2.5 0.3979400086720376] [1.7976931348623157e+308 308.25471555991675] [2.2250738585072014e-308 -307.6526555685888]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-log1p",
+      "source": "(every? (fn [[x ref]] (<= (abs (- (math/log1p x) ref)) (* 2.0 (math/ulp ref)))) [[1e-40 1.0E-40] [5e-324 4.9E-324] [1e-15 9.999999999999995E-16] [0.3333333333333333 0.2876820724517809] [1.0 0.6931471805599453] [2.5 1.252762968495368] [1.7976931348623157e+308 709.782712893384] [2.2250738585072014e-308 2.2250738585072014E-308]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-atan2",
+      "source": "(every? (fn [[x y ref]] (<= (abs (- (math/atan2 x y) ref)) (* 4.0 (math/ulp ref)))) [[-2.940215278922964 -5.577914774660284 -2.6564872984026873] [2.480382513239018 8.288239823411317 0.29078261447202036] [5.919304868197008 -5.6214415570705345 2.3303905095041837] [8.290341555216457 3.3686101721599915 1.1848454385019405] [-1.4616367278292248 -0.016816551883650277 -1.5823011074362083] [-5.527519556434934 -5.749128746122965 -2.3758440049818947] [-5.376042766496862 9.646370674458996 -0.5084400586720932] [1.2e-298 7.7e-300 1.5067175089861753]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-hypot",
+      "source": "(every? (fn [[x y ref]] (<= (abs (- (math/hypot x y) ref)) (* 2.0 (math/ulp ref)))) [[-0.41471036631928904 4.290778504376121 4.310773116454734] [2.517881892265752 9.46822180069099 9.797293161403301] [8.43577961458032 8.095887315958542 11.692124235504311] [8.74846302805281 -5.743834142425075 10.465526074158669] [-4.002662685591865 -6.033826645324432 7.240743923137772] [-1.2684826513734837 6.241591755808443 6.369184868019723] [-0.05161699119478058 6.363643133997083 6.363852469271127] [8.624566066964533 -7.062585537704729 11.147342926492936] [1.2e-298 7.7e-300 1.2024678789888734E-298]])",
+      "expected": "true"
+    },
+    {
+      "id": "math-accuracy-pow",
+      "source": "(every? (fn [[x y ref]] (<= (abs (- (math/pow x y) ref)) (* 4.0 (math/ulp ref)))) [[1.0000000000000002 1e+18 2.7086111089766717E96] [1.0000001 10000000 2.7182816941320818] [3.0 199 8.853799629195826E94] [0.9999999999999999 2e+18 3.6919290358288773E-97] [0.99999 1280000.0 2.760595887229484E-6] [1.927288686445771 119.86933142806879 1.4334384661625814E34] [3.488626153256481 -157.47645142919475 3.505142321659818E-86] [3.130252569150072 165.12481268128494 6.799115222778399E81] [2.9863525439806553 1.523012183295947 5.292314528868565]])",
+      "expected": "true"
+    },
+    {
+      "id": "migration-scope-guide",
+      "source": "(with-bindings {#'*print-length* 2}\n  [(thread-bound? #'*print-length*) (get (get-thread-bindings) #'*print-length*)])",
+      "expected": "[true 2]"
+    },
+    {
+      "id": "portable-binding-implicit",
+      "source": "(binding [*print-meta* true] (boolean (some (fn [[v flag]] (and (= (:name (meta v)) '*print-meta*) flag)) (get-thread-bindings))))",
+      "expected": "true"
+    },
+    {
+      "id": "portable-roots-invalid",
+      "source": "(let [v #'portable-root] [(try (with-redefs-fn {v 1 :bad 2} (fn [] :wrong)) (catch :default _ :bad-key)) portable-root])",
+      "expected": "[:bad-key 10]"
+    },
+    {
+      "id": "portable-scope-metadata",
+      "source": "(let [v #'portable-root orig (meta v)] (try (alter-meta! v assoc :dynamic true) (with-bindings {v 3} :wrong) (catch :default _ :rejected) (finally (reset-meta! v orig))))",
+      "expected": ":rejected"
+    },
+    {
+      "id": "portable-keyword-nil-name",
+      "source": "[(find-keyword nil) (try (find-keyword \"ns\" nil) (catch :default _ :invalid)) (try (find-keyword nil nil) (catch :default _ :invalid)) (try (find-keyword (symbol \"ns\" nil)) (catch :default _ :invalid)) (try (find-keyword (symbol nil nil)) (catch :default _ :invalid))]",
+      "expected": "[nil :invalid :invalid :invalid :invalid]"
+    },
+    {
+      "id": "portable-scope-nil",
+      "source": "(let [entered (atom 0)] [(try (with-bindings nil (swap! entered inc)) (catch :default _ :invalid)) (try (with-bindings* nil swap! entered inc) (catch :default _ :invalid)) @entered (with-redefs-fn nil (fn [] :ok))])",
+      "expected": "[:invalid :invalid 0 :ok]"
     }
   ]
 }

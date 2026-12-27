@@ -36,6 +36,28 @@ and [numeric decisions](https://github.com/bobby/suss/blob/main/docs/adr/0003-cl
 give the contracts behind these choices. The suite section below distinguishes
 known gaps from deliberate platform differences.
 
+## Reading the JVM coverage numbers
+
+The [Clojure 1.12.6 snapshot](https://github.com/bobby/suss/blob/main/docs/compatibility/jvm-core.json)
+has 679 distinct public names. Count a name once across both phases,
+including declarations, protocol methods and constructors. Of 475 names
+shared with the ClojureScript inventory, 463 have implemented declarations.
+Three more have same-name Suss implementations even though their upstream
+declarations are excluded, namely `*ns*`, `find-ns` and `ns-name`.
+The JVM-only inventory adds 97 adaptations out of 204 names. That gives
+**563 of 679 names (82.9%)** with a public implementation. This measures
+names. It does not guarantee every arity, host class or edge case.
+
+The remaining 116 names include several different kinds of limitations.
+
+* Portable omissions include `read+string`, `char-name-string`,
+  `char-escape-string`, `default-data-readers` and `ns-map`.
+* Other names require a platform capability or a different execution
+  model. Examples include `file-seq`, `time`, `pmap` and `locking`.
+* JVM-specific names include class and classpath operations, proxy
+  generation, Java stream conversions and concrete vector classes.
+  Review each entry below for its alternative.
+
 ## Library functions
 
 ### `clojure.data`
@@ -44,7 +66,7 @@ known gaps from deliberate platform differences.
 
 ### `clojure.math`
 
-`E`, `PI`, `add-exact`, `ceil`, `copy-sign`, `decrement-exact`, `floor`, `floor-div`, `floor-mod`, `increment-exact`, `multiply-exact`, `negate-exact`, `rint`, `round`, `signum`, `sqrt`, `subtract-exact`, `to-degrees`, `to-radians`
+`E`, `IEEE-remainder`, `PI`, `acos`, `add-exact`, `asin`, `atan`, `atan2`, `cbrt`, `ceil`, `copy-sign`, `cos`, `cosh`, `decrement-exact`, `exp`, `expm1`, `floor`, `floor-div`, `floor-mod`, `get-exponent`, `hypot`, `increment-exact`, `log`, `log10`, `log1p`, `multiply-exact`, `negate-exact`, `next-after`, `next-down`, `next-up`, `pow`, `random`, `rint`, `round`, `scalb`, `signum`, `sin`, `sinh`, `sqrt`, `subtract-exact`, `tan`, `tanh`, `to-degrees`, `to-radians`, `ulp`
 
 ### `clojure.set`
 
@@ -126,7 +148,7 @@ An exclusion applies to the specified source declaration. For example, Suss prov
 
 The public JVM namespace contributes 204 more names after accounting for the declarations, protocol methods and constructors above.
 
-### Adaptations (90)
+### Adaptations (97)
 
 | Names | Behavior |
 | --- | --- |
@@ -141,13 +163,17 @@ The public JVM namespace contributes 204 more names after accounting for the dec
 | `bound-fn`, `bound-fn*` | Capture dynamic overrides and restore the caller's bindings on return or throw. |
 | `class` | Return the Suss value constructor, or nil for nil. JVM class reflection is unavailable. |
 | `deliver`, `future`, `future-call`, `future-cancel`, `future-cancelled?`, `future-done?`, `future?`, `promise` | Run queued work cooperatively at waits. Cancellation applies to queued jobs. A pending wait with no possible progress returns the timeout fallback or throws without one. |
+| `find-keyword` | Probe the keyword intern table of this store by namespace and name. A missing pair returns nil without interning. |
 | `format`, `printf` | Format common string, boolean, character, decimal integer, octal, hex and fixed-point fields with fixed punctuation. Unsupported directives throw. |
+| `get-thread-bindings`, `thread-bound?`, `with-bindings`, `with-bindings*` | Operate on declared dynamic Vars in the current execution frame. A bound-fn captures its overrides in the same store. |
 | `in-ns`, `ns` | Use top-level namespace declarations or switch with a quoted namespace symbol. |
 | `re-groups`, `re-matcher` | Retain a mutable match cursor over the portable regular expression engine. Advance with re-find. |
 | `unquote`, `unquote-splicing` | Use ~ and ~@ inside syntax quote. These are reader markers. |
 | `vector-of` | Pack :int, :long, :float, :double, :byte and :short vectors. |
+| `with-redefs-fn` | Temporarily replace Var roots in this store. Lexical bindings take precedence and statically inlined calls can bypass root lookup. |
+| `xml-seq` | Walk a parsed element tree in depth-first order. The input supplies child nodes under :content. |
 
-### Exclusions (114)
+### Exclusions (107)
 
 | Names | Rationale | Alternative |
 | --- | --- | --- |
@@ -166,15 +192,13 @@ The public JVM namespace contributes 204 more names after accounting for the dec
 | `construct-proxy`, `definterface`, `gen-class`, `gen-interface`, `get-proxy-class`, `init-proxy`, `namespace-munge`, `proxy`, `proxy-call-with-super`, `proxy-mappings`, `proxy-name`, `proxy-super`, `update-proxy` | Java classes, interfaces and dynamically generated proxies have no portable component representation. | Use defprotocol and deftype for Suss dispatch, and define host-facing types and functions in WIT. |
 | `default-data-readers` | The reader handles built-in tags directly and has no public map of JVM Vars. | Use read-string for built-in tags and supply overrides in :readers or \*data-readers\*. |
 | `enumeration-seq`, `iterator-seq`, `resultset-seq`, `stream-into!`, `stream-reduce!`, `stream-seq!`, `stream-transduce!` | Java Enumeration, Iterator, JDBC and Stream objects cannot cross the component boundary. | Supply a collection or typed WIT stream. Use into, reduce or transduce for local collections. |
-| `file-seq`, `xml-seq` | Filesystem access and XML document objects depend on external capabilities or a parser. | Pass data or a typed filesystem import explicitly and traverse parsed trees with tree-seq. |
-| `find-keyword` | There is no global JVM keyword intern table to query without creating an entry. | Look up known keywords in an application-owned set or map. |
-| `get-thread-bindings`, `pop-thread-bindings`, `push-thread-bindings`, `thread-bound?`, `var-set`, `with-bindings`, `with-bindings*`, `with-local-vars` | Suss keeps dynamic frames private and scoped. There is no JVM thread-local binding map. | Use binding for declared dynamic Vars, bound-fn for capture, and an atom for mutable local state. |
+| `file-seq` | A recursive file walk needs directory enumeration and a traversal policy. | Pass an explicit filesystem capability and enumerate the permitted directories. |
 | `io!` | The JVM transaction side-effect guard has no public equivalent in the Suss transaction API. | Compute data in dosync and perform effects after it returns. |
 | `loaded-libs`, `ns-map`, `ns-unalias`, `refer`, `remove-ns`, `requiring-resolve` | Suss tracks loaded modules per phase. Direct mutation or reflection of a global library registry is unavailable. | Declare aliases and referrals with :require. Inspect all-ns, ns-aliases, ns-refers and ns-interns and use ns-resolve after loading. |
 | `pcalls`, `pmap`, `pvalues`, `send-via`, `seque`, `set-agent-send-executor!`, `set-agent-send-off-executor!`, `shutdown-agents` | The component has no parallel thread pools, executors or blocking queues. | Use map for sequential transformations and suss.async futures or streams for explicitly asynchronous imports. |
+| `pop-thread-bindings`, `push-thread-bindings`, `var-set`, `with-local-vars` | Suss exposes scoped dynamic frames. Unbalanced stack changes and lexical JVM Var creation are unsupported. | Use with-bindings or binding, bound-fn for capture and an atom for mutable local state. |
 | `ref-history-count`, `ref-max-history`, `ref-min-history` | There is no concurrent transaction history to inspect or size on a single component thread. | Keep snapshots explicitly in a persistent collection if the application needs history. |
 | `release-pending-sends` | Manually releasing pending agent actions bypasses the component's commit or rollback boundary. | Send from a completed action or let successful actions release their sends automatically. |
-| `with-redefs-fn` | There is no general map-based temporary root replacement operation in Suss. | Use binding on dynamic Vars or pass replacement functions as parameters. |
 
 ## Vendored suite differences
 

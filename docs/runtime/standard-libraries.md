@@ -56,16 +56,44 @@ and returns a long. `add-exact`, `subtract-exact`, `multiply-exact`,
 `increment-exact`, `decrement-exact` and `negate-exact` check long overflow.
 `floor-div` and `floor-mod` round the quotient toward negative infinity.
 
-The following JVM math functions are excluded. Use `rand` for `random`.
-For a fixed small integer power, use multiplication. For general powers,
-transcendentals and precision-sensitive functions, pass precomputed inputs
-or declare an explicit host function through [WIT imports](wit-imports.md).
+The [call shape inventory](../compatibility/library-publics.edn) covers
+all 45 public names. Angles use radians. `atan2` takes y before x.
+`scalb` takes a double and an integer scale factor. `get-exponent`
+returns an integer. `random` takes no arguments and uses the same
+non-cryptographic source as `rand`. It returns a double in [0, 1).
+Native sessions supply randomness. A synchronous component can select
+`wasi:random/random` in its world for automatic randomness. This provider
+cannot be combined with explicit host mappings. The direct browser loader
+has no ambient randomness. All other functions work without a host import.
 
-| Group | Excluded names |
-| --- | --- |
-| Trigonometry | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh` |
-| Powers and logarithms | `pow`, `exp`, `expm1`, `log`, `log10`, `log1p`, `cbrt`, `hypot` |
-| Floating-point operations | `IEEE-remainder`, `get-exponent`, `next-after`, `next-down`, `next-up`, `scalb`, `ulp` |
+### Numerical behavior
+
+The Suss implementations use binary64 arithmetic, the existing square-root,
+sign and rounding primitives, and two exact bit reinterpretations. Their
+source is [clojure-math.sus](../../crates/suss-compile/src/portable/stdlib/clojure-math.sus).
+The public API follows Clojure 1.12.6 under EPL-1.0. The numerical kernels
+are original Suss code using the mathematical identities below.
+
+The JVM corpus checks the exact representation operations and special cases,
+including signed zero, domain errors, infinities, subnormals and ties.
+For finite approximations the [expression cases](../../tests/oracle/expression-core-cases.json)
+measure absolute error in units of the JVM result's last place (ULP).
+The bounds below are regression thresholds on those inputs. They allow
+for both binary64 evaluation and JVM rounding. They are not proofs of
+correct rounding over all doubles.
+
+| Functions | Bound | Method and rationale |
+| --- | --- | --- |
+| `get-exponent`, `ulp`, `next-after`, `next-up`, `next-down`, `scalb`, `IEEE-remainder` | Exact | Bit steps, exact power-of-two scaling with one possible subnormal rounding, or binary subtraction with quotient parity for ties. |
+| `sin`, `cos` | 2 ULP | Reduce with a 1280-bit fixed-point π/2 computed by Machin’s formula. The first omitted Taylor term on the reduced interval is below 1e-19. The remainder and polynomial are rounded separately. |
+| `tan` | 4 ULP | Divide two rounded trigonometric results. |
+| `atan` | 2 ULP | Reduce by reciprocal and angle addition before evaluating an alternating series on a domain bounded by √2 − 1. |
+| `atan2`, `asin`, `acos` | 4 ULP | Ratio and quadrant correction, with a factored square root for the inverse functions near ±1. |
+| `exp`, `expm1`, `log`, `log1p`, `log10` | 2 ULP | Split log(2), series near zero, compensated division and addition. Keep small increments separate to avoid cancellation. |
+| `pow` | 4 ULP | Carry the low logarithm and the product residual into the exponential. Extra rounding comes from composing both approximations. |
+| `cosh` | 2 ULP | Combine the exponential and its reciprocal, scaling first near overflow. |
+| `sinh`, `tanh` | 4 ULP | Combine `expm1` with a quotient to preserve small inputs. Both steps round. |
+| `hypot`, `cbrt` | 2 ULP | Scale by powers of two before squaring or applying Newton iteration. Allow for rounding in products and root evaluation. |
 
 ## Application tests
 

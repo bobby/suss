@@ -56,3 +56,332 @@
             q))))))
 
 (def floor-mod (fn [x y] (mod (long x) (long y))))
+
+;; IEEE 754 representation. The bootstrap operations only reinterpret the
+;; bits of a double or a long. Sign, rounding and exceptional cases live here.
+(def ^:private bits (fn [x] (suss.bootstrap/f64-bits x)))
+(def ^:private from-bits (fn [n] (suss.bootstrap/f64-from-bits n)))
+(def ^:private infinite (fn [x] (== (abs x) ##Inf)))
+(def get-exponent
+  (fn [d] (- (bit-and (unsigned-bit-shift-right (bits (double d)) 52) 2047) 1023)))
+
+(def ^:private power2
+  (fn [n]
+    (if (< n -1022)
+      (from-bits (bit-shift-left 1 (+ 1074 n)))
+      (from-bits (bit-shift-left (+ 1023 n) 52)))))
+
+(def scalb
+  (fn [d scaleFactor]
+    ;; A final multiplication is the only one allowed to round a nonzero
+    ;; result into the subnormal range. Earlier factors leave 53 bits spare.
+    (loop [v (double d) n (max -2100 (min 2100 (int scaleFactor)))]
+      (cond
+        (> n 1023) (recur (* v (power2 1023)) (- n 1023))
+        (< n -1022) (recur (* v (power2 -969)) (+ n 969))
+        :else (* v (power2 n))))))
+
+(def ulp
+  (fn [d]
+    (let [v (double d) e (get-exponent v)]
+      (if (= e 1024) (abs v) (power2 (max -1074 (- e 52)))))))
+
+(def next-after
+  (fn [start direction]
+    (let [a (double start) b (double direction)]
+      (cond
+        (or (NaN? a) (NaN? b)) ##NaN
+        (== a b) b
+        (zero? a) (copy-sign (from-bits 1) b)
+        :else (from-bits (+ (bits a) (if (= (pos? a) (< a b)) 1 -1)))))))
+(def next-up (fn [d] (next-after d ##Inf)))
+(def next-down (fn [d] (next-after d ##-Inf)))
+(def random (fn [] (rand)))
+
+;; Binary long division keeps every subtraction exact. Carry the low bit
+;; of the quotient to select the even multiple at a half-way point.
+(def IEEE-remainder
+  (fn [dividend divisor]
+    (let [x (double dividend) a (abs x) b (abs (double divisor))]
+      (cond
+        (or (infinite a) (zero? b) (NaN? a) (NaN? b)) ##NaN
+        (infinite b) x
+        :else
+        (let [top (loop [unit b]
+                    (if (<= (+ unit unit) a) (recur (+ unit unit)) unit))]
+          (loop [left a unit top]
+            (let [take-unit (>= left unit) r (if take-unit (- left unit) left)]
+              (if (> unit b)
+                (recur r (* unit 0.5))
+                (let [rest (- b r)
+                      result (if (or (> r rest) (and (== r rest) take-unit)) (- rest) r)]
+                  (* (copy-sign 1.0 x) result))))))))))
+
+(def hypot
+  (fn [x y]
+    (let [a (abs (double x)) b (abs (double y))]
+      (cond
+        (or (infinite a) (infinite b)) ##Inf
+        (or (NaN? a) (NaN? b)) ##NaN
+        :else
+        (let [e (get-exponent (max a b))
+              u (scalb a (- e)) v (scalb b (- e))]
+          (scalb (sqrt (+ (* u u) (* v v))) e))))))
+
+(def cbrt
+  (fn [a]
+    (let [x (double a)]
+      (if (or (zero? x) (NaN? x) (infinite x))
+        x
+        (let [v (abs x)
+              ;; Scale subnormals before choosing a power-of-eight bin.
+              e (if (< v (power2 -1022)) (- (get-exponent (scalb v 54)) 54) (get-exponent v))
+              k (floor-div e 3)
+              m (scalb v (* -3 k))]
+          (loop [r 1.5 i 0]
+            (if (= i 7)
+              (copy-sign (scalb r k) x)
+              (recur (+ r (/ (- (/ m (* r r)) r) 3.0)) (inc i)))))))))
+
+;; Integer argument reduction for the full binary64 range. Express x and
+;; pi/2 in units of 2^-1280. Even a quotient near 2^1024 leaves more than
+;; 250 guard bits in the remainder. The constant is floor(pi * 2^1279),
+;; computed with Machin's formula, pi = 16 atan(1/5) - 4 atan(1/239).
+(def ^:private half-pi-units 32697483321818369991227003329042439958642761717633830179333110895806399416725550391334566940783182028614425957148508260227206077303792518932005521932181696252640035318449230460082759030904587259181812127515699788016109115823501734467401661419108225410904044999146849703354134480353321776795326244150912856334825411962931054644598978951178477214899603360885174688907889068575497453907162N)
+(def ^:private half-scale 4562440617622195218641171605700291324893228507248559930579192517899275167208677386505912811317371399778642309573594407310688704721375437998252661319722214188251994674360264950082874192246603776N)
+
+(def ^:private shift-big
+  (fn [value n]
+    (loop [v (bigint value) n n factor 2N]
+      (if (zero? n)
+        v
+        (recur (if (odd? n) (* v factor) v) (quot n 2) (* factor factor))))))
+
+(def ^:private quadrant
+  (fn [v]
+    (if (<= v 0.7853981633974483)
+      [0 v]
+      (let [m (bit-or 4503599627370496 (bit-and (bits v) 4503599627370495))
+            scaled (shift-big m (+ 1228 (get-exponent v)))
+            n (quot (+ scaled (quot half-pi-units 2)) half-pi-units)
+            residual (- scaled (* n half-pi-units))]
+        [(long (rem n 4)) (scalb (double (quot residual half-scale)) -640)]))))
+
+;; Taylor polynomials on [-pi/4, pi/4]. Evaluate the tails first so the
+;; linear term is only rounded once. The next terms are below 1e-19.
+(def ^:private circular
+  (fn [x]
+    (let [[q t] (quadrant (abs x))
+          z (* (- t) t)
+          s (loop [n 19 p 1.0]
+              (if (= n 1) (* t p)
+                (recur (- n 2) (+ 1.0 (/ (* z p) (* n (dec n)))))))
+          c (loop [n 18 p 1.0]
+              (if (zero? n) p
+                (recur (- n 2) (+ 1.0 (/ (* z p) (* n (dec n)))))))
+          sign (copy-sign 1.0 x)]
+      (cond
+        (= q 0) [(* sign s) c]
+        (= q 1) [(* sign c) (- s)]
+        (= q 2) [(* sign (- s)) (- c)]
+        :else [(* sign (- c)) s]))))
+
+(def sin
+  (fn [a]
+    (let [x (double a)]
+      (if (or (NaN? x) (infinite x)) ##NaN (first (circular x))))))
+(def cos
+  (fn [a]
+    (let [x (double a)]
+      (if (or (NaN? x) (infinite x)) ##NaN (second (circular x))))))
+(def tan
+  (fn [a]
+    (let [x (double a)]
+      (if (or (NaN? x) (infinite x)) ##NaN
+        (let [[s c] (circular x)] (/ s c))))))
+
+(def ^:private quarter-pi 0.7853981633974483)
+(def ^:private half-pi 1.5707963267948966)
+(def ^:private atan-small
+  (fn [x]
+    (let [z (* (- x) x)]
+      (loop [n 49 acc 0.0]
+        (if (neg? n)
+          (* x acc)
+          (recur (- n 2) (+ (/ 1.0 n) (* z acc))))))))
+
+(def atan
+  (fn [a]
+    (let [x (double a) v (abs x)]
+      (copy-sign
+        (cond
+          (< v 0.41421356237309503) (atan-small v)
+          (> v 2.414213562373095) (- half-pi (atan-small (/ 1.0 v)))
+          :else (+ quarter-pi (atan-small (/ (- v 1.0) (+ v 1.0)))))
+        x))))
+
+(def atan2
+  (fn [y x]
+    (let [a (double y) b (double x) negative (neg? (copy-sign 1.0 b))]
+      (cond
+        (or (NaN? a) (NaN? b)) ##NaN
+        (zero? a) (copy-sign (if negative PI 0.0) a)
+        (zero? b) (copy-sign half-pi a)
+        :else
+        (let [angle (if (and (infinite a) (infinite b)) quarter-pi (atan (/ (abs a) (abs b))))]
+          (copy-sign (if negative (- PI angle) angle) a))))))
+
+(def asin
+  (fn [a]
+    (let [x (double a)]
+      (atan2 x (sqrt (* (- 1.0 x) (+ 1.0 x)))))))
+(def acos
+  (fn [a]
+    (let [x (double a)]
+      (atan2 (sqrt (* (- 1.0 x) (+ 1.0 x))) x))))
+
+;; Split log(2) after 32 significant bits. Multiplying the leading part
+;; by a binary64 exponent is exact. Work on |remainder| <= log(2)/2.
+(def ^:private ln2-hi 0.6931471803691238)
+(def ^:private ln2-lo 1.9082149292705877e-10)
+
+(def ^:private exp-small
+  (fn [r]
+    (loop [n 15 tail 1.0]
+      (if (= n 1)
+        (* r tail)
+        (recur (dec n) (+ 1.0 (/ (* r tail) n)))))))
+
+(def ^:private exponential
+  (fn [x extra minus-one]
+    (cond
+      (NaN? x) x
+      (> x 710.0) ##Inf
+      (< x -746.0) (if minus-one -1.0 0.0)
+      (zero? x) (if minus-one x 1.0)
+      :else
+      (let [k (long (rint (* x 1.4426950408889634)))
+            r (+ (- x (* k ln2-hi)) (- extra (* k ln2-lo)))
+            t (exp-small r)]
+        (cond
+          (and minus-one (zero? k)) t
+          (and minus-one (= k 1)) (+ 1.0 (* 2.0 t))
+          (and minus-one (= k -1)) (* 0.5 (- t 1.0))
+          :else (- (scalb (+ 1.0 t) k) (if minus-one 1.0 0.0)))))))
+
+(def exp (fn [a] (exponential (double a) 0.0 false)))
+(def expm1 (fn [x] (exponential (double x) 0.0 true)))
+
+;; Dekker splitting by clearing the low 27 fraction bits. Retain the
+;; product error for powers with a large exponent and a base near one.
+(def ^:private leading
+  (fn [x] (from-bits (bit-and (bits x) -134217728))))
+(def ^:private product-error
+  (fn [a b p]
+    (let [ah (leading a) al (- a ah) bh (leading b) bl (- b bh)]
+      (+ (+ (+ (- (* ah bh) p) (* ah bl)) (* al bh)) (* al bl)))))
+
+;; Normalize to [sqrt(1/2), sqrt(2)] and evaluate log(m) as
+;; 2 atanh((m-1)/(m+1)). The quotient is at most 0.172 in magnitude.
+(def ^:private log-parts
+  (fn [x]
+    (let [subnormal (< x (power2 -1022))
+          v (if subnormal (scalb x 54) x)
+          exponent (get-exponent v)
+          mantissa (scalb v (- exponent))
+          large (> mantissa 1.4142135623730951)
+          k (+ exponent (if large 1 0) (if subnormal -54 0))
+          m (if large (* 0.5 mantissa) mantissa)
+          a (- m 1.0) b (+ m 1.0) be (- m (- b 1.0))
+          z (/ a b) p (* z b)
+          dz (/ (- (- (- a p) (product-error z b p)) (* z be)) b)
+          square (* z z)
+          tail (loop [i 27 acc 0.0]
+                 (if (< i 3) (* square acc)
+                   (recur (- i 2) (+ (/ 1.0 i) (* square acc)))))
+          first-term (* 2.0 z)
+          rest (+ (* first-term tail) (/ (* 2.0 dz) (- 1.0 square)))
+          high (* k ln2-hi)
+          sum (+ high first-term)
+          low (+ (+ (- high sum) first-term) (+ (* k ln2-lo) rest))
+          rounded (+ sum low)]
+      [rounded (+ (- sum rounded) low)])))
+
+(def log
+  (fn [a]
+    (let [x (double a)]
+      (cond (zero? x) ##-Inf (neg? x) ##NaN (or (NaN? x) (infinite x)) x
+            :else (first (log-parts x))))))
+
+(def log10
+  (fn [a]
+    (let [x (double a)]
+      (if (and (pos? x) (not (infinite x)))
+        (let [[hi lo] (log-parts x)
+              p (* hi 0.4342944819032518)]
+          (+ p (+ (product-error hi 0.4342944819032518 p)
+                  (* hi 1.098319650216765e-17) (* lo 0.4342944819032518))))
+        (log x)))))
+
+(def log1p
+  (fn [x]
+    (let [v (double x) y (+ 1.0 v)]
+      (cond
+        (== y 1.0) v
+        (or (<= y 0.0) (infinite y) (NaN? y)) (log y)
+        :else
+        (let [[hi lo] (log-parts y)
+              error (if (> v 1.0) (- 1.0 (- y v)) (- v (- y 1.0)))]
+          (+ hi (+ lo (/ error y))))))))
+
+(def ^:private positive-power
+  (fn [x b]
+    (let [[hi lo] (log-parts x) p (* hi b)]
+      (if (or (> p 710.0) (< p -746.0))
+        (exp p)
+        (exponential p (+ (product-error hi b p) (* lo b)) false)))))
+
+(def pow
+  (fn [a b]
+    (let [x (double a) y (double b) v (abs x)
+          integral (== y (rint y))
+          odd (and integral (< (abs y) 9007199254740992.0) (odd? (long y)))
+          sign (if odd (copy-sign 1.0 x) 1.0)]
+      (cond
+        (zero? y) 1.0
+        (or (NaN? x) (NaN? y)) ##NaN
+        (infinite y) (cond (== v 1.0) ##NaN (= (> v 1.0) (pos? y)) ##Inf :else 0.0)
+        (or (zero? v) (infinite v)) (* sign (if (= (zero? v) (pos? y)) 0.0 ##Inf))
+        (and (neg? x) (not integral)) ##NaN
+        (== v 1.0) sign
+        (== y 1.0) x
+        (== y 2.0) (* x x)
+        (== y -1.0) (/ 1.0 x)
+        (== y 0.5) (sqrt v)
+        :else (* sign (positive-power v y))))))
+
+(def ^:private half-exp
+  (fn [v]
+    (if (< v 709.0) (* 0.5 (exp v)) (exponential (- v ln2-hi) (- ln2-lo) false))))
+
+(def sinh
+  (fn [x]
+    (let [x (double x) v (abs x)]
+      (copy-sign
+        (if (> v 22.0) (half-exp v)
+          (let [t (expm1 v)] (* 0.5 (+ t (/ t (+ t 1.0))))))
+        x))))
+
+(def cosh
+  (fn [x]
+    (let [v (abs (double x))]
+      (if (> v 22.0) (half-exp v)
+        (let [e (exp v)] (* 0.5 (+ e (/ 1.0 e))))))))
+
+(def tanh
+  (fn [x]
+    (let [x (double x) v (abs x)]
+      (copy-sign
+        (if (> v 20.0) 1.0
+          (let [t (expm1 (* 2.0 v))] (/ t (+ 2.0 t))))
+        x))))
