@@ -933,34 +933,26 @@ fn project_basis_git_prefetch_and_standalone_command_run_offline() {
 }
 
 #[test]
-fn project_basis_contracts_only_checks_world_without_loading_provider() {
-    use std::fs;
+fn project_basis_why_uses_an_unexcluded_path() {
     let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path();
-    fs::create_dir(root.join("nested")).unwrap();
-    fs::write(root.join("api.wit"), "package demo:app; world app { import answer: func() -> u32; }").unwrap();
-    fs::write(root.join("deps.edn"), r#"
-      {:suss/components {demo/native {:local/root "provider.wasm"}}
-       :suss/builds {:app {:wit "api.wit" :providers {"answer" {:component demo/native}}}}}"#).unwrap();
-    let cli = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_suss"))
-        .current_dir(root.join("nested")).arg("-Srepro").args(args).output().unwrap();
-    let inspect = || {
-        let result = cli(&["basis", "--contracts-only", "--format", "json"]);
-        success(&result);
-        serde_json::from_slice::<serde_json::Value>(&result.stdout).unwrap()
-    };
-    let contracts = inspect();
-    let report = &contracts["contracts"];
-    assert_eq!(report["builds"][":app"]["world"], "app");
-    assert_eq!(report["builds"][":app"]["providers"]["answer"]["component"], "demo/native");
-    assert!(report["components"].as_object().unwrap().is_empty());
-    assert!(!cli(&["basis"]).status.success());
-    fs::write(root.join("provider.wasm"), b"\0asm\x01\0\0\0").unwrap();
-    assert_eq!(contracts, inspect());
-    let check = cli(&["deps", "check"]);
-    assert!(!check.status.success());
-    assert!(String::from_utf8_lossy(&check.stderr).contains("bare core"));
-    fs::write(root.join("api.wit"), "package demo:app; world app { import answer: func() -> u64; }").unwrap();
-    assert_ne!(report["packages"][":app/wit"]["sha256"],
-        inspect()["contracts"]["packages"][":app/wit"]["sha256"]);
+    for (dir, manifest) in [
+        (".", r#"{:deps {demo/a {:local/root "a"} demo/b {:local/root "b"}}}"#),
+        ("a", r#"{:deps {demo/c {:local/root "../c" :exclusions [demo/d]}}}"#),
+        ("b", r#"{:deps {demo/c {:local/root "../c"}}}"#),
+        ("c", r#"{:deps {demo/d {:local/root "../d"}}}"#),
+        ("d", "{}"),
+    ] {
+        let base = tmp.path().join(dir);
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::write(base.join("deps.edn"), manifest).unwrap();
+    }
+    let why = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(tmp.path())
+        .args(["-Srepro", "deps", "why", "demo/d"])
+        .output()
+        .unwrap();
+    success(&why);
+    assert!(String::from_utf8_lossy(&why.stdout).starts_with("demo/b -> demo/c -> demo/d\n"));
 }
+
+mod contracts;
