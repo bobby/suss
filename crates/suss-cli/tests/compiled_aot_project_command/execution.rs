@@ -140,6 +140,8 @@ fn project_tests_report_shared_cljc_assertions_and_exit_codes() {
                 "-Srepro",
                 "-A:test",
                 "test",
+                "--fuel",
+                "100000000",
                 "--compile-fuel",
                 "1000000000",
                 "--seed",

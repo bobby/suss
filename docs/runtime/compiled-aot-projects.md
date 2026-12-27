@@ -140,7 +140,8 @@ errors and 2 indicates an empty selection. JUnit counts affected test
 cases. The console counts individual failed assertions and errors.
 Fixture and test output appears on the console and in JUnit `system-out`.
 
-For macro-heavy suites, supply an explicit budget such as
+Use `--fuel` to set the per-input evaluation and compilation budgets.
+For macro-heavy suites, override just the compilation budget with
 `suss -A:test test --compile-fuel 1000000000`.
 
 Watch mode runs each test namespace in its own compiled session. The
