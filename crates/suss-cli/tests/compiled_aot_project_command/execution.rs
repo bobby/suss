@@ -102,3 +102,23 @@ fn application_options_follow_the_launcher_boundary() {
         "  -h, --help           Help\n  -v, --verbose    0   More\n  -n, --name NAME  me  Name\n      --tag TAG    []  Tags"
     );
 }
+
+#[test]
+fn script_arguments_after_main_mode_are_application_data() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("demo.cljc"),
+        "(ns demo) (prn (vec *command-line-args*)) 13",
+    )
+    .unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(dir.path())
+        .args(["-Srepro", "-M", "demo.cljc", "--fuel", "x", "", "--", "λ"])
+        .output()
+        .unwrap();
+    success(&out);
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).trim(),
+        r#"["--fuel" "x" "" "--" "λ"]"#
+    );
+}

@@ -112,7 +112,7 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         args::Command::Migrate { .. } | args::Command::Basis { .. } | args::Command::Deps(_) => (),
         args::Command::MainMode(_) | args::Command::ExecMode(_) => unreachable!("resolved during project preparation"),
         args::Command::Invoke(source) => {
-            if let Err(error) = run_eval_compiled(paths, &source, None, None, None, false) {
+            if let Err(error) = run_eval_compiled(paths, &source, None, None, None, false, None) {
                 eprintln!("Error: {error}");
                 std::process::exit(1);
             }
@@ -129,8 +129,8 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         args::Command::Eval { expr, fuel, compile_fuel } => {
             run_eval(paths, &expr, fuel, compile_fuel);
         }
-        args::Command::RunFile { path, fuel, compile_fuel } => {
-            run_file(paths, &path, fuel, compile_fuel);
+        args::Command::RunFile { path, argv, fuel, compile_fuel } => {
+            run_file(paths, &path, argv.as_deref(), fuel, compile_fuel);
         }
         args::Command::CompileFile { browser, source, world_wit, wit_world, src_paths: _, exports, imports, output, optimize, compile_fuel } => {
             compile_source(&resolution, browser, Some(&source), None, &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
@@ -216,7 +216,7 @@ fn analyze_command(
 
 /// Evaluate a single expression using WASM compilation and wasmtime
 fn run_eval(paths: Vec<PathBuf>, expr: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
-    match run_eval_compiled(paths, expr, None, fuel, compile_fuel, true) {
+    match run_eval_compiled(paths, expr, None, fuel, compile_fuel, true, None) {
         Ok(()) => {}
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -233,6 +233,7 @@ fn run_eval_compiled(
     fuel: Option<u64>,
     compile_fuel: Option<u64>,
     print_result: bool,
+    argv: Option<&[String]>,
 ) -> Result<(), String> {
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
     let mut runtime = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).map_err(|error| error.to_string())?;
@@ -243,6 +244,11 @@ fn run_eval_compiled(
     }
     if let Some(limit) = compile_fuel.or(fuel) {
         macros.set_operation_fuel(limit);
+    }
+    if let Some(args) = argv {
+        let data = suss_reader::edn::to_string(&args).map_err(|e| e.to_string())?;
+        let init = format!("(alter-var-root #'suss.core/*command-line-args* (constantly (seq {data})))");
+        runtime.eval_with_macros(&init, &mut macros).map_err(|e| e.to_string())?;
     }
     let expression = path.is_none();
     let result = portable_repl::evaluate_script_compiled(&mut runtime, &mut macros, source, path)
@@ -256,7 +262,7 @@ fn run_eval_compiled(
 }
 
 /// Run a Suss file using WASM compilation
-fn run_file(paths: Vec<PathBuf>, path: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
+fn run_file(paths: Vec<PathBuf>, path: &str, argv: Option<&[String]>, fuel: Option<u64>, compile_fuel: Option<u64>) {
     let contents = match suss_compile::portable::memory::read_source(std::path::Path::new(path)) {
         Ok(c) => c,
         Err(e) => {
@@ -266,7 +272,7 @@ fn run_file(paths: Vec<PathBuf>, path: &str, fuel: Option<u64>, compile_fuel: Op
     };
 
     // Each source form imports the same persistent runtime and compiled macro phase.
-    if let Err(e) = run_eval_compiled(paths, &contents, Some(std::path::PathBuf::from(path)), fuel, compile_fuel, true) {
+    if let Err(e) = run_eval_compiled(paths, &contents, Some(std::path::PathBuf::from(path)), fuel, compile_fuel, argv.is_none(), argv) {
         eprintln!("Error: {}", e);
         std::process::exit(1);
     }

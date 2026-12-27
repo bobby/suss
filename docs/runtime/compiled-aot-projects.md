@@ -71,7 +71,10 @@ suss -M -m app.core argument
 Use `-A` to select aliases for inspection, analysis or builds. Use `-M`
 to prepend the winning `:main-opts` to a REPL, script, `-m` or `-e`
 invocation. Remaining arguments after the main namespace belong to the
-application. Missing aliases and selected JVM options produce warnings.
+application. With `-M script.cljc`, everything after the script name becomes
+`*command-line-args*` and the launcher suppresses the script return value.
+Direct `suss script.cljc` still accepts budget flags and prints the result.
+Missing aliases and selected JVM options produce warnings.
 Inactive alias options have no effect.
 
 An alias defined in multiple layers combines fields with later values

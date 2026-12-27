@@ -44,7 +44,7 @@ pub enum Command {
     /// Evaluate an expression and print the result
     Eval { expr: String, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Run a file
-    RunFile { path: String, fuel: Option<u64>, compile_fuel: Option<u64> },
+    RunFile { path: String, argv: Option<Vec<String>>, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Compile a source file to a WASM component (file mode with WIT)
     CompileFile {
         browser: bool,
@@ -328,7 +328,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                     "analyze" => parse_analyze(&mut parser)?,
                     _ => {
                         let (fuel, compile_fuel) = parse_limits(&mut parser, None, None)?;
-                        Command::RunFile { path: val_str, fuel, compile_fuel }
+                        Command::RunFile { path: val_str, argv: None, fuel, compile_fuel }
                     }
                 };
             }
