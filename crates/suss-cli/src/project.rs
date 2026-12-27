@@ -302,6 +302,11 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
             request.run(basis)?;
             return Ok(Default::default());
         }
+        Command::New { template, name } => {
+            let dir = suss_deps::templates::create(&cwd, template, name)?;
+            println!("Created {}", dir.display());
+            return Ok(Default::default());
+        }
         Command::Import { path, world } => {
             let (edn, notes) = suss_deps::importer::preview(Path::new(path), world.as_deref())
                 .map_err(|e|format!("{path}: {e}"))?;
