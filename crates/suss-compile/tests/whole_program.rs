@@ -200,3 +200,221 @@ fn ordered_initialization_and_var_metadata_match_in_fresh_instances() {
         }
     }
 }
+
+#[test]
+fn native_method_tables_follow_escaping_dispatchers_and_preserve_fallback() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("dispatch.sus");
+    let wit = dir.path().join("dispatch.wit");
+    std::fs::write(
+        &wit,
+        "package test:dispatch; world api { export run: func() -> s64; }",
+    )
+    .unwrap();
+    std::fs::write(
+        &source,
+        r#"(ns dispatch)
+        (defn dead-native-body [x] (juxt identity identity))
+        (defprotocol Unused (discarded [x]))
+        (extend-type number Unused (discarded [x] (dead-native-body x)))
+        (defprotocol Missing (missing-value [x]))
+        (defprotocol Measure (measure [x]))
+        (extend-type default Measure (measure [x] 2))
+        (extend-type number Measure (measure [x] 100))
+        (def before (measure 1))
+        (extend-type number Measure (measure [x] 3))
+        (defrecord Box [n] Measure (measure [x] n))
+        (def callbacks (atom {}))
+        (def callback-registration (swap! callbacks assoc :via-registration (fn [] 11)))
+        (defmulti select-method identity)
+        (defmethod select-method :default [x] 7)
+        (defmethod select-method :named [x] 8)
+        (defn ^:export run []
+          (let [f measure
+                local (reify Measure (measure [x] 5))]
+            (+ before (f 1) (f "fallback") (f (->Box 4)) (f local)
+               (select-method :other) (select-method :named)
+               ((:via-registration @callbacks))
+               (try (missing-value 1) 0 (catch :default e 13)))))"#,
+    )
+    .unwrap();
+    let engine = suss_test_support::engine();
+    let mut sizes = Vec::new();
+    for enabled in [false, true] {
+        let report = LinkReport::default();
+        let options = AotOptions {
+            link: LinkOptions {
+                tree_shake: Some(enabled),
+                report: enabled.then(|| report.clone()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let bytes =
+            compile_file_with_options(&source, &wit, Some("api"), &[dir.path().into()], &options)
+                .unwrap();
+        let component = Component::new(&engine, &bytes).unwrap();
+        let mut store = Store::new(&engine, ());
+        let start = std::time::Instant::now();
+        let instance = Linker::new(&engine)
+            .instantiate(&mut store, &component)
+            .unwrap();
+        eprintln!(
+            "linked={enabled}, bytes={}, instantiation={:?}",
+            bytes.len(),
+            start.elapsed()
+        );
+        let run = instance
+            .get_typed_func::<(), (i64,)>(&mut store, "run")
+            .unwrap();
+        assert_eq!(run.call(&mut store, ()).unwrap().0, 153);
+        run.post_return(&mut store).unwrap();
+        if enabled {
+            let traces = report.take();
+            let registrations = &traces[0]["source_registrations"];
+            eprintln!("{registrations}");
+            assert_eq!(registrations["native-method"]["removed"], 1);
+            assert_eq!(registrations["native-method"]["retained"], 3);
+        }
+        let name = b"dispatch/dead-native-body";
+        assert_eq!(bytes.windows(name.len()).any(|s| s == name), !enabled);
+        sizes.push(bytes.len());
+    }
+    assert!(sizes[1] < sizes[0]);
+}
+
+#[test]
+fn namespace_scope_and_reader_survive_a_removed_referred_function() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("app.sus");
+    let wit = dir.path().join("app.wit");
+    std::fs::write(
+        &wit,
+        "package test:scope; world api { export run: func() -> string; }",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("stuff.sus"),
+        "(ns stuff) (defn unused [xs] (map inc (reverse xs)))",
+    )
+    .unwrap();
+    std::fs::write(
+        &source,
+        r#"(ns app (:require [stuff :as s :refer [unused]]))
+        (declare later)
+        (defn initialize [] (def later 42))
+        (initialize)
+        (def seen
+          [(ns-name *ns*)
+           (ns-name (find-ns 'stuff))
+           (ns-name (get (ns-aliases *ns*) 's))
+           (get (ns-refers *ns*) 'unused)
+           (suss.core/reader-resolve-symbol 's/unused)
+           (suss.core/reader-resolve-symbol 'unused)
+           (read-string "::s/answer")])
+        (defn ^:export run [] (pr-str [seen later (ns-name *ns*)]))"#,
+    )
+    .unwrap();
+    let engine = suss_test_support::engine();
+    for enabled in [false, true] {
+        let options = AotOptions {
+            link: LinkOptions {
+                tree_shake: Some(enabled),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let bytes =
+            compile_file_with_options(&source, &wit, Some("api"), &[dir.path().into()], &options)
+                .unwrap();
+        let component = Component::new(&engine, &bytes).unwrap();
+        let mut store = Store::new(&engine, ());
+        let instance = Linker::new(&engine)
+            .instantiate(&mut store, &component)
+            .unwrap();
+        let run = instance
+            .get_typed_func::<(), (String,)>(&mut store, "run")
+            .unwrap();
+        let value = run.call(&mut store, ()).unwrap().0;
+        run.post_return(&mut store).unwrap();
+        assert_eq!(
+            value,
+            "[[app stuff stuff stuff/unused stuff/unused stuff/unused :stuff/answer] 42 suss.core]"
+        );
+        for payload in wasmparser::Parser::new(0).parse_all(&bytes) {
+            if let wasmparser::Payload::ImportSection(imports) = payload.unwrap() {
+                for import in imports.into_imports() {
+                    let import = import.unwrap();
+                    if enabled && import.module == "suss.bindings.runtime" {
+                        assert_ne!(import.name, "stuff/unused");
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn initialization_cost_excludes_an_unused_library_body() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("tiny.sus");
+    let library = dir.path().join("stuff.sus");
+    let wit = dir.path().join("tiny.wit");
+    std::fs::write(
+        &wit,
+        "package demo:tiny; world api { export ping: func(); }",
+    )
+    .unwrap();
+    let engine = suss_test_support::resource_engine();
+    let mut measurements = vec![];
+    for (case, dependency) in [
+        ("noop", None),
+        ("empty", Some("(ns stuff)")),
+        (
+            "unused",
+            Some("(ns stuff) (defn unused [xs] (map inc (reverse xs)))"),
+        ),
+    ] {
+        let require = if let Some(text) = dependency {
+            std::fs::write(&library, text).unwrap();
+            " (:require [stuff :as s])"
+        } else {
+            ""
+        };
+        std::fs::write(
+            &source,
+            format!("(ns tiny{require})\n(defn ^:export ping [] nil)\n"),
+        )
+        .unwrap();
+        let report = LinkReport::default();
+        let options = AotOptions {
+            link: LinkOptions {
+                tree_shake: Some(true),
+                report: Some(report.clone()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let bytes =
+            compile_file_with_options(&source, &wit, Some("api"), &[dir.path().into()], &options)
+                .unwrap();
+        let traces = report.take();
+        let bootstrap = traces[0]["component"]["module_bytes"][2].as_u64().unwrap();
+        let component = Component::new(engine, &bytes).unwrap();
+        let mut store = Store::new(engine, ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = Linker::new(engine)
+            .instantiate(&mut store, &component)
+            .unwrap();
+        let fuel = 100_000_000 - store.get_fuel().unwrap();
+        let ping = instance
+            .get_typed_func::<(), ()>(&mut store, "ping")
+            .unwrap();
+        ping.call(&mut store, ()).unwrap();
+        ping.post_return(&mut store).unwrap();
+        eprintln!("{case}: bootstrap={bootstrap}, initialization fuel={fuel}");
+        assert!(fuel > 0);
+        measurements.push((bootstrap, fuel));
+    }
+    assert_eq!(measurements[1], measurements[2]);
+}

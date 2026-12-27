@@ -236,6 +236,19 @@ indices. A removed publication has reason `removed`. A query without a matching
 publication has no definition entry. Bootstrap paths stop at the importing
 module boundary. Initializer roots include operations whose effects are unknown.
 
+The report's `source_registrations` counts retained and removed initializer
+instructions for dispatchers, protocol and Object methods, and markers.
+These are static counts for source units. A branch may skip an installation
+at runtime, and a closure can install additional methods when called.
+
+Native extensions attach to the protocol's original method wrapper. A
+reachable wrapper keeps every matching extension in source order, including
+replacements and fallback methods. The linker can discard a native method
+on an unreachable wrapper when the compiler has proved the dispatch table
+was initialized unconditionally. It preserves protocol membership markers,
+uncertain mutations and ordinary registration calls such as `defmethod`.
+Passing an implementation to such a call keeps the implementation alive.
+
 For standalone Runtime modules, the linker follows the assembled modules'
 Runtime imports, component aliases, global function references, direct calls,
 tail calls and function references. It renumbers surviving Runtime functions

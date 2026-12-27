@@ -2,6 +2,7 @@
 //! initializer is sliced. A reachable closure retains every method, branch,
 //! nested closure and continuation, including targets of indirect calls.
 use super::*;
+mod dispatch;
 mod trace;
 use crate::portable::hir::Nominal as N;
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,6 +23,7 @@ struct Node(usize, ValueId);
 
 #[derive(Default)]
 struct Graph {
+    tables: dispatch::NativeTables,
     cells: BTreeMap<Global, Vec<Node>>,
     slots: BTreeMap<usize, Vec<Node>>,
     installs: HashMap<Node, Vec<Node>>,
@@ -31,6 +33,7 @@ struct Graph {
 impl Graph {
     fn index(&mut self, unit: usize, f: &Function, defs: &[Option<&Operation>], roots: &Roots) {
         use Operation::*;
+        let optional = self.tables.index(f, defs);
         for block in &f.blocks {
             match &block.terminator {
                 Terminator::Jump { arguments, .. } => {
@@ -43,6 +46,16 @@ impl Graph {
         for inst in f.blocks.iter().flat_map(|b| &b.instructions) {
             let id = Node(unit, inst.result);
             match &inst.operation {
+                Nominal {
+                    operation: N::NativeSet(_),
+                    arguments,
+                } if optional.contains(&inst.result) => {
+                    let Some(GlobalRead(owner)) = defs[arguments[0].0] else {
+                        unreachable!()
+                    };
+                    self.cells.entry(owner.clone()).or_default().push(id);
+                }
+                _ if optional.contains(&inst.result) => {}
                 Literal(_) | MakeClosure { .. } | MakeGeneralClosure { .. } | GlobalCell(_) => {}
                 // The descriptor and class are private allocations. A method
                 // installation can be dropped only with its fresh owner.

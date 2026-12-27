@@ -7,6 +7,7 @@ use serde_json::{Value as Json, json};
 pub(crate) struct Trace {
     pub paths: Vec<Option<String>>,
     pub definitions: Vec<Json>,
+    pub registrations: BTreeMap<String, BTreeMap<String, usize>>,
     pub explicit: BTreeSet<String>,
     pub exports: BTreeSet<String>,
     pub slots: BTreeMap<usize, String>,
@@ -25,6 +26,30 @@ impl Trace {
         for (unit, local) in defs.iter().enumerate() {
             for (index, op) in local.iter().enumerate() {
                 let node = Node(unit, ValueId(index));
+                if let Some(Operation::Nominal { operation, .. }) = op {
+                    let kind = match operation {
+                        N::NativeSet(_) => Some("native-method"),
+                        N::NativeMarker(_) => Some("native-marker"),
+                        N::Set => Some("protocol-method"),
+                        N::ObjectSet => Some("object-method"),
+                        N::InlineMarker | N::Marker => Some("marker"),
+                        N::LiveDispatcher | N::IFnLiveDispatcher => Some("dispatcher"),
+                        _ => None,
+                    };
+                    if let Some(kind) = kind {
+                        let decision = if parents.contains_key(&node) {
+                            "retained"
+                        } else {
+                            "removed"
+                        };
+                        *self
+                            .registrations
+                            .entry(kind.into())
+                            .or_default()
+                            .entry(decision.into())
+                            .or_default() += 1;
+                    }
+                }
                 let (name, kind, root) = match op {
                     Some(Operation::Nominal {
                         operation: N::BindingRootSet | N::BindingRootDefine,

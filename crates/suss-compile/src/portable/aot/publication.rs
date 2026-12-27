@@ -37,6 +37,21 @@ fn discard(hir: &mut Hir, required: &BTreeSet<String>) -> Result<bool, Diagnosti
             }
             Ok(changed)
         }
+        // A protocol publishes its wrapper Vars in the discarded body.
+        // Always keep the key and dispatcher initializers for IR analysis.
+        Expression::Let { bindings, body }
+            if bindings.iter().any(|binding| {
+                matches!(
+                    &*binding.value.kind,
+                    Expression::Nominal {
+                        operation: hir::Nominal::Protocol,
+                        ..
+                    }
+                )
+            }) =>
+        {
+            stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || discard(body, required))
+        }
         // A type declaration evaluates its class in a local, publishes
         // the class and constructor, then returns that local. Its method
         // bodies and the binding initializer are never discarded here.

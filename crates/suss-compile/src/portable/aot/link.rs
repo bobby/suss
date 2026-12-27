@@ -151,6 +151,7 @@ impl LinkReport {
         let bytes: Vec<_> = fragments.iter().map(|f| f.wasm.len()).collect();
         self.builds.lock().unwrap().push(serde_json::json!({
             "build":self.build, "exports":trace.exports, "queries":queries, "definitions":trace.definitions,
+            "source_registrations":trace.registrations,
             "bootstrap_bytes":bytes[0], "source_bytes":&bytes[1..], "sources": trace.paths
         }));
     }
