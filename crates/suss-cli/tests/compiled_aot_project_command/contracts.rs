@@ -135,6 +135,23 @@ fn compose_transitive_providers_then_remove_sources_and_invoke() {
         let check = cli(&["compose", "--build", "app", "app.wasm", "--plan"]);
         let plan: serde_json::Value = serde_json::from_str(&check).unwrap();
         assert_eq!(plan["host-imports"], serde_json::json!([]));
+        assert_eq!(
+            plan["requirements"],
+            serde_json::json!({"imports":["next"],"exports":["run"]})
+        );
+        fs::write(root.join("report.json"), plan["requirements"].to_string()).unwrap();
+        assert_eq!(
+            cli(&[
+                "compose",
+                "--build",
+                "app",
+                "app.wasm",
+                "--requirements",
+                "report.json",
+                "--plan"
+            ]),
+            check
+        );
         assert_eq!(plan["exports"], serde_json::json!(["run"]));
         assert_eq!(plan["edges"].as_array().unwrap().len(), 2);
         let output = format!("out-{value}.wasm");

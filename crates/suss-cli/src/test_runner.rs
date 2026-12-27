@@ -98,7 +98,7 @@ fn scan(path: &Path, files: &mut Snapshot) -> std::io::Result<()> {
         } else if ty.is_file()
             && matches!(
                 path.extension().and_then(|s| s.to_str()),
-                Some("sus" | "cljc" | "clj")
+                Some("sus" | "cljc" | "cljs")
             )
         {
             files.insert(path);
@@ -254,7 +254,7 @@ fn execute(
         return Ok(vec![]);
     }
     let source = req.script(names)?;
-    let result = super::evaluate_source(paths.to_vec(), &source, None, None, req.compile_fuel)?;
+    let result = super::evaluate_source(paths.to_vec(), &source, None, None, req.compile_fuel, None)?;
     edn::from_str(&result).map_err(|e| format!("invalid test results: {e}"))
 }
 

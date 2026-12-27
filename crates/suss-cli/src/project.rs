@@ -106,6 +106,18 @@ fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
         }
     }
     args.extend_from_slice(tail);
+    // -M establishes the launcher boundary. A script owns every remaining
+    // argument, even when it spells a Suss command or budget flag.
+    if let Some((path, argv)) = args.split_first() {
+        if !path.starts_with('-') {
+            return Ok(Command::RunFile {
+                path: path.clone(),
+                argv: Some(argv.to_vec()),
+                fuel: None,
+                compile_fuel: None,
+            });
+        }
+    }
     let (flags, cmd) = crate::args::parse_invocation(lexopt::Parser::from_args(args))
         .map_err(|e| e.to_string())?;
     if flags != GlobalFlags::default()

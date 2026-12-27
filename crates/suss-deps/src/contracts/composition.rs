@@ -7,10 +7,20 @@ use wasm_compose::graph::{Component as Node, CompositionGraph, EncodeOptions, In
 #[derive(Default, Debug, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Plan {
+    pub requirements: Requirements,
     pub instances: BTreeMap<String, String>,
     pub digests: BTreeMap<String, String>,
     pub edges: Vec<Connection>,
     pub host_imports: BTreeSet<String>,
+    pub exports: BTreeSet<String>,
+}
+
+/// Names retained by lowering, prior to substitution of provider instances.
+/// The selected contract remains authoritative for types and mandatory edges.
+#[derive(Debug, Default, Serialize, serde::Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Requirements {
+    pub imports: BTreeSet<String>,
     pub exports: BTreeSet<String>,
 }
 
@@ -174,6 +184,15 @@ impl Linker<'_> {
 
 impl Basis {
     pub fn compose(&self, build: &str, application: Vec<u8>) -> Result<(Plan, Vec<u8>), String> {
+        self.compose_checked(build, application, None)
+    }
+
+    pub fn compose_checked(
+        &self,
+        build: &str,
+        application: Vec<u8>,
+        expected: Option<&Requirements>,
+    ) -> Result<(Plan, Vec<u8>), String> {
         let contracts = self.contracts(false)?;
         let key = Value::keyword(build.trim_start_matches(':'));
         let name = edn::print(&key).map_err(|e| e.to_string())?;
@@ -215,6 +234,17 @@ impl Basis {
                 return Err(format!("{name}: omitted mandatory import {mandatory}"));
             }
         }
+        let requirements = Requirements {
+            imports,
+            exports: public.clone(),
+        };
+        if let Some(reported) = expected {
+            if reported != &requirements {
+                return Err(format!(
+                    "{name}: compiler requirements {reported:?} differ from application {requirements:?}"
+                ));
+            }
+        }
         let mut components = declarations(&self.data, "suss/components")?;
         components.extend(declarations(&self.args, "suss/components")?);
         let providers = components
@@ -229,6 +259,7 @@ impl Basis {
             providers,
             contracts: &contracts,
             plan: Plan {
+                requirements,
                 exports: public,
                 ..Default::default()
             },
@@ -332,6 +363,40 @@ mod tests {
             compose(&EDN.replace("[\"next\"]", "[\"next\" \"missing\"]"))
                 .unwrap_err()
                 .contains("mandatory")
+        );
+    }
+    #[test]
+    fn narrower_world_and_report_agree_before_provider_instantiation() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::write(root.join("app.wit"),"package demo:app; world app { import next: func() -> u32; import unused: func(); export run: func() -> u32; }").unwrap();
+        let base = r#"{:suss/builds {:app {:wit "app.wit" :host-imports ["next"]}}}"#;
+        let compose = |source: &str, report: &Requirements| {
+            Basis::from_edn(&root.join("deps.edn"), source)
+                .unwrap()
+                .compose_checked("app", consumer("next", "run"), Some(report))
+        };
+        let mut kept = Requirements {
+            imports: BTreeSet::from(["next".into()]),
+            exports: BTreeSet::from(["run".into()]),
+        };
+        let (plan, _) = compose(base, &kept).unwrap();
+        assert_eq!(plan.host_imports, kept.imports);
+        assert_eq!(plan.requirements, kept);
+        let fixed = base.replace(
+            ":host-imports",
+            r#":required-imports ["unused"] :host-imports"#,
+        );
+        assert!(
+            compose(&fixed, &kept)
+                .unwrap_err()
+                .contains("omitted mandatory import unused")
+        );
+        kept.imports.insert("unused".into());
+        assert!(
+            compose(base, &kept)
+                .unwrap_err()
+                .contains("compiler requirements")
         );
     }
 }

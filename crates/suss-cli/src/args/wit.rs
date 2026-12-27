@@ -4,6 +4,7 @@ use suss_deps::{Basis, contracts::bindings::Bindings};
 
 #[derive(Debug)]
 enum Input {
+    Complete(String),
     Package(String),
     File(PathBuf),
 }
@@ -21,6 +22,14 @@ pub struct Request {
 impl Request {
     pub fn run(&self, basis: &Basis) -> Result<(), String> {
         let path = match &self.input {
+            Input::Complete(prefix) => {
+                let world = self
+                    .world
+                    .as_deref()
+                    .ok_or("wit complete requires --world NAME")?;
+                print!("{}", basis.completions(world, prefix)?.render()?);
+                return Ok(());
+            }
             Input::Package(name) => basis.binding_path(name)?,
             Input::File(path) => path.clone(),
         };
@@ -39,7 +48,26 @@ pub fn parse(parser: &mut lexopt::Parser) -> Result<Request, lexopt::Error> {
     let bind = match parser.value()?.string()?.as_str() {
         "bind" => true,
         "inspect" => false,
-        _ => return Err("expected wit inspect or wit bind".into()),
+        "complete" => {
+            let mut world = None;
+            let mut prefix = None;
+            while let Some(arg) = parser.next()? {
+                match arg {
+                    Long("world") if world.is_none() => world = Some(parser.value()?.string()?),
+                    Value(s) if prefix.is_none() => prefix = Some(s.string()?),
+                    other => return Err(other.unexpected()),
+                }
+            }
+            return Ok(Request {
+                input: Input::Complete(prefix.unwrap_or_default()),
+                world,
+                namespace: String::new(),
+                renames: BTreeMap::new(),
+                output: None,
+                check: false,
+            });
+        }
+        _ => return Err("expected wit inspect, wit complete or wit bind".into()),
     };
     let mut input = None;
     let mut world = None;
