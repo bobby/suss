@@ -295,6 +295,13 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
     let explicit = flags.config.as_deref();
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     match cmd {
+        Command::Compatibility(request) => {
+            let basis = Project::discover(&cwd, explicit.map(Path::new))
+                .and_then(|project| resolve(project, flags, None, false))
+                .map(|(basis, _, _)| basis);
+            request.run(basis)?;
+            return Ok(Default::default());
+        }
         Command::Migrate { dry_run } => {
             let path = match Project::discover(&cwd, explicit.map(Path::new))? {
                 Project::Defaults(_) => return Err("no legacy deps.sus project found".into()),
@@ -463,7 +470,6 @@ fn inspect(
     };
     match action {
         Wit(request) => request.run(basis)?,
-        Compatibility(request) => request.run(basis)?,
         Compose(request) => request.run(basis)?,
         Prefetch => (),
         Lock => basis.write_lock(false)?,

@@ -32,6 +32,7 @@ pub struct HttpRequest {
 #[derive(Debug)]
 pub enum Command {
     Migrate { dry_run: bool },
+    Compatibility(crate::compatibility::Request),
     Doctor,
     Test(crate::test_runner::Request),
     MainMode(Vec<String>),
@@ -152,7 +153,6 @@ pub enum AnalyzeEmit {
 
 #[derive(Debug)]
 pub enum DependencyAction {
-    Compatibility(crate::compatibility::Request),
     Compose(compose::Request),
     Wit(wit::Request),
     Prefetch,
@@ -282,7 +282,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                         }
                         Command::Migrate { dry_run }
                     }
-                    "compatibility" => Command::Deps(DependencyAction::Compatibility(crate::compatibility::parse(&mut parser)?)),
+                    "compatibility" => Command::Compatibility(crate::compatibility::parse(&mut parser)?),
                     "compose" => Command::Deps(DependencyAction::Compose(compose::parse(&mut parser)?)),
                     "test" => Command::Test(crate::test_runner::parse(&mut parser)?),
                     "wit" => Command::Deps(DependencyAction::Wit(wit::parse(&mut parser)?)),

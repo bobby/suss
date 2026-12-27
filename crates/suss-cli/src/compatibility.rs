@@ -61,9 +61,9 @@ fn definitions(document: &Value) -> Result<BTreeSet<String>, String> {
 }
 
 impl Request {
-    pub fn run(&self, basis: &Basis) -> Result<(), String> {
+    pub fn run(&self, basis: Result<Basis, String>) -> Result<(), String> {
         let mut report = json!({
-            "schema":1, "namespace":self.name, "libraries":basis.graph.libraries,
+            "schema":1, "namespace":self.name, "libraries":null,
             "resolution":"pending", "reading":"not-run", "analysis":"not-run",
             "compilation":"not-run","execution":"not-run","tests":null,
             "discoveredNamespaces":null,"analyzedRuntimeDefinitions":null,
@@ -71,6 +71,8 @@ impl Request {
         });
         let mut stage = "resolution";
         let result: Result<(), String> = (|| {
+            let basis = basis?;
+            report["libraries"] = json!(basis.graph.libraries);
             basis.check_dependencies()?;
             let paths = basis.paths();
             let located =
@@ -108,7 +110,9 @@ impl Request {
             }
             report["discoveredNamespaces"] = json!(namespaces);
             report["sources"] = json!(files);
-            report["analyzedRuntimeDefinitions"] = json!(definitions(&doc?)?);
+            let definitions = definitions(&doc?)?;
+            report["analyzedRuntimeDefinitions"] = json!(definitions);
+            report["counts"] = json!({"discoveredNamespaces":namespaces.len(), "analyzedRuntimeDefinitions":definitions.len(), "emittedRuntimeDefinitions":null});
             report[stage] = json!("passed");
             if self.tests {
                 stage = "testRun";

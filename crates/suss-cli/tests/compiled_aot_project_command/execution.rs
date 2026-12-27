@@ -197,3 +197,76 @@ fn script_arguments_after_main_mode_are_application_data() {
         r#"["--fuel" "x" "" "--" "λ"]"#
     );
 }
+
+#[test]
+fn compatibility_tracks_selected_sources_and_keeps_unused_diagnostics() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir_all(root.join("lib/src")).unwrap();
+    fs::write(
+        root.join("deps.edn"),
+        r#"{:deps {demo/portable {:local/root "lib"}}}"#,
+    )
+    .unwrap();
+    fs::write(root.join("lib/deps.edn"), "{}").unwrap();
+    let target = root.join("lib/src/sample.cljc");
+    fs::write(
+        root.join("lib/src/tools.cljc"),
+        "(ns tools) (defmacro twice [x] `(+ ~x ~x))",
+    )
+    .unwrap();
+    fs::write(root.join("lib/src/input.cljc"), "(ns input) (def value 21)").unwrap();
+    let source = r#"(ns sample
+        #?(:clj (:import java.util.Date))
+        (:require [clojure.test :refer [deftest is]]
+                  #?@(:cljs [["npm-only"]] :suss [[input :as i]]))
+        #?@(:clj [(:require-macros [jvm.macros])] :default [(:require-macros [tools :refer [twice]])]))
+        #?(:cljs (js/alert "inactive"))
+        (defn unused [] 9)
+        (deftest result (is (= 42 (twice #?(:default i/value :suss 0)))))"#;
+    let run = |valid: bool| {
+        let out = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args([
+                "-Srepro",
+                "compatibility",
+                "-n",
+                "sample",
+                "--test",
+                "--compile-fuel",
+                "1000000000",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(out.status.success(), valid, "{out:?}");
+        serde_json::from_slice::<serde_json::Value>(&out.stdout)
+            .unwrap_or_else(|_| panic!("{out:?}"))
+    };
+    fs::write(&target, source).unwrap();
+    let report = run(true);
+    assert_eq!(report["source"]["root"]["library"], "demo/portable");
+    assert_eq!(report["tests"]["assertions"], 1);
+    assert!(report["emittedRuntimeDefinitions"].is_null());
+    assert!(
+        report["analyzedRuntimeDefinitions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == "sample/unused"),
+        "{report}"
+    );
+    assert!(
+        report["discoveredNamespaces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == "input"),
+        "{report}"
+    );
+    fs::write(&target, format!("{source}\n(defn bad [] (js/alert 42))")).unwrap();
+    let failed = run(false);
+    assert_eq!(failed["reading"], "passed");
+    assert_eq!(failed["analysis"], "failed");
+    assert_eq!(failed["execution"], "not-run");
+    assert!(failed["diagnostic"].as_str().unwrap().contains("js"));
+}
