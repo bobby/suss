@@ -7,10 +7,11 @@ use std::{
 use suss_deps::{Basis, Manifest};
 use suss_reader::edn::{self, Value};
 
-fn child(root: &Path, args: &[&str]) -> Result<(), String> {
+fn child(root: &Path, manifest: &Path, args: &[&str]) -> Result<(), String> {
     let status = Command::new(std::env::current_exe().map_err(|e| e.to_string())?)
         .current_dir(root)
-        .args(["-Srepro", "--offline", "--no-cache"])
+        .args(["-Srepro", "--offline", "--no-cache", "--config"])
+        .arg(manifest)
         .args(args)
         .status()
         .map_err(|e| e.to_string())?;
@@ -81,9 +82,9 @@ fn package(from: &Path, to: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn step(root: &Path, opts: &Manifest) -> Result<(), String> {
+fn step(root: &Path, manifest: &Path, opts: &Manifest) -> Result<(), String> {
     match name(opts, "op")?.as_str() {
-        "basis" => child(root, &["basis"]),
+        "basis" => child(root, manifest, &["basis"]),
         "delete" => {
             let output = path(root, Path::new(string(opts, "path")?))?;
             if output.is_dir() {
@@ -107,8 +108,7 @@ fn step(root: &Path, opts: &Manifest) -> Result<(), String> {
                 no_cache: true,
                 ..Default::default()
             };
-            let (config, _, _) =
-                crate::project::load_config(&root.join("deps.edn"), &flags, Some(&build), None)?;
+            let (config, _, _) = crate::project::load_config(manifest, &flags, Some(&build), None)?;
             for world in config.worlds.keys() {
                 let output = config.output_path(world).map_err(|e| e.to_string())?;
                 path(
@@ -118,11 +118,11 @@ fn step(root: &Path, opts: &Manifest) -> Result<(), String> {
                         .map_err(|_| "build output outside project")?,
                 )?;
             }
-            child(root, &["compile", "--build", &build])
+            child(root, manifest, &["compile", "--build", &build])
         }
         "test" => {
             let alias = name(opts, "alias")?;
-            child(root, &[&format!("-A:{alias}"), "test"])
+            child(root, manifest, &[&format!("-A:{alias}"), "test"])
         }
         #[cfg(not(target_family = "wasm"))]
         "package" => {
@@ -140,6 +140,10 @@ pub fn run(basis: &Basis, source: &str, allowed: bool) -> Result<(), String> {
     if !allowed {
         return Err("build task requires --allow-build before -T or -X".into());
     }
+    let manifest = basis
+        .manifest
+        .as_deref()
+        .ok_or("build tasks require a project manifest")?;
     let output = crate::evaluate_source(basis.paths(), source, None, None, None, None, true, None)?;
     let Value::Vector(steps) =
         edn::read_one(&output, &edn::Options::default()).map_err(|e| e.to_string())?
@@ -150,7 +154,7 @@ pub fn run(basis: &Basis, source: &str, allowed: bool) -> Result<(), String> {
         let Value::Map(opts) = operation else {
             return Err("expected a build operation map".into());
         };
-        step(&basis.project_root, &opts)
+        step(&basis.project_root, manifest, &opts)
             .map_err(|e| format!("build step {} failed: {e}", index + 1))?;
     }
     Ok(())
@@ -164,6 +168,10 @@ pub fn prep(basis: &Basis, allowed: bool) -> Result<(), String> {
     let alias = format!("-T{}", prep.alias);
     child(
         &basis.project_root,
+        basis
+            .manifest
+            .as_deref()
+            .ok_or("preparation requires a project manifest")?,
         &["--allow-build", &alias, &prep.function],
     )?;
     prep.verify(&basis.project_root)
@@ -183,6 +191,10 @@ fn reject_unbounded_build_operations() {
     }
     for op in ["network", "process", "shell"] {
         let opts = suss_deps::parse(&format!("{{:op :{op}}}")).unwrap();
-        assert!(step(root, &opts).unwrap_err().contains("denied"));
+        assert!(
+            step(root, &root.join("deps.edn"), &opts)
+                .unwrap_err()
+                .contains("denied")
+        );
     }
 }

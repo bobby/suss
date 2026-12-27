@@ -250,12 +250,20 @@ impl Context<'_> {
                     .trim_end_matches('/')
                     .split('/')
                     .any(|p| matches!(p, "" | "." | ".."))
-                || file.is_symlink()
                 || file.enclosed_name().is_none()
             {
                 return Err(format!("unsafe JAR entry {name:?}"));
             }
-            if file.is_dir() || name.ends_with(".class") {
+            // Some Maven archivers use 0xffff Unix mode for synthetic
+            // directory records. Never materialize a directory record or
+            // inherit its mode. Only validated regular entries create parents.
+            if name.ends_with('/') && file.size() == 0 {
+                continue;
+            }
+            if file.is_symlink() || file.is_dir() {
+                return Err(format!("unsafe JAR entry {name:?}"));
+            }
+            if name.ends_with(".class") {
                 continue;
             }
             if matches!(
