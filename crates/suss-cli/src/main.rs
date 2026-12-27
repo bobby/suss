@@ -111,7 +111,7 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         std::process::exit(1)
     });
     match cmd {
-        args::Command::Compatibility(_) | args::Command::Migrate { .. } | args::Command::Basis { .. } | args::Command::Deps(_) => (),
+        args::Command::Import { .. } | args::Command::Compatibility(_) | args::Command::Migrate { .. } | args::Command::Basis { .. } | args::Command::Deps(_) => (),
         args::Command::MainMode(_) | args::Command::ExecMode(_) => unreachable!("resolved during project preparation"),
         args::Command::Invoke(source) => {
             if let Err(error) = run_eval_compiled(paths, &source, None, None, None, false, None) {

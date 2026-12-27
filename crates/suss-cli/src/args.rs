@@ -32,6 +32,7 @@ pub struct HttpRequest {
 #[derive(Debug)]
 pub enum Command {
     Migrate { dry_run: bool },
+    Import { path: String, world: Option<String> },
     Compatibility(crate::compatibility::Request),
     Doctor,
     Test(crate::test_runner::Request),
@@ -272,15 +273,23 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                 break match val_str.as_str() {
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
                     "config" => {
-                        if parser.value()?.string()? != "migrate" { return Err("expected config migrate".into()); }
-                        let mut dry_run=false;
-                        while let Some(arg)=parser.next()? {
+                        let action = parser.value()?.string()?;
+                        let mut dry_run = false;
+                        let mut path = None;
+                        let mut world = None;
+                        while let Some(arg) = parser.next()? {
                             match arg {
-                                Long("dry-run") => dry_run=true,
-                                other=>return Err(other.unexpected()),
+                                Long("dry-run") => dry_run = true,
+                                Long("world") if action == "import" && world.is_none() => world = Some(parser.value()?.string()?),
+                                Value(v) if action == "import" && path.is_none() => path = Some(v.string()?),
+                                other => return Err(other.unexpected()),
                             }
                         }
-                        Command::Migrate { dry_run }
+                        match action.as_str() {
+                            "migrate" => Command::Migrate { dry_run },
+                            "import" => Command::Import { path: path.ok_or("expected config import FILE [--world NAME]")?, world },
+                            _ => return Err("expected config migrate or config import".into()),
+                        }
                     }
                     "compatibility" => Command::Compatibility(crate::compatibility::parse(&mut parser)?),
                     "compose" => Command::Deps(DependencyAction::Compose(compose::parse(&mut parser)?)),
@@ -861,6 +870,7 @@ COMMANDS:
     compile         Compile Suss source to WASM components
     run             Run a compiled WASM component
     check           Validate project components without writing them (project compile options)
+    config import FILE [--world NAME]    Preview foreign settings without writing files
     compatibility -n NS [--test]   Report portable analysis and optional test evidence as JSON
     doctor          Check the pinned WASI worlds against the native host
     cache [info|clean]  Show the build directory and its size, or remove its cached state

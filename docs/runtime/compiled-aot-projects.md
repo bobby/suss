@@ -512,3 +512,39 @@ the allowed single-world selection with typed calls after GC in two fresh Stores
 It also reproduced project routing silently ignoring `--main` without source and
 a positional configuration alongside `--config`; explicit errors now preserve
 outputs. All original project assertions remain in place. These are CLI-only fixes.
+
+### Previewing a foreign configuration
+
+```sh
+suss config import shadow-cljs.edn --dry-run --world api
+suss config import build.edn
+suss config import deps.cljs
+suss config import bb.edn
+suss config import project.clj
+```
+
+Import always previews EDN on stdout. Source locations and untranslated
+settings go to stderr. No file is written. Compare the preview against
+the adjacent `deps.edn` and save it separately before adopting it.
+A conflicting setting stops the preview. The original files retain all
+foreign settings. Unknown keys already in `deps.edn` stay in the preview.
+
+Paths, literal dependency coordinates and qualified task calls with a
+literal argument map can be reused. Leiningen input must be a literal
+`defproject`. Dynamic forms and hooks never run. Maven coordinates require
+a resolver that supports them. A Babashka task becomes an `-X` alias
+whose implementation must compile independently on Suss.
+
+For a browser entry, define the WIT world and explicit exports in the
+adjacent `:suss/worlds` first. Pass its name with `--world` to import a
+single namespace entry and output directory. Review the output path
+before compilation. JavaScript files, npm packages, Closure options and
+foreign scripts have no implied WebAssembly equivalents. See the
+[ClojureScript compiler options](https://clojurescript.org/reference/compiler-options)
+and [foreign dependency format](https://clojurescript.org/reference/packaging-foreign-deps).
+
+The basis reports `data_readers.cljc` registrations from active roots.
+Use qualified handler symbols in a single map. Conditional branches
+follow ordinary Suss selection. Duplicate and reserved tags fail, and
+`deps check` resolves the portable handler namespace. Registration
+inspection never invokes handlers or enables custom tags in manifests.

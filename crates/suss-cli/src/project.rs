@@ -302,6 +302,13 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
             request.run(basis)?;
             return Ok(Default::default());
         }
+        Command::Import { path, world } => {
+            let (edn, notes) = suss_deps::importer::preview(Path::new(path), world.as_deref())
+                .map_err(|e|format!("{path}: {e}"))?;
+            for note in notes { eprintln!("{note}"); }
+            println!("{edn}");
+            return Ok(Default::default());
+        }
         Command::Migrate { dry_run } => {
             let path = match Project::discover(&cwd, explicit.map(Path::new))? {
                 Project::Defaults(_) => return Err("no legacy deps.sus project found".into()),
@@ -478,6 +485,10 @@ fn inspect(
         Check => {
             basis.check_dependencies()?;
             basis.contracts(false)?;
+            for (tag, reader) in basis.data_readers()? {
+                suss_compile::portable::resolve::locate_source_with_root(&reader.namespace,&basis.paths(),0..0)
+                    .map_err(|e|format!("{}: unsupported reader {} for #{tag}: {e}",reader.manifest.display(),reader.handler))?;
+            }
             println!("Checked {} dependencies", graph.libraries.len());
         }
         Outdated => {

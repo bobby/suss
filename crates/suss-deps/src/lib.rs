@@ -5,6 +5,8 @@ pub mod git;
 mod graph;
 mod lock;
 pub mod migration;
+pub mod importer;
+pub mod readers;
 pub use graph::{Decision, Graph, Library};
 mod layers;
 pub use layers::{Effective, Layers};
@@ -320,6 +322,7 @@ impl Basis {
             project_root: &'a Path,
             manifest: &'a Option<PathBuf>,
             contracts: contracts::Contracts,
+            data_readers: BTreeMap<String, readers::Registration>,
             roots: &'a [Root],
             libraries: &'a BTreeMap<String, Library>,
             trace: &'a [Decision],
@@ -329,6 +332,7 @@ impl Basis {
             aliases: Vec<String>,
         }
         let report = Report {
+            data_readers: self.data_readers()?,
             contracts: self.contracts(contracts_only)?,
             project_root: &self.project_root,
             manifest: &self.manifest,

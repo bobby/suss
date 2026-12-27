@@ -242,11 +242,29 @@ fn migrate_and_select_named_native_and_browser_targets() {
     assert_eq!(fs::read_to_string(root.join("deps.edn")).unwrap(), preview);
     let named = format!(
         r#"{} :suss/builds {{:native {{:world :api :target :wasi :output "new.wasm"}}
-        :web {{:world :api :target :browser :output "dist"}}}}
+        }}
         :aliases {{:dev {{:suss/build :web}}}}}}"#,
         preview.trim().strip_suffix('}').unwrap()
     );
-    fs::write(root.join("deps.edn"), named).unwrap();
+    fs::write(root.join("deps.edn"), &named).unwrap();
+    let foreign = r#"{:source-paths ["app"] :builds {:web {:entries [demo] :target :browser :output-dir "dist"}}}"#;
+    fs::write(root.join("shadow-cljs.edn"), foreign).unwrap();
+    let import = [
+        "config",
+        "import",
+        "shadow-cljs.edn",
+        "--dry-run",
+        "--world",
+        "api",
+    ];
+    let imported = cli(&import);
+    assert_eq!(fs::read_to_string(root.join("deps.edn")).unwrap(), named);
+    fs::write(root.join("deps.edn"), &imported).unwrap();
+    assert_eq!(cli(&import), imported);
+    assert_eq!(
+        fs::read_to_string(root.join("shadow-cljs.edn")).unwrap(),
+        foreign
+    );
     cli(&["check", "--build", "native"]);
     assert!(!root.join("new.wasm").exists());
     cli(&["-A:dev", "compile", "--build", "native"]);
