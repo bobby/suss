@@ -893,8 +893,22 @@ fn project_basis_git_prefetch_and_standalone_command_run_offline() {
         );
         fs::write(app.join("deps.edn"), manifest).unwrap();
         success(&cli(&["-P"]));
+        let outdated = cli(&["deps", "outdated"]);
+        success(&outdated);
+        assert!(String::from_utf8_lossy(&outdated.stdout).contains(&format!("current {sha}")));
+        if answer == 41 {
+            success(&cli(&["deps", "lock"]));
+        } else {
+            let stale = cli(&["--locked", "-P"]);
+            assert!(!stale.status.success());
+            assert!(String::from_utf8_lossy(&stale.stderr).contains("stale suss.lock.edn"));
+            success(&cli(&["deps", "update"]));
+        }
         let disconnected = tmp.path().join("disconnected");
         fs::rename(&lib, &disconnected).unwrap();
+        success(&cli(&["--offline", "deps", "verify"]));
+        success(&cli(&["--offline", "deps", "check"]));
+        assert!(!cli(&["--offline", "deps", "outdated"]).status.success());
         let find = cli(&["--offline", "deps", "find", "example.value"]);
         success(&find);
         assert!(String::from_utf8_lossy(&find.stdout).contains(&sha));
@@ -902,6 +916,8 @@ fn project_basis_git_prefetch_and_standalone_command_run_offline() {
         assert_eq!(direct.status.code(), Some(answer), "{direct:?}");
         success(&cli(&[
             "--offline",
+            "--locked",
+            "--no-cache",
             "compile",
             "-m",
             "example.core",

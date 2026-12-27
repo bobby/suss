@@ -143,6 +143,11 @@ pub enum AnalyzeEmit {
 #[derive(Debug)]
 pub enum DependencyAction {
     Prefetch,
+    Lock,
+    Update,
+    Verify,
+    Check,
+    Outdated,
     Path,
     Tree,
     Trace,
@@ -156,6 +161,7 @@ pub enum DependencyAction {
 /// build directory for every command (#272).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct GlobalFlags {
+    pub locked: bool,
     pub offline: bool,
     pub prefetch: bool,
     pub config: Option<String>,
@@ -187,6 +193,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
     let command = loop {
         match parser.next()? {
             Some(Short('P')) => flags.prefetch = true,
+            Some(Long("locked")) => flags.locked = true,
             Some(Long("offline")) => flags.offline = true,
             Some(Short('S')) => match parser.value()?.string()?.as_str() {
                 op @ ("path" | "tree" | "trace" | "describe") => {
@@ -244,10 +251,15 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
                     "deps" => {
                         let action = match parser.value()?.string()?.as_str() {
+                            "lock" => DependencyAction::Lock,
+                            "update" => DependencyAction::Update,
+                            "verify" => DependencyAction::Verify,
+                            "check" => DependencyAction::Check,
+                            "outdated" => DependencyAction::Outdated,
                             "list" => DependencyAction::List,
                             "why" => DependencyAction::Why(parser.value()?.string()?),
                             "find" => DependencyAction::Find(parser.value()?.string()?),
-                            _ => return Err("expected deps list, why <lib> or find <ns>".into()),
+                            _ => return Err("expected deps lock, update, verify, check, outdated, list, why <lib> or find <ns>".into()),
                         };
                         if let Some(arg) = parser.next()? { return Err(arg.unexpected()); }
                         Command::Deps(action)
@@ -739,7 +751,8 @@ USAGE:
     suss compile -n <NS> -w <WORLD.wit> [--src <DIR>]   (namespace mode)
     suss run <COMPONENT.wasm> [ARGS...]                  (run CLI command)
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
-    suss deps list | why <LIB> | find <NS>
+    suss deps list | why <LIB> | find <NS> | check | outdated
+    suss deps lock | update | verify
     suss basis [--format edn|json] [-n <NS> | --resource <PATH>]
     suss analyze [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
 
@@ -759,6 +772,7 @@ OPTIONS:
 
 GLOBAL OPTIONS (before the command):
     -P                  Fetch dependencies only, including selected aliases
+    --locked            Require a matching suss.lock.edn
     --offline           Resolve Git dependencies from the local cache only
     -Spath              Print source and resource paths
     -Stree              Show the selected dependency graph

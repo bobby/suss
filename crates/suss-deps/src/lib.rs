@@ -1,6 +1,7 @@
 //! Native project discovery and source identity. No compiler or runtime dependency.
 pub mod git;
 mod graph;
+mod lock;
 pub use graph::{Decision, Graph, Library};
 mod layers;
 pub use layers::{Effective, Layers};

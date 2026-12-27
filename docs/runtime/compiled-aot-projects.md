@@ -165,6 +165,36 @@ requiring path and `suss deps find example.core` reports a namespace origin.
 These commands resolve the active graph. Add `--offline` before the command
 to disallow Git network access.
 
+### Reproducing a dependency graph
+
+Run these commands with the same configuration and aliases each time.
+
+```sh
+suss -Srepro -P
+suss -Srepro deps lock
+suss -Srepro --offline deps verify
+suss -Srepro --offline --locked --no-cache compile -m example.core -o app.wasm
+```
+
+Commit the optional `suss.lock.edn` beside the project manifest. Version 1
+records selected aliases, a hash of effective configuration and arguments,
+dependency edges, manifest hashes, Git commits and content hashes. Local
+dependencies include all files in their declared roots except Git metadata.
+Keep build outputs outside these roots. Missing roots, nested symlinks and
+special files prevent locking. Application sources can change independently.
+
+`deps lock` creates the file or verifies an existing one. After reviewing
+a change, use `deps update` to replace it atomically. This snapshots the
+pins already in the manifests. It never edits a dependency coordinate.
+`--locked` requires a matching snapshot before compiling or evaluating.
+Use `--offline` separately to prevent fetching missing Git inputs. A
+standalone `suss run` uses the component without resolving project sources.
+
+`deps check` checks dependency roots and verifies a lock if present.
+`deps outdated` compares Git revisions with each repository’s current
+default branch tip. A difference can also mean a divergent branch or
+a deliberately pinned release. This query requires remote access.
+
 ## Project compilation
 
 Native `suss compile --config deps.sus` uses the portable source/AOT pipeline.

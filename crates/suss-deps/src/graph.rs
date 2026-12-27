@@ -14,6 +14,8 @@ type Exclusions = BTreeSet<Value>;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Library {
+    #[serde(skip)]
+    pub(crate) remote: Option<String>,
     pub root: PathBuf,
     pub manifest: PathBuf,
     pub revision: Option<String>,
@@ -354,6 +356,7 @@ impl Graph {
                 graph.libraries.insert(
                     lib.clone(),
                     Library {
+                        remote: checkout.as_ref().map(|c| c.remote.clone()),
                         root: root.clone(),
                         manifest: path.clone(),
                         revision: checkout.as_ref().map(|c| c.revision.clone()),

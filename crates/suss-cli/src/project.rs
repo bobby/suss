@@ -111,8 +111,8 @@ fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
 }
 
 fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussConfig>), String> {
-    match project {
-        Project::Defaults(base) => Ok((layered(&base, None, flags)?, None)),
+    let result = match project {
+        Project::Defaults(base) => Ok::<_, String>((layered(&base, None, flags)?, None)),
         Project::Edn(path) => {
             let basis = layered(
                 path.parent().ok_or("missing manifest directory")?,
@@ -153,7 +153,11 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
             let basis = Basis::project(&config.base_dir, Some(&path), config.src_paths.clone())?;
             Ok((basis, Some(config)))
         }
+    }?;
+    if flags.locked {
+        result.0.verify_lock()?;
     }
+    Ok(result)
 }
 
 pub fn load_config(path: &Path, flags: &GlobalFlags) -> Result<SussConfig, String> {
@@ -206,7 +210,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
                 basis.replace_paths(src_paths.iter().map(|s| cwd.join(s)).collect())?;
             }
         }
-        Command::Deps(action) => inspect(&basis, action)?,
+        Command::Deps(action) => inspect(&basis, action, flags.offline)?,
         Command::Basis {
             json,
             namespace,
@@ -235,7 +239,11 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
     Ok(basis.paths())
 }
 
-fn inspect(basis: &Basis, action: &crate::args::DependencyAction) -> Result<(), String> {
+fn inspect(
+    basis: &Basis,
+    action: &crate::args::DependencyAction,
+    offline: bool,
+) -> Result<(), String> {
     use crate::args::DependencyAction::*;
     let graph = &basis.graph;
     let summary = |lib: &str| {
@@ -251,6 +259,27 @@ fn inspect(basis: &Basis, action: &crate::args::DependencyAction) -> Result<(), 
     };
     match action {
         Prefetch => (),
+        Lock => basis.write_lock(false)?,
+        Update => basis.write_lock(true)?,
+        Verify => basis.verify_lock()?,
+        Check => {
+            basis.check_dependencies()?;
+            println!("Checked {} dependencies", graph.libraries.len());
+        }
+        Outdated => {
+            if offline {
+                return Err("deps outdated requires remote access, remove --offline".into());
+            }
+            for (name, entry) in &graph.libraries {
+                match entry.remote_head().map_err(|e| format!("{name}: {e}"))? {
+                    None => println!("{name} local"),
+                    Some(head) if entry.revision.as_ref() == Some(&head) => {
+                        println!("{name} current {head}")
+                    }
+                    Some(head) => println!("{} differs from remote HEAD {head}", summary(name)),
+                }
+            }
+        }
         Path => println!(
             "{}",
             std::env::join_paths(basis.paths())
@@ -285,22 +314,27 @@ fn inspect(basis: &Basis, action: &crate::args::DependencyAction) -> Result<(), 
                     next.push(&edge.library)
                 }
             }
-            let mut queue = std::collections::VecDeque::from([(None, Vec::<&str>::new())]);
+            let mut stack = vec![(None, Vec::<&str>::new())];
             let mut seen = std::collections::BTreeSet::new();
-            while let Some((parent, path)) = queue.pop_front() {
-                for &child in children.get(&parent).into_iter().flatten() {
-                    let mut next = path.clone();
-                    next.push(child);
+            while let Some((parent, path)) = stack.pop() {
+                if let Some(child) = parent {
                     if let Why(target) = action {
                         if child == target {
-                            println!("{}\n{}", next.join(" -> "), summary(child));
+                            println!("{}\n{}", path.join(" -> "), summary(child));
                             return Ok(());
                         }
                     } else {
-                        println!("{}{}", "  ".repeat(path.len()), summary(child));
+                        println!("{}{}", "  ".repeat(path.len() - 1), summary(child));
                     }
-                    if seen.insert(child) {
-                        queue.push_back((Some(child), next))
+                    if !seen.insert(child) {
+                        continue;
+                    }
+                }
+                if let Some(edges) = children.get(&parent) {
+                    for &child in edges.iter().rev() {
+                        let mut next = path.clone();
+                        next.push(child);
+                        stack.push((Some(child), next));
                     }
                 }
             }

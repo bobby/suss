@@ -27,6 +27,7 @@ pub struct Pin {
 
 #[derive(Clone, Debug)]
 pub struct Checkout {
+    pub(crate) remote: String,
     pub root: PathBuf,
     pub revision: String,
     pub repository: PathBuf,
@@ -228,15 +229,10 @@ impl Cache {
             } else {
                 reference.clone()
             };
-            let protocol = if pin.url.starts_with("file:///") || Path::new(&pin.url).is_absolute() {
-                "file"
-            } else {
-                "https:ssh"
-            };
             // Never surface Git's remote diagnostics. They may include credential helper output.
             let result = git()
                 .current_dir(&repository)
-                .env("GIT_ALLOW_PROTOCOL", protocol)
+                .env("GIT_ALLOW_PROTOCOL", protocols(&pin.url))
                 .args([
                     "fetch",
                     "--no-recurse-submodules",
@@ -265,6 +261,7 @@ impl Cache {
         let root = dir.join(&revision);
         let digest = tree::materialize(&repository, &revision, &root)?;
         Ok(Checkout {
+            remote: pin.url.clone(),
             root,
             revision,
             repository,
@@ -294,5 +291,38 @@ impl Checkout {
             Some(1) => Ok(false),
             _ => Err("cannot determine Git ancestry".into()),
         }
+    }
+}
+
+fn protocols(url: &str) -> &'static str {
+    if url.starts_with("file:///") || Path::new(url).is_absolute() {
+        "file"
+    } else {
+        "https:ssh"
+    }
+}
+
+impl super::Library {
+    /// A different default branch tip may not descend from the selected commit.
+    pub fn remote_head(&self) -> Result<Option<String>, String> {
+        let Some(url) = &self.remote else {
+            return Ok(None);
+        };
+        let output = git()
+            .env("GIT_ALLOW_PROTOCOL", protocols(url))
+            .args(["ls-remote", "--exit-code", "--", url, "HEAD"])
+            .output()
+            .map_err(git_error)?;
+        if output.status.success() {
+            if let Some(sha) = String::from_utf8_lossy(&output.stdout)
+                .split_whitespace()
+                .next()
+            {
+                if sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    return Ok(Some(sha.into()));
+                }
+            }
+        }
+        Err("cannot resolve remote Git HEAD".into())
     }
 }
