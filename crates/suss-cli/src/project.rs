@@ -291,7 +291,7 @@ pub fn load_config(
     Ok((config, resolution, composition))
 }
 
-pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, String), String> {
+pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, String, Option<Basis>), String> {
     let explicit = flags.config.as_deref();
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     match cmd {
@@ -479,7 +479,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         Command::Lint { tool, file } => crate::editor::lint(&basis, tool, file)?,
         _ => (),
     }
-    Ok((basis.paths(), resolution_key(&basis)?))
+    Ok((basis.paths(), resolution_key(&basis)?, matches!(cmd, Command::Repl { .. }).then_some(basis)))
 }
 
 fn inspect(

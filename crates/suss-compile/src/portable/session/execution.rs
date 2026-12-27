@@ -104,6 +104,10 @@ impl SessionHost<'_> {
             .declare_macro_exports(self.phase, namespace, names)
             .map_err(SessionError::Compile)
     }
+    /// Add trailing lookup roots without replacing existing compiled modules.
+    pub fn append_source_paths(&mut self, paths: &[PathBuf]) {
+        self.options.source_paths.extend_from_slice(paths);
+    }
     pub(crate) fn set_source_paths(&mut self, paths: &[PathBuf]) {
         self.options.source_paths = paths.to_vec();
     }

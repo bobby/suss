@@ -108,7 +108,7 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
     if !matches!(cmd, args::Command::CompileProject { .. }) {
         configure_cache(&flags, None, std::path::Path::new("."));
     }
-    let (paths, resolution) = project::prepare(&flags, &mut cmd).unwrap_or_else(|e| {
+    let (paths, resolution, repl_basis) = project::prepare(&flags, &mut cmd).unwrap_or_else(|e| {
         eprintln!("Error loading config: {e}");
         std::process::exit(1)
     });
@@ -135,7 +135,13 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
             }
         }
         args::Command::Repl { fuel, compile_fuel } => {
-            run_repl(paths, fuel, compile_fuel, flags.expansion_fuel);
+            #[cfg(unix)]
+            run_repl(paths, fuel, compile_fuel, flags.expansion_fuel, repl_basis, flags.locked);
+            #[cfg(not(unix))]
+            {
+                let _ = repl_basis;
+                run_repl(paths, fuel, compile_fuel, flags.expansion_fuel);
+            }
         }
         args::Command::Eval { expr, fuel, compile_fuel } => {
             run_eval(paths, &expr, fuel, compile_fuel);
@@ -763,7 +769,7 @@ fn repl_fuel_limits(fuel: Option<u64>, compile_fuel: Option<u64>) -> (u64, u64) 
 
 /// Run each input in the same Store using independently compiled fragments.
 #[cfg(unix)]
-fn run_repl(paths: Vec<PathBuf>, fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option<u64>) {
+fn run_repl(paths: Vec<PathBuf>, fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option<u64>, basis: Option<suss_deps::Basis>, locked: bool) {
     use std::{io::{self, IsTerminal}, os::fd::AsFd};
     use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
@@ -780,12 +786,16 @@ fn run_repl(paths: Vec<PathBuf>, fuel: Option<u64>, compile_fuel: Option<u64>, e
         let mut host = native_repl_host::NativeReplHost::new(
             session, macros, stdin.as_fd(), io::stdout(), io::stderr(),
         )?;
+        host.project = basis.map(|basis| (basis, locked));
         let wake = repl_interrupt::wake_pipe()?;
         let (runtime, macros) = host.interrupt_handles();
         repl_interrupt::install(runtime, macros);
         let mut input = terminal_input::TerminalInput::new(
             stdin.as_fd(), Some(wake.read.as_fd()), io::stdout(),
         )?;
+        if stdin.is_terminal() {
+            if let Err(error) = input.enable_history() { eprintln!("REPL history disabled: {error}"); }
+        }
         session_event_loop::run(&mut host, &mut input).map_err(|error| {
             match error {
                 session_event_loop::LoopError::Input(error) => Box::new(error) as Box<dyn std::error::Error>,

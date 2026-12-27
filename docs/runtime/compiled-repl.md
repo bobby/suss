@@ -103,3 +103,47 @@ Differences from Clojure remain:
 
 The [display tests](../../crates/suss-cli/tests/repl_value_display.rs) drive
 `suss repl` through piped input.
+
+## Unix project sessions
+
+Launch `suss -Srepro -A:dev repl` to use the selected basis. The commands
+below work on project and library source paths, including cached Git
+checkouts. They read top-level definitions without evaluating the file.
+Use qualified names. The commands do not inspect dynamically created vars.
+
+```clojure
+:complete demo.
+:complete demo.math/an
+:doc demo.math/answer
+:source demo.math/answer
+:apropos demo.math/swe
+```
+
+Namespace completion lists source file candidates. Variable lookup uses
+the active reader branches. Source prints the original definition, path,
+line and revision. Use `:reload demo.math` after editing a local library.
+Use `:reload-all demo.math` to revisit dependencies, then reload callers
+that need new macro expansions. Existing captured functions keep their
+old code. See [namespace sessions](namespace-session.md) for failure and
+state semantics.
+
+To add a source library for the current process, enter a single EDN map
+on one line, then require the namespace normally.
+
+```clojure
+:add-libs {demo/math {:local/root "../math"}}
+(require 'demo.math)
+```
+
+This uses the launch cache policy, including `--offline`. Only additions
+that preserve existing libraries and append source paths are accepted.
+Failed resolution leaves the session unchanged. The command never edits
+deps.edn or the lock. Restart after updating the manifest for version or
+order changes, provider and capability changes, or a locked session.
+A reset replaces the language state and retains the session paths.
+A new process starts with the original project basis.
+
+History stays in memory unless you set `SUSS_REPL_HISTORY` to a private
+file you own. Interactive sessions append individual lines, including
+commands, and read up to the last MiB on startup. Prefix a sensitive line
+with a space to keep it off disk. Piped input bypasses history.

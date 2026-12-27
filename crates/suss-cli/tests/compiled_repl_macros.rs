@@ -460,3 +460,50 @@ fn library_controls_reject_failures_missing_tests_and_unavailable_dependencies()
     );
     assert!(err.contains("No source for namespace portability.no-such-dependency") && !out.contains(":loaded"), "{err}");
 }
+
+#[cfg(unix)]
+#[test]
+fn project_repl_recovers_after_failed_addition_and_keeps_state() {
+    use std::fs;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    fs::create_dir_all(root.join("lib/src/demo")).unwrap();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("deps.edn"), "{}").unwrap();
+    fs::write(root.join("lib/deps.edn"), "{}").unwrap();
+    fs::write(root.join("lib/src/demo/math.cljc"), r#"(ns demo.math)
+(defn answer "Portable result" [] #?(:suss 42 :clj missing))"#).unwrap();
+    let run = |source: &str, locked: bool| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_suss"));
+        cmd.current_dir(root).args(["-Srepro", "--offline"]);
+        if locked { cmd.arg("--locked"); }
+        let mut child = cmd.arg("repl").stdin(Stdio::piped()).stdout(Stdio::piped())
+            .stderr(Stdio::piped()).spawn().unwrap();
+        child.stdin.take().unwrap().write_all(source.as_bytes()).unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        (String::from_utf8(output.stdout).unwrap(), String::from_utf8(output.stderr).unwrap())
+    };
+    let (out, err) = run(r#"(def saved
+  7)
+:add-libs {demo/bad {:local/root "missing"}}
+:add-libs {demo/math {:local/root "lib"}}
+:complete demo.m
+:doc demo.math/answer
+:source demo.math/answer
+:apropos demo.math/swe
+(require 'demo.math)
+(+ saved (demo.math/answer))
+:add-libs {demo/math {:local/root "other"}}
+(demo.math/answer)
+"#,false);
+    for fragment in ["demo.math", "Portable result", "math.cljc:2", "(defn answer", "49\n", "42\n"] {
+        assert!(out.contains(fragment), "{fragment}: {out} {err}");
+    }
+    assert!(err.contains("missing") && err.contains("restart"), "{err}");
+    assert!(Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root)
+        .args(["-Srepro","deps","lock"]).status().unwrap().success());
+    let (out, err) = run(":add-libs {demo/math {:local/root \"lib\"}}\nsaved\n(+ 2 3)\n",true);
+    assert!(err.contains("locked session") && err.contains("saved"), "{err}");
+    assert!(out.ends_with("5\n"), "{out}");
+}

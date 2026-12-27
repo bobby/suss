@@ -239,6 +239,48 @@ impl Basis {
         }
     }
 
+    /// Resolve an isolated candidate using this session's original layers,
+    /// overrides and cache policy. No manifest or lock writes.
+    pub fn add_libraries(&self, additions: Manifest) -> Result<Self, String> {
+        let mut data = self.data.clone();
+        let Value::Map(deps) = data.entry(Value::keyword("deps"))
+            .or_insert_with(|| Value::Map(Manifest::new())) else {
+            return Err("expected a dependency map".into());
+        };
+        if additions.is_empty() { return Err("expected at least one library".into()); }
+        for (name, coord) in additions {
+            let Value::Symbol(lib) = name.unmeta() else {
+                return Err("expected library symbols. Restart for provider or build changes".into());
+            };
+            if lib.namespace.is_none() || !matches!(coord, Value::Map(_)) {
+                return Err("expected {group/lib {...}}".into());
+            }
+            if deps.insert(name, coord).is_some() {
+                return Err("restart to replace an existing dependency".into());
+            }
+        }
+        let mut candidate = Self {
+            project_root: self.project_root.clone(),
+            manifest: self.manifest.clone(),
+            roots: self.roots.iter().filter(|r| r.library.is_none()).cloned().collect(),
+            selected: self.selected.clone(),
+            artifact_cache: self.artifact_cache.clone(),
+            args: self.args.clone(), graph: Graph::default(), data,
+        };
+        candidate.graph = Graph::resolve(&candidate, candidate.artifact_cache.as_ref())?;
+        candidate.append_libraries();
+        if !candidate.roots.starts_with(&self.roots)
+            || self.graph.libraries.iter().any(|(k,v)| candidate.graph.libraries.get(k) != Some(v))
+            || self.graph.inputs.iter().any(|(k,v)| candidate.graph.inputs.get(k) != Some(v))
+        {
+            return Err("restart to change existing libraries or source order".into());
+        }
+        if candidate.roots[self.roots.len()..].iter().any(|r| !r.path.is_dir()) {
+            return Err("added library has a missing source root".into());
+        }
+        Ok(candidate)
+    }
+
     pub fn paths(&self) -> Vec<PathBuf> {
         self.roots.iter().map(|r| r.path.clone()).collect()
     }
@@ -425,4 +467,23 @@ mod tests {
         let error = Basis::load(&path).unwrap_err();
         assert!(error.contains("deps.edn: :deps a/b"), "{error}");
     }
+}
+
+#[test]
+fn library_additions_preserve_the_original_basis_on_failure() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    fs::create_dir_all(root.join("lib/src")).unwrap();
+    fs::write(root.join("lib/deps.edn"), "{}").unwrap();
+    let base = Basis::from_edn(&root.join("deps.edn"), "{}").unwrap();
+    let paths = base.paths();
+    for bad in [r#"{a/b {:local/root "missing"}}"#, "{:suss/components {}}", "{}"] {
+        assert!(base.add_libraries(parse(bad).unwrap()).is_err());
+        assert_eq!(base.paths(), paths);
+    }
+    let addition = parse(r#"{demo/math {:local/root "lib"}}"#).unwrap();
+    let next = base.add_libraries(addition.clone()).unwrap();
+    assert_eq!(next.paths().len(), paths.len()+1);
+    assert!(next.paths().starts_with(&paths));
+    assert!(next.add_libraries(addition).is_err());
 }
