@@ -411,7 +411,7 @@ impl Graph {
                 } else {
                     let (path, source) =
                         if let Some(model) = jar.as_ref().and_then(|j| j.pom.as_ref()) {
-                            (root.join("pom.xml"), model.clone())
+                            (root.join("pom.xml"), model.manifest.clone())
                         } else {
                             let path = root.join("deps.edn");
                             let source = fs::read_to_string(&path)
@@ -471,7 +471,9 @@ impl Graph {
                         item.revision = revision.clone();
                     }
                     graph.roots.extend(project.roots);
-                    graph.inputs.insert(path, source);
+                    let observed = jar.as_ref().and_then(|j| j.pom.as_ref())
+                        .map_or(source, |pom| pom.xml.clone());
+                    graph.inputs.insert(path, observed);
                     expanded.insert(lib.clone(), (vec![excluded.clone()], children));
                     record(reason, revision);
                 }
