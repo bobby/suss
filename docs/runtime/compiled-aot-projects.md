@@ -257,6 +257,14 @@ edges, public exports and remaining host imports. Only application exports
 are public. The input and provider components are embedded in the output.
 Each invocation reads the provider bytes again.
 
+For development, `suss run --build app app.wasm --invoke run` links the
+uncomposed consumer in memory and executes it on the same native host.
+Supply grants before the component path. Each invocation checks the
+current providers and starts a fresh store. Handles and provider state
+last only for that invocation. A missing or incompatible provider fails
+before execution. Browser builds and HTTP serving require packaging first.
+Omit `--build` when running a bundled output without project files.
+
 A provider declaration can itself have `:providers`. By default each
 component has one shared instance per application instance. Use
 `:instance "other"` on a binding for a separate instance. Cycles and
