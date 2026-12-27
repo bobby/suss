@@ -297,6 +297,17 @@ last only for that invocation. A missing or incompatible provider fails
 before execution. Browser builds and HTTP serving require packaging first.
 Omit `--build` when running a bundled output without project files.
 
+For a build that emits an external requirements report, pass
+`--requirements FILE.json` to `compose`. The file contains exactly the
+consumer's imports and exports before wiring, for example
+`{"imports":["next"],"exports":["run"]}`. The planner verifies both sets
+against the actual component and checks its type against the selected WIT
+world. It includes those names in the plan under `requirements`. An
+omitted import can only pass when WIT permits narrowing and neither
+explicit wiring nor `:required-imports` demands it. Host capabilities after
+wiring appear separately in `host-imports`. The native compiler does not
+currently write an external report.
+
 A provider declaration can itself have `:providers`. By default each
 component has one shared instance per application instance. Use
 `:instance "other"` on a binding for a separate instance. Cycles and
