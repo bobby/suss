@@ -94,6 +94,27 @@ For a smaller run, append `--fixtures noop empty unused stdlib`. The available
 fixtures are noop, arithmetic, string, map, empty, unused, called, stdlib, async
 and command.
 
+Use `--artifacts linked --fixtures noop empty unused --check-budgets` for
+a focused size check. The linked no-op limits are 2,320,000 raw bytes and
+545,000 bytes with gzip level 9. Adding an unused function must leave the
+runtime, bindings, bootstrap and required library module lengths unchanged
+and must not increase the raw component size. Source fingerprints can change
+compressed lengths. The driver writes the receipt even if a limit fails.
+
 For the separate browser measurements, set `SUSS_TREE_SHAKE=1` or
 `SUSS_TREE_SHAKE=0` to choose an explicit Suss policy across the package and
 counter builds. Leave it unset to measure the browser default.
+
+For a smaller browser comparison using the existing counter package, install
+the test dependencies with `npm ci` and use the browser test environment.
+
+```sh
+SUSS_BROWSERS=chromium node --test --test-name-pattern='explicit tree shaking' tests/browser/package.test.mjs
+```
+
+Set `SUSS_CLI` to the executable under test (default `target/debug/suss`).
+This case measures two cold package builds with explicit policies. It sums
+the raw and individually gzip-compressed Wasm files listed in each package
+manifest, excluding JavaScript and declarations. Browser startup runs from
+ES module import through the first successful tick over local HTTP. It also
+checks fresh-instance isolation and the string and integer exports.
