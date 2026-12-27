@@ -587,6 +587,11 @@ fn project_basis_is_shared_across_commands_from_nested_directories() {
         .unwrap();
     };
     manifest("first");
+    #[cfg(unix)]
+    {
+        fs::rename(root.join("deps.edn"), root.join("manifest")).unwrap();
+        std::os::unix::fs::symlink("manifest", root.join("deps.edn")).unwrap();
+    }
     let cli = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_suss"))
             .current_dir(&nested)
