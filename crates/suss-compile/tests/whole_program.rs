@@ -28,9 +28,10 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
     std::fs::write(
         &library,
         "(ns stuff)
-        (defn twice [x] (+ x x))
+        (defn ^:private add [x y] (+ x y))
+        (defn twice [x] (let [f add] (f x x)))
         (defn dead-helper [xs] (map inc (reverse xs)))
-        (defn unused [xs] (dead-helper xs))",
+        (defn unused [xs] (if (seq xs) (stuff/unused (rest xs)) ((juxt dead-helper) xs)))",
     )
     .unwrap();
     std::fs::write(
@@ -98,7 +99,7 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
             .unwrap();
         assert_eq!(run.call(&mut store, (21,)).unwrap().0, 42);
         run.post_return(&mut store).unwrap();
-        for name in ["stuff/unused", "stuff/dead-helper"] {
+        for name in ["stuff/unused", "stuff/dead-helper", "suss.core/juxt"] {
             assert_eq!(cells.contains(name), !tree_shake || keep, "{name}");
         }
         assert_eq!(cells.contains("extra/retained"), keep);
