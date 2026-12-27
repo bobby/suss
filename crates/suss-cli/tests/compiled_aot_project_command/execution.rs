@@ -224,6 +224,7 @@ fn compatibility_tracks_selected_sources_and_keeps_unused_diagnostics() {
                   #?@(:cljs [["npm-only"]] :suss [[input :as i]]))
         #?@(:clj [(:require-macros [jvm.macros])] :default [(:require-macros [tools :refer [twice]])]))
         #?(:cljs (js/alert "inactive"))
+        (defn host-only [] #?(:clj 10 :cljs 11))
         (defn unused [] 9)
         (deftest result (is (= 42 (twice #?(:default i/value :suss 0)))))"#;
     let run = |valid: bool| {
@@ -248,6 +249,8 @@ fn compatibility_tracks_selected_sources_and_keeps_unused_diagnostics() {
     let report = run(true);
     assert_eq!(report["source"]["root"]["library"], "demo/portable");
     assert_eq!(report["tests"]["assertions"], 1);
+    assert_eq!(report["warnings"].as_array().unwrap().len(), 1);
+    assert_eq!(report["warnings"][0]["definition"], "host-only");
     assert!(report["emittedRuntimeDefinitions"].is_null());
     assert!(
         report["analyzedRuntimeDefinitions"]

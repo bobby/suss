@@ -89,6 +89,7 @@ impl Request {
                 suss_compile::portable::resolve::locate_source_with_root(&self.name, &paths, 0..0)
                     .map_err(|e| e.to_string())?;
             let source = basis.origin_at(located.root_index, &located.relative_path)?;
+            let selected_path = source.root.path.join(&source.relative_path);
             report["source"] = json!(source);
             report[stage] = json!("passed");
             stage = "reading";
@@ -112,6 +113,9 @@ impl Request {
             });
             let mut namespaces = BTreeSet::from([self.name.clone()]);
             let mut files = vec![];
+            let text = suss_compile::portable::memory::read_source(&selected_path)
+                .map_err(|e| e.to_string())?;
+            let mut warnings = missing_bodies(&text, &source)?;
             for (path, digest) in observations.files {
                 if !matches!(
                     path.extension().and_then(|s| s.to_str()),
@@ -128,11 +132,21 @@ impl Request {
                         .collect::<Vec<_>>()
                         .join(".");
                     namespaces.insert(name);
+                    if origin.relative_path != source.relative_path
+                        || origin.root.path != source.root.path
+                    {
+                        if let Ok(text) = suss_compile::portable::memory::read_source(&path) {
+                            if let Ok(missing) = missing_bodies(&text, &origin) {
+                                warnings.extend(missing);
+                            }
+                        }
+                    }
                     files.push(json!({"origin":origin,"sha256":digest}));
                 }
             }
             report["discoveredNamespaces"] = json!(namespaces);
             report["sources"] = json!(files);
+            report["warnings"] = json!(warnings);
             let definitions = definitions(&doc?)?;
             report["analyzedRuntimeDefinitions"] = json!(definitions);
             report["counts"] = json!({"discoveredNamespaces":namespaces.len(), "analyzedRuntimeDefinitions":definitions.len(), "emittedRuntimeDefinitions":null});
@@ -181,4 +195,61 @@ impl Request {
         println!("{report}");
         result
     }
+}
+
+// Ordinary conditional omission is valid. Only warn when the entire value
+// or single-arity implementation consists of an omitted conditional.
+fn missing_bodies(
+    text: &str,
+    origin: &suss_deps::Source,
+) -> Result<Vec<serde_json::Value>, String> {
+    use suss_reader::forms::{Kind, resolve_conditionals};
+    let mut warnings = vec![];
+    let forms =
+        suss_compile::portable::memory::read_forms(text, None).map_err(|e| e.to_string())?;
+    for form in forms {
+        let Kind::List(parts) = &form.kind else {
+            continue;
+        };
+        let [head, name, rest @ ..] = parts.as_slice() else {
+            continue;
+        };
+        let (Kind::Symbol(head), Kind::Symbol(name)) = (&head.kind, &name.kind) else {
+            continue;
+        };
+        if !matches!(
+            head.namespace.as_deref(),
+            None | Some("clojure.core" | "suss.core")
+        ) {
+            continue;
+        }
+        let body = match head.name.as_str() {
+            "def"
+                if rest.len() == 1
+                    || (rest.len() == 2 && matches!(rest[0].kind, Kind::String(_))) =>
+            {
+                rest.last()
+            }
+            "defn" | "defn-" | "defmacro" => rest
+                .iter()
+                .position(|x| matches!(x.kind, Kind::Vector(_)))
+                .filter(|i| i + 2 == rest.len())
+                .and_then(|_| rest.last()),
+            _ => None,
+        };
+        let Some(body) = body else { continue };
+        if !matches!(body.kind, Kind::Conditional(_))
+            || !resolve_conditionals(vec![body.clone()])
+                .map_err(|e| e.to_string())?
+                .is_empty()
+        {
+            continue;
+        }
+        warnings.push(
+            json!({"origin":origin, "definition":name.name,"bytes":[body.span.start,body.span.end],
+            "line":1 + text[..body.span.start].bytes().filter(|c|*c == b'\n').count(),
+            "message":"No selected implementation. Supply a portable :suss or :default branch."}),
+        );
+    }
+    Ok(warnings)
 }
