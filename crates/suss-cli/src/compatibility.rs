@@ -14,17 +14,22 @@ pub struct Request {
     name: String,
     tests: bool,
     fuel: Option<u64>,
+    compile_fuel: Option<u64>,
 }
 
 pub fn parse(parser: &mut lexopt::Parser) -> Result<Request, lexopt::Error> {
     let (mut name, mut tests, mut fuel) = (None, false, None);
+    let mut compile_fuel = None;
     while let Some(arg) = parser.next()? {
         match arg {
             Short('n') | Long("namespace") if name.is_none() => {
                 name = Some(parser.value()?.string()?)
             }
             Long("test") => tests = true,
-            Long("compile-fuel") if fuel.is_none() => fuel = Some(parser.value()?.parse()?),
+            Long("compile-fuel") if compile_fuel.is_none() => {
+                compile_fuel = Some(parser.value()?.parse()?)
+            }
+            Long("fuel") if fuel.is_none() => fuel = Some(parser.value()?.parse()?),
             other => return Err(other.unexpected()),
         }
     }
@@ -32,7 +37,12 @@ pub fn parse(parser: &mut lexopt::Parser) -> Result<Request, lexopt::Error> {
     if !crate::test_runner::simple(&name) {
         return Err("invalid namespace".into());
     }
-    Ok(Request { name, tests, fuel })
+    Ok(Request {
+        name,
+        tests,
+        fuel,
+        compile_fuel,
+    })
 }
 
 fn field<'a>(value: &'a Value, key: &str) -> Result<&'a Value, String> {
@@ -82,11 +92,24 @@ impl Request {
             report["source"] = json!(source);
             report[stage] = json!("passed");
             stage = "reading";
-            analyze(None, Some(&self.name), &paths, Emit::Forms, self.fuel)?;
+            analyze(
+                None,
+                Some(&self.name),
+                &paths,
+                Emit::Forms,
+                self.compile_fuel.or(self.fuel),
+            )?;
             report[stage] = json!("passed");
             stage = "analysis";
-            let (doc, observations) =
-                inputs::record(|| analyze(None, Some(&self.name), &paths, Emit::Hir, self.fuel));
+            let (doc, observations) = inputs::record(|| {
+                analyze(
+                    None,
+                    Some(&self.name),
+                    &paths,
+                    Emit::Hir,
+                    self.compile_fuel.or(self.fuel),
+                )
+            });
             let mut namespaces = BTreeSet::from([self.name.clone()]);
             let mut files = vec![];
             for (path, digest) in observations.files {
@@ -118,7 +141,8 @@ impl Request {
                 stage = "testRun";
                 report["compilation"] = json!("unknown");
                 report["execution"] = json!("unknown");
-                let (cases, output) = crate::test_runner::probe(&paths, &self.name, self.fuel)?;
+                let (cases, output) =
+                    crate::test_runner::probe(&paths, &self.name, self.fuel, self.compile_fuel)?;
                 report["compilation"] = json!("passed");
                 report["execution"] = json!("passed");
                 let mut passes = 0;

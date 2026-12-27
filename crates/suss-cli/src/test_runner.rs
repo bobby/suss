@@ -383,9 +383,11 @@ fn watch_tracks_dependencies_and_removed_tests() {
 pub(crate) fn probe(
     paths: &[PathBuf],
     ns: &str,
+    fuel: Option<u64>,
     compile_fuel: Option<u64>,
 ) -> Result<Suite, String> {
     let request = Request {
+        fuel,
         compile_fuel,
         ..Request::default()
     };
