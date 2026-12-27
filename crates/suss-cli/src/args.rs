@@ -100,6 +100,7 @@ pub enum Command {
     },
     /// Run a compiled WASM component
     Run {
+        build: Option<String>,
         grants: Grants,
         http: Option<HttpRequest>,
         optimize: Option<OptimizeConfig>,
@@ -687,12 +688,16 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let mut next = None;
     let mut optimize_enabled = false;
     let mut opt_level = OptLevel::O3;
+    let mut build = None;
     let mut component_path: Option<String> = None;
     let mut invoke: Option<String> = None;
     let mut args: Vec<String> = Vec::new();
 
     while let Some(arg) = parser.next()? {
         match arg {
+            Long("build") if component_path.is_none() && build.is_none() => {
+                build = Some(parser.value()?.string()?);
+            }
             Short('O') | Long("optimize") if component_path.is_none() => {
                 optimize_enabled = true;
             }
@@ -753,6 +758,9 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let command_mode = invoke.is_none();
     let invoke = invoke.unwrap_or_else(|| "run".to_string());
 
+    if build.is_some() && http_path.is_some() {
+        return Err("--http requires a packaged component, use compose before run".into());
+    }
     if next.is_some() && http_path.is_none() {
         return Err(lexopt::Error::Custom("--next requires --http".into()));
     }
@@ -765,6 +773,7 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
         merge_sources: false,
     });
     Ok(Command::Run {
+        build,
         grants,
         http: http_path.map(|path| HttpRequest { path, next }),
         optimize,
@@ -788,6 +797,7 @@ USAGE:
     suss compile [OPTIONS]                              (project mode)
     suss compile <FILE> -w <WIT> --export <PATH=VAR> -o <OUTPUT.wasm>
     suss compile -n <NS> -w <WORLD.wit> [--src <DIR>]   (namespace mode)
+    suss run --build NAME <UNLINKED.wasm> [--invoke FUNCTION] [ARGS...]
     suss run <COMPONENT.wasm> [ARGS...]                  (run CLI command)
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
     suss deps list | why <LIB> | find <NS> | check | outdated

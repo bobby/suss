@@ -6,6 +6,7 @@ use suss_compile::build_cache;
 
 /// Run a compiled WASM component with WASI support
 pub fn run(
+    graph: Option<crate::project::Composition>,
     path: &str,
     invoke: &str,
     command_mode: bool,
@@ -23,6 +24,10 @@ pub fn run(
     } else {
         std::fs::read(path)
             .map_err(|e| format!("Failed to load component '{path}': {e:#}"))
+            .and_then(|bytes| match graph {
+                Some(graph) => graph.link(bytes),
+                None => Ok(bytes),
+            })
             .and_then(|bytes| match optimize {
                 Some(cfg) => optimize_cached(path, &bytes, cfg),
                 None => Ok(bytes),

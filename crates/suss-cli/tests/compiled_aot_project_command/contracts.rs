@@ -128,6 +128,10 @@ fn compose_transitive_providers_then_remove_sources_and_invoke() {
             cli(&["run", "suss.wasm", "--invoke", "run"]).trim(),
             (value + 2).to_string()
         );
+        assert_eq!(
+            cli(&["run", "--build", "app", "app.wasm", "--invoke", "run"]).trim(),
+            (value + 2).to_string()
+        );
         let check = cli(&["compose", "--build", "app", "app.wasm", "--plan"]);
         let plan: serde_json::Value = serde_json::from_str(&check).unwrap();
         assert_eq!(plan["host-imports"], serde_json::json!([]));

@@ -209,7 +209,10 @@ Commit the optional `suss.lock.edn` beside the project manifest. Version 1
 records selected aliases, a hash of effective configuration and arguments,
 dependency edges, manifest hashes, Git commits and content hashes. Local
 dependencies include all files in their declared roots except Git metadata.
-Keep build outputs outside these roots. Missing roots, nested symlinks and
+Keep build outputs outside these roots. Locking rejects a local root that
+contains the consuming project lockfile. Narrow the library’s `:paths` to
+exclude it. `-Strace` includes the requested commit for resolved Git edges,
+including superseded pins. Missing roots, nested symlinks and
 special files prevent locking. Application sources can change independently.
 
 `deps lock` creates the file or verifies an existing one. After reviewing
@@ -261,7 +264,8 @@ The application can declare its contract and provider in `deps.edn`.
   A binding defaults to the import name and can use `:export` to select
   a differently named export. A matching name still requires compatible
   component types. Bare core modules are rejected.
-- Selected aliases can replace named package, component or build entries.
+- Selected aliases can replace package and component entries. Build aliases
+  override fields of the named build before world inheritance.
   A build can also refer directly to a WIT path. Existing `:suss/worlds`
   paths and explicit Runtime Var mappings retain their compilation behavior.
 
@@ -284,6 +288,14 @@ connections, validate the composed bytes and print the plan as JSON.
 edges, public exports and remaining host imports. Only application exports
 are public. The input and provider components are embedded in the output.
 Each invocation reads the provider bytes again.
+
+For development, `suss run --build app app.wasm --invoke run` links the
+uncomposed consumer in memory and executes it on the same native host.
+Supply grants before the component path. Each invocation checks the
+current providers and starts a fresh store. Handles and provider state
+last only for that invocation. A missing or incompatible provider fails
+before execution. Browser builds and HTTP serving require packaging first.
+Omit `--build` when running a bundled output without project files.
 
 A provider declaration can itself have `:providers`. By default each
 component has one shared instance per application instance. Use

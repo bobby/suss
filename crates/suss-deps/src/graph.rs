@@ -28,6 +28,8 @@ pub struct Decision {
     pub path: Vec<String>,
     pub parent: Option<String>,
     pub library: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
     pub reason: &'static str,
 }
 
@@ -243,20 +245,21 @@ impl Graph {
                 let lib = name(&edge.key)?;
                 let mut path = edge.ancestors.clone();
                 path.push(lib.clone());
-                let mut record = |reason| {
+                let mut record = |reason, revision| {
                     graph.trace.push(Decision {
                         path: path.clone(),
                         parent: edge.ancestors.last().cloned(),
                         library: lib.clone(),
+                        revision,
                         reason,
                     })
                 };
                 if edge.excluded.contains(&edge.key) {
-                    record("excluded");
+                    record("excluded", None);
                     return Ok(());
                 }
                 if !edge.ancestors.is_empty() && direct.contains_key(&edge.key) {
-                    record("use-top");
+                    record("use-top", None);
                     return Ok(());
                 }
                 let context = |message: String| {
@@ -294,11 +297,12 @@ impl Graph {
                 let candidate = resolver
                     .acquire(&lib, base, coord, parent)
                     .map_err(context)?;
+                let revision = candidate.checkout.as_ref().map(|c| c.revision.clone());
                 let requested = candidate.root.clone();
                 let Selection { root, checkout } =
                     resolver.select(&lib, candidate).map_err(context)?;
                 if root != requested {
-                    record("older-version");
+                    record("older-version", revision);
                     return Ok(());
                 }
                 let mut excluded = edge.excluded;
@@ -331,12 +335,12 @@ impl Graph {
                     // Keep actual incoming paths. Intersecting exclusions can
                     // admit a grandchild that no individual path permits.
                     if prior.iter().any(|seen| seen.is_subset(&excluded)) {
-                        record("same-version");
+                        record("same-version", revision);
                         return Ok(());
                     }
                     prior.retain(|seen| !excluded.is_subset(seen));
                     prior.push(excluded.clone());
-                    record("newly-included");
+                    record("newly-included", revision);
                 } else {
                     let path = root.join("deps.edn");
                     let source = fs::read_to_string(&path)
@@ -395,7 +399,7 @@ impl Graph {
                     graph.roots.extend(project.roots);
                     graph.inputs.insert(path, source);
                     expanded.insert(lib.clone(), (vec![excluded.clone()], children));
-                    record(reason);
+                    record(reason, revision);
                 }
                 for (key, value) in &expanded[&lib].1 {
                     queue.push_back(Edge {

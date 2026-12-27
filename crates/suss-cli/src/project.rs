@@ -209,14 +209,36 @@ pub struct Composition {
     name: String,
 }
 
+pub fn runtime_graph(flags: &GlobalFlags, name: &str) -> Result<Composition, String> {
+    let project = Project::discover(Path::new("."), flags.config.as_deref().map(Path::new))?;
+    let (basis, config, selected) = resolve(project, flags, Some(name), false)?;
+    let config = config.ok_or("run --build requires a deps.edn project")?;
+    if config.worlds.values().any(|world| world.browser) {
+        return Err("run --build requires a native component target".into());
+    }
+    super::configure_cache(flags, config.build_dir, &basis.project_root);
+    Ok(Composition {
+        basis,
+        name: selected.ok_or("missing runtime build")?,
+    })
+}
+
+impl Composition {
+    pub fn link(&self, application: Vec<u8>) -> Result<Vec<u8>, String> {
+        self.basis
+            .compose(&self.name, application)
+            .map(|(_, bytes)| bytes)
+            .map_err(|e| format!("build {}: {e}", self.name))
+    }
+}
+
 pub fn compose_outputs(
     composition: Option<&Composition>,
     mut outputs: std::collections::BTreeMap<String, Vec<u8>>,
 ) -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
     if let Some(c) = composition {
         for bytes in outputs.values_mut() {
-            let (_, linked) = c.basis.compose(&c.name, std::mem::take(bytes))?;
-            *bytes = linked;
+            *bytes = c.link(std::mem::take(bytes))?;
         }
     }
     Ok(outputs)

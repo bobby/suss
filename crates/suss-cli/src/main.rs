@@ -169,8 +169,12 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         args::Command::Analyze { imports, world: _, file, namespace, src_paths: _, emit, pretty, compile_fuel } => {
             analyze_command(&imports, file.as_deref(), namespace.as_deref(), &paths, emit, pretty, compile_fuel);
         }
-        args::Command::Run { component_path, invoke, command_mode, args, grants, http, optimize } => {
-            component::run(&component_path, &invoke, command_mode, &args, &grants, http.as_ref(), optimize);
+        args::Command::Run { build, component_path, invoke, command_mode, args, grants, http, optimize } => {
+            let graph = build.as_deref().map(|name| project::runtime_graph(&flags, name)).transpose().unwrap_or_else(|e| {
+                eprintln!("Error loading runtime providers: {e}");
+                std::process::exit(1)
+            });
+            component::run(graph, &component_path, &invoke, command_mode, &args, &grants, http.as_ref(), optimize);
         }
         args::Command::Help => args::print_help(),
         args::Command::Version => println!("suss {}", env!("CARGO_PKG_VERSION")),
