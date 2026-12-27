@@ -209,10 +209,11 @@ mutations through unknown receivers are retained in their original order.
 Surviving code receives a new artifact digest with its original source and
 macro provenance.
 
-This option does not specialize the low-level runtime or scheduler. It
-leaves incremental sessions, Macro execution and the shared bootstrap
-unchanged. Source declarations may still contribute namespace metadata even
-when their implementations are removed.
+Closed synchronous WIT worlds can omit scheduler initialization and unused
+intrinsic bindings. Imports, async exports, resource plans and surviving
+scheduler requests keep the full scheduler. Incremental sessions, Macro
+execution and the shared bootstrap image stay unchanged. Source declarations
+may still contribute namespace metadata when their implementations disappear.
 
 Use `--link-report` to emit a JSON object on stderr after a successful build.
 Use repeated `--why-kept ns/name` to restrict the report to specific Vars.
