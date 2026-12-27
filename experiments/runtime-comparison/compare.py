@@ -212,6 +212,25 @@ def artifacts(root, output, modes, fixtures):
     (output / "artifacts.json").write_text(json.dumps(receipt, indent=2) + "\n")
 
 
+BUDGET_CASES = {"noop", "empty", "unused"}
+
+
+def check_budgets(rows):
+    linked = {row["case"]: row for row in rows if row["mode"] == "linked"}
+    if missing := BUDGET_CASES.difference(linked):
+        raise ValueError(f"Missing linked fixtures {sorted(missing)}")
+    for metric, limit in (("raw", 2_320_000), ("gzip", 545_000)):
+        actual = linked["noop"][metric]
+        if actual > limit:
+            raise ValueError(f"Linked noop {metric} is {actual} bytes, budget {limit}")
+    empty, unused = linked["empty"], linked["unused"]
+    if unused["raw"] > empty["raw"]:
+        raise ValueError(f"Unused function added {unused['raw'] - empty['raw']} bytes")
+    for name in ("runtime", "bindings", "bootstrap", "stuff"):
+        if unused["modules"][name] != empty["modules"][name]:
+            raise ValueError(f"Unused function changed {name} size")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -219,7 +238,12 @@ def main():
                         help="measure Suss artifact size, build and startup instead of host throughput")
     parser.add_argument("--fixtures", nargs="+", default=[],
                         help="limit artifact measurements to named fixtures")
+    parser.add_argument("--check-budgets", action="store_true",
+                        help="enforce linked no-op and unused-function size limits")
     args = parser.parse_args()
+    if args.check_budgets and ("linked" not in (args.artifacts or []) or
+                               (args.fixtures and not BUDGET_CASES.issubset(args.fixtures))):
+        parser.error("--check-budgets requires --artifacts linked with noop, empty and unused")
     if args.fixtures and not args.artifacts:
         parser.error("--fixtures requires --artifacts")
     if args.output.exists():
@@ -228,7 +252,10 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         if args.artifacts:
-            return artifacts(root, args.output, args.artifacts, args.fixtures)
+            artifacts(root, args.output, args.artifacts, args.fixtures)
+            if args.check_budgets:
+                check_budgets(json.loads((args.output / "artifacts.json").read_text())["results"])
+            return
         commands = build(root)
         receipt = {
             "workloads_sha256": sha256(WORK.encode()).hexdigest(),
