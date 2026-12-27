@@ -206,3 +206,59 @@ fn mutable_branches_do_not_enter_graph_and_newer_pins_prune_orphans() {
             .contains("escapes")
     );
 }
+
+#[test]
+fn offline_nested_git_and_alias_override() {
+    use crate::{Basis, Layers};
+    let tmp = tempdir().unwrap();
+    let base = tmp.path();
+    let leaf = base.join("leaf");
+    let parent = base.join("parent");
+    for repo in [&leaf, &parent] {
+        fs::create_dir(repo).unwrap();
+        exec(repo, &["init", "--quiet"]);
+    }
+    let first = commit(&leaf, "{}");
+    let second = commit(&leaf, r#"{:paths ["alt"]}"#);
+    let url = "https://github.com/example/leaf.git";
+    let parent_sha = commit(
+        &parent,
+        &format!(r#"{{:deps {{io.github.example/leaf {{:sha "{first}"}}}}}}"#),
+    );
+    // Seed two bare repositories without contacting the inferred remote.
+    let cache = Cache {
+        directory: base.join("cache"),
+        offline: true,
+    };
+    for (src, remote) in [(&leaf, url), (&parent, parent.to_str().unwrap())] {
+        let key = format!("{:x}", Sha256::digest(remote.as_bytes()));
+        let dir = cache.directory.join(key);
+        fs::create_dir_all(&dir).unwrap();
+        exec(
+            &dir,
+            &["clone", "--bare", src.to_str().unwrap(), "repo.git"],
+        );
+    }
+    let project = parse(&format!(
+        r#"{{
+      :deps {{demo/parent {{:git/url "{}" :git/sha "{parent_sha}"}}}}
+      :aliases {{:dev {{:override-deps {{io.github.example/leaf {{:git/sha "{second}"}}}}}}}}
+    }}"#,
+        parent.display()
+    ))
+    .unwrap();
+    for (aliases, expected) in [(vec![], first), (vec![Value::keyword("dev")], second)] {
+        let layers = Layers {
+            project: project.clone(),
+            ..Default::default()
+        };
+        let (basis, _) =
+            Basis::from_layers_with_cache(base, None, layers, &aliases, Some(&cache)).unwrap();
+        assert_eq!(
+            basis.graph.libraries["io.github.example/leaf"]
+                .revision
+                .as_ref(),
+            Some(&expected)
+        );
+    }
+}

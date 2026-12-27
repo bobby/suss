@@ -104,7 +104,7 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
     if !matches!(cmd, args::Command::CompileProject { .. }) {
         configure_cache(&flags, None, std::path::Path::new("."));
     }
-    let paths = project::prepare(&flags, &mut cmd).unwrap_or_else(|e| {
+    let (paths, resolution) = project::prepare(&flags, &mut cmd).unwrap_or_else(|e| {
         eprintln!("Error loading config: {e}");
         std::process::exit(1)
     });
@@ -127,10 +127,10 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
             run_file(paths, &path, fuel, compile_fuel);
         }
         args::Command::CompileFile { browser, source, world_wit, wit_world, src_paths: _, exports, imports, output, optimize, compile_fuel } => {
-            compile_source(browser, Some(&source), None, &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
+            compile_source(&resolution, browser, Some(&source), None, &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
         }
         args::Command::Main { namespace, args } => {
-            let wasm = build_main(None, &namespace, &paths, None);
+            let wasm = build_main(&resolution, None, &namespace, &paths, None);
             component::run_main(&namespace, &wasm, &args);
         }
         args::Command::CompileMain {
@@ -145,7 +145,7 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
                 eprintln!("Compilation error: --optimize doesn't support --main command components yet");
                 std::process::exit(1);
             }
-            let wasm = build_main(source.as_deref(), &namespace, &paths, compile_fuel);
+            let wasm = build_main(&resolution, source.as_deref(), &namespace, &paths, compile_fuel);
             if let Err(e) = build_cache::write_output(std::path::Path::new(&output), &wasm) {
                 eprintln!("Error writing output file '{output}': {e}");
                 std::process::exit(1);
@@ -154,7 +154,7 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
             println!("Run with: suss run {output}");
         }
         args::Command::CompileNamespace { browser, namespace, src_paths: _, world_wit, wit_world, exports, imports, output, optimize, compile_fuel } => {
-            compile_source(browser, None, Some(&namespace), &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
+            compile_source(&resolution, browser, None, Some(&namespace), &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
         }
         args::Command::CompileProject { browser, world, config_path, optimize, compile_fuel, check } => {
             compile_project(browser, &flags, world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
@@ -262,6 +262,7 @@ fn run_file(paths: Vec<PathBuf>, path: &str, fuel: Option<u64>, compile_fuel: Op
 
 /// Compile native file or namespace input through the shared portable pipeline.
 fn compile_source(
+    resolution: &str,
     browser: bool,
     source_path: Option<&str>,
     namespace: Option<&str>,
@@ -305,6 +306,8 @@ fn compile_source(
             None => "none".to_owned(),
         };
         let request = compile_request(&[
+            ("resolution", resolution.into()),
+            ("retention", project::Retention { tree_shake: prune_core.unwrap_or(browser), ..Default::default() }.key()),
             ("mode", if namespace.is_some() { "namespace" } else { "file" }.into()),
             ("source", source_path.unwrap_or_default().into()),
             ("namespace", namespace.unwrap_or_default().into()),
@@ -394,6 +397,7 @@ fn compile_source(
 
 /// Direct and on-disk commands share resolution, compilation and cache keys.
 fn build_main(
+    resolution: &str,
     source: Option<&str>,
     namespace: &str,
     paths: &[PathBuf],
@@ -409,6 +413,8 @@ fn build_main(
         };
         let request = compile_request(&[
             ("mode", "main".into()),
+            ("resolution", resolution.into()),
+            ("retention", project::Retention::default().key()),
             ("source", format!("{path:?}")),
             ("namespace", namespace.into()),
             ("src", format!("{paths:?}")),
@@ -448,15 +454,15 @@ fn compile_project(
     let config_path = config_path.unwrap_or("deps.sus");
 
     let load = || {
-        let mut config = project::load_config(Path::new(config_path), flags)?;
+        let (mut config, resolution) = project::load_config(Path::new(config_path), flags)?;
         if browser {
             for world in config.worlds.values_mut() {
                 world.browser = true;
             }
         }
-        Ok::<_, String>(config)
+        Ok::<_, String>((config, resolution))
     };
-    let config = match load() {
+    let (config, resolution) = match load() {
         Ok(cfg) => cfg,
         Err(e) => {
             eprintln!("Error loading config '{}': {}", config_path, e);
@@ -520,8 +526,15 @@ fn compile_project(
                 }
             }
         };
+        let retention = config.worlds.iter()
+            .filter(|(name, _)| world.is_none_or(|selected| selected == name.as_str()))
+            .map(|(name, w)| (name, project::Retention {
+                tree_shake: prune_core.unwrap_or(w.browser), ..Default::default()
+            }.key())).collect::<std::collections::BTreeMap<_, _>>();
         let request = compile_request(&[
             ("mode", "project".into()),
+            ("resolution", resolution.clone()),
+            ("retention", serde_json::to_string(&retention).map_err(|e| e.to_string())?),
             ("config", config_path.into()),
             ("basis", project::cache_key(flags)),
             ("roots", format!("{:?}", config.src_paths)),
@@ -534,8 +547,12 @@ fn compile_project(
         build_cache::builds::reuse_or_build(&request, || {
             // Reload under recording, so the manifest holds exactly the
             // configuration this build used; outputs follow the same one.
-            config = load()
+            let (fresh, current) = load()
                 .map_err(|error| format!("Error loading config '{config_path}': {error}"))?;
+            if current != resolution {
+                return Err("Project resolution changed during compilation, retry the build".to_owned());
+            }
+            config = fresh;
             suss_cli::portable_project::compile_project_with_core_policy(&config, world, compile_fuel, optimize, prune_core)
         })
         .map(|(outputs, _)| outputs)

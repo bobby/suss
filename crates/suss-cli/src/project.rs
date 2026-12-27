@@ -160,14 +160,30 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
     Ok(result)
 }
 
-pub fn load_config(path: &Path, flags: &GlobalFlags) -> Result<SussConfig, String> {
-    let project = Project::discover(Path::new("."), Some(path))?;
-    resolve(project, flags)?
-        .1
-        .ok_or("missing project configuration".into())
+// File bytes and lookup probes are tracked by the compiler. This identifies
+// the ordered resolution that gave those inputs their library ownership.
+fn resolution_key(basis: &Basis) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let bytes = serde_json::to_vec(&(
+        "suss",
+        &basis.roots,
+        &basis.graph.libraries,
+        &basis.graph.trace,
+    ))
+    .map_err(|e| e.to_string())?;
+    Ok(format!("{:x}", Sha256::digest(bytes)))
 }
 
-pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, String> {
+pub fn load_config(path: &Path, flags: &GlobalFlags) -> Result<(SussConfig, String), String> {
+    let project = Project::discover(Path::new("."), Some(path))?;
+    let (basis, config) = resolve(project, flags)?;
+    Ok((
+        config.ok_or("missing project configuration")?,
+        resolution_key(&basis)?,
+    ))
+}
+
+pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, String), String> {
     let explicit = flags.config.as_deref();
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     match cmd {
@@ -186,13 +202,13 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
                     .into_string()
                     .map_err(|_| "non-UTF8 project path")?,
             );
-            return Ok(vec![]);
+            return Ok(Default::default());
         }
         Command::Help
         | Command::Version
         | Command::Doctor
         | Command::Run { .. }
-        | Command::Cache { .. } => return Ok(vec![]),
+        | Command::Cache { .. } => return Ok(Default::default()),
         _ => (),
     }
     let project = Project::discover(&cwd, explicit.map(Path::new))?;
@@ -236,7 +252,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
         }
         _ => (),
     }
-    Ok(basis.paths())
+    Ok((basis.paths(), resolution_key(&basis)?))
 }
 
 fn inspect(
@@ -344,4 +360,50 @@ fn inspect(
         }
     }
     Ok(())
+}
+
+// Link-only inputs never belong to source acquisition or compiled unit keys.
+// The existing emitter supplies an empty keep set until explicit roots land.
+#[derive(Default)]
+pub struct Retention<'a> {
+    pub tree_shake: bool,
+    pub vars: std::collections::BTreeSet<&'a str>,
+    pub namespaces: std::collections::BTreeSet<&'a str>,
+}
+
+impl Retention<'_> {
+    pub fn key(&self) -> String {
+        serde_json::to_string(&(self.tree_shake, &self.vars, &self.namespaces))
+            .expect("boolean and string sets are serializable")
+    }
+}
+
+#[test]
+fn final_link_identity_separates_retention_from_resolution() {
+    let basis = Basis::project(Path::new("."), None, vec![]).unwrap();
+    let units = resolution_key(&basis).unwrap();
+    let request = |policy: &Retention| {
+        super::compile_request(&[
+            ("resolution", resolution_key(&basis).unwrap()),
+            ("retention", policy.key()),
+        ])
+    };
+    let mut policy = Retention {
+        tree_shake: true,
+        vars: ["a/x", "b/y"].into(),
+        namespaces: ["c", "d"].into(),
+    };
+    let original = request(&policy);
+    policy.vars = ["b/y", "a/x", "b/y"].into();
+    policy.namespaces = ["d", "c"].into();
+    assert_eq!(request(&policy), original);
+    policy.vars.remove("a/x");
+    assert_ne!(request(&policy), original);
+    policy.vars.insert("a/x");
+    policy.namespaces.insert("e");
+    assert_ne!(request(&policy), original);
+    policy.namespaces.remove("e");
+    policy.tree_shake = false;
+    assert_ne!(request(&policy), original);
+    assert_eq!(resolution_key(&basis).unwrap(), units);
 }
