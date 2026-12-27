@@ -386,3 +386,38 @@ fn new_projects_run_in_clean_directories() {
         }
     }
 }
+
+#[test]
+fn editor_index_selects_suss_and_missing_tools_leave_settings_alone() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    for directory in ["src", ".lsp", ".clj-kondo"] {
+        fs::create_dir(root.join(directory)).unwrap();
+    }
+    for file in ["deps.edn", ".lsp/config.edn", ".clj-kondo/config.edn"] {
+        fs::write(root.join(file), "{}").unwrap();
+    }
+    fs::write(root.join("src/shared.cljc"),
+        "(ns shared)\n(def value #?(:suss 42 :clj missing-on-clj :cljs js/alert))").unwrap();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .env("PATH", root)
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let index = cli(&["analyze", "-n", "shared", "--index", "edn"]);
+    success(&index);
+    let report = String::from_utf8(index.stdout).unwrap();
+    assert!(report.contains("value") && !report.contains("missing-on-clj"));
+    for tool in ["clj-kondo", "clojure-lsp", "cljfmt"] {
+        let result = cli(&["lint", "--tool", tool, "src/shared.cljc"]);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains(&format!("Install {tool}")));
+    }
+    for file in [".lsp/config.edn", ".clj-kondo/config.edn"] {
+        assert_eq!(fs::read_to_string(root.join(file)).unwrap(), "{}");
+    }
+}

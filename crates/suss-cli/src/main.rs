@@ -6,6 +6,7 @@ mod args;
 mod build_tasks;
 mod test_runner;
 mod compatibility;
+mod editor;
 mod project;
 use std::path::PathBuf;
 #[cfg(not(target_family = "wasm"))]
@@ -176,7 +177,8 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
             compile_project(browser, &flags, build.as_deref(), world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
         }
         args::Command::Cache { action } => cache_command(action),
-        args::Command::Analyze { imports, world: _, file, namespace, src_paths: _, emit, pretty, compile_fuel } => {
+        args::Command::Lint { .. } | args::Command::Analyze { index: Some(_), .. } => (),
+        args::Command::Analyze { index: None, imports, world: _, file, namespace, src_paths: _, emit, pretty, compile_fuel } => {
             analyze_command(&imports, file.as_deref(), namespace.as_deref(), &paths, emit, pretty, compile_fuel);
         }
         args::Command::Run { build, component_path, invoke, command_mode, args, grants, http, optimize } => {
