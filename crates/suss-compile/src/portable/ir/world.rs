@@ -49,7 +49,8 @@ impl Graph {
                 // Extensions through a cell or a computed receiver are roots.
                 Nominal {
                     operation:
-                        N::CoreDescriptor
+                        N::Descriptor(_)
+                        | N::CoreDescriptor
                         | N::CoreStaticsDescriptor
                         | N::CoreConstructibleDescriptor
                         | N::CoreClosedDescriptor
@@ -57,7 +58,7 @@ impl Graph {
                     ..
                 } => {}
                 Nominal {
-                    operation: N::InlineMarker | N::Set | N::ObjectSet,
+                    operation: N::InlineMarker | N::Marker | N::Set | N::ObjectSet,
                     arguments,
                 } if matches!(
                     defs[arguments[0].0],

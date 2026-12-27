@@ -37,6 +37,20 @@ fn discard(hir: &mut Hir, required: &BTreeSet<String>) -> Result<bool, Diagnosti
             }
             Ok(changed)
         }
+        // A type declaration evaluates its class in a local, publishes
+        // the class and constructor, then returns that local. Its method
+        // bodies and the binding initializer are never discarded here.
+        Expression::Let { bindings, body }
+            if bindings.len() == 1
+                && matches!(
+                    &*body.kind, Expression::Do(items) if matches!(
+                        items.last().map(|item| &*item.kind),
+                        Some(Expression::Local(id)) if *id==bindings[0].id
+                    )
+                ) =>
+        {
+            stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || discard(body, required))
+        }
         Expression::Definition {
             result,
             global,

@@ -33,6 +33,8 @@ const CASES: &[(&str, &str, i64)] = &[
     ("after", "(g-after)", 2),
     ("self", "(self-count 1000)", 1),
     ("lib", "(lib/twice 21)", 42),
+    ("protocol", "(let [read-fn read-item] (read-fn (Item. 42)))", 42),
+    ("var-metadata", "(:answer (meta (var annotated)))", 42),
 ];
 
 #[test]
@@ -49,6 +51,10 @@ fn check_direct_links(flags: &[&str]) {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join("lib.sus"), LIB).unwrap();
     let mut app = format!("(ns app (:require [lib]))\n{DEFINITIONS}\n");
+    app.push_str("(defprotocol ReadItem (read-item [item]))
+        (deftype Item [value] ReadItem (read-item [this] value))
+        (deftype ^:private UnusedItem [] ReadItem (read-item [this] 100))
+        (def ^{:answer 42} annotated 0)\n");
     for (name, source, _) in CASES {
         app.push_str(&format!("(defn case-{name} [n] {source})\n"));
     }
@@ -65,6 +71,8 @@ fn check_direct_links(flags: &[&str]) {
     // Calls between user functions import each other's entries.
     let component = std::fs::read(root.path().join("app.wasm")).unwrap();
     assert!(component.windows(10).any(|bytes| bytes == b"suss.slot."), "no direct links");
+    let dead = b"app/UnusedItem";
+    assert_eq!(component.windows(dead.len()).any(|bytes| bytes == dead), flags.is_empty());
     for (name, source, expected) in CASES {
         let output = Command::new(env!("CARGO_BIN_EXE_suss"))
             .current_dir(root.path())
