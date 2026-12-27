@@ -30,6 +30,7 @@ pub struct HttpRequest {
 #[derive(Debug)]
 pub enum Command {
     Doctor,
+    MainMode(Vec<String>),
     Basis { json: bool, namespace: Option<String> },
     Main { namespace: String, args: Vec<String> },
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
@@ -143,6 +144,10 @@ pub enum AnalyzeEmit {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct GlobalFlags {
     pub config: Option<String>,
+    pub aliases: Vec<String>,
+    pub extra: Option<String>,
+    pub repro: bool,
+    pub clojure_user: bool,
     pub expansion_fuel: Option<u64>,
     pub build_dir: Option<String>,
     pub no_cache: bool,
@@ -158,7 +163,7 @@ fn parse_command(parser: lexopt::Parser) -> Result<Command, lexopt::Error> {
     parse_invocation(parser).map(|(_, command)| command)
 }
 
-fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlags, Command), lexopt::Error> {
+pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlags, Command), lexopt::Error> {
     let mut flags = GlobalFlags::default();
     let mut fuel = None;
     let mut compile_fuel = None;
@@ -166,6 +171,25 @@ fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlags, Command)
     // expressions or `run` arguments) are never mistaken for them.
     let command = loop {
         match parser.next()? {
+            Some(Short('S')) => match parser.value()?.string()?.as_str() {
+                "repro" => flags.repro = true,
+                "deps" => flags.extra = Some(parser.value()?.string()?),
+                other => return Err(format!("unsupported -S option: {other}").into()),
+            },
+            Some(Long("clojure-user")) => flags.clojure_user = true,
+            Some(Short(mode @ ('A' | 'M'))) => {
+                if let Some(value) = parser.optional_value() {
+                    let value = value.string()?;
+                    let aliases = value.strip_prefix(':').ok_or("expected :alias after -A or -M")?;
+                    for name in aliases.split(':') {
+                        if name.is_empty() { return Err("empty alias name".into()); }
+                        flags.aliases.push(name.to_owned());
+                    }
+                }
+                if mode == 'M' {
+                    break Command::MainMode(parser.raw_args()?.map(|arg| arg.string()).collect::<Result<_, _>>()?);
+                }
+            }
             Some(Long("config")) => flags.config = Some(parser.value()?.string()?),
             Some(Long("build-dir")) => flags.build_dir = Some(parser.value()?.string()?),
             Some(Long("expansion-fuel")) => flags.expansion_fuel = Some(parser.value()?.parse()?),
@@ -683,6 +707,11 @@ OPTIONS:
     -V, --version   Print version information
 
 GLOBAL OPTIONS (before the command):
+    -A:dev:test         Select project aliases for a Suss command
+    -M:dev:test         Apply alias main options and pass remaining arguments
+    -Sdeps <EDN|FILE>   Overlay project data
+    -Srepro             Omit all user configuration
+    --clojure-user      Also include ~/.clojure/deps.edn
     --config <FILE>     Select deps.edn or a legacy project before the command
     --build-dir <DIR>   Persistent build directory (default: SUSS_BUILD_DIR, then a
                         project's :build-dir, then target/suss beside the nearest

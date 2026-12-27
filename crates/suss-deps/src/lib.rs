@@ -1,4 +1,6 @@
 //! Native project discovery and source identity. No compiler or runtime dependency.
+mod layers;
+pub use layers::{Effective, Layers};
 use serde::Serialize;
 use std::{
     collections::BTreeMap,
@@ -77,6 +79,8 @@ pub struct Basis {
     pub project_root: PathBuf,
     pub manifest: Option<PathBuf>,
     pub data: Manifest,
+    pub args: Manifest,
+    pub selected: Vec<Value>,
     pub roots: Vec<Root>,
 }
 
@@ -90,6 +94,29 @@ impl Basis {
     pub fn from_edn(path: &Path, source: &str) -> Result<Self, String> {
         let data = parse(source)?;
         let base = path.parent().ok_or("missing manifest directory")?;
+        Self::from_layers(
+            base,
+            Some(path),
+            Layers {
+                project: data,
+                ..Default::default()
+            },
+            &[],
+        )
+        .map(|(basis, _)| basis)
+    }
+
+    pub fn from_layers(
+        base: &Path,
+        path: Option<&Path>,
+        layers: Layers,
+        selected: &[Value],
+    ) -> Result<(Self, Vec<String>), String> {
+        let Effective {
+            data,
+            args,
+            warnings,
+        } = layers.resolve(selected)?;
         if let Some(deps) = data.get(&Value::keyword("deps")) {
             let Value::Map(libs) = deps.unmeta() else {
                 return Err(":deps must be a map".into());
@@ -118,9 +145,11 @@ impl Basis {
                 .collect::<Result<Vec<_>, _>>()?,
             _ => return Err(":paths must be a vector".into()),
         };
-        let mut basis = Self::project(base, Some(path), paths)?;
+        let mut basis = Self::project(base, path, paths)?;
         basis.data = data;
-        Ok(basis)
+        basis.args = args;
+        basis.selected = selected.to_vec();
+        Ok((basis, warnings))
     }
 
     pub fn project(
@@ -132,6 +161,8 @@ impl Basis {
             project_root: base.into(),
             manifest: manifest.map(Path::to_owned),
             data: Manifest::new(),
+            args: Manifest::new(),
+            selected: vec![],
             roots: vec![],
         };
         result.replace_paths(paths)?;
@@ -191,12 +222,21 @@ impl Basis {
             roots: &'a [Root],
             source: Option<&'a Source>,
             config_edn: String,
+            argmap_edn: String,
+            aliases: Vec<String>,
         }
         let report = Report {
             project_root: &self.project_root,
             manifest: &self.manifest,
             roots: &self.roots,
             source,
+            argmap_edn: edn::print(&Value::Map(self.args.clone())).map_err(|e| e.to_string())?,
+            aliases: self
+                .selected
+                .iter()
+                .map(edn::print)
+                .collect::<Result<_, _>>()
+                .map_err(|e| e.to_string())?,
             config_edn: edn::print(&Value::Map(self.data.clone())).map_err(|e| e.to_string())?,
         };
         if json {
@@ -217,7 +257,12 @@ mod tests {
         let config = r#"{:other/paths [app/core] :aliases {:dev {:extra-deps {vendor/test {:mvn/version "1"}}}}}"#;
         let basis = Basis::from_edn(path, config).unwrap();
         assert_eq!(basis.paths(), [PathBuf::from("/work/src")]);
-        assert_eq!(basis.data, parse(config).unwrap());
+        assert!(
+            parse(config)
+                .unwrap()
+                .iter()
+                .all(|(k, v)| basis.data.get(k) == Some(v))
+        );
         for input in [
             "",
             "[]",

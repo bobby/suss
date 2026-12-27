@@ -50,6 +50,40 @@ revision. The `config-edn` field preserves the project EDN as canonical text
 so tools can distinguish symbols, keywords and strings even in JSON.
 Inspecting the basis does not compile or initialize source.
 
+### Layers and aliases
+
+Suss combines the default `src` path, optional `~/.clojure/deps.edn` (only
+with `--clojure-user`), `~/.suss/deps.edn`, the project, and `-Sdeps` in
+that order. `-Srepro` skips both user files. The argument to `-Sdeps` can
+be an inline map or a file relative to the invocation directory. Relative
+source paths in the combined configuration use the project directory, or the
+invocation directory when there is no project. Legacy projects do not use
+these layers.
+
+```sh
+suss -A:dev:test basis --format json
+suss -Srepro -Sdeps '{:paths ["shared"]}' analyze -n app.core
+suss -M:dev:test
+suss -M:run
+suss -M -m app.core argument
+```
+
+Use `-A` to select aliases for inspection, analysis or builds. Use `-M`
+to prepend the winning `:main-opts` to a REPL, script, `-m` or `-e`
+invocation. Remaining arguments after the main namespace belong to the
+application. Missing aliases and selected JVM options produce warnings.
+Inactive alias options have no effect.
+
+An alias defined in multiple layers combines fields with later values
+winning. Then selected aliases combine left to right. Extra paths come
+before project paths, preserving first occurrence. Replacement paths and
+dependencies (including legacy alias `:paths` and `:deps`) apply to the
+project layer. Extra dependencies override direct coordinates. The basis
+reports the effective configuration and the alias argument map separately
+in `config-edn` and `argmap-edn`. The argument map retains function execution
+options, defaults and overrides for inspection. Active library coordinates
+still require resolver support.
+
 ## Project compilation
 
 Native `suss compile --config deps.sus` uses the portable source/AOT pipeline.

@@ -110,6 +110,7 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
     });
     match cmd {
         args::Command::Basis { .. } => (),
+        args::Command::MainMode(_) => unreachable!("resolved during project preparation"),
         args::Command::Doctor => {
             if let Err(error) = component::doctor::check() {
                 eprintln!("Host check failed: {error:#}");
@@ -275,7 +276,6 @@ fn compile_source(
 ) {
     #[cfg(not(target_family = "wasm"))]
     let result = (|| -> Result<Vec<u8>, String> {
-        use std::path::Path;
         use suss_reader::Symbol;
         let parse_mappings = |values: &[String], direction: &str| values
             .iter()
@@ -448,7 +448,7 @@ fn compile_project(
     let config_path = config_path.unwrap_or("deps.sus");
 
     let load = || {
-        let mut config = project::load_config(Path::new(config_path))?;
+        let mut config = project::load_config(Path::new(config_path), flags)?;
         if browser {
             for world in config.worlds.values_mut() {
                 world.browser = true;
@@ -523,6 +523,7 @@ fn compile_project(
         let request = compile_request(&[
             ("mode", "project".into()),
             ("config", config_path.into()),
+            ("basis", project::cache_key(flags)),
             ("world", format!("{world:?}")),
             ("compile-fuel", format!("{compile_fuel:?}")),
             ("optimize", opt_key),

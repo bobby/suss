@@ -5,15 +5,109 @@ use suss_compile::SussConfig;
 use suss_deps::{Basis, Project};
 use suss_reader::edn::{self, Value};
 
-fn resolve(project: Project) -> Result<(Basis, Option<SussConfig>), String> {
+use suss_compile::build_cache::inputs;
+use suss_deps::{Layers, Manifest};
+
+fn read_layer(path: &Path) -> Result<Manifest, String> {
+    let source = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    inputs::file(path, source.as_bytes());
+    suss_deps::parse(&source).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn user_paths(flags: &GlobalFlags) -> Vec<PathBuf> {
+    if flags.repro {
+        return Vec::new();
+    }
+    let Some(home) = std::env::home_dir() else {
+        return Vec::new();
+    };
+    let mut paths = vec![];
+    if flags.clojure_user {
+        paths.push(home.join(".clojure/deps.edn"));
+    }
+    paths.push(home.join(".suss/deps.edn"));
+    paths
+}
+
+pub fn cache_key(flags: &GlobalFlags) -> String {
+    use sha2::{Digest, Sha256};
+    let key = format!("{:?}", (&flags.aliases, &flags.extra, user_paths(flags)));
+    format!("{:x}", Sha256::digest(key.as_bytes()))
+}
+
+fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags) -> Result<Basis, String> {
+    let mut layers = Layers::default();
+    for path in user_paths(flags) {
+        inputs::probe(&path);
+        if path
+            .try_exists()
+            .map_err(|e| format!("{}: {e}", path.display()))?
+        {
+            layers.user.push(read_layer(&path)?);
+        }
+    }
+    if let Some(path) = manifest {
+        layers.project = read_layer(path)?;
+    }
+    if let Some(extra) = &flags.extra {
+        layers.extra = if extra.trim_start().starts_with('{') {
+            suss_deps::parse(extra).map_err(|e| format!("-Sdeps: {e}"))?
+        } else {
+            read_layer(Path::new(extra))?
+        };
+    }
+    let selected = flags
+        .aliases
+        .iter()
+        .map(|a| Value::keyword(a))
+        .collect::<Vec<_>>();
+    let (basis, warnings) = Basis::from_layers(base, manifest, layers, &selected)
+        .map_err(|e| format!("{}: {e}", manifest.unwrap_or(base).display()))?;
+    for message in warnings {
+        eprintln!("Warning: {message}")
+    }
+    Ok(basis)
+}
+
+fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
+    let mut args = vec![];
+    if let Some(opts) = basis.args.get(&Value::keyword("main-opts")) {
+        let Value::Vector(opts) = opts else {
+            return Err(":main-opts must be a vector of strings".into());
+        };
+        for arg in opts {
+            let Value::String(s) = arg else {
+                return Err(":main-opts must contain strings".into());
+            };
+            args.push(s.clone());
+        }
+    }
+    args.extend_from_slice(tail);
+    let (flags, cmd) = crate::args::parse_invocation(lexopt::Parser::from_args(args))
+        .map_err(|e| e.to_string())?;
+    if flags != GlobalFlags::default()
+        || !matches!(
+            cmd,
+            Command::Main { .. }
+                | Command::Eval { .. }
+                | Command::Repl { .. }
+                | Command::RunFile { .. }
+        )
+    {
+        return Err("-M expects -m, -e, a script or a REPL invocation".into());
+    }
+    Ok(cmd)
+}
+
+fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussConfig>), String> {
     match project {
-        Project::Defaults(base) => Ok((Basis::project(&base, None, vec![base.join("src")])?, None)),
+        Project::Defaults(base) => Ok((layered(&base, None, flags)?, None)),
         Project::Edn(path) => {
-            let source =
-                std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-            suss_compile::build_cache::inputs::file(&path, source.as_bytes());
-            let basis =
-                Basis::from_edn(&path, &source).map_err(|e| format!("{}: {e}", path.display()))?;
+            let basis = layered(
+                path.parent().ok_or("missing manifest directory")?,
+                Some(&path),
+                flags,
+            )?;
             let options = ["worlds", "build-dir", "optimize"]
                 .into_iter()
                 .filter_map(|key| {
@@ -30,6 +124,9 @@ fn resolve(project: Project) -> Result<(Basis, Option<SussConfig>), String> {
             Ok((basis, Some(config)))
         }
         Project::Legacy(path) => {
+            if !flags.aliases.is_empty() || flags.extra.is_some() || flags.clojure_user {
+                return Err("Clojure configuration layers require deps.edn instead of a legacy deps.sus project".into());
+            }
             let config = SussConfig::load(&path).map_err(|e| format!("{}: {e}", path.display()))?;
             if !config.deps.is_empty() {
                 return Err("Published project dependency loading remains unimplemented; project :deps cannot be ignored".into());
@@ -40,9 +137,9 @@ fn resolve(project: Project) -> Result<(Basis, Option<SussConfig>), String> {
     }
 }
 
-pub fn load_config(path: &Path) -> Result<SussConfig, String> {
+pub fn load_config(path: &Path, flags: &GlobalFlags) -> Result<SussConfig, String> {
     let project = Project::discover(Path::new("."), Some(path))?;
-    resolve(project)?
+    resolve(project, flags)?
         .1
         .ok_or("missing project configuration".into())
 }
@@ -76,7 +173,10 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
         _ => (),
     }
     let project = Project::discover(&cwd, explicit.map(Path::new))?;
-    let (mut basis, config) = resolve(project)?;
+    let (mut basis, config) = resolve(project, flags)?;
+    if let Command::MainMode(args) = cmd {
+        *cmd = main_mode(&basis, args)?;
+    }
     super::configure_cache(flags, config.and_then(|c| c.build_dir), &basis.project_root);
     match cmd {
         Command::Analyze { src_paths, .. }

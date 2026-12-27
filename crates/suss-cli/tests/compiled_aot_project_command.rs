@@ -554,58 +554,200 @@ fn project_basis_is_shared_across_commands_from_nested_directories() {
     fs::create_dir_all(&nested).unwrap();
     for (dir, value) in [("first", 41), ("second", 42)] {
         fs::create_dir(root.join(dir)).unwrap();
-        fs::write(root.join(dir).join("dep.cljc"),
-            format!("(ns dep) (def answer #?(:clj 0 :suss {value}))")).unwrap();
+        fs::write(
+            root.join(dir).join("dep.cljc"),
+            format!("(ns dep) (def answer #?(:clj 0 :suss {value}))"),
+        )
+        .unwrap();
     }
     fs::create_dir(root.join("app")).unwrap();
-    fs::write(root.join("app/main.sus"), "(ns main (:require [dep :as d])) (defn answer [] d/answer)").unwrap();
-    fs::write(root.join("app/entry.sus"), "(ns entry (:require [dep :as d])) (defn -main [] (wasi.cli/exit-with-code d/answer))").unwrap();
-    fs::write(root.join("api.wit"), "package example:app; world api { export answer: func() -> u32; }").unwrap();
+    fs::write(
+        root.join("app/main.sus"),
+        "(ns main (:require [dep :as d])) (defn answer [] d/answer)",
+    )
+    .unwrap();
+    fs::write(
+        root.join("app/entry.sus"),
+        "(ns entry (:require [dep :as d])) (defn -main [] (wasi.cli/exit-with-code d/answer))",
+    )
+    .unwrap();
+    fs::write(
+        root.join("api.wit"),
+        "package example:app; world api { export answer: func() -> u32; }",
+    )
+    .unwrap();
     let manifest = |dir: &str| {
-        fs::write(root.join("deps.edn"), r#"{:paths ["app" "DIR" "./DIR" "missing"]
+        fs::write(
+            root.join("deps.edn"),
+            r#"{:paths ["app" "DIR" "./DIR" "missing"]
           :suss/worlds {:api {:namespace main :wit "api.wit" :output "app.wasm"
-                              :exports {"answer" main/answer}}}}"#.replace("DIR", dir)).unwrap();
+                              :exports {"answer" main/answer}}}}"#
+                .replace("DIR", dir),
+        )
+        .unwrap();
     };
     manifest("first");
-    let cli = |args:&[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(&nested).args(args).output().unwrap()
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(&nested)
+            .args(args)
+            .output()
+            .unwrap()
     };
-    let ok = |args:&[&str]| {
-        let out=cli(args);
+    let ok = |args: &[&str]| {
+        let out = cli(args);
         success(&out);
         String::from_utf8(out.stdout).unwrap()
     };
-    let inspect = ["basis","--format","json","-n","dep"];
+    let inspect = ["basis", "--format", "json", "-n", "dep"];
     let first = ok(&inspect);
-    let at_root = Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root).args(inspect).output().unwrap();
-    assert_eq!(at_root.stdout,first.as_bytes());
-    let report:serde_json::Value=serde_json::from_str(&first).unwrap();
-    assert_eq!(report["source"]["relative-path"],"dep.cljc");
-    assert_eq!(report["roots"].as_array().unwrap().len(),3);
+    let at_root = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(root)
+        .args(inspect)
+        .output()
+        .unwrap();
+    assert_eq!(at_root.stdout, first.as_bytes());
+    let report: serde_json::Value = serde_json::from_str(&first).unwrap();
+    assert_eq!(report["source"]["relative-path"], "dep.cljc");
+    assert_eq!(report["roots"].as_array().unwrap().len(), 3);
     let expr = "(require '[dep :as d])\nd/answer\n";
-    fs::write(nested.join("script.sus"),expr).unwrap();
-    for args in [&["-e",expr][..], &["script.sus"]] {
-        assert_eq!(ok(args).trim(),"41");
+    fs::write(nested.join("script.sus"), expr).unwrap();
+    for args in [&["-e", expr][..], &["script.sus"]] {
+        assert_eq!(ok(args).trim(), "41");
     }
-    let mut repl=Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(&nested).arg("repl")
-        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
-    repl.stdin.take().unwrap().write_all(expr.as_bytes()).unwrap();
-    let out=repl.wait_with_output().unwrap();
+    let mut repl = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(&nested)
+        .arg("repl")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    repl.stdin
+        .take()
+        .unwrap()
+        .write_all(expr.as_bytes())
+        .unwrap();
+    let out = repl.wait_with_output().unwrap();
     success(&out);
-    assert!(String::from_utf8_lossy(&out.stdout).ends_with("41\n"),"{out:?}");
-    assert!(ok(&["analyze","-n","dep","--emit","forms"]).contains("41"));
-    assert!(ok(&["analyze","-n","dep","--src","../../second","--emit","forms"]).contains("42"));
-    assert_eq!(cli(&["-m","entry"]).status.code(),Some(41));
+    assert!(
+        String::from_utf8_lossy(&out.stdout).ends_with("41\n"),
+        "{out:?}"
+    );
+    assert!(ok(&["analyze", "-n", "dep", "--emit", "forms"]).contains("41"));
+    assert!(
+        ok(&[
+            "analyze",
+            "-n",
+            "dep",
+            "--src",
+            "../../second",
+            "--emit",
+            "forms"
+        ])
+        .contains("42")
+    );
+    assert_eq!(cli(&["-m", "entry"]).status.code(), Some(41));
     ok(&["check"]);
     ok(&["compile"]);
-    let invoke=["run","../../app.wasm","--invoke","answer"];
-    assert_eq!(ok(&invoke).trim(),"41");
+    let invoke = ["run", "../../app.wasm", "--invoke", "answer"];
+    assert_eq!(ok(&invoke).trim(), "41");
     manifest("second");
-    assert_ne!(ok(&inspect),first);
+    assert_ne!(ok(&inspect), first);
     ok(&["compile"]);
-    assert_eq!(ok(&invoke).trim(),"42");
+    assert_eq!(ok(&invoke).trim(), "42");
     manifest("first");
-    fs::write(root.join("app/dep.sus"),"(ns dep)").unwrap();
+    fs::write(root.join("app/dep.sus"), "(ns dep)").unwrap();
     assert!(!cli(&inspect).status.success());
     assert!(!cli(&["compile"]).status.success());
+}
+
+#[test]
+fn project_basis_layers_user_extra_and_selected_aliases() {
+    use std::fs;
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path().canonicalize().unwrap();
+    for (name, contents) in [
+        (".clojure", r#"{:aliases {:dev {:extra-paths ["clj"]}}}"#),
+        (".suss", r#"{:aliases {:dev {:main-opts ["-e" "17"]}}}"#),
+    ] {
+        fs::create_dir(root.join(name)).unwrap();
+        fs::write(root.join(name).join("deps.edn"), contents).unwrap();
+    }
+    fs::write(
+        root.join("deps.edn"),
+        r#"{:paths ["app"]
+        :aliases {:test {:extra-paths ["test"] :jvm-opts ["-Xmx1g"]}
+                  :unused {:extra-deps {demo/lib {:mvn/version "1"}}}}}"#,
+    )
+    .unwrap();
+    fs::write(root.join("more.edn"), r#"{:paths ["extra"]}"#).unwrap();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(&root)
+            .env("HOME", &root)
+            .env("USERPROFILE", &root)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let roots = |args: &[&str]| {
+        let out = cli(args);
+        success(&out);
+        let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        report["roots"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| {
+                Path::new(r["path"].as_str().unwrap())
+                    .strip_prefix(&root)
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        roots(&[
+            "--clojure-user",
+            "-Sdeps",
+            "more.edn",
+            "-A:dev:test",
+            "basis",
+            "--format",
+            "json"
+        ]),
+        ["clj", "test", "extra"].map(std::path::PathBuf::from)
+    );
+    assert_eq!(
+        roots(&[
+            "--clojure-user",
+            "-Srepro",
+            "-A:dev:test",
+            "basis",
+            "--format",
+            "json"
+        ]),
+        ["test", "app"].map(std::path::PathBuf::from)
+    );
+    let out = cli(&["-M:dev"]);
+    success(&out);
+    assert_eq!(out.stdout, b"17\n");
+    let out = cli(&[
+        "-Sdeps",
+        r#"{:aliases {:dev {:main-opts ["-e" "23"]}}}"#,
+        "-M:dev",
+    ]);
+    success(&out);
+    assert_eq!(out.stdout, b"23\n");
+    let out = cli(&["-A:test:missing", "basis"]);
+    success(&out);
+    let warnings = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        warnings.contains(":missing") && warnings.contains(":jvm-opts"),
+        "{warnings}"
+    );
+    let out = cli(&["-A:unused", "basis"]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("demo/lib"));
 }
