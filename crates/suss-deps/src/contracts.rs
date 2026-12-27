@@ -329,7 +329,17 @@ impl Basis {
                 );
             }
         }
-        for (key, value) in effective("suss/builds")? {
+        let builds = effective("suss/builds")?;
+        if builds.keys().any(|key| !matches!(key, Value::Keyword(_))) {
+            return Err(format!(
+                "{}: :suss/builds requires keyword build names",
+                self.manifest
+                    .as_deref()
+                    .unwrap_or(&self.project_root)
+                    .display()
+            ));
+        }
+        for (key, value) in builds {
             let name = edn::print(&key).map_err(|e| e.to_string())?;
             let opts = map(&value, &name)?;
             let Some(wit) = opts.get(&Value::keyword("wit")) else {
@@ -606,6 +616,13 @@ mod tests {
             .unwrap();
         }
         let builds = r#"{:suss/builds {:a {:wit "one.wit" :wit-world "app"} :b {:wit "two.wit" :wit-world "provider"}}}"#;
+        let collision = r#"{:suss/wit {demo/wit {:local/root "one.wit"}}
+          :suss/builds {demo {:wit "two.wit"} :later {:wit demo/wit}}}"#;
+        assert!(
+            inspect(collision)
+                .unwrap_err()
+                .contains("keyword build names")
+        );
         let err = inspect(builds).unwrap_err();
         assert!(err.contains("one.wit") && err.contains("two.wit"), "{err}");
         inspect(&builds.replace("two.wit", "./one.wit")).unwrap();
