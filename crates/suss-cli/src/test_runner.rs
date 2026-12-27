@@ -257,7 +257,7 @@ fn execute(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Result
     }
     let source = req.script(names)?;
     let result =
-        super::evaluate_source(paths.to_vec(), &source, None, None, req.compile_fuel, None)?;
+        super::evaluate_source(paths.to_vec(), &source, None, None, req.compile_fuel, None, true)?;
     edn::from_str(&result).map_err(|e| format!("invalid test results: {e}"))
 }
 
