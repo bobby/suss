@@ -4,6 +4,8 @@ use adapters::*;
 mod adapters;
 #[cfg(suss_host)]
 pub mod driver;
+#[cfg(suss_host)]
+mod runtime;
 mod component;
 pub(crate) mod prune;
 pub(crate) mod link;

@@ -235,12 +235,13 @@ fn compile_main_source(
         super::prune::specialize(&mut fragments, &mut [], [&run, &exit].into_iter(), link)
             .map_err(|e| e.to_string())?;
     }
-    portable::command::component_with_exit(
+    let bytes = portable::command::component_with_exit(
         &fragments,
         &Symbol::namespaced(&entry, "run"),
         &Symbol::namespaced("wasi.cli", "exit-with-code"),
     )
-    .map_err(|error| error.to_string())
+    .map_err(|error| error.to_string())?;
+    if link.enabled() { super::runtime::specialize(bytes) } else { Ok(bytes) }
 }
 
 /// Resolve one namespace source and validate its declaration before constructing
@@ -420,10 +421,16 @@ pub(crate) fn compile_inputs_with_options(
         ));
     }
     let opt_config = requested.filter(|_| !separate);
-    let finish = |bytes| match requested.filter(|_| options.browser) {
-        Some(config) => portable::aot::optimize::browser::finish(bytes, config, separate)
-            .map_err(CompileError::Component),
-        None => Ok(bytes),
+    let finish = |bytes| {
+        // Binaryen already eliminates unreachable functions after merging.
+        let bytes = if options.link.enabled() && opt_config.is_none() {
+            super::runtime::specialize(bytes).map_err(CompileError::Component)?
+        } else { bytes };
+        match requested.filter(|_| options.browser) {
+            Some(config) => portable::aot::optimize::browser::finish(bytes, config, separate)
+                .map_err(CompileError::Component),
+            None => Ok(bytes),
+        }
     };
     let standalone_owned = options.async_imports.is_empty()
         && portable::aot::has_owned_async_exports(&resolve, world)

@@ -43,6 +43,7 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
     .unwrap();
     let engine = suss_test_support::engine();
     let mut sizes = vec![];
+    let mut runtime_sizes = vec![];
     for (tree_shake, keep) in [(false, false), (true, false), (true, true)] {
         let mut link = LinkOptions {
             tree_shake: tree_shake.then_some(true),
@@ -60,6 +61,16 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
         let bytes =
             compile_file_with_options(&source, &wit, Some("api"), &[dir.path().into()], &options)
                 .unwrap();
+        let runtime = wasmparser::Parser::new(0)
+            .parse_all(&bytes)
+            .find_map(|payload| match payload.unwrap() {
+                wasmparser::Payload::ModuleSection {
+                    unchecked_range, ..
+                } => Some(unchecked_range.end - unchecked_range.start),
+                _ => None,
+            })
+            .unwrap();
+        runtime_sizes.push(runtime);
         let manifests = input_source_manifests(&bytes).unwrap();
         assert!(
             manifests
@@ -96,5 +107,6 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
         sizes.push(bytes.len());
     }
     eprintln!("core only, whole program, explicit retention (bytes): {sizes:?}");
+    assert!(runtime_sizes[1] < runtime_sizes[0], "{runtime_sizes:?}");
     assert!(sizes[1] < sizes[0], "{sizes:?}");
 }

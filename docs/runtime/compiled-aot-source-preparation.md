@@ -227,3 +227,11 @@ path from a root, with source byte ranges and the original unit and value
 indices. A removed publication has reason `removed`. A query without a matching
 publication has no definition entry. Bootstrap paths stop at the importing
 module boundary. Initializer roots include operations whose effects are unknown.
+
+For standalone Runtime modules, the linker follows the assembled modules'
+Runtime imports, component aliases, global function references, direct calls,
+tail calls and function references. It renumbers surviving Runtime functions
+and validates the component again. The recursive types, globals, exception
+tag, memory and numeric data stay shared. Profiling builds with
+`SUSS_FUNCTION_NAMES=1` retain the full Runtime so names remain accurate.
+Merged builds use Binaryen for low-level function elimination.
