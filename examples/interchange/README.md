@@ -93,3 +93,17 @@ suss -Srepro --offline --locked compile --build provider --compile-fuel 10000000
 suss -Srepro --offline -A:inverse compose target/client.wasm --build inverse -o target/inverse.wasm
 suss -Srepro --offline run target/inverse.wasm --invoke run 41
 ```
+
+## Shared CLJC tests
+
+The test alias adds only the test source tree. Use a separate consumer
+directory for its lock because aliases participate in the lock identity.
+
+```sh
+clojure -Srepro -M:test -e "(require 'demo.math-test) (clojure.test/run-tests 'demo.math-test)"
+suss -Srepro --offline -A:test deps update
+suss -Srepro --offline --locked -A:test test --compile-fuel 1000000000
+```
+
+The shared tests cover the dependency and the pure Suss implementation.
+The component runs above exercise generated imports and actual providers.
