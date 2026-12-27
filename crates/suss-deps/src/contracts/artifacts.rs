@@ -326,7 +326,7 @@ mod tests {
         };
         let store = cache.directory.join("oci");
         fs::create_dir_all(&store).unwrap();
-        let wit = "package demo:api; world api { export answer: func() -> u32; }";
+        let wit = "package demo:api; world provider { export answer: func() -> u32; }";
         let provider = super::super::tests::provider(wit);
         let seed = |data: &[u8], kind: &str, ext: &str| {
             let blob = digest(data);
@@ -366,6 +366,9 @@ mod tests {
         let basis = create(&edn);
         basis.write_lock(false).unwrap();
         basis.verify_lock().unwrap();
+        let mut explicit = parse("{:wit demo/api :exports {}}").unwrap();
+        assert!(basis.bind_world(&mut explicit).unwrap().is_some());
+        assert!(matches!(explicit.get(&kw("wit")), Some(Value::String(_))));
         assert_eq!(basis.contracts(false).unwrap().components.len(), 1);
         let wrong = create(&edn.replace(&api, &runtime));
         assert!(

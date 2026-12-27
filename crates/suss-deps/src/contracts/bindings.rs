@@ -320,6 +320,15 @@ impl Basis {
     /// compiler has always consumed. This never loads any provider binary.
     pub fn bind_world(&self, opts: &mut Manifest) -> Result<Option<PathBuf>, String> {
         let Some(ns) = opts.remove(&Value::keyword("bindings")) else {
+            let key = Value::keyword("wit");
+            if let Some(name @ Value::Symbol(_)) = opts.get(&key) {
+                let path = self.binding_path(&symbol(name, ":wit")?)?;
+                opts.insert(
+                    key,
+                    Value::String(path.to_str().ok_or("non-UTF8 WIT path")?.into()),
+                );
+                return Ok(Some(path));
+            }
             return Ok(None);
         };
         let namespace = symbol(&ns, ":bindings")?;
