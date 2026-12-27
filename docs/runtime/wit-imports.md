@@ -65,6 +65,12 @@ suss wit bind --package example/counter --world api --namespace host -o api.edn 
 suss wit inspect app.wasm --namespace host
 ```
 
+Use `suss analyze -n app --world app` to resolve the configured import Vars
+and list them under `:suss/wit-imports` in the analysis document. A single
+project world is selected implicitly. With multiple worlds, select one to
+include its imports. Analysis supplies Runtime declarations without loading
+providers or granting Macro access.
+
 The output describes the package, world, WIT paths, parameters, result,
 documentation and export templates. It is editor data and is never loaded
 as a source namespace. Use `--rename increment=host/step` to preview a rename.

@@ -367,4 +367,33 @@ mod tests {
                 .is_err()
         );
     }
+
+    #[test]
+    fn versioned_interfaces_need_distinct_runtime_names() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        fs::create_dir(root.join("deps")).unwrap();
+        for version in ["1.0.0", "2.0.0"] {
+            fs::write(
+                root.join(format!("deps/version-{version}.wit")),
+                format!("package demo:calc@{version}; interface api {{ step: func() -> s64; }}"),
+            )
+            .unwrap();
+        }
+        fs::write(root.join("app.wit"),"package demo:app; world app { import demo:calc/api@1.0.0; import demo:calc/api@2.0.0; }").unwrap();
+        let generate = |renames| Bindings::generate(root, None, "host", &renames);
+        let error = generate(BTreeMap::new()).unwrap_err();
+        assert!(error.contains("collision"), "{error}");
+        let key = "demo:calc/api@2.0.0#step";
+        let bindings = generate(BTreeMap::from([(key.into(), "host.v2/step".into())])).unwrap();
+        assert_eq!(bindings.imports[key].var, "host.v2/step");
+        assert_eq!(
+            bindings.imports[key].interface.as_deref(),
+            Some("demo:calc/api@2.0.0")
+        );
+        assert_eq!(
+            bindings.imports["demo:calc/api@1.0.0#step"].var,
+            "host.api/step"
+        );
+    }
 }
