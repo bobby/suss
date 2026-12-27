@@ -160,8 +160,8 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
             compile_project(browser, &flags, world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
         }
         args::Command::Cache { action } => cache_command(action),
-        args::Command::Analyze { file, namespace, src_paths: _, emit, pretty, compile_fuel } => {
-            analyze_command(file.as_deref(), namespace.as_deref(), &paths, emit, pretty, compile_fuel);
+        args::Command::Analyze { imports, world: _, file, namespace, src_paths: _, emit, pretty, compile_fuel } => {
+            analyze_command(&imports, file.as_deref(), namespace.as_deref(), &paths, emit, pretty, compile_fuel);
         }
         args::Command::Run { component_path, invoke, command_mode, args, grants, http, optimize } => {
             component::run(&component_path, &invoke, command_mode, &args, &grants, http.as_ref(), optimize);
@@ -173,6 +173,7 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
 
 /// Print a file's forms or analysis as EDN (#299).
 fn analyze_command(
+    imports: &[suss_reader::Symbol],
     file: Option<&str>,
     namespace: Option<&str>,
     paths: &[PathBuf],
@@ -181,12 +182,12 @@ fn analyze_command(
     compile_fuel: Option<u64>,
 ) {
     use std::path::Path;
-    use suss_compile::portable_analyze::{Emit, analyze};
+    use suss_compile::portable_analyze::{Emit, analyze_with_imports};
     let emit = match emit {
         args::AnalyzeEmit::Forms => Emit::Forms,
         args::AnalyzeEmit::Hir => Emit::Hir,
     };
-    let document = analyze(file.map(Path::new), namespace, paths, emit, compile_fuel).and_then(|value| {
+    let document = analyze_with_imports(file.map(Path::new), namespace, paths, emit, compile_fuel, imports).and_then(|value| {
         let printed = if pretty {
             suss_reader::edn::print_pretty(&value)
         } else {

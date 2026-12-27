@@ -264,6 +264,9 @@ fn generated_wit_bindings_feed_project_initializers_and_editor_checks() {
     assert!(cli(&bind).status.success());
     let view = fs::read_to_string(root.join("view.edn")).unwrap();
     assert!(view.contains("host/step") && view.contains("host/right"));
+    let analysis = cli(&["analyze", "-n", "app", "--world", "app"]);
+    assert!(analysis.status.success(), "{}", String::from_utf8_lossy(&analysis.stderr));
+    assert!(String::from_utf8_lossy(&analysis.stdout).contains(":suss/wit-imports"));
     let result = cli(&["compile"]);
     assert!(result.status.success(), "{}",String::from_utf8_lossy(&result.stderr));
     execute(&root.join("app.wasm"),42);

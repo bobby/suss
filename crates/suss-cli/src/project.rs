@@ -225,6 +225,28 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
     if let Command::MainMode(args) = cmd {
         *cmd = main_mode(&basis, args)?;
     }
+    if let Command::Analyze { world, imports, .. } = cmd {
+        let worlds = config.as_ref().map(|c| &c.worlds);
+        let selected = match world {
+            Some(name) => Some(
+                worlds
+                    .and_then(|ws| {
+                        ws.iter()
+                            .find(|(key, _)| {
+                                key.trim_start_matches(':') == name.trim_start_matches(':')
+                            })
+                            .map(|(_, world)| world)
+                    })
+                    .ok_or_else(|| format!("unknown analysis world {name}"))?,
+            ),
+            None => worlds
+                .filter(|ws| ws.len() == 1)
+                .and_then(|ws| ws.values().next()),
+        };
+        if let Some(selected) = selected {
+            imports.extend(selected.imports.iter().map(|(_, var)| var.clone()));
+        }
+    }
     super::configure_cache(flags, config.and_then(|c| c.build_dir), &basis.project_root);
     match cmd {
         Command::Analyze { src_paths, .. }
