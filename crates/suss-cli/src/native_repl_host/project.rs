@@ -70,7 +70,7 @@ impl<Out: Write, Err: Write> NativeReplHost<Out, Err> {
                         .count();
                     let revision = origin.root.revision.as_deref().unwrap_or("local");
                     let content = if command == ":source" {
-                        source[form.span].to_owned()
+                        source[form.span.clone()].to_owned()
                     } else if let Some(Kind::String(text)) =
                         rest.first().map(|f| &f.kind).filter(|_| rest.len() > 1)
                     {
