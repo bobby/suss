@@ -31,7 +31,13 @@ pub(crate) struct Source {
     pub root: PathBuf,
     pub version: Option<String>,
     pub digest: Option<String>,
-    pub pom: Option<String>,
+    pub pom: Option<LocalPom>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct LocalPom {
+    pub xml: String,
+    pub manifest: String,
 }
 
 fn request(repo: &str, name: &str) -> Result<Option<Vec<u8>>, String> {
@@ -218,7 +224,10 @@ impl Context<'_> {
         }
         Ok(Source {
             root,
-            pom: Some(model.manifest(true)?),
+            pom: Some(LocalPom {
+                xml: input,
+                manifest: model.manifest(true)?,
+            }),
             digest: None,
             version: None,
         })
