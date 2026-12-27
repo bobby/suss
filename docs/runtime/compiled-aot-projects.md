@@ -308,7 +308,48 @@ The application can declare its contract and provider in `deps.edn`.
   paths and explicit Runtime Var mappings retain their compilation behavior.
 
 These commands inspect wiring. They do not compose or run the declared
-providers. The dependency lock currently covers source dependencies only.
+providers. Remote WIT and component coordinates participate in the
+dependency lock. Local WIT and provider files remain editable build inputs.
+
+### Retrieving prebuilt artifacts
+
+Use `:git/url`, a pinned `:git/sha` and a relative `:deps/root` naming a WIT
+directory or component file. These coordinates in `:suss/wit` and
+`:suss/components` use the verified Git tree without interpreting a foreign
+build manifest. No preparation hook runs.
+
+An OCI coordinate names the registry and repository separately from
+the version tag or immutable manifest digest.
+
+```clojure
+{:suss/wit {demo/api {:oci/repo "registry.example/demo/api" :oci/version "1.0.0"}}
+ :suss/components {demo/service {:oci/repo "registry.example/demo/service"
+                                 :oci/version "2.0.1" :wit demo/api :wit-world "api"}}}
+```
+
+Install ORAS on PATH for online registry access. Configure private
+credentials with ORAS separately. Credentials and URL schemes are
+invalid in the repository field. Use HTTPS. For an isolated local test
+registry on 127.0.0.1 with an explicit port, set
+`SUSS_OCI_LOOPBACK_HTTP=1` to opt into HTTP.
+
+```sh
+oras push registry.example/demo/api:1.0.0 api.wit:application/wit
+oras push registry.example/demo/service:2.0.1 provider.wasm:application/wasm
+suss -Srepro deps lock
+suss -Srepro --locked -P
+suss -Srepro --offline --locked deps check
+```
+
+Each artifact uses a single raw layer. Publish self-contained text WIT
+or an encoded package with its dependencies. Use a Git tree for unpacked
+packages with a deps directory. Multi-layer archives and external layer
+URLs are unsupported. The WIT package version is independent of the
+registry tag. Use `:oci/digest "sha256:…"` to pin a manifest directly.
+For a tag, commit the generated lock before offline use. The lock records
+the manifest and payload digests. `deps update` refreshes tag selections.
+An offline cache miss or changed payload fails. No registry client is
+required for locked offline builds with a populated cache.
 
 ### Composing a deployable component
 

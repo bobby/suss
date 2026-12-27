@@ -1,6 +1,7 @@
 //! Resolve WIT and component types as data. No runtime or foreign build tools.
 use super::*;
 pub mod bindings;
+mod artifacts;
 mod builds;
 mod outputs;
 pub mod composition;
@@ -272,10 +273,8 @@ impl Basis {
             if selected.is_some_and(|target| symbol(&key, ":suss/wit").as_deref() != Ok(target)) {
                 continue;
             }
-            packages.insert(
-                key,
-                local(&self.project_root, map(&value, ":suss/wit")?, ":suss/wit")?,
-            );
+            let name = symbol(&key, ":suss/wit")?;
+            packages.insert(key, self.artifact_path(&name, map(&value, &name)?, true)?);
         }
         Ok(packages)
     }
@@ -303,7 +302,7 @@ impl Basis {
             for (key, value) in effective("suss/components")? {
                 let name = symbol(&key, ":suss/components")?;
                 let coord = map(&value, &name)?;
-                let path = local(&self.project_root, coord, &name)?;
+                let path = self.artifact_path(&name, coord, false)?;
                 let context = format!("{name} at {}", path.display());
                 let bytes = fs::read(&path).map_err(|e| format!("{context}: {e}"))?;
                 if !wasmparser::Parser::is_component(&bytes) {

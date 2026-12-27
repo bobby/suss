@@ -486,7 +486,7 @@ fn inspect(
         Wit(request) => request.run(basis)?,
         Compose(request) => request.run(basis)?,
         Prep => return Err("preparation requires explicit launch".into()),
-        Prefetch => (),
+        Prefetch => basis.prefetch_artifacts()?,
         Lock => basis.write_lock(false)?,
         Update => basis.write_lock(true)?,
         Verify => basis.verify_lock()?,
