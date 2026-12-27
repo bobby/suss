@@ -238,17 +238,40 @@ impl Basis {
         Err(format!("no resource named {}", name.display()))
     }
 
+    /// Use the resolver's root index when roots overlap or contain symlinks.
+    pub fn origin_at(&self, index: usize, relative: &Path) -> Result<Source, String> {
+        let root = self.roots.get(index).ok_or("invalid source root index")?;
+        if relative.as_os_str().is_empty()
+            || relative
+                .components()
+                .any(|c| !matches!(c, std::path::Component::Normal(_)))
+        {
+            return Err("expected a relative namespace path".into());
+        }
+        Ok(Source {
+            root: root.clone(),
+            relative_path: relative.into(),
+        })
+    }
+
+    /// A physical path alone need not identify a unique namespace root.
     pub fn origin(&self, source: &Path) -> Result<Source, String> {
         let path = physical(source)?;
-        for root in &self.roots {
-            if let Ok(relative) = path.strip_prefix(&root.path) {
-                return Ok(Source {
-                    root: root.clone(),
-                    relative_path: relative.to_owned(),
-                });
-            }
+        let mut matches = self
+            .roots
+            .iter()
+            .enumerate()
+            .filter_map(|(i, r)| path.strip_prefix(&r.path).ok().map(|rel| (i, rel)));
+        let (index, relative) = matches
+            .next()
+            .ok_or_else(|| format!("{} outside source roots", path.display()))?;
+        if matches.next().is_some() {
+            return Err(format!(
+                "{} has overlapping roots, supply the namespace lookup via origin_at",
+                path.display()
+            ));
         }
-        Err(format!("{} outside source roots", path.display()))
+        self.origin_at(index, relative)
     }
 
     /// Project tool data stays canonical EDN even in JSON, where symbol and

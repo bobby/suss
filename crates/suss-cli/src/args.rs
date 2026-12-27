@@ -467,7 +467,12 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     } else if source.is_some() && world_wit.is_some() {
         // File mode: explicit source and WIT
         let source = source.unwrap();
-        let output = output.unwrap_or_else(|| source.replace(".sus", ".wasm"));
+        let output = output.unwrap_or_else(|| {
+            std::path::Path::new(&source).with_extension("wasm").to_string_lossy().into_owned()
+        });
+        if output == source {
+            return Err("compile output must differ from source".into());
+        }
         Ok(Command::CompileFile {
             link,
             browser,

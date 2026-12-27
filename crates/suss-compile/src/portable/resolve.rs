@@ -9,7 +9,6 @@ use super::{
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::Range,
-    path::{Path, PathBuf},
 };
 use super::persistent::{PersistentMap, PersistentSet};
 use suss_reader::Symbol;
@@ -1561,98 +1560,6 @@ impl Environment {
     }
 }
 
-/// Locate one source across all supported extensions/roots. Never pick by search order.
-/// Canonical paths deduplicate the same file reached through multiple roots.
-pub fn locate_source(
-    namespace: &str,
-    roots: &[impl AsRef<Path>],
-    span: Range<usize>,
-) -> Result<PathBuf, Diagnostic> {
-    locate_source_if_present(namespace, roots, span.clone())?.ok_or_else(|| Diagnostic {
-        span,
-        message: format!("No source for namespace {}", canonical(namespace)),
-    })
-}
-
-/// Absence alone permits an embedded-library fallback. Ambiguity, invalid names
-/// and filesystem failures remain errors rather than becoming library successes.
-pub(crate) fn locate_source_if_present(
-    namespace: &str,
-    roots: &[impl AsRef<Path>],
-    span: Range<usize>,
-) -> Result<Option<PathBuf>, Diagnostic> {
-    valid_namespace(namespace).map_err(|mut error| {
-        error.span = span.clone();
-        error
-    })?;
-    let namespace = canonical(namespace);
-    let relative = namespace.replace('.', "/").replace('-', "_");
-    let mut matches = BTreeSet::new();
-    for root in roots {
-        for extension in ["sus", "cljs", "cljc"] {
-            let path = root.as_ref().join(format!("{relative}.{extension}"));
-            crate::build_cache::inputs::probe(&path);
-            match path.canonicalize() {
-                Ok(path) if path.is_file() => {
-                    matches.insert(path);
-                }
-                Ok(path) => {
-                    return Err(Diagnostic {
-                        span,
-                        message: format!("Namespace source is not a file: {}", path.display()),
-                    });
-                }
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    match std::fs::symlink_metadata(&path) {
-                        Err(missing) if missing.kind() == std::io::ErrorKind::NotFound => {
-                            // A missing leaf beneath a broken directory link is
-                            // a configured source error, not absent source.
-                            for ancestor in path.ancestors().skip(1) {
-                                if let Ok(metadata) = std::fs::symlink_metadata(ancestor) {
-                                    if metadata.file_type().is_symlink() {
-                                        crate::build_cache::inputs::probe(ancestor);
-                                        if let Err(error) = ancestor.canonicalize() {
-                                            return Err(Diagnostic {
-                                                span,
-                                                message: format!(
-                                                    "Cannot resolve namespace source: {error}"
-                                                ),
-                                            });
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        _ => {
-                            return Err(Diagnostic {
-                                span,
-                                message: format!("Cannot resolve namespace source: {error}"),
-                            });
-                        }
-                    }
-                }
-                Err(error) => {
-                    return Err(Diagnostic {
-                        span,
-                        message: format!("Cannot resolve namespace source: {error}"),
-                    });
-                }
-            }
-        }
-    }
-    match matches.len() {
-        1 => Ok(Some(matches.into_iter().next().unwrap())),
-        0 => Ok(None),
-        _ => Err(Diagnostic {
-            span,
-            message: format!(
-                "Ambiguous source for namespace {namespace}: {}",
-                matches
-                    .iter()
-                    .map(|p| p.display().to_string())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-        }),
-    }
-}
+mod source;
+pub use source::{LocatedSource, locate_source, locate_source_with_root};
+pub(crate) use source::locate_source_if_present;
