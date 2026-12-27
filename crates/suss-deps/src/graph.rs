@@ -131,7 +131,10 @@ impl Graph {
             }
             let context =
                 |message: String| format!(":deps {lib} (from {}): {message}", edge.base.display());
-            let (coord, base, reason) = if let Some(v) = overrides.and_then(|m| m.get(&edge.key)) {
+            let (coord, base, reason) = if let Some(v) = overrides
+                .and_then(|m| m.get(&edge.key))
+                .filter(|v| **v != Value::Nil)
+            {
                 (v, &basis.project_root, "override")
             } else if edge.coord == Value::Nil {
                 let value = defaults
@@ -155,12 +158,20 @@ impl Graph {
             let root = local(base, coord).map_err(context)?;
             let mut excluded = edge.excluded;
             if let Some(values) = coord.get(&Value::keyword("exclusions")) {
-                let Value::Vector(items) = values else {
-                    return Err(context(":exclusions must be a vector".into()));
-                };
-                for item in items {
+                let mut exclude = |item: &Value| {
                     name(item).map_err(context)?;
                     excluded.insert(item.clone());
+                    Ok::<(), String>(())
+                };
+                match values.unmeta() {
+                    Value::List(v) | Value::Vector(v) => v.iter().try_for_each(&mut exclude)?,
+                    Value::Set(v) => v.iter().try_for_each(&mut exclude)?,
+                    Value::Nil => (),
+                    _ => {
+                        return Err(context(
+                            ":exclusions must be a collection of symbols".into(),
+                        ));
+                    }
                 }
             }
             if let Some(prev) = graph.libraries.get(&lib) {
@@ -293,6 +304,37 @@ mod tests {
         assert_eq!(source.root.library.as_deref(), Some("demo/d"));
         assert!(diamond.render(Some(&source), false).is_ok());
     }
+    #[test]
+    fn nil_overrides_keep_declared_coordinates_and_exclusion_collections() {
+        let tmp = tempfile::tempdir().unwrap();
+        project(tmp.path(), "a", r#"{:deps {demo/c {:local/root "../c"}}}"#);
+        project(tmp.path(), "c", "{}");
+        for exclusions in ["[demo/c]", "#{demo/c}", "(demo/c)", "[]"] {
+            for selected in [vec![], vec![Value::keyword("x")]] {
+                let project = parse(
+                    &r#"{:deps {demo/a {:local/root "a" :exclusions EXCLUSIONS}}
+                    :aliases {:x {:override-deps {demo/a nil}}}}"#
+                        .replace("EXCLUSIONS", exclusions),
+                )
+                .unwrap();
+                let (basis, _) = Basis::from_layers(
+                    tmp.path(),
+                    None,
+                    Layers {
+                        project,
+                        ..Default::default()
+                    },
+                    &selected,
+                )
+                .unwrap();
+                assert_eq!(
+                    basis.graph.libraries.contains_key("demo/c"),
+                    exclusions == "[]"
+                );
+            }
+        }
+    }
+
     #[test]
     fn lookup_resources_and_reject_escaping_subprojects() {
         let tmp = tempfile::tempdir().unwrap();

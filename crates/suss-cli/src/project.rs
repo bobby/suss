@@ -206,10 +206,13 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
             let source = namespace
                 .as_ref()
                 .map(|ns| {
-                    let path =
-                        suss_compile::portable::resolve::locate_source(ns, &basis.paths(), 0..0)
-                            .map_err(|e| e.message)?;
-                    basis.origin(&path)
+                    let located = suss_compile::portable::resolve::locate_source_with_root(
+                        ns,
+                        &basis.paths(),
+                        0..0,
+                    )
+                    .map_err(|e| e.message)?;
+                    basis.origin_at(located.root_index, &located.relative_path)
                 })
                 .transpose()?;
             let source = match resource {

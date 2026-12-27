@@ -763,7 +763,7 @@ fn project_basis_local_transitive_source_resource_macro_and_cache() {
     for (name, source) in [
         (
             "deps.edn",
-            r#"{:paths ["app"] :deps {demo/middle {:local/root "middle"}}
+            r#"{:paths ["." "app"] :deps {demo/middle {:local/root "middle"}}
          :suss/worlds {:api {:wit "api.wit" :output "app.wasm" :exports {"answer" app/answer}}}}"#,
         ),
         (
@@ -810,6 +810,15 @@ fn project_basis_local_transitive_source_resource_macro_and_cache() {
     let basis = cli(&["basis", "--format", "json", "--resource", "marker.txt"]);
     let report: serde_json::Value = serde_json::from_str(&basis).unwrap();
     assert_eq!(report["source"]["root"]["library"], "demo/leaf");
+    for (ns,lib,relative) in [
+        ("tools",Some("demo/leaf"),"tools.cljc"),
+        ("leaf.src.tools",None,"leaf/src/tools.cljc"),
+    ] {
+        let output=cli(&["basis","--format","json","-n",ns]);
+        let report:serde_json::Value=serde_json::from_str(&output).unwrap();
+        assert_eq!(report["source"]["root"]["library"].as_str(),lib);
+        assert_eq!(report["source"]["relative-path"],relative);
+    }
     for (n, expected) in [(21, "42"), (22, "44")] {
         fs::write(
             root.join("leaf/src/leaf.cljc"),
