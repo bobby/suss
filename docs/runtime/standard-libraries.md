@@ -28,9 +28,15 @@ Use [clojure.edn](read-string.md) for data-only parsing.
 * `clojure.walk` traverses finite data in pre-order or post-order, including
   map entries and record values. Walking a sequence consumes it. Replacing
   a node in pre-order also walks the replacement. Both demo functions print
-  the visitation order. `macroexpand-all` is excluded because Suss expands
-  macros at compile time. Use [macroexpand](compiled-repl-macros.md#inspecting-quoted-forms)
-  on a quoted form to inspect its outer expansion.
+  the visitation order. A direct call such as
+  `(walk/macroexpand-all '(when a (when b x)))` expands the outer form
+  and then recursively visits its expansion, even inside nested quotes.
+  It uses the same caller environment, expansion limits and generated
+  forms as [macroexpand](compiled-repl-macros.md#inspecting-quoted-forms).
+  Keys that become equal during expansion collapse as in `into`. The
+  last value wins. The walk resolves quoted macro names independently
+  of surrounding local bindings. Pass a quoted form. Indirect invocation throws because runtime values
+  have no compiler environment.
   Suss considers `(cons 1 [2 3])` a list, so `walk` rebuilds it with `list`.
   JVM Clojure treats it as a sequence. Compare the elements when writing
   portable code that walks a `cons`.
@@ -41,10 +47,57 @@ Use [clojure.edn](read-string.md) for data-only parsing.
   After editing a location, call `root` to rebuild the tree.
 * `clojure.data/diff` returns the parts unique to the left input, unique
   to the right input and common to both. Maps compare by key, sets compare
-  by membership and sequential values compare by index. The JVM library's
-  implementation protocols `Diff` and `EqualityPartition` and their methods
-  `diff-similar` and `equality-partition` are excluded. Convert custom values
-  to maps, sets or vectors before calling `diff`. Use `vec` for array inputs.
+  by membership and sequential values compare by index. A custom type can
+  implement `EqualityPartition` with `(equality-partition [x] :my-type)`
+  and `Diff` with `(diff-similar [a b] ...)`. Equal inputs short-circuit.
+  Unequal inputs in the same partition dispatch on the left value.
+  Inputs in different partitions yield `[a b nil]`.
+
+## Templates and reducers
+
+```clojure
+(ns pipelines
+  (:require [clojure.template :as tmpl]
+            [clojure.core.reducers :as r]))
+
+(tmpl/apply-template '[x] '(+ x x) '[21])     ;; => (+ 21 21)
+(tmpl/do-template [x y] (println x y) 1 2 3 4)
+(r/fold 2 + + (r/map inc (r/filter odd? [1 2 3 4]))) ;; => 6
+```
+
+`apply-template` requires a vector of symbols. It performs structural
+substitution, including in quoted data. A short values collection leaves
+unmatched symbols intact. The `do-template` macro expands complete groups
+in order. Each occurrence evaluates its substituted expression. An incomplete
+final group is ignored. A zero-width group with values is rejected.
+
+`r/reduce` supplies `(f)` as the default initial value and reduces maps by
+key and value. A `reducer` transforms the reducing function once per
+reduction. A `folder` also implements `CollFold`. When mapping over a map,
+ordinary reduction feeds entries to the mapper and folding feeds key and
+value separately. Stateful `take`, `take-while` and `drop` use one serial
+reduction. `map`, `mapcat`, `filter`, `remove` and `flatten` preserve folding.
+`take` can inspect one extra value before returning a reduced result.
+
+`fold` calls `(coll-fold coll n combinef reducef)` with a default threshold
+of 512. Vectors split in half until each leaf has at most n values.
+Use a threshold of at least one. The leaves start with `(combinef)` and combine
+left to right in tree order. Supply an associative combiner with an identity,
+for example `(r/monoid into vector)`. Other collections use one serial
+reduction unless they implement `CollFold`. A reduced result stops its
+current leaf. No threads are spawned. The two JVM-only names, `pool`
+and `fjtask`, require Java fork/join. Use `fold` for pure computations
+or explicit Suss tasks for cooperative work.
+
+`(r/cat)` creates a mutable leaf. `(r/append! leaf item)` mutates and returns
+it. Use `foldcat` to build a collection, `(r/cat ctor)` for another identity
+constructor, or `(r/cat left right)` to concatenate counted, reducible,
+seqable pieces. Prefer `cat` over the raw `->Cat` constructor, which trusts
+the supplied count. Consume the result with `seq`, `count` or `r/reduce`.
+For indexing, sequential equality or printed vector syntax use `(vec (seq result))`.
+A reduced value stops the current child in `cat` or `flatten`. Each child
+unwraps its own result. `mapcat` also stops the enclosing
+reduction.
 
 ## Math
 

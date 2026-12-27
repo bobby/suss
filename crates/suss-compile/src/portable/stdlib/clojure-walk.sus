@@ -58,3 +58,10 @@
 (def postwalk-replace
   (fn postwalk-replace [smap form]
     (postwalk (fn [x] (if (contains? smap x) (smap x) x)) form)))
+
+;; Direct calls inspect a quoted form in the compiler. Higher-order calls
+;; cannot recover a caller's expansion environment from a runtime value.
+(def macroexpand-all
+  (fn [form]
+    (throw (ex-info "macroexpand-all requires a direct call with a quoted form"
+                    {:form form}))))

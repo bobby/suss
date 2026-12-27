@@ -1,0 +1,198 @@
+{
+  "clojure": "1.12.6",
+  "libraries": [
+    {
+      "repo": "lambdaisland/ansi",
+      "revision": "76a239f820e8f85790cf5b578ad0f08c8e24cf75",
+      "license": "MPL-2.0",
+      "source": "lambdaisland.ansi",
+      "tests": "lambdaisland.ansi-test",
+      "roots": [
+        "src",
+        "test"
+      ],
+      "sha256": {
+        "LICENSE.txt": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+        "src/lambdaisland/ansi.cljc": "9ee9c1d9f79ed619ab725dc4d0733443593d8f33173d6ed9fd2bccbc36c98f43",
+        "test/lambdaisland/ansi_test.cljc": "2b512bb369adfc2d62c9ca79e6e5bb9057e4159680dd23ac3fa89dc6db9bc4e5"
+      },
+      "jvm": {
+        "apply-props-test": 1,
+        "color-8-bit-test": 6,
+        "csi->attrs-test": 14,
+        "has-escape-char?-test": 7,
+        "next-csi-test": 4,
+        "str-scan-test": 5,
+        "str-split-test": 5,
+        "text->hiccup-test": 1,
+        "token-stream-test": 7
+      },
+      "suss": {
+        "observations": {
+          "apply-props-test": [
+            0,
+            1,
+            0
+          ],
+          "color-8-bit-test": [
+            6,
+            0,
+            0
+          ],
+          "csi->attrs-test": [
+            0,
+            0,
+            14
+          ],
+          "has-escape-char?-test": [
+            0,
+            7,
+            0
+          ],
+          "next-csi-test": [
+            0,
+            0,
+            4
+          ],
+          "str-scan-test": [
+            0,
+            0,
+            5
+          ],
+          "str-split-test": [
+            0,
+            0,
+            5
+          ],
+          "text->hiccup-test": [
+            0,
+            1,
+            0
+          ],
+          "token-stream-test": [
+            0,
+            7,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "repo": "clojure/math.combinatorics",
+      "revision": "4141ccab0bb1657c6c994472b081138db490114f",
+      "license": "EPL-1.0",
+      "source": "clojure.math.combinatorics",
+      "tests": "clojure.math.test-combinatorics",
+      "roots": [
+        "src/main/clojure",
+        "src/test/clojure"
+      ],
+      "sha256": {
+        "LICENSE": "2890ecd78ff9ee48e754e43db3d82d6ac8745170960580e7e6d458dc0d85ea66",
+        "src/main/clojure/clojure/math/combinatorics.cljc": "e9e9679004aba6f11aeebd9e1e3530d18d3a968d871d6e78521e88434fb09c8b",
+        "src/test/clojure/clojure/math/test_combinatorics.cljc": "a067ce5a192736ee7c5cec0a72e3b1297ef5659398754338265b67c56e7a25fe"
+      },
+      "jvm": {
+        "test-cartesian-product": 1,
+        "test-combinations": 1,
+        "test-count-permutations": 4,
+        "test-drop-permutations": 105,
+        "test-factorial-numbers": 4,
+        "test-lex-permutations": 1,
+        "test-nth-combination": 10,
+        "test-nth-permutation": 396,
+        "test-nth-permutation-distinct": 24,
+        "test-nth-permutation-duplicates": 60,
+        "test-nth-subset": 10,
+        "test-partitions": 348,
+        "test-permutation-index": 198,
+        "test-permutations": 5,
+        "test-permuted-combinations": 2,
+        "test-selections": 1,
+        "test-sorted-numbers?": 5,
+        "test-subsets": 18
+      },
+      "suss": {
+        "source-error": "Unsupported reader dispatch at bytes 711..713",
+        "tests-error": "Unsupported reader dispatch at bytes 711..713"
+      }
+    },
+    {
+      "repo": "weavejester/medley",
+      "revision": "5dd8b6848be90c73312b09baeee693a53536e719",
+      "license": "EPL-1.0",
+      "source": "medley.core",
+      "tests": "medley.core-test",
+      "roots": [
+        "src",
+        "test"
+      ],
+      "sha256": {
+        "LICENSE.txt": "ba4c1321665d624f1739b1e739b8688064a13526662c054602a787d5ab0a8d5a",
+        "src/medley/core.cljc": "2ccff8a3c15767f436ac3aa99d810f9790e0e76b69534ed3510a7733bd2ecd12",
+        "test/medley/core_test.cljc": "56317b60f1cd6c3f1d9dfb3b2b461160c9f26e490a18c96c911c03811743779e"
+      },
+      "jvm": {
+        "test-abs": 8,
+        "test-assoc-some": 8,
+        "test-boolean?": 5,
+        "test-collate-by": 7,
+        "test-dedupe-by": 6,
+        "test-deep-merge": 11,
+        "test-deref-reset!": 4,
+        "test-deref-swap!": 4,
+        "test-dissoc-in": 5,
+        "test-distinct-by": 6,
+        "test-drop-upto": 6,
+        "test-ex-cause": 2,
+        "test-ex-message": 2,
+        "test-filter-keys": 2,
+        "test-filter-kv": 2,
+        "test-filter-vals": 2,
+        "test-find-first": 4,
+        "test-find-in": 7,
+        "test-greatest": 4,
+        "test-greatest-by": 5,
+        "test-index-by": 4,
+        "test-index-of": 9,
+        "test-indexed": 4,
+        "test-insert-nth": 8,
+        "test-interleave-all": 7,
+        "test-join": 6,
+        "test-least": 4,
+        "test-least-by": 5,
+        "test-map-entry": 5,
+        "test-map-keys": 3,
+        "test-map-kv": 4,
+        "test-map-kv-keys": 3,
+        "test-map-kv-vals": 3,
+        "test-map-padded": 6,
+        "test-map-vals": 6,
+        "test-mapply": 9,
+        "test-partition-after": 9,
+        "test-partition-before": 9,
+        "test-partition-between": 11,
+        "test-queue": 4,
+        "test-queue?": 2,
+        "test-random-uuid": 3,
+        "test-regexp?": 3,
+        "test-remove-keys": 2,
+        "test-remove-kv": 2,
+        "test-remove-nth": 6,
+        "test-remove-vals": 2,
+        "test-replace-nth": 6,
+        "test-sequence-padded": 7,
+        "test-take-upto": 7,
+        "test-update-existing": 5,
+        "test-update-existing-in": 10,
+        "test-uuid": 2,
+        "test-uuid?": 4,
+        "test-window": 13
+      },
+      "suss": {
+        "source-error": "Unresolved Runtime name clojure.lang.IEditableCollection at bytes 1190..1341",
+        "tests-error": "Namespace clause is not supported at bytes 56..63"
+      }
+    }
+  ]
+}

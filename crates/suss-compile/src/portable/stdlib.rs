@@ -9,6 +9,7 @@ pub(crate) fn binding_library(namespace: &str, phase: Phase) -> bool {
 /// Keep the runtime refer-all surface explicit so private helpers never leak.
 pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]> {
     match namespace {
+        "clojure.template" => Some(&["apply-template"]),
         "clojure.pprint" => Some(&[
             "*print-pprint-dispatch*", "*print-pretty*", "*print-right-margin*", "pprint",
             "print-table", "set-pprint-dispatch", "simple-dispatch", "write", "write-out",
@@ -49,6 +50,25 @@ pub(super) fn source(
         ("suss.edn", Phase::Runtime | Phase::Macro) => {
             Some(("<suss-stdlib>/suss/edn.sus", include_str!("stdlib/edn.sus")))
         }
+        ("clojure.core.reducers", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/core/reducers.sus",
+            include_str!("stdlib/clojure-reducers.sus"),
+        )),
+        ("suss.template", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/suss/template.sus",
+            include_str!("stdlib/template.sus"),
+        )),
+        ("clojure.template", Phase::Runtime) => Some((
+            "<suss-stdlib>/clojure/template.sus",
+            include_str!("stdlib/clojure-template.sus"),
+        )),
+        ("clojure.template", Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/template-macros.sus",
+            concat!(
+                include_str!("stdlib/clojure-template.sus"),
+                include_str!("stdlib/clojure-template-macros.sus")
+            ),
+        )),
         ("clojure.pprint", Phase::Runtime) => Some((
             "<suss-stdlib>/clojure/pprint.sus",
             include_str!("stdlib/clojure-pprint.sus"),

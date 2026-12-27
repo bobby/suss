@@ -1,5 +1,12 @@
 use super::*;
 
+#[derive(Clone, Copy, PartialEq)]
+enum Inspection {
+    Once,
+    Outer,
+    Recursive,
+}
+
 impl Analyzer<'_> {
     fn expand_compiled_macro(
         &mut self,
@@ -68,14 +75,14 @@ impl Analyzer<'_> {
     }
 
     /// Like the pinned core.cljc macros, inspect a quoted form in the caller's
-    /// environment. Only the outer call is expanded. Never analyze or execute
+    /// environment. Never analyze or execute
     /// the resulting expression, including an unresolved or throwing operand.
     fn quoted_expansion(
         &mut self,
         form: &Form,
         args: &[Form],
         context: super::super::AnalysisContext,
-        repeat: bool,
+        mode: Inspection,
     ) -> Result<Hir, Diagnostic> {
         let invalid = || fail(form.span.clone(), "Macro expansion requires one quoted form");
         let [Form { kind: Kind::List(quoted), .. }] = args else { return Err(invalid()); };
@@ -83,35 +90,69 @@ impl Analyzer<'_> {
             return Err(invalid());
         };
         if head.namespace.is_some() || head.name != "quote" { return Err(invalid()); }
-        let mut current = original.clone();
+        let mut expanded = original.clone();
+        if let Some(message) = self.inspect_form(&mut expanded, context, mode)? {
+            return Ok(self.language_error(form, message));
+        }
+        if mode == Inspection::Recursive {
+            self.quote_walk_result(&expanded)
+        } else {
+            self.quote_data(&expanded, 0)
+        }
+    }
+
+    /// The pre-order traversal used by clojure.walk/macroexpand-all also
+    /// visits quoted subforms. Share the caller's expansion budget and
+    /// transformer exception handling with the two outer inspections.
+    fn inspect_form(
+        &mut self,
+        current: &mut Form,
+        context: super::super::AnalysisContext,
+        mode: Inspection,
+    ) -> Result<Option<String>, Diagnostic> {
         while let Kind::List(call) = &current.kind {
             let Some(Form { kind: Kind::Symbol(symbol), .. }) = call.first() else { break };
-            if symbol.namespace.is_none()
+            // A recursive walk considers the quoted tree as data. A
+            // lexical binding outside that tree cannot shadow a macro in it.
+            if mode != Inspection::Recursive && symbol.namespace.is_none()
                 && (self.locals.contains_key(&symbol.name) || self.fields.contains_key(&symbol.name))
             {
                 break;
             }
             self.expander.charge_expansion_work(1, current.span.clone())?;
             let mut thrown = None;
-            let expansion = self.expand_compiled_macro(&current, context, Some(&mut |message| thrown = Some(message)))?;
+            let expansion = self.expand_compiled_macro(current, context, Some(&mut |message| thrown = Some(message)))?;
             if let Some(message) = thrown {
-                return Ok(self.language_error(form, message));
+                return Ok(Some(message));
             }
             let next = match expansion {
                 Some(next) => next,
-                None => match self.inspect_bootstrap(&current, symbol, &call[1..]) {
+                None => match self.inspect_bootstrap(current, symbol, &call[1..]) {
                     Ok(Some(next)) => next,
-                    Err(error) => return Ok(self.language_error(form, error.message)),
-                    Ok(None) => match self.expand_binding_macro(&current, symbol)? {
+                    Err(error) => return Ok(Some(error.message)),
+                    Ok(None) => match self.expand_binding_macro(current, symbol)? {
                         Some(next) => next,
                         None => break,
                     },
                 },
             };
-            current = next;
-            if !repeat { break; }
+            *current = next;
+            if mode == Inspection::Once { break; }
         }
-        self.quote_data(&current, 0)
+        if mode == Inspection::Recursive {
+            let children = match &mut current.kind {
+                Kind::List(xs) | Kind::Vector(xs) | Kind::Map(xs) | Kind::Set(xs) => xs,
+                _ => return Ok(None),
+            };
+            for child in children {
+                self.expander.charge_expansion_work(1, child.span.clone())?;
+                let error = stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || {
+                    self.inspect_form(child, context, mode)
+                })?;
+                if error.is_some() { return Ok(error); }
+            }
+        }
+        Ok(None)
     }
 
     pub(super) fn expand_or_analyze(
@@ -155,9 +196,12 @@ impl Analyzer<'_> {
                             value
                         });
                     }
-                    for (name, repeat) in [("macroexpand-1", false), ("macroexpand", true)] {
+                    for (name, mode) in [
+                        ("macroexpand-1", Inspection::Once),
+                        ("macroexpand", Inspection::Outer),
+                    ] {
                         if self.environment.resolves_bootstrap_name(self.phase, symbol, name) {
-                            return self.quoted_expansion(form, &items[1..], context, repeat);
+                            return self.quoted_expansion(form, &items[1..], context, mode);
                         }
                     }
                     if let Some(expanded) = self.expand_binding_macro(form, symbol)? {
@@ -216,6 +260,13 @@ impl Analyzer<'_> {
                     }
                 })
         });
+        if let (Kind::List(items), Some(SourceBinding::Global { global, .. })) =
+            (&form.kind, &resolved)
+        {
+            if global.namespace() == "clojure.walk" && global.name() == "macroexpand-all" {
+                return self.quoted_expansion(form, &items[1..], context, Inspection::Recursive);
+            }
+        }
         // A nested source function gets its own fact slot. Compiler-only
         // wrappers never become the evidence for a source function's methods.
         self.source_callables.push(None);

@@ -60,9 +60,13 @@ The remaining 116 names include several different kinds of limitations.
 
 ## Library functions
 
+### `clojure.core.reducers`
+
+`->Cat`, `CollFold`, `append!`, `cat`, `coll-fold`, `drop`, `filter`, `flatten`, `fold`, `foldcat`, `folder`, `map`, `mapcat`, `monoid`, `reduce`, `reducer`, `remove`, `take`, `take-while`
+
 ### `clojure.data`
 
-`diff`
+`Diff`, `EqualityPartition`, `diff`, `diff-similar`, `equality-partition`
 
 ### `clojure.math`
 
@@ -76,9 +80,13 @@ The remaining 116 names include several different kinds of limitations.
 
 `blank?`, `capitalize`, `ends-with?`, `escape`, `includes?`, `index-of`, `join`, `last-index-of`, `lower-case`, `re-quote-replacement`, `replace`, `replace-first`, `reverse`, `split`, `split-lines`, `starts-with?`, `trim`, `trim-newline`, `triml`, `trimr`, `upper-case`
 
+### `clojure.template`
+
+`apply-template`, `do-template`
+
 ### `clojure.walk`
 
-`keywordize-keys`, `postwalk`, `postwalk-demo`, `postwalk-replace`, `prewalk`, `prewalk-demo`, `prewalk-replace`, `stringify-keys`, `walk`
+`keywordize-keys`, `macroexpand-all`, `postwalk`, `postwalk-demo`, `postwalk-replace`, `prewalk`, `prewalk-demo`, `prewalk-replace`, `stringify-keys`, `walk`
 
 ### `clojure.zip`
 

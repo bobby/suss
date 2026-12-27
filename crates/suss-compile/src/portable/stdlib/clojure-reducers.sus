@@ -1,0 +1,212 @@
+;   Copyright (c) Rich Hickey. All rights reserved.
+;   The use and distribution terms for this software are covered by the
+;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;   which can be found in the file epl-v10.html at the root of this distribution.
+;   By using this software in any fashion, you are agreeing to be bound by
+;   the terms of this license.
+;   You must not remove this notice, or any other, from this software.
+
+;; Serial adaptation of clojure/core/reducers.clj from Clojure 1.12.6.
+;; EPL-1.0, see runtime/core-import/epl-v10.html.
+(ns clojure.core.reducers
+  (:refer-clojure :exclude [reduce map mapcat filter remove take take-while drop flatten cat]))
+
+(def reduce
+  (fn
+    ([f coll] (reduce f (f) coll))
+    ([f init coll]
+     (if (map? coll)
+       (reduce-kv f init coll)
+       (clojure.core/reduce f init coll)))))
+
+(defprotocol CollFold
+  (coll-fold [coll n combinef reducef]))
+
+;; Preserve the vector split tree and left-to-right combine order. Each
+;; leaf gets its own identity, including an empty root.
+(def ^:private foldvec
+  (fn foldvec [v n combinef reducef]
+    (cond
+      (empty? v) (combinef)
+      (<= (count v) n) (reduce reducef (combinef) v)
+      :else (let [split (quot (count v) 2)]
+              (combinef (foldvec (subvec v 0 split) n combinef reducef)
+                        (foldvec (subvec v split) n combinef reducef))))))
+
+(extend-type default
+  CollFold
+  (coll-fold [coll n combinef reducef]
+    (cond
+      (nil? coll) (combinef)
+      (vector? coll)
+      (if (>= n 1)
+        (foldvec coll n combinef reducef)
+        (throw (ex-info "Expected a fold threshold of at least one" {:n n})))
+      :else (reduce reducef (combinef) coll))))
+
+(def fold
+  (fn
+    ([reducef coll] (fold reducef reducef coll))
+    ([combinef reducef coll] (fold 512 combinef reducef coll))
+    ([n combinef reducef coll] (coll-fold coll n combinef reducef))))
+
+;; Like CollReduce on the JVM, a transformation on a map sees each entry
+;; during reduction. A fold can instead drive the three-argument step.
+(def reducer
+  (fn [coll xf]
+    (reify
+      IReduce
+      (-reduce [this f] (-reduce this f (f)))
+      (-reduce [_ f init] (clojure.core/reduce (xf f) init coll)))))
+
+(def folder
+  (fn [coll xf]
+    (reify
+      IReduce
+      (-reduce [_ f] (clojure.core/reduce (xf f) (f) coll))
+      (-reduce [_ f init] (clojure.core/reduce (xf f) init coll))
+      CollFold
+      (coll-fold [_ n combinef reducef]
+        (coll-fold coll n combinef (xf reducef))))))
+
+(def map
+  (fn
+    ([f] (fn [coll] (map f coll)))
+    ([f coll]
+     (folder coll
+       (fn [step]
+         (fn
+           ([] (step))
+           ([r x] (step r (f x)))
+           ([r k v] (step r (f k v)))))))))
+
+;; Inner reduce unwraps a Reduced. Wrap it an extra time to stop the
+;; enclosing reduction as well.
+(def ^:private preserving-reduced
+  (fn [step]
+    (let [wrap (fn [x] (if (reduced? x) (reduced x) x))]
+      (fn
+        ([r x] (wrap (step r x)))
+        ([r k v] (wrap (step r k v)))))))
+
+(def mapcat
+  (fn
+    ([f] (fn [coll] (mapcat f coll)))
+    ([f coll]
+     (folder coll
+       (fn [step]
+         (let [inner (preserving-reduced step)]
+           (fn
+             ([] (step))
+             ([r x] (reduce inner r (f x)))
+             ([r k v] (reduce inner r (f k v))))))))))
+
+(def filter
+  (fn
+    ([pred] (fn [coll] (filter pred coll)))
+    ([pred coll]
+     (folder coll
+       (fn [step]
+         (fn
+           ([] (step))
+           ([r x] (if (pred x) (step r x) r))
+           ([r k v] (if (pred k v) (step r k v) r))))))))
+
+(def remove
+  (fn
+    ([pred] (fn [coll] (remove pred coll)))
+    ([pred coll] (filter (complement pred) coll))))
+
+(def flatten
+  (fn
+    ([] (fn [coll] (flatten coll)))
+    ([coll]
+     (folder coll
+       (fn [step]
+         (fn
+           ([] (step))
+           ([r x]
+            (if (sequential? x)
+              (clojure.core/reduce step r (flatten x))
+              (step r x)))))))))
+
+(def take-while
+  (fn
+    ([pred] (fn [coll] (take-while pred coll)))
+    ([pred coll]
+     (reducer coll
+       (fn [step]
+         (fn
+           ([] (step))
+           ([r x] (if (pred x) (step r x) (reduced r)))
+           ([r k v] (if (pred k v) (step r k v) (reduced r)))))))))
+
+(def take
+  (fn
+    ([n] (fn [coll] (take n coll)))
+    ([n coll]
+     (reducer coll
+       (fn [step]
+         (let [remaining (volatile! n)]
+           (fn
+             ([] (step))
+             ([r x] (if (neg? (vswap! remaining dec)) (reduced r) (step r x)))
+             ([r k v] (if (neg? (vswap! remaining dec)) (reduced r) (step r k v))))))))))
+
+(def drop
+  (fn
+    ([n] (fn [coll] (drop n coll)))
+    ([n coll]
+     (reducer coll
+       (fn [step]
+         (let [remaining (volatile! n)]
+           (fn
+             ([] (step))
+             ([r x] (if (neg? (vswap! remaining dec)) (step r x) r))
+             ([r k v] (if (neg? (vswap! remaining dec)) (step r k v) r)))))))))
+
+(deftype Cat [cnt left right]
+  ICounted
+  (-count [_] cnt)
+  ISeqable
+  (-seq [_] (seq (concat (seq left) (seq right))))
+  IReduce
+  (-reduce [this f] (-reduce this f (f)))
+  (-reduce [_ f init]
+    ;; As in the JVM implementation, each child unwraps its own Reduced.
+    (clojure.core/reduce f (clojure.core/reduce f init left) right))
+  CollFold
+  (coll-fold [_ n combinef reducef]
+    (combinef (coll-fold left n combinef reducef)
+              (coll-fold right n combinef reducef))))
+
+;; Only a leaf accumulator is mutable. Combining nonempty leaves builds
+;; a counted tree without copying either child.
+(deftype ^:private Accumulator [items]
+  ICounted
+  (-count [_] (count @items))
+  ISeqable
+  (-seq [_] (seq @items))
+  IReduce
+  (-reduce [_ f] (clojure.core/reduce f @items))
+  (-reduce [_ f init] (clojure.core/reduce f init @items)))
+
+(def cat
+  (fn
+    ([] (Accumulator. (volatile! [])))
+    ([ctor] (fn ([] (ctor)) ([left right] (cat left right))))
+    ([left right]
+     (cond
+       (zero? (count left)) right
+       (zero? (count right)) left
+       :else (Cat. (+ (count left) (count right)) left right)))))
+
+(def append!
+  (fn [acc x]
+    (when-not (instance? Accumulator acc)
+      (throw (ex-info "append! requires a fresh cat accumulator" {})))
+    (vswap! (.-items acc) conj x)
+    acc))
+
+(def foldcat (fn [coll] (fold cat append! coll)))
+(def monoid (fn [op ctor] (fn ([] (ctor)) ([a b] (op a b)))))

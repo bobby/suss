@@ -1,1 +1,5 @@
 tests/oracle/form-source-metadata-unicode.sus -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+# Keep the pinned upstream bytes, including original trailing whitespace.
+vendor/portability/ansi/LICENSE.txt -text whitespace=-blank-at-eol
+vendor/portability/math.combinatorics/LICENSE -text whitespace=-blank-at-eof
+vendor/portability/math.combinatorics/src/**/*.cljc -text whitespace=-blank-at-eol

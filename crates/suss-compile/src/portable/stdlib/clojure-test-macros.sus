@@ -10,7 +10,7 @@
 ;; Adapted from clojure/test.clj (Stuart Sierra), org.clojure/clojure 1.12.6.
 ;; EPL-1.0, see runtime/core-import/epl-v10.html.
 (ns clojure.test
-  (:require [clojure.walk :as walk]))
+  (:require [clojure.template :as template]))
 
 (defmacro with-test-out [& body]
   `(binding [*out* clojure.test/*test-out*] ~@body))
@@ -49,7 +49,7 @@
       (throw (ex-info "The number of args doesn't match are's argv." {:argv argv})))
     (when (pos? width)
       (cons 'do (mapv (fn [group]
-                        (list 'clojure.test/is (walk/postwalk-replace (zipmap argv group) expr)))
+                        (list 'clojure.test/is (template/apply-template argv expr group)))
                       (partition width args))))))
 
 ;; Separate thunks preserve body-before-message order and never evaluate the
