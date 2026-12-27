@@ -253,13 +253,32 @@ impl Basis {
             .ok_or_else(|| format!("unknown WIT package {name}"))
     }
 
-    /// Translate opt-in generated imports to the same explicit maps the
-    /// compiler has always consumed. This never loads any provider binary.
-    pub fn bind_world(&self, opts: &mut Manifest) -> Result<Option<PathBuf>, String> {
-        let Some(ns) = opts.remove(&Value::keyword("bindings")) else {
-            return Ok(None);
-        };
-        let namespace = symbol(&ns, ":bindings")?;
+    /// Resolve the same package, renames and declaration paths used for
+    /// compilation without instantiating or reading provider components.
+    pub fn completions(&self, world: &str, prefix: &str) -> Result<Bindings, String> {
+        let key = Value::keyword(world.trim_start_matches(':'));
+        let mut worlds = declarations(&self.data, "suss/worlds")?;
+        worlds.extend(declarations(&self.args, "suss/worlds")?);
+        let opts = map(
+            worlds
+                .get(&key)
+                .ok_or_else(|| format!("unknown project world {world}"))?,
+            world,
+        )?;
+        let ns = opts
+            .get(&Value::keyword("bindings"))
+            .ok_or("world has no generated :bindings")?;
+        let (_, mut view) = self.world_declarations(opts, &symbol(ns, ":bindings")?)?;
+        view.imports.retain(|_, d| d.var.starts_with(prefix));
+        view.exports.clear();
+        Ok(view)
+    }
+
+    fn world_declarations(
+        &self,
+        opts: &Manifest,
+        namespace: &str,
+    ) -> Result<(PathBuf, Bindings), String> {
         let path = match opts.get(&Value::keyword("wit")) {
             Some(Value::String(path)) => physical(&self.project_root.join(path))?,
             Some(v) => self.binding_path(&symbol(v, ":wit")?)?,
@@ -275,7 +294,24 @@ impl Basis {
                 renames.insert(string(&path, key)?.to_string(), symbol(&var, key)?);
             }
         }
-        let bindings = Bindings::generate(&path, world, &namespace, &renames)?;
+        let bindings = Bindings::generate(&path, world, namespace, &renames)?;
+        for path in declarations(opts, "imports")?.keys() {
+            let path = string(path, ":imports")?;
+            if !bindings.imports.contains_key(path) {
+                return Err(format!("{path} is not an import of the selected world"));
+            }
+        }
+        Ok((path, bindings))
+    }
+
+    /// Translate opt-in generated imports to the same explicit maps the
+    /// compiler has always consumed. This never loads any provider binary.
+    pub fn bind_world(&self, opts: &mut Manifest) -> Result<Option<PathBuf>, String> {
+        let Some(ns) = opts.remove(&Value::keyword("bindings")) else {
+            return Ok(None);
+        };
+        let namespace = symbol(&ns, ":bindings")?;
+        let (path, bindings) = self.world_declarations(opts, &namespace)?;
         let mut imports = Manifest::new();
         for (path, decl) in bindings.imports {
             imports.insert(Value::String(path), qualified(&decl.var)?);
@@ -352,6 +388,28 @@ mod tests {
         )
         .unwrap();
         let mut opts=parse(r#"{:wit demo/api :bindings host :imports {"clock" clock/now} :exports {"run" app/run}}"#).unwrap();
+        let mut missing = opts.clone();
+        missing.remove(&Value::keyword("exports"));
+        assert!(
+            basis
+                .bind_world(&mut missing)
+                .unwrap_err()
+                .contains("missing :exports")
+        );
+        let mut swapped = opts.clone();
+        swapped.insert(
+            Value::keyword("imports"),
+            Value::Map(Manifest::from([(
+                Value::String("run".into()),
+                qualified("app/run").unwrap(),
+            )])),
+        );
+        assert!(
+            basis
+                .bind_world(&mut swapped)
+                .unwrap_err()
+                .contains("not an import")
+        );
         basis.bind_world(&mut opts).unwrap();
         let imports = declarations(&opts, "imports").unwrap();
         assert_eq!(imports.len(), 2);
