@@ -548,3 +548,8 @@ Use qualified handler symbols in a single map. Conditional branches
 follow ordinary Suss selection. Duplicate and reserved tags fail, and
 `deps check` resolves the portable handler namespace. Registration
 inspection never invokes handlers or enables custom tags in manifests.
+
+### Build tasks
+
+See [suss.build](../../libraries/build/README.md) for isolated tool aliases,
+explicit build grants, portable preparation and release packaging.

@@ -379,7 +379,13 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
     }
     let (mut basis, config, _) = resolve(project, flags, None, false)?;
     if let Command::ExecMode(args) = cmd {
-        *cmd = Command::Invoke(suss_deps::exec::invocation(&basis.args, args)?);
+        let source = suss_deps::exec::invocation(&basis.args, args)?;
+        if basis.args.get(&Value::keyword("suss/build-task")) == Some(&Value::Bool(true)) {
+            crate::build_tasks::run(&basis, &source, flags.allow_build)?;
+            *cmd = Command::Deps(crate::args::DependencyAction::Prefetch);
+            return Ok(Default::default());
+        }
+        *cmd = Command::Invoke(source);
     }
     if let Command::MainMode(args) = cmd {
         *cmd = main_mode(&basis, args)?;
@@ -424,6 +430,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
                 .map(|r| r.path.clone())
                 .collect();
         }
+        Command::Deps(crate::args::DependencyAction::Prep) => crate::build_tasks::prep(&basis, flags.allow_build)?,
         Command::Deps(action) => inspect(&basis, action, flags.offline)?,
         Command::Basis {
             contracts_only,
@@ -478,6 +485,7 @@ fn inspect(
     match action {
         Wit(request) => request.run(basis)?,
         Compose(request) => request.run(basis)?,
+        Prep => return Err("preparation requires explicit launch".into()),
         Prefetch => (),
         Lock => basis.write_lock(false)?,
         Update => basis.write_lock(true)?,
