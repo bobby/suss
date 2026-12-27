@@ -180,6 +180,63 @@ fn world_type<'a>(
     Some(&types[id])
 }
 
+#[derive(Default)]
+struct Identities {
+    named: BTreeMap<String, PathBuf>,
+    roots: BTreeMap<String, PathBuf>,
+    definitions: BTreeMap<String, (PathBuf, Vec<u8>)>,
+}
+
+impl Identities {
+    fn register(
+        &mut self,
+        package: &Package,
+        contract: &Contract,
+        named: bool,
+    ) -> Result<(), String> {
+        let duplicate = |id: &str, previous: &Path| {
+            format!(
+                "duplicate WIT package {id} at {} and {}",
+                previous.display(),
+                package.path.display()
+            )
+        };
+        if named {
+            if let Some(previous) = self
+                .named
+                .insert(package.identity.clone(), package.path.clone())
+            {
+                return Err(duplicate(&package.identity, &previous));
+            }
+        }
+        if let Some(previous) = self
+            .roots
+            .insert(package.identity.clone(), package.path.clone())
+        {
+            if previous != package.path {
+                return Err(duplicate(&package.identity, &previous));
+            }
+        }
+        // Different package roots may vendor identical dependencies. Compare
+        // resolved definitions so conflicts inside deps/ cannot go unnoticed.
+        for (id, pkg) in contract.graph.packages.iter() {
+            let name = pkg.name.to_string();
+            let encoded = wit_component::encode(&contract.graph, id)
+                .map_err(|e| format!("{}: {e:#}", package.path.display()))?;
+            let digest = Sha256::digest(encoded).to_vec();
+            if let Some((previous, prior)) = self
+                .definitions
+                .insert(name.clone(), (package.path.clone(), digest.clone()))
+            {
+                if prior != digest {
+                    return Err(duplicate(&name, &previous));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 impl Basis {
     pub fn contracts(&self, contracts_only: bool) -> Result<Contracts, String> {
         let mut report = Contracts::default();
@@ -216,18 +273,11 @@ impl Basis {
             );
         }
         let mut resolved = BTreeMap::new();
-        let mut origins = BTreeMap::new();
+        let mut origins = Identities::default();
         for (key, path) in packages {
             let name = symbol(&key, ":suss/wit")?;
             let (package, contract) = load(path)?;
-            if let Some(previous) = origins.insert(package.identity.clone(), package.path.clone()) {
-                return Err(format!(
-                    "duplicate WIT package {} at {} and {}",
-                    package.identity,
-                    previous.display(),
-                    package.path.display()
-                ));
-            }
+            origins.register(&package, &contract, true)?;
             resolved.insert(name.clone(), contract);
             report.packages.insert(name, package);
         }
@@ -284,12 +334,24 @@ impl Basis {
             let name = edn::print(&key).map_err(|e| e.to_string())?;
             let opts = map(&value, &name)?;
             let Some(wit) = opts.get(&Value::keyword("wit")) else {
+                if opts.contains_key(&Value::keyword("providers"))
+                    || opts.contains_key(&Value::keyword("wit-world"))
+                {
+                    return Err(format!(
+                        "{}: {name} requires :wit for :providers or :wit-world",
+                        self.manifest
+                            .as_deref()
+                            .unwrap_or(&self.project_root)
+                            .display()
+                    ));
+                }
                 continue;
             };
             let target = match wit {
                 Value::String(path) => {
                     let key = format!("{name}/wit");
                     let (package, contract) = load(physical(&self.project_root.join(path))?)?;
+                    origins.register(&package, &contract, false)?;
                     report.packages.insert(key.clone(), package);
                     resolved.insert(key.clone(), contract);
                     key
@@ -520,6 +582,46 @@ mod tests {
                 .contracts(true)
                 .unwrap_err()
                 .contains("duplicate WIT package demo:client")
+        );
+    }
+
+    #[test]
+    fn explicit_paths_and_nested_dependencies_share_identity_checks() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let inspect = |text: &str| {
+            Basis::from_edn(&root.join("deps.edn"), text)
+                .unwrap()
+                .contracts(true)
+        };
+        for (name, ty) in [("one", "u32"), ("two", "u64")] {
+            let dir = root.join(name);
+            fs::create_dir_all(dir.join("deps")).unwrap();
+            let source = WIT.replace("u32", ty);
+            fs::write(root.join(format!("{name}.wit")), &source).unwrap();
+            fs::write(dir.join("deps/codec.wit"), source).unwrap();
+            fs::write(
+                dir.join("app.wit"),
+                format!("package demo:{name}; world client {{ import demo:codec/api@1.0.0; }}"),
+            )
+            .unwrap();
+        }
+        let builds = r#"{:suss/builds {:a {:wit "one.wit" :wit-world "app"} :b {:wit "two.wit" :wit-world "provider"}}}"#;
+        let err = inspect(builds).unwrap_err();
+        assert!(err.contains("one.wit") && err.contains("two.wit"), "{err}");
+        inspect(&builds.replace("two.wit", "./one.wit")).unwrap();
+        let nested = r#"{:suss/builds {:a {:wit "one"} :b {:wit "two"}}}"#;
+        assert!(
+            inspect(nested)
+                .unwrap_err()
+                .contains("duplicate WIT package demo:codec")
+        );
+        fs::copy(root.join("one.wit"), root.join("two/deps/codec.wit")).unwrap();
+        inspect(nested).unwrap();
+        let err = inspect("{:suss/builds {:app {:providers {}}}}").unwrap_err();
+        assert!(
+            err.contains("deps.edn") && err.contains(":app requires :wit"),
+            "{err}"
         );
     }
 }
