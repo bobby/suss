@@ -14,11 +14,14 @@ pub(super) fn load(
     let entry = snapshot.environment.clone();
     for ns in options.requested_namespaces() {
         let identity = ModuleIdentity::new(Phase::Runtime, ns).map_err(SessionError::Compile)?;
+        // A namespace switch alone does not provide a library. Only the
+        // implicit user namespace of a bare file has no ns declaration.
         if snapshot.provided.contains(&identity)
-            || fragments
-                .iter()
-                .skip(1)
-                .any(|f| f.environment.current_namespace(Phase::Runtime) == ns)
+            || (ns == "user"
+                && fragments
+                    .iter()
+                    .skip(1)
+                    .any(|f| f.environment.current_namespace(Phase::Runtime) == "user"))
         {
             continue;
         }

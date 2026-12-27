@@ -11,11 +11,31 @@ pub(crate) enum Emission {
 
 #[derive(Clone, Debug)]
 pub(crate) struct Unit {
+    pub slots: std::collections::BTreeMap<usize, String>,
+    pub key: Option<[u8; 32]>,
+    pub remaining: u64,
     pub forms: Vec<suss_reader::forms::Form>,
     pub hir: crate::portable::hir::Hir,
     pub function: ir::Function,
     pub origin: Option<SourceOrigin>,
     pub dependencies: Option<Vec<(String, String)>>,
+}
+
+impl Unit {
+    pub(super) fn lower_again(
+        &mut self,
+        hir: &crate::portable::hir::Hir,
+    ) -> Result<ir::Function, Diagnostic> {
+        ir::lower_metered(hir, &mut |work| debit(&mut self.remaining, work, &hir.span))
+    }
+}
+
+fn debit(remaining: &mut u64, work: u64, span: &std::ops::Range<usize>) -> Result<(), Diagnostic> {
+    *remaining = remaining.checked_sub(work).ok_or_else(|| Diagnostic {
+        span: span.clone(),
+        message: "Artifact preparation fuel exhausted during AOT linking".into(),
+    })?;
+    Ok(())
 }
 
 pub(super) fn emit_sources(
@@ -32,13 +52,16 @@ pub(super) fn emit_sources(
         return Ok(());
     }
     ir::world::retain_sources(&mut functions, roots, trace)?;
-    emit_units(sources)
+    emit_units(sources, true)
 }
 
-pub(super) fn emit_units(sources: &mut [PreparedFragment]) -> Result<(), Diagnostic> {
+pub(super) fn emit_units(
+    sources: &mut [PreparedFragment],
+    rewritten: bool,
+) -> Result<(), Diagnostic> {
     let mut cache = ArtifactCache::default();
     for source in sources {
-        let Some(unit) = source.pending.take() else {
+        let Some(mut unit) = source.pending.take() else {
             continue;
         };
         // Verify the rewritten SSA, then seal the actual load requirement
@@ -48,13 +71,18 @@ pub(super) fn emit_units(sources: &mut [PreparedFragment]) -> Result<(), Diagnos
         // selected forms, source path and exact macro input fingerprints.
         // Unknown dependencies bypass the cache. Load markers and source
         // identities are sealed below on both fresh builds and cache hits.
-        let bytes = initialization::mark(cache.emit(
-            &unit.function,
-            Phase::Runtime,
-            &unit.forms,
-            unit.origin.as_ref(),
-            unit.dependencies.as_deref(),
-        )?);
+        let bytes = initialization::mark(if rewritten {
+            cache.emit_metered(
+                &unit.function,
+                Phase::Runtime,
+                &unit.forms,
+                unit.origin.as_ref(),
+                unit.dependencies.as_deref(),
+                &mut |work| debit(&mut unit.remaining, work, &unit.function.span),
+            )?
+        } else {
+            cache.emit_prepared(&unit.function, unit.key)?
+        });
         source.wasm = artifact_identity::annotate_source(
             &bytes,
             Phase::Runtime,

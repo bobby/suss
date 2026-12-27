@@ -388,13 +388,15 @@ pub(crate) fn prepare_selected_fragment_with_origin(
     })?;
     let load = analyzed.environment.aot_load;
     let (wasm, pending) = if phase == resolve::Phase::Runtime && load == Some(aot::link::Emission::Deferred) {
-        // Charge verification to the original expansion request, even for
-        // definitions that will disappear during whole-program linking.
-        ir::verify_metered(&function, &mut |work| {
-            request.charge_expansion_work(work, function.span.clone())
-        })?;
+        let dependencies = request.artifact_dependencies();
+        let key = artifact_cache::ArtifactCache::prepare_key(
+            &function, phase, &forms, origin, dependencies.as_deref(),
+            &mut |work| request.host.charge_expansion_work(work, function.span.clone()),
+        )?;
         (Vec::new(), Some(aot::link::Unit {
-            forms, hir: analyzed.hir.clone(), function, origin: origin.cloned(), dependencies: request.artifact_dependencies(),
+            forms, hir: analyzed.hir.clone(), function, origin: origin.cloned(), dependencies,
+            key, remaining: request.host.expansion_work_fuel(),
+            slots: analyzed.environment.slot_names_since(Some(environment)),
         }))
     } else {
         let wasm = request.emit_fragment(&function, phase, &forms, origin)?;

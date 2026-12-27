@@ -925,7 +925,7 @@ fn prepare_inputs_with_hints(
     // An explicit unpruned build exercises the same deferred input path.
     // Flush before mapping exports or constructing command adapters.
     if link.tree_shake == Some(false) {
-        super::link::emit_units(&mut fragments).map_err(SessionError::Compile)?;
+        super::link::emit_units(&mut fragments, false).map_err(SessionError::Compile)?;
     }
     // Catalogs remain reusable by ordinary incremental preparation. Assembly
     // reads the sealed artifact markers, not a sticky catalog policy (#312).

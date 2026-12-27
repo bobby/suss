@@ -55,12 +55,8 @@ pub(crate) fn specialize<'a>(
         exports: exports.clone(),
         slots: fragments
             .iter()
-            .flat_map(|f| {
-                f.environment
-                    .direct_links
-                    .iter()
-                    .map(|(g, (slot, _))| (*slot, g.import_name()))
-            })
+            .filter_map(|f| f.pending.as_ref())
+            .flat_map(|unit| unit.slots.iter().map(|(&slot, name)| (slot, name.clone())))
             .collect(),
         ..Default::default()
     });
@@ -88,6 +84,7 @@ pub(crate) fn specialize<'a>(
     let mut bootstrap_trace = trace.as_ref().map(|source| world::Trace {
         paths: vec![Some("suss.core".into())],
         explicit: source.explicit.clone(),
+        slots: core.environment.slot_names_since(None),
         ..Default::default()
     });
     world::retain(&mut ir, &roots, bootstrap_trace.as_mut())?;

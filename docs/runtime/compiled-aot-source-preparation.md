@@ -131,6 +131,11 @@ project world retains its own compilation session. This is not a whole-build
 aggregate budget or a bound on native file/WIT parsing, JIT time or process memory.
 It does not change the generated component's Runtime execution limits.
 
+Deferred builds charge the original graph verification and cache-key work
+during source preparation, even on a cache hit. When linking rewrites a unit,
+additional lowering, verification and cache-key work draw from the allowance
+remaining for that unit. An explicit unpruned build reuses the original key.
+
 Library callers can set `AotOptions::compile_fuel` for file/namespace compilation,
 or use `compile_main_with_compile_fuel` and `compile_project_with_compile_fuel`.
 Existing default wrappers preserve their prior behavior. Exhaustive `AotOptions`

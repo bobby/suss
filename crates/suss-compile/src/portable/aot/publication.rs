@@ -86,13 +86,13 @@ pub(super) fn select(
     roots: &ir::world::Roots,
 ) -> Result<(), Diagnostic> {
     let mut candidates = Vec::new();
-    for (index, source) in sources.iter().enumerate() {
-        let Some(unit) = &source.pending else {
+    for (index, source) in sources.iter_mut().enumerate() {
+        let Some(unit) = &mut source.pending else {
             continue;
         };
         let mut hir = unit.hir.clone();
         if discard(&mut hir, &roots.cells)? {
-            candidates.push((index, ir::lower(&hir)?));
+            candidates.push((index, unit.lower_again(&hir)?));
         }
     }
     if candidates.is_empty() {
@@ -122,7 +122,7 @@ pub(super) fn select(
         let unit = source.pending.as_mut().unwrap();
         let mut hir = unit.hir.clone();
         unit.function = if discard(&mut hir, &required)? {
-            ir::lower(&hir)?
+            unit.lower_again(&hir)?
         } else {
             original
         };

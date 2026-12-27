@@ -1,6 +1,6 @@
 //! Execute linked AOT code and inspect the actual embedded modules.
 use suss_compile::portable::aot::{
-    LinkOptions,
+    LinkOptions, LinkReport,
     driver::{AotOptions, compile_file_with_options},
     input_source_manifests,
 };
@@ -20,14 +20,19 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
         "package test:link; world api { export run: func(x: s64) -> s64; }",
     )
     .unwrap();
+    // Merely switching to extra must not suppress the actual library.
     std::fs::write(
         &source,
-        "(ns app (:require [stuff :as s])) (defn ^:export run [x] (s/twice x))",
+        "(ns app (:require [stuff :as s]))
+        (defn ^:export run [x] (+ (s/twice x) @s/calls))
+        (in-ns 'extra)
+        (suss.core/in-ns 'app)",
     )
     .unwrap();
     std::fs::write(
         &library,
         "(ns stuff)
+        (def calls (atom 0))
         (defn ^:private add [x y] (+ x y))
         (defn twice [x] (let [f add] (f x x)))
         (defn dead-helper [xs] (map inc (reverse xs)))
@@ -36,9 +41,11 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
     .unwrap();
     std::fs::write(
         dir.path().join("extra.sus"),
-        "(ns extra)
+        "(ns extra (:require [stuff :as s]))
+        (def observed (swap! s/calls inc))
+        (defn ^:private helper [x] (+ x x))
         (defn ^:export run [x] 99)
-        (defn retained [x] (+ x x))
+        (defn retained [x] (helper x))
         (defn ignored [] 100)",
     )
     .unwrap();
@@ -50,7 +57,10 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
             tree_shake: tree_shake.then_some(true),
             ..Default::default()
         };
+        let mut report = LinkReport::default();
         if keep {
+            report.queries.insert("extra/helper".into());
+            link.report = Some(report.clone());
             link.keep_namespaces.insert("stuff".into());
             link.keep_vars.insert("extra/retained".into());
         }
@@ -62,6 +72,16 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
         let bytes =
             compile_file_with_options(&source, &wit, Some("api"), &[dir.path().into()], &options)
                 .unwrap();
+        if keep {
+            let traces = report.take();
+            let decisions = traces[0]["definitions"].as_array().unwrap();
+            assert!(
+                decisions.iter().any(|d| d["var"] == "extra/helper"
+                    && d["kind"] == "direct"
+                    && d["reason"] == "explicit"),
+                "{decisions:?}"
+            );
+        }
         let runtime = wasmparser::Parser::new(0)
             .parse_all(&bytes)
             .find_map(|payload| match payload.unwrap() {
@@ -97,7 +117,10 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
         let run = instance
             .get_typed_func::<(i64,), (i64,)>(&mut store, "run")
             .unwrap();
-        assert_eq!(run.call(&mut store, (21,)).unwrap().0, 42);
+        assert_eq!(
+            run.call(&mut store, (21,)).unwrap().0,
+            if keep { 43 } else { 42 }
+        );
         run.post_return(&mut store).unwrap();
         for name in ["stuff/unused", "stuff/dead-helper", "suss.core/juxt"] {
             assert_eq!(cells.contains(name), !tree_shake || keep, "{name}");
