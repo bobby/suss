@@ -373,6 +373,10 @@ impl Graph {
                         }
                     }
                     let mut project = Basis::project(&root, Some(&path), paths).map_err(context)?;
+                    let children = entries(&data, "deps")
+                        .map_err(context)?
+                        .cloned()
+                        .unwrap_or_default();
                     graph.libraries.insert(
                         lib.clone(),
                         Library {
@@ -390,10 +394,6 @@ impl Graph {
                     }
                     graph.roots.extend(project.roots);
                     graph.inputs.insert(path, source);
-                    let children = entries(&data, "deps")
-                        .map_err(context)?
-                        .cloned()
-                        .unwrap_or_default();
                     expanded.insert(lib.clone(), (vec![excluded.clone()], children));
                     record(reason);
                 }
@@ -476,6 +476,12 @@ mod tests {
         let source = diamond.origin(&dir.join("d/src/core.cljc")).unwrap();
         assert_eq!(source.root.library.as_deref(), Some("demo/d"));
         assert!(diamond.render(Some(&source), false).is_ok());
+        project(dir, "c", "{:deps []}");
+        let error = load("a b").unwrap_err();
+        assert!(
+            error.contains("demo/c") && error.contains(":deps must be a map"),
+            "{error}"
+        );
     }
     #[test]
     fn exclusions_cannot_be_combined_into_a_nonexistent_path() {
