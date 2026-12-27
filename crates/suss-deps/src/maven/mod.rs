@@ -243,7 +243,7 @@ impl Context<'_> {
         archive.validate_header_consistency().map_err(err)?;
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).map_err(err)?;
-            let name = file.name();
+            let name = file.name().map_err(err)?;
             if !name.is_ascii()
                 || name.contains(['\\', ':', '\0'])
                 || name
@@ -259,12 +259,12 @@ impl Context<'_> {
                 continue;
             }
             if matches!(
-                Path::new(name).with_extension("").to_str(),
+                Path::new(name.as_ref()).with_extension("").to_str(),
                 Some("clojure/core" | "cljs/core" | "suss/core")
             ) {
                 return Err("JAR attempts to supply a reserved bootstrap namespace".into());
             }
-            let dest = src.join(name);
+            let dest = src.join(name.as_ref());
             portable |= matches!(
                 dest.extension().and_then(|v| v.to_str()),
                 Some("cljc" | "sus" | "cljs")
