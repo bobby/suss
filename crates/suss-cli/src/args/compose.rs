@@ -24,22 +24,9 @@ impl Request {
             .transpose()?;
         let (plan, bytes) = basis.compose_checked(&self.build, app, requirements.as_ref())?;
         if let Some(output) = &self.output {
-            if output.try_exists().map_err(|e| e.to_string())? {
-                let path = fs::canonicalize(output).map_err(|e| e.to_string())?;
-                if self
-                    .requirements
-                    .as_ref()
-                    .is_some_and(|p| p.canonicalize().as_ref().ok() == Some(&path))
-                    || path == fs::canonicalize(&self.application).map_err(|e| e.to_string())?
-                    || basis
-                        .contracts(false)?
-                        .components
-                        .values()
-                        .any(|provider| provider.path == path)
-                {
-                    return Err(format!("{} aliases a composition input", output.display()));
-                }
-            }
+            let mut inputs = vec![self.application.as_path()];
+            inputs.extend(self.requirements.as_deref());
+            basis.guard_output(&self.build, output, &inputs)?;
             suss_compile::build_cache::write_output(output, &bytes)
                 .map_err(|e| format!("{}: {e}", output.display()))?;
         }

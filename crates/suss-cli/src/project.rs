@@ -250,6 +250,12 @@ pub fn load_config(
     let (basis, config, selected) = resolve(project, flags, build, world.is_none())?;
     let config = config.ok_or("missing project configuration")?;
     let resolution = format!("{}:{selected:?}", resolution_key(&basis)?);
+    if let Some(name) = &selected {
+        for world in config.worlds.keys() {
+            let output = config.output_path(world).map_err(|e| e.to_string())?;
+            basis.guard_output(name, &output, &[])?;
+        }
+    }
     let composition = match selected {
         Some(name) if basis.needs_composition(&name)? => Some(Composition { basis, name }),
         _ => None,

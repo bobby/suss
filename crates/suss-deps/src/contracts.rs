@@ -2,6 +2,7 @@
 use super::*;
 pub mod bindings;
 mod builds;
+mod outputs;
 pub mod composition;
 use sha2::{Digest, Sha256};
 use wit_parser::{PackageId, Resolve, WorldId};

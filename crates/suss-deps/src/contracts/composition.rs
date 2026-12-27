@@ -50,8 +50,8 @@ struct Linker<'a> {
     validator: wasmparser::Validator,
     instances: BTreeMap<String, InstanceId>,
     active: BTreeSet<String>,
-    providers: BTreeMap<String, &'a Manifest>,
-    contracts: &'a Contracts,
+    providers: &'a Manifest,
+    basis: &'a Basis,
     plan: Plan,
 }
 
@@ -143,24 +143,32 @@ impl Linker<'_> {
                 .map(|v| string(v, ":instance"))
                 .transpose()?
                 .unwrap_or(&provider);
-            let target = self
-                .contracts
-                .components
-                .get(&provider)
-                .ok_or_else(|| format!("{context}: unknown provider {provider}"))?;
-            let options = *self
-                .providers
-                .get(&provider)
-                .ok_or_else(|| format!("{context}: missing declaration {provider}"))?;
-            let bytes = fs::read(&target.path)
-                .map_err(|e| format!("{context}: {}: {e}", target.path.display()))?;
-            if format!("{:x}", Sha256::digest(&bytes)) != target.sha256 {
-                return Err(format!("{context}: {provider} changed during composition"));
-            }
             let edge = format!("{context} -> {alias}.{export}");
-            let source = self
-                .wire(&provider, alias, bytes, options)
-                .map_err(|e| format!("{edge}: {e}"))?;
+            let source = (|| {
+                let key = &binding[&Value::keyword("component")];
+                let options = map(
+                    self.providers
+                        .get(key)
+                        .ok_or_else(|| format!("unknown provider {provider}"))?,
+                    &provider,
+                )?;
+                let path = local(&self.basis.project_root, options, &provider)?;
+                let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+                if let Some(previous) = self.plan.digests.get(&provider) {
+                    if *previous != format!("{:x}", Sha256::digest(&bytes)) {
+                        return Err(format!("{provider} changed during composition"));
+                    }
+                }
+                if let Some(wit) = options.get(&Value::keyword("wit")) {
+                    let (_, contract) = load(self.basis.binding_path(&symbol(wit, &provider)?)?)?;
+                    let world = contract.select(options, &provider)?;
+                    wit_component::targets(&contract.graph, world, &bytes).map_err(|e| {
+                        format!("{}: incompatible provider contract: {e:#}", path.display())
+                    })?;
+                }
+                self.wire(&provider, alias, bytes, options)
+            })()
+            .map_err(|e| format!("{edge} ({provider}): {e}"))?;
             let (out, _, _) = self
                 .graph
                 .get_component_of_instance(source)
@@ -193,17 +201,17 @@ impl Basis {
         application: Vec<u8>,
         expected: Option<&Requirements>,
     ) -> Result<(Plan, Vec<u8>), String> {
-        let contracts = self.contracts(false)?;
         let key = Value::keyword(build.trim_start_matches(':'));
         let name = edn::print(&key).map_err(|e| e.to_string())?;
-        let selected = contracts
-            .builds
-            .get(&name)
-            .ok_or_else(|| format!("no WIT build {name}"))?;
         let builds = self.named_builds()?;
-        let opts = map(&builds[&key], &name)?;
-        let package = &contracts.packages[&selected.package];
-        let (_, contract) = load(package.path.clone())?;
+        let opts = map(
+            builds
+                .get(&key)
+                .ok_or_else(|| format!("unknown build {name}"))?,
+            &name,
+        )?;
+        let path = self.build_wit_path(opts, &name)?;
+        let (package, contract) = load(path)?;
         let world = contract.select(opts, &name)?;
         if !wasmparser::Parser::is_component(&application) {
             return Err(format!("{name}: expected an application component"));
@@ -220,7 +228,7 @@ impl Basis {
             return Err("expected component implementation".into());
         };
         let actual = ports(&graph, id);
-        let public = package.worlds[&selected.world]
+        let public = package.worlds[&contract.graph.worlds[world].name]
             .exports
             .iter()
             .cloned()
@@ -247,17 +255,13 @@ impl Basis {
         }
         let mut components = declarations(&self.data, "suss/components")?;
         components.extend(declarations(&self.args, "suss/components")?);
-        let providers = components
-            .iter()
-            .map(|(k, v)| Ok((symbol(k, ":suss/components")?, map(v, ":suss/components")?)))
-            .collect::<Result<_, String>>()?;
         let mut linker = Linker {
             graph: CompositionGraph::new(),
             validator: wasmparser::Validator::new(),
             instances: BTreeMap::new(),
             active: BTreeSet::new(),
-            providers,
-            contracts: &contracts,
+            providers: &components,
+            basis: self,
             plan: Plan {
                 requirements,
                 exports: public,
@@ -336,6 +340,17 @@ mod tests {
                 .unwrap()
                 .compose("app", consumer("next", "run"))
         };
+        let missing = EDN.replace("leaf.wasm", "missing.wasm");
+        let error = compose(&missing).unwrap_err();
+        assert!(
+            error.contains("@application.next -> service.next")
+                && error.contains("service.value -> demo/leaf.value")
+                && error.contains("missing.wasm"),
+            "{error}"
+        );
+        let other=EDN.replace("{demo/middle",r#"{demo/absent {:local/root "missing.wasm"} demo/middle"#)
+            .replace(":app {",r#":unused {:wit "missing.wit" :providers {"foo" {:component demo/absent}}} :app {"#);
+        compose(&other).unwrap();
         let (plan, bytes) = compose(EDN).unwrap();
         assert!(plan.host_imports.is_empty());
         assert_eq!(plan.exports, BTreeSet::from(["run".to_string()]));
