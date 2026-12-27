@@ -6,7 +6,7 @@ use super::{Diagnostic, PreparedFragment};
 use crate::portable::{
     hir::{self, Expression, Hir},
     ir,
-    resolve::{Environment, Global},
+    resolve::Environment,
 };
 use std::collections::BTreeSet;
 use suss_reader::forms::{Form, Kind};
@@ -27,18 +27,13 @@ fn data(form: &Form) -> bool {
 
 // Only descend through top-level sequences. Results in let bindings,
 // nested defs, conditionals and user function bodies can escape.
-fn discard(
-    hir: &mut Hir,
-    environment: &Environment,
-    required: &BTreeSet<String>,
-) -> Result<bool, Diagnostic> {
+fn discard(hir: &mut Hir, required: &BTreeSet<String>) -> Result<bool, Diagnostic> {
     match hir.kind_mut() {
         Expression::Do(items) => {
             let mut changed = false;
             for item in items {
-                changed |= stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || {
-                    discard(item, environment, required)
-                })?;
+                changed |=
+                    stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || discard(item, required))?;
             }
             Ok(changed)
         }
@@ -51,9 +46,9 @@ fn discard(
             name_span,
             ..
         } if result.is_some() && !required.contains(&global.import_name()) => {
-            let Some(hidden) = environment.existing_var_cell(global) else {
-                return Ok(false);
-            };
+            // Extra retention modules deliberately expose the entry's
+            // export catalog. Derive their private identity directly.
+            let hidden = Environment::var_identity(global);
             if required.contains(&hidden.import_name()) {
                 return Ok(false);
             }
@@ -82,7 +77,7 @@ pub(super) fn select(
             continue;
         };
         let mut hir = unit.hir.clone();
-        if discard(&mut hir, &source.environment, &roots.cells)? {
+        if discard(&mut hir, &roots.cells)? {
             candidates.push((index, ir::lower(&hir)?));
         }
     }
@@ -112,7 +107,7 @@ pub(super) fn select(
         let source = &mut sources[i];
         let unit = source.pending.as_mut().unwrap();
         let mut hir = unit.hir.clone();
-        unit.function = if discard(&mut hir, &source.environment, &required)? {
+        unit.function = if discard(&mut hir, &required)? {
             ir::lower(&hir)?
         } else {
             original

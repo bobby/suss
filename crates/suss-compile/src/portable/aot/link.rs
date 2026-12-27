@@ -1,7 +1,7 @@
 //! Only the AOT driver can request deferred Runtime emission. Session and
 //! public preparation APIs always deliver complete, sealed Wasm artifacts.
 use super::{Diagnostic, Phase, PreparedFragment, artifact_identity, error};
-use crate::portable::{SourceOrigin, compile_ir, initialization, ir, memory};
+use crate::portable::{SourceOrigin, artifact_cache::ArtifactCache, initialization, ir, memory};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Emission {
@@ -11,6 +11,7 @@ pub(crate) enum Emission {
 
 #[derive(Clone, Debug)]
 pub(crate) struct Unit {
+    pub forms: Vec<suss_reader::forms::Form>,
     pub hir: crate::portable::hir::Hir,
     pub function: ir::Function,
     pub origin: Option<SourceOrigin>,
@@ -31,13 +32,25 @@ pub(super) fn emit_sources(
         return Ok(());
     }
     ir::world::retain_sources(&mut functions, roots, trace)?;
+    let mut cache = ArtifactCache::default();
     for source in sources {
         let Some(unit) = source.pending.take() else {
             continue;
         };
         // Verify the rewritten SSA, then seal the actual load requirement
         // together with the original immutable source and macro graph.
-        let bytes = initialization::mark(compile_ir(&unit.function)?);
+        // Reuse a unit only after graph selection. The existing fragment
+        // key includes the rewritten IR (including local link identities),
+        // selected forms, source path and exact macro input fingerprints.
+        // Unknown dependencies bypass the cache. Load markers and source
+        // identities are sealed below on both fresh builds and cache hits.
+        let bytes = initialization::mark(cache.emit(
+            &unit.function,
+            Phase::Runtime,
+            &unit.forms,
+            unit.origin.as_ref(),
+            unit.dependencies.as_deref(),
+        )?);
         source.wasm = artifact_identity::annotate_source(
             &bytes,
             Phase::Runtime,
@@ -118,7 +131,9 @@ impl LinkOptions {
         }
         result.report = flags.report.clone();
         result.keep_vars.extend(flags.keep_vars.iter().cloned());
-        result.keep_namespaces.extend(flags.keep_namespaces.iter().cloned());
+        result
+            .keep_namespaces
+            .extend(flags.keep_namespaces.iter().cloned());
         result
     }
 
