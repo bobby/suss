@@ -421,3 +421,26 @@ fn editor_index_selects_suss_and_missing_tools_leave_settings_alone() {
         assert_eq!(fs::read_to_string(root.join(file)).unwrap(), "{}");
     }
 }
+
+#[test]
+fn prep_cannot_delegate_to_an_ancestor_manifest() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    for dir in [root.to_owned(), root.join("sub")] {
+        fs::create_dir_all(dir.join("target")).unwrap();
+        fs::write(dir.join("target/sentinel"), "keep").unwrap();
+        fs::write(dir.join("build.sus"), r#"(ns build)
+            (defn prepare [m] [{:op :delete :path "target/sentinel"}])"#).unwrap();
+    }
+    let config = r#"{:deps/prep-lib {:alias :build :fn prepare :ensure "target"}
+        :aliases {:build {:ns-default build :suss/build-task true}}}"#;
+    fs::write(root.join("deps.edn"), config).unwrap();
+    fs::write(root.join("sub/custom.edn"), config).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(root)
+        .args(["-Srepro","--offline","--config","sub/custom.edn","--allow-build","deps","prep"])
+        .output().unwrap();
+    assert_eq!(fs::read_to_string(root.join("target/sentinel")).unwrap(), "keep");
+    success(&output);
+    assert!(!root.join("sub/target/sentinel").exists());
+}
