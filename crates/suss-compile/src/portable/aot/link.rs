@@ -32,6 +32,10 @@ pub(super) fn emit_sources(
         return Ok(());
     }
     ir::world::retain_sources(&mut functions, roots, trace)?;
+    emit_units(sources)
+}
+
+pub(super) fn emit_units(sources: &mut [PreparedFragment]) -> Result<(), Diagnostic> {
     let mut cache = ArtifactCache::default();
     for source in sources {
         let Some(unit) = source.pending.take() else {

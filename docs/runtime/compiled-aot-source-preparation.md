@@ -242,3 +242,11 @@ and reports the byte count for each top-level core module in order. The
 remaining bytes are counted once in `other_bytes`. A fixed contract can
 require an import even if no live Suss call uses it. Retention flags do
 not select providers, change host grants or authorize calls.
+
+An explicit `--no-tree-shake` build prepares the same ordered Runtime units
+and emits all of them before adapter assembly, without the reachability pass.
+Omitting the option and all roots preserves the previous immediate emission
+path. Macro expansion and analysis still run before fragment cache lookup.
+Only verified emission is reusable, keyed by the selected forms, origin,
+compiler and ABI, phase, dependencies and resulting IR. A changed keep set
+invalidates the final build and can still reuse unaffected fragments.

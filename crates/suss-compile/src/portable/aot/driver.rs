@@ -800,7 +800,7 @@ fn prepare_inputs_with_hints(
     // AOT builds direct-link user code (#360); sessions and the REPL don't.
     let mut environment = core.environment.clone();
     environment.set_direct_linking(direct_linking);
-    environment.aot_load = Some(if link.enabled() {
+    environment.aot_load = Some(if link.enabled() || link.tree_shake.is_some() {
         super::link::Emission::Deferred
     } else {
         super::link::Emission::Immediate
@@ -918,6 +918,11 @@ fn prepare_inputs_with_hints(
         }
     }
     retention::load(link, &mut snapshot, &mut macros, &mut fragments)?;
+    // An explicit unpruned build exercises the same deferred input path.
+    // Flush before mapping exports or constructing command adapters.
+    if link.tree_shake == Some(false) {
+        super::link::emit_units(&mut fragments).map_err(SessionError::Compile)?;
+    }
     // Catalogs remain reusable by ordinary incremental preparation. Assembly
     // reads the sealed artifact markers, not a sticky catalog policy (#312).
     for fragment in &mut fragments {
