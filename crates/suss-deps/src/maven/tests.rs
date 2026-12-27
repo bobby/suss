@@ -4,11 +4,17 @@ use zip::write::SimpleFileOptions;
 
 fn archive(files: &[(&str, &str)]) -> Vec<u8> {
     let mut z = zip::ZipWriter::new(Cursor::new(vec![]));
+    z.add_directory("META-INF/maven/", SimpleFileOptions::default()).unwrap();
     for (name, text) in files {
         z.start_file(*name, SimpleFileOptions::default()).unwrap();
         z.write_all(text.as_bytes()).unwrap()
     }
-    z.finish().unwrap().into_inner()
+    let mut bytes = z.finish().unwrap().into_inner();
+    let header = bytes.windows(4).position(|b| b == b"PK\x01\x02").unwrap();
+    // Synthetic directory entry like math.combinatorics 0.3.0.
+    bytes[header+5] = 3;
+    bytes[header+40..header+42].fill(0xff);
+    bytes
 }
 fn publish(root: &Path, name: &str, version: &str, model: &str) {
     let dir = root.join("org/demo").join(name).join(version);
