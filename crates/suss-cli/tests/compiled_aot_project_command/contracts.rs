@@ -318,3 +318,20 @@ fn live_provider_initializers_repeated_calls_and_reset_use_one_session_instance(
     let values: Vec<_> = String::from_utf8_lossy(&result.stdout).lines().filter_map(|line|line.parse::<i64>().ok()).collect();
     assert_eq!(values,[42,43,42]);
 }
+
+#[test]
+fn dependency_update_resolves_artifacts_before_world_bindings() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    std::fs::write(root.join("suss.lock.edn"), "{corrupt").unwrap();
+    std::fs::write(root.join("deps.edn"), r#"
+        {:suss/worlds {:app {:wit "unbuilt.wit" :bindings demo.host}}}"#).unwrap();
+    for args in [&["deps","update"][..], &["deps","verify"], &["--locked","-P"]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(["-Srepro","--offline"])
+            .args(args)
+            .output().unwrap();
+        success(&output);
+    }
+}
