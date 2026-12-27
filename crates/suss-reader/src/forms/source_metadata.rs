@@ -24,7 +24,17 @@ impl Reader<'_, '_, '_> {
         start: usize,
         capture_slot: Option<usize>,
     ) -> Result<Option<Form>, ParseError> {
-        let metadata = self.required()?;
+        let mut metadata = self.required()?;
+        if matches!(
+            metadata.kind,
+            Kind::Conditional(_) | Kind::SplicingConditional(_) | Kind::Discard(_)
+        ) {
+            // A splice can also supply the target, invalidating the last captured site.
+            if let Some(capture) = &mut self.capture {
+                capture.unsupported();
+            }
+            metadata = self.logical_form(metadata)?;
+        }
         let span = metadata.span.clone();
         let key = (span.start, span.end);
         if self.capture.is_some() {

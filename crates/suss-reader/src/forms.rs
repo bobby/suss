@@ -748,38 +748,8 @@ impl Reader<'_, '_, '_> {
                 -1
             }
             Some('#') => {
-                let mut pending = std::mem::take(&mut self.logical_pending);
-                let selected = loop {
-                    let raw = match pending.pop_front() {
-                        Some(form) => form,
-                        None => self.required()?,
-                    };
-                    let selected = loop {
-                        let mut trial = pending
-                            .iter()
-                            .map(|form| form.clone_metered(self.meter))
-                            .collect::<Result<VecDeque<_>, _>>()?;
-                        match select(raw.clone_metered(self.meter)?, &mut trial, 0, self.meter) {
-                            Ok(selected) => {
-                                pending = trial;
-                                break selected;
-                            }
-                            Err(failure)
-                                if failure
-                                    .expected
-                                    .iter()
-                                    .any(|hint| hint == "logical continuation") =>
-                            {
-                                pending.push_back(self.required()?);
-                            }
-                            Err(failure) => return Err(failure),
-                        }
-                    };
-                    if let Some(form) = selected {
-                        break form;
-                    }
-                };
-                self.logical_pending = pending;
+                let raw = self.required()?;
+                let selected = self.logical_form(raw)?;
                 if !matches!(selected.kind, Kind::Long(_) | Kind::Number(_)) {
                     return Err(self.fail(start, "Anonymous argument index requires an integer"));
                 }
@@ -934,6 +904,33 @@ impl Reader<'_, '_, '_> {
             self.take();
         }
         &self.source[start..self.offset]
+    }
+    // Anonymous argument indices and metadata descriptors need the selected
+    // form now. Leave any additional spliced forms for the surrounding reader.
+    fn logical_form(&mut self, mut raw: Form) -> Result<Form, ParseError> {
+        loop {
+            let mut trial = self.logical_pending
+                .iter()
+                .map(|form| form.clone_metered(self.meter))
+                .collect::<Result<VecDeque<_>, _>>()?;
+            match select(raw.clone_metered(self.meter)?, &mut trial, 0, self.meter) {
+                Ok(selected) => {
+                    self.logical_pending = trial;
+                    if let Some(form) = selected {
+                        return Ok(form);
+                    }
+                    raw = self.required()?;
+                }
+                Err(failure) if failure.expected.iter().any(|hint| hint == "logical continuation") => {
+                    // Retry with one more raw form, without rereading pending siblings.
+                    let mut pending = std::mem::take(&mut self.logical_pending);
+                    pending.push_back(self.required()?);
+                    pending.append(&mut self.logical_pending);
+                    self.logical_pending = pending;
+                }
+                Err(failure) => return Err(failure),
+            }
+        }
     }
     fn required(&mut self) -> Result<Form, ParseError> {
         loop {

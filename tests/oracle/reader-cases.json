@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "ec3dea97461368a51e94f50e8b533f2f5e040861ff1c8721f47e079dfcb86d23",
+  "cases-sha256": "7b5713cbced6c6e3cf29f06e3c8036b34c03c0ad3f350a556b047ae6b9ce8c80",
   "cases": [
     {
       "id": "double-rounding",
@@ -135,6 +135,21 @@
       "id": "legacy-metadata-missing-target",
       "source": "(read-string \"#^:flag\")",
       "threw": "java.lang.RuntimeException: EOF while reading"
+    },
+    {
+      "id": "legacy-metadata-conditional",
+      "source": "(meta (quote #^#?(:default :flag) value))",
+      "expected": "{:flag true}"
+    },
+    {
+      "id": "legacy-metadata-unmatched",
+      "source": "(meta (quote #^#?(:cljs :other) :flag value))",
+      "expected": "{:flag true}"
+    },
+    {
+      "id": "legacy-metadata-spliced",
+      "source": "(let [xs (quote [#^#?@(:default [:flag x y]) z])] [xs (meta (first xs))])",
+      "expected": "[[x y z] {:flag true}]"
     }
   ]
 }

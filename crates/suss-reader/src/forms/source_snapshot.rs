@@ -538,7 +538,7 @@ mod tests {
     }
     #[test]
     fn unsupported_selection_metadata_and_anonymous_forms_require_explicit_fallback() {
-        for source in ["^:x #?(:suss [kept])", "#(+ % 17)"] {
+        for source in ["^:x #?(:suss [kept])", "[#^#?@(:default [:m x y])]", "#(+ % 17)"] {
             let snapshot =
                 SourceMetadata::read_metered(Arc::from(source), None, &mut |_| Ok(())).unwrap();
             assert!(snapshot.requires_eager());

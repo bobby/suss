@@ -242,17 +242,26 @@ fn pinned_logical_argument_indices_match() {
 
 #[test]
 fn metadata_on_splice_follows_first_retained_logical_form() {
-    for source in ["[^:m #?@(:default [x y])]", "[^:m #?@(:default []) z]"] {
+    for (source, expected) in [
+        ("[^:m #?@(:default [x y])]", "[x y]"),
+        ("[^:m #?@(:default []) z]", "[z]"),
+        ("[#^#?(:suss :m) x]", "[x]"),
+        ("[^#?(:cljs :other) :m x]", "[x]"),
+        ("[#^#?@(:default [:m x y]) z]", "[x y z]"),
+        ("[#^#_ #?(:cljs :ignored) :discard :m x]", "[x]"),
+    ] {
         let forms = forms::resolve_conditionals(forms::read_forms(source).unwrap()).unwrap();
         let forms::Kind::Vector(items) = &forms[0].kind else {
             panic!()
         };
+        assert_eq!(text(&forms[0]), expected, "{source}");
         assert_eq!(items[0].metadata.len(), 1);
         assert!(matches!(&items[0].metadata[0].kind,forms::Kind::Keyword(key) if key.name=="m"));
-        if items.len() > 1 {
-            assert!(items[1].metadata.is_empty());
-        }
+        assert!(items[1..].iter().all(|item| item.metadata.is_empty()));
     }
+    let source = "#^#?(:default 42) x";
+    let error = forms::read_forms(source).unwrap_err();
+    assert_eq!(&source[error.span], "42");
 }
 
 #[test]
