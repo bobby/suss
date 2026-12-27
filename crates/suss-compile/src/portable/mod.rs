@@ -394,7 +394,7 @@ pub(crate) fn prepare_selected_fragment_with_origin(
             request.charge_expansion_work(work, function.span.clone())
         })?;
         (Vec::new(), Some(aot::link::Unit {
-            function, origin: origin.cloned(), dependencies: request.artifact_dependencies(),
+            hir: analyzed.hir.clone(), function, origin: origin.cloned(), dependencies: request.artifact_dependencies(),
         }))
     } else {
         let wasm = request.emit_fragment(&function, phase, &forms, origin)?;

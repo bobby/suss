@@ -173,6 +173,32 @@ impl Graph {
     }
 }
 
+pub(crate) fn referenced_cells(f: &Function, cells: &mut BTreeSet<String>) {
+    use Operation::*;
+    let mut work = vec![f];
+    while let Some(f) = work.pop() {
+        for op in operations(f) {
+            match op {
+                GlobalCell(g) | GlobalRead(g) | GlobalBound(g) | GlobalWrite { global: g, .. } => {
+                    cells.insert(g.import_name());
+                }
+                DynamicScope { globals, .. } | AsyncDynamicEnter { globals, .. } => {
+                    cells.extend(globals.iter().map(Global::import_name))
+                }
+                MakeClosure { body, .. } => work.push(&body.function),
+                MakeFuture { body, .. } => work.push(&body.continuation.function),
+                MakeGeneralClosure { body, .. } => {
+                    if let Some(g) = &body.rest_class {
+                        cells.insert(g.import_name());
+                    }
+                    work.extend(body.methods.iter().map(|m| &m.function));
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 fn operations(f: &Function) -> impl Iterator<Item = &Operation> {
     f.blocks
         .iter()

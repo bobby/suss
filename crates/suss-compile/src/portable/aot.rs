@@ -7,6 +7,7 @@ pub mod driver;
 #[cfg(suss_host)]
 mod runtime;
 mod component;
+mod publication;
 pub(crate) mod prune;
 pub(crate) mod link;
 pub use link::{LinkOptions, LinkReport};

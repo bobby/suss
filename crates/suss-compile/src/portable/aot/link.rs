@@ -11,6 +11,7 @@ pub(crate) enum Emission {
 
 #[derive(Clone, Debug)]
 pub(crate) struct Unit {
+    pub hir: crate::portable::hir::Hir,
     pub function: ir::Function,
     pub origin: Option<SourceOrigin>,
     pub dependencies: Option<Vec<(String, String)>>,
@@ -21,6 +22,7 @@ pub(super) fn emit_sources(
     roots: &ir::world::Roots,
     trace: Option<&mut ir::world::Trace>,
 ) -> Result<(), Diagnostic> {
+    super::publication::select(sources, roots)?;
     let mut functions = sources
         .iter_mut()
         .filter_map(|source| source.pending.as_mut().map(|unit| &mut unit.function))
