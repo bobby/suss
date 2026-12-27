@@ -796,7 +796,7 @@ USAGE:
     suss deps lock | update | verify
     suss compile | check --build NAME
     suss config migrate [--dry-run]
-    suss compose APP.wasm --build NAME (--plan | -o OUTPUT.wasm)
+    suss compose APP.wasm --build NAME [--requirements FILE.json] (--plan | -o OUTPUT.wasm)
     suss wit complete --world NAME [PREFIX]
     suss wit inspect <PATH|--package NAME> [--world WORLD] [--namespace NS]
     suss wit bind <PATH|--package NAME> [--world WORLD] [--namespace NS]
