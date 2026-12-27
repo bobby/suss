@@ -18,7 +18,7 @@ struct Entry<'a> {
 
 // Hash each declared local root, including resources, in classpath order.
 // Length framing prevents a change to the file boundaries from going unnoticed.
-fn local_digest(lib: &Library) -> io::Result<String> {
+fn local_digest(lib: &Library, project: &Path) -> io::Result<String> {
     fn visit(root: &Path, path: &Path, state: &mut Sha256) -> io::Result<()> {
         let meta = fs::symlink_metadata(path)?;
         let name = path
@@ -52,6 +52,12 @@ fn local_digest(lib: &Library) -> io::Result<String> {
     }
     let mut state = Sha256::new();
     for path in &lib.paths {
+        if project.starts_with(path.canonicalize()?) {
+            return Err(io::Error::other(format!(
+                "source root {} contains the project lockfile, narrow :paths before locking",
+                path.display()
+            )));
+        }
         visit(path, path, &mut state)
             .map_err(|e| io::Error::other(format!("{}: {e}", path.display())))?;
     }
@@ -78,7 +84,7 @@ impl Basis {
                 manifest_sha256: digest(self.graph.inputs[&lib.manifest].as_bytes()),
                 sha256: match &lib.digest {
                     Some(hash) => hash.clone(),
-                    None => local_digest(lib)
+                    None => local_digest(lib, &self.project_root)
                         .map_err(|e| format!("mutable local dependency {name}: {e}"))?,
                 },
             };
@@ -219,4 +225,27 @@ fn lock_detects_local_inputs_and_preserves_stale_evidence() {
     basis.verify_lock().unwrap();
     fs::write(&lock, "{").unwrap();
     assert!(basis.verify_lock().unwrap_err().contains("corrupt"));
+}
+
+#[test]
+fn reject_self_referential_lock_before_writing() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir(root.join("lib")).unwrap();
+    fs::write(
+        root.join("deps.edn"),
+        r#"{:deps {example/lib {:local/root "lib"}}}"#,
+    )
+    .unwrap();
+    fs::write(root.join("lib/deps.edn"), r#"{:paths [".."]}"#).unwrap();
+    let basis = Basis::load(&root.join("deps.edn")).unwrap();
+    for update in [false, true] {
+        let error = basis.write_lock(update).unwrap_err();
+        assert!(
+            error.contains("mutable local dependency example/lib")
+                && error.contains("project lockfile"),
+            "{error}"
+        );
+        assert!(!root.join("suss.lock.edn").exists());
+    }
 }
