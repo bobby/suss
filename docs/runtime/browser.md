@@ -281,3 +281,40 @@ remain unassessed. A narrow viewport test covers layout only.
 modes with shared analysis code. Its
 [comparison with ClojureScript](../../experiments/runtime-comparison/browser.md)
 uses the same capture and measures startup and DOM update costs separately.
+
+## Editing a named build
+
+Use `suss -Srepro watch --build app` with a named `:suss/builds` entry in
+`deps.edn`. Add `--repl` for a persistent terminal session. The watcher polls
+the selected compiler's observed files and lookup probes, project layers,
+contract and provider inputs every 750 ms. It retains the compiled component
+in memory. A provider edit can relink it without compiling the application.
+Source, macro, WIT and entrypoint changes can require recompilation. Errors
+leave the previous successful build available. Keep output and cache
+directories separate from input trees. Restart to select another build,
+change CLI options or pick up new environment variables. Terminal sessions
+keep their own definitions. Explicitly reload code there, and restart the
+session when changing the provider graph.
+
+For a self-contained browser build run `suss -Srepro dev --build app`.
+Open the printed loopback URL. Supply `--port 8080` for a fixed port.
+The server exposes versioned package files, diagnostics and export locations
+to local clients. It never serves the working directory. The page accepts
+export calls such as `(answer)` or `(add 20, 22)` with JSON arguments and
+JavaScript export names. Use `await sussCall("nextId", 1n)` in the browser
+console for BigInt. Use `--repl` for general Suss evaluation in the terminal.
+The browser console calls the running instance's exports only. Unresolved
+host capabilities require a custom host page. The development server grants
+none and refuses to publish that build.
+
+The page initializes a replacement before switching. On success it dispatches
+`suss:before-reload` on window, stops the old instance and its tasks, switches
+instances and dispatches `suss:after-reload`. Event detail is the respective
+generation number. Remove application listeners in the first hook and install
+them in the second. Browser page state survives compatible swaps. Guest
+state and handles belong to a single instance. A changed binding signature
+triggers a full page reload. When moving to a custom host, restart the page
+with the required capabilities. Build and call errors appear in the page.
+For explicitly mapped exports the development wrappers have source maps
+to selected top-level declarations. Macro-generated definitions and internal
+Wasm instructions have no inferred mappings.

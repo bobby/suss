@@ -7,6 +7,7 @@ mod build_tasks;
 mod test_runner;
 mod compatibility;
 mod editor;
+mod watch;
 mod nrepl;
 mod live;
 mod repl_sources;
@@ -134,6 +135,12 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         args::Command::Doctor => {
             if let Err(error) = component::doctor::check() {
                 eprintln!("Host check failed: {error:#}");
+                std::process::exit(1);
+            }
+        }
+        args::Command::Watch(request) => {
+            if let Err(error) = watch::run(&flags, request) {
+                eprintln!("Watch error: {error}");
                 std::process::exit(1);
             }
         }

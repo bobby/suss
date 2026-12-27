@@ -3,7 +3,7 @@ use super::Files;
 use serde_json::{Value, json};
 use wit_parser::{Function, Resolve, Type, TypeDefKind, WorldItem};
 
-fn camel(s: &str) -> String {
+pub(crate) fn camel(s: &str) -> String {
     let mut out = String::new();
     let mut upper = false;
     for c in s.chars() {

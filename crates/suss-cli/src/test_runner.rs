@@ -301,7 +301,7 @@ impl Watch {
             if self
                 .runs
                 .get(name)
-                .is_some_and(|(observed, _)| observed.changed().is_none())
+                .is_some_and(|(observed, _)| crate::watch::unchanged(observed))
             {
                 continue;
             }
@@ -347,7 +347,7 @@ pub fn run(req: Request, paths: Vec<PathBuf>) -> Result<i32, String> {
             report(&suite, req.junit.as_deref())?;
             eprintln!("Watching source roots for changes");
         }
-        std::thread::sleep(std::time::Duration::from_millis(750));
+        crate::watch::poll();
     }
 }
 

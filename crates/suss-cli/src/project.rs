@@ -38,7 +38,7 @@ pub fn cache_key(flags: &GlobalFlags) -> String {
     format!("{:x}", Sha256::digest(key.as_bytes()))
 }
 
-fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags) -> Result<Basis, String> {
+pub(super) fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags) -> Result<Basis, String> {
     let mut layers = Layers::default();
     for path in user_paths(flags) {
         inputs::probe(&path);
@@ -134,7 +134,7 @@ fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
     Ok(cmd)
 }
 
-fn edn_config(basis: &Basis, build: Option<&str>, path: &Path) -> Result<SussConfig, String> {
+pub(super) fn edn_config(basis: &Basis, build: Option<&str>, path: &Path) -> Result<SussConfig, String> {
     let mut options = basis.project_options(build)?;
     if let Some(Value::Map(worlds)) = options.get_mut(&Value::keyword("worlds")) {
         for value in worlds.values_mut() {
@@ -353,7 +353,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
             );
             return Ok(Default::default());
         }
-        Command::Help
+        Command::Watch(_) | Command::Help
         | Command::Version
         | Command::Doctor
         | Command::Run { .. }

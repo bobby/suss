@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -536,5 +536,64 @@ if (!optimization.length) test("core reachability follows dependency changes and
     assert.deepEqual(values.slice(0, 4), [[1,2,1], [1,2,1], [6,7,6], [3,4,3]]);
     assert.notEqual(values[4], "unexpected success");
     assert.equal(values[4], values[5]);
+  });
+});
+
+test("dev reloads edited exports, preserving the previous instance on errors", { timeout: 1800000 }, async t => {
+  const dir = await stage(t);
+  await mkdir(join(dir,"src"));
+  const file = join(dir,"src/demo.cljc");
+  const program = n => `(ns demo)
+(def state (atom ${n}))
+(defn tick [x] (swap! state + x))`;
+  await writeFile(file, program(0));
+  await writeFile(join(dir,"api.wit"), "package demo:app; world api { export tick: func(x: u32) -> u32; }");
+  await writeFile(join(dir,"deps.edn"), `{:paths ["src"]
+    :suss/builds {:web {:target :browser :namespace demo :wit "api.wit"
+                        :exports {"tick" demo/tick} :output "dist"}}}`);
+  const child = spawn(cli, ["-Srepro", "dev", "--build", "web", "--compile-fuel", "1000000000"],
+    {cwd:dir, stdio:["ignore","pipe","pipe"]});
+  t.after(()=>child.kill());
+  child.stderr.on("data", chunk=>t.diagnostic(chunk.toString()));
+  const url = await new Promise((resolve,reject)=>{
+    child.once("error",reject);
+    child.once("exit",code=>reject(Error("dev exited "+code)));
+    let out = "";
+    child.stdout.on("data",chunk=>{
+      out+=chunk;
+      const match=out.match(/http:\/\/127\.0\.0\.1:\d+\//);
+      if(match)resolve(match[0]);
+    });
+  });
+  let generation = 1, initial = 0;
+  await browsers(t, url, async page=>{
+    const loaded = () => page.waitForFunction(n=>document.querySelector("#state").textContent.startsWith("Build "+n+" ·"), generation, {timeout:480000});
+    await loaded();
+    assert.equal(await page.evaluate(()=>sussCall("tick",1)),initial+1);
+    await assert.rejects(page.evaluate(()=>sussCall("tick",-1)),/Expected WIT u32/);
+    assert.match(await page.textContent("#error"),/demo\.cljc:3/);
+    const map = await page.evaluate(async n=>(await fetch("/"+n+"/calls.js.map")).json(),generation);
+    assert.ok(map.sources[0].endsWith("demo.cljc"));
+    assert.equal(map.mappings,";;AAEA;");
+    await page.evaluate(()=>{
+      window.hooks=[];
+      for(const name of ["before-reload","after-reload"]){
+        addEventListener("suss:"+name,e=>hooks.push([name,e.detail]));
+      }
+    });
+    const manifest=join(dir,"dist/suss-package.json");
+    const prior=await readFile(manifest);
+    await writeFile(file,"(ns demo) (defn tick [x] missing-on-edit)");
+    await page.waitForFunction(()=>document.querySelector("#error").textContent.includes("missing-on-edit"),null,{timeout:480000});
+    assert.deepEqual(await readFile(manifest),prior);
+    assert.equal(await page.evaluate(()=>sussCall("tick",1)),initial+2);
+    initial+=10;
+    await writeFile(file,program(initial));
+    generation++;
+    await loaded();
+    assert.equal(await page.textContent("#error"),"");
+    assert.equal(await page.evaluate(()=>sussCall("tick",1)),initial+1);
+    assert.deepEqual(await page.evaluate(()=>hooks),[["before-reload",generation-1],["after-reload",generation]]);
+    assert.equal(await page.evaluate(async n=>(await fetch("/"+n+"/index.js")).status,generation-1),404);
   });
 });
