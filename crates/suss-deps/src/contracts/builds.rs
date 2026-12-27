@@ -7,8 +7,7 @@ fn kw(s: &str) -> Value {
 
 impl Basis {
     pub(super) fn named_builds(&self) -> Result<Manifest, String> {
-        let mut worlds = declarations(&self.data, "suss/worlds")?;
-        worlds.extend(declarations(&self.args, "suss/worlds")?);
+        let worlds = self.effective_worlds()?;
         let mut builds = declarations(&self.data, "suss/builds")?;
         // Alias settings override individual fields before :world inheritance.
         for (name, overlay) in declarations(&self.args, "suss/builds")? {
@@ -100,8 +99,7 @@ impl Basis {
             }
             Manifest::from([(world_key, Value::Map(opts))])
         } else {
-            let mut worlds = declarations(&self.data, "suss/worlds")?;
-            worlds.extend(declarations(&self.args, "suss/worlds")?);
+            let worlds = self.effective_worlds()?;
             worlds
         };
         options.insert(kw("worlds"), Value::Map(worlds));

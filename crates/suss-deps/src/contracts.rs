@@ -2,6 +2,7 @@
 use super::*;
 pub mod bindings;
 mod builds;
+mod outputs;
 pub mod composition;
 use sha2::{Digest, Sha256};
 use wit_parser::{PackageId, Resolve, WorldId};
@@ -240,17 +241,14 @@ impl Identities {
 }
 
 impl Basis {
-    pub fn contracts(&self, contracts_only: bool) -> Result<Contracts, String> {
-        let mut report = Contracts::default();
-        let effective = |key| -> Result<Manifest, String> {
-            let mut entries = declarations(&self.data, key)?;
-            entries.extend(declarations(&self.args, key)?);
-            Ok(entries)
-        };
+    fn package_paths(&self, selected: Option<&str>) -> Result<BTreeMap<Value, PathBuf>, String> {
         let mut packages = BTreeMap::new();
         for (name, lib) in &self.graph.libraries {
             let data = parse(&self.graph.inputs[&lib.manifest])?;
             for (key, value) in declarations(&data, "suss/wit")? {
+                if selected.is_some_and(|target| symbol(&key, name).as_deref() != Ok(target)) {
+                    continue;
+                }
                 let path = local(&lib.root, map(&value, name)?, name)?;
                 if lib.revision.is_some() && !path.starts_with(&lib.root) {
                     return Err(format!(
@@ -268,12 +266,28 @@ impl Basis {
                 }
             }
         }
-        for (key, value) in effective("suss/wit")? {
+        let mut entries = declarations(&self.data, "suss/wit")?;
+        entries.extend(declarations(&self.args, "suss/wit")?);
+        for (key, value) in entries {
+            if selected.is_some_and(|target| symbol(&key, ":suss/wit").as_deref() != Ok(target)) {
+                continue;
+            }
             packages.insert(
                 key,
                 local(&self.project_root, map(&value, ":suss/wit")?, ":suss/wit")?,
             );
         }
+        Ok(packages)
+    }
+
+    pub fn contracts(&self, contracts_only: bool) -> Result<Contracts, String> {
+        let mut report = Contracts::default();
+        let effective = |key| -> Result<Manifest, String> {
+            let mut entries = declarations(&self.data, key)?;
+            entries.extend(declarations(&self.args, key)?);
+            Ok(entries)
+        };
+        let packages = self.package_paths(None)?;
         let mut resolved = BTreeMap::new();
         let mut origins = Identities::default();
         for (key, path) in packages {
@@ -472,7 +486,7 @@ mod tests {
             :other {:wit demo/codec :wit-world "provider"}}
          :aliases {:alt {:suss/components {demo/native {:local/root "other.wasm"}}}}}"#;
 
-    fn provider(wit: &str) -> Vec<u8> {
+    pub(super) fn provider(wit: &str) -> Vec<u8> {
         let mut graph = Resolve::new();
         let pkg = graph.push_str("codec.wit", wit).unwrap();
         let id = graph.select_world(&[pkg], Some("provider")).unwrap();

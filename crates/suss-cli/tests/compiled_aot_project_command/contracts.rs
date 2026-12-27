@@ -120,6 +120,35 @@ fn compose_transitive_providers_then_remove_sources_and_invoke() {
     for value in [39, 40] {
         fs::write(root.join("leaf.wasm"), provider(value)).unwrap();
         if value == 39 {
+            let manifest = fs::read_to_string(root.join("deps.edn")).unwrap();
+            let rejected = |args: &[&str]| {
+                let out = Command::new(env!("CARGO_BIN_EXE_suss"))
+                    .current_dir(root)
+                    .arg("-Srepro")
+                    .args(args)
+                    .output()
+                    .unwrap();
+                assert!(!out.status.success());
+                assert!(
+                    String::from_utf8_lossy(&out.stderr).contains("aliases a composition input"),
+                    "{out:?}"
+                );
+            };
+            for path in ["leaf.wasm", "deps.edn", "app.wit"] {
+                let original = fs::read(root.join(path)).unwrap();
+                rejected(&["compose", "app.wasm", "--build", "app", "-o", path]);
+                assert_eq!(fs::read(root.join(path)).unwrap(), original);
+            }
+            fs::write(
+                root.join("deps.edn"),
+                manifest.replace("suss.wasm", "leaf.wasm"),
+            )
+            .unwrap();
+            for command in ["check", "compile"] {
+                rejected(&[command, "--build", "app"]);
+                assert_eq!(fs::read(root.join("leaf.wasm")).unwrap(), provider(value));
+            }
+            fs::write(root.join("deps.edn"), manifest).unwrap();
             cli(&["check", "--build", "app"]);
             assert!(!root.join("suss.wasm").exists());
         }

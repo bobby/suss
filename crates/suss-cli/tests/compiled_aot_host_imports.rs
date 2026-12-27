@@ -292,7 +292,30 @@ fn generated_wit_bindings_feed_project_initializers_and_editor_checks() {
         "-o",
         "view.edn",
     ];
+    let original = fs::read_to_string(root.join("deps.edn")).unwrap();
+    fs::write(
+        root.join("deps.edn"),
+        original.replace(r#":exports {"run" app/run}"#, ""),
+    )
+    .unwrap();
+    let alias = cli(&[
+        "-Sdeps",
+        r#"{:aliases {:dev {:suss/worlds {:app {:wit demo/api :wit-world "api" :bindings other}}}}}"#,
+        "-A:dev",
+        "wit",
+        "complete",
+        "--world",
+        "app",
+        "other/",
+    ]);
+    assert!(alias.status.success(), "{alias:?}");
+    assert!(String::from_utf8_lossy(&alias.stdout).contains("other/left"));
+    let inspected = cli(&["wit", "inspect", "api.wit"]);
+    assert!(inspected.status.success(), "{inspected:?}");
+    assert!(String::from_utf8_lossy(&inspected.stdout).contains("defn run"));
+    assert!(String::from_utf8_lossy(&cli(&["check"]).stderr).contains("missing :exports"));
     let first = cli(&bind);
+    fs::write(root.join("deps.edn"), original).unwrap();
     assert!(first.status.success(), "{first:?}");
     bind.push("--check");
     assert!(cli(&bind).status.success());
@@ -319,6 +342,13 @@ fn generated_wit_bindings_feed_project_initializers_and_editor_checks() {
     let inspect = cli(&["wit", "inspect", "app.wasm"]);
     assert!(inspect.status.success(), "{inspect:?}");
     assert!(String::from_utf8_lossy(&inspect.stdout).contains("host/left"));
+    fs::write(root.join("src/host.cljc"), "(ns host) (defn step [x] x)").unwrap();
+    let shadow = cli(&["check"]);
+    assert!(!shadow.status.success());
+    assert!(
+        String::from_utf8_lossy(&shadow.stderr).contains("owned by a source module"),
+        "{shadow:?}"
+    );
     fs::write(root.join("view.edn"), "user edits").unwrap();
     assert!(!cli(&bind).status.success());
     bind.pop();
