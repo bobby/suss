@@ -10,12 +10,77 @@
 //! Adapted indexing metadata and read-meta precedence from pinned tools.reader,
 //! reader.clj181–239,308–328,372–406 at c4295f303100bbf5afac449242d30bca1126f1a1.
 //! Source SHA256: 614e857a4d92e22edbaf38e4e87c3f499e8703fb7f930c23e1df136535cc4597.
-use super::{Form, Kind, WorkMeter, charge};
+use super::{Form, Kind, Reader, WorkMeter, charge, error, metadata_target, source_snapshot};
 use crate::Keyword;
 use crate::ParseError;
 use std::{collections::HashMap, ops::Range};
 
 pub(super) type Carets = HashMap<(usize, usize), (usize, usize)>;
+
+impl Reader<'_, '_, '_> {
+    // Both ^ and #^ are one prefix. Keep the first byte for spans and list positions.
+    pub(super) fn metadata(
+        &mut self,
+        start: usize,
+        capture_slot: Option<usize>,
+    ) -> Result<Option<Form>, ParseError> {
+        let metadata = self.required()?;
+        let span = metadata.span.clone();
+        let key = (span.start, span.end);
+        if self.capture.is_some() {
+            charge(self.meter, 3, span.clone())?;
+            source_snapshot::reserve(&mut self.raw_carets, 1, self.meter, span.clone())?;
+            self.raw_carets.push((key, start));
+        }
+        if let Some(positions) = &self.source_positions {
+            self.carets
+                .insert(key, positions.position(self.source, start));
+        }
+        if metadata.metadata_tag_key().is_none()
+            && !matches!(
+                metadata.kind,
+                Kind::Keyword(_) | Kind::AutoKeyword(_) | Kind::Map(_)
+            )
+        {
+            return Err(error(
+                span,
+                "Metadata must be a keyword, symbol, string or map (code also accepts vectors)",
+            ));
+        }
+        let mut target = self.required()?;
+        if !metadata_target(&target.kind)
+            && !matches!(
+                target.kind,
+                Kind::Conditional(_)
+                    | Kind::SplicingConditional(_)
+                    | Kind::Discard(_)
+                    | Kind::Prefix { .. }
+            )
+        {
+            return Err(error(
+                target.span.clone(),
+                "Metadata requires a symbol or collection",
+            ));
+        }
+        target.metadata.insert(0, metadata);
+        target.span.start = start;
+        if let Some(capture) = &mut self.capture {
+            capture.retarget(capture_slot.expect("metadata slot"), &target, self.meter)?;
+        }
+        Ok(Some(target))
+    }
+}
+
+impl Form {
+    /// Key for a shorthand metadata descriptor whose value is the descriptor itself.
+    pub fn metadata_tag_key(&self) -> Option<&'static str> {
+        match self.kind {
+            Kind::Symbol(_) | Kind::String(_) => Some("tag"),
+            Kind::Vector(_) => Some("param-tags"),
+            _ => None,
+        }
+    }
+}
 
 #[derive(Debug)]
 pub(super) struct Positions {
@@ -170,17 +235,19 @@ fn list_prefixes_inner(
                             prefix.clone_metered(meter)?,
                             data(&prefix.span, Kind::Bool(true)),
                         ]),
-                        Kind::Symbol(_) | Kind::String(_) => {
+                        _ => {
                             entries.push(data(
                                 &prefix.span,
                                 Kind::Keyword(Keyword {
                                     namespace: None,
-                                    name: "tag".into(),
+                                    name: prefix
+                                        .metadata_tag_key()
+                                        .expect("validated metadata")
+                                        .into(),
                                 }),
                             ));
                             entries.push(prefix.clone_metered(meter)?);
                         }
-                        _ => unreachable!("reader validated metadata prefix"),
                     }
                     prefix.kind = Kind::Map(entries);
                 }

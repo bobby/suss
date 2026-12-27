@@ -446,6 +446,7 @@ mod tests {
     #[test]
     fn demand_snapshot_matches_indexed_reader_on_complete_sources_and_root_projection() {
         for source in [
+            "(ns #^{:author \"É\"} example) #^:outer ^:inner (f #^[String] arg)",
             "(def ^:dynamic target [foo {:a #{1 2}}])",
             "^{:line 99 :custom true} ^:outer (f ^number arg)\r\n[é 😀tag \\\\uD800]",
             "'x @y `(~x ~@ys) [^:v value ^{:column 88} other]",

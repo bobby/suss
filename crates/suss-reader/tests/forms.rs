@@ -243,6 +243,16 @@ fn metadata_is_retained_on_target_with_order_and_original_spans() {
         panic!()
     };
     assert_eq!(&source[params[0].metadata[0].span.clone()], "string");
+    let source = r#"(ns #^{:author "É"} ^:shared demo)"#;
+    let forms = read_forms(source).unwrap();
+    let Kind::List(items) = &forms[0].kind else { panic!() };
+    let name = &items[1];
+    assert_eq!(&source[name.span.clone()], r#"#^{:author "É"} ^:shared demo"#);
+    assert_eq!(&source[name.metadata[0].span.clone()], r#"{:author "É"}"#);
+    assert_eq!(&source[name.metadata[1].span.clone()], ":shared");
+    for (source, span) in [("#^42 value", 2..4), ("#^:a 1", 5..6), ("#^:a", 4..4)] {
+        assert_eq!(read_forms(source).unwrap_err().span, span);
+    }
     for source in ["^1 x", "^:a 1", "^:a \"x\"", "^:a"] {
         assert!(read_forms(source).is_err(), "{source}");
     }
@@ -537,7 +547,16 @@ fn source_metadata_meter_preserves_locations_and_checks_work() {
     use suss_reader::forms::{
         read_forms_with_source_metadata, read_forms_with_source_metadata_metered,
     };
-    let source = format!("{}^:tag x{}", "[".repeat(100), "]".repeat(100));
+    for (source, offsets) in [("^:tag x", [0, 1, 6]), ("#^:tag x", [0, 2, 7])] {
+        let mut admitted = vec![];
+        suss_reader::forms::read_forms_with_admission(source, None, &mut |offset, count| {
+            assert_eq!(count, 1);
+            admitted.push(offset);
+            Ok(())
+        }).unwrap();
+        assert_eq!(admitted, offsets);
+    }
+    let source = format!("{}^:tag #^:other x{}", "[".repeat(100), "]".repeat(100));
     let ordinary = read_forms_with_source_metadata(&source, Some("located.sus")).unwrap();
     let mut used = 0_u64;
     let metered =

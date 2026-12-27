@@ -132,10 +132,10 @@ fn metadata_with(form: &Form, sites: &mut Vec<crate::pattern::PatternLiteral>) -
             Kind::Keyword(k) => {
                 meta.insert(Value::Keyword(k.clone()), Value::Bool(true));
             }
-            Kind::Symbol(_) | Kind::String(_) => {
-                meta.insert(keyword("tag"), form_to_value_with(prefix, sites)?);
+            _ => {
+                let key = prefix.metadata_tag_key().ok_or_else(|| Error::new("Invalid metadata descriptor"))?;
+                meta.insert(keyword(key), form_to_value_with(prefix, sites)?);
             }
-            _ => return Err(Error::new("Metadata must be a map, keyword, symbol or string")),
         }
     }
     Ok(meta)

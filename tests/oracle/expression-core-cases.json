@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c813fa9ec133abd9817378a21ae9ecfb32eb8d7afa4c4dd3cf443f440cdd1b57",
+  "cases-sha256": "512966526bb60ad99eef9f861e78a8b047098aca718b21719a4fa0bc163eb21b",
   "cases": [
     {
       "id": "expression-core-00",
@@ -2447,6 +2447,26 @@
       "oracle": "suss",
       "why": "Vector splitting must make progress. JVM has no termination guarantee for thresholds below one.",
       "expected": "[:invalid :invalid]"
+    },
+    {
+      "id": "edn-legacy-metadata",
+      "source": "(meta (clojure.edn/read-string \"#^{:doc \\\"demo\\\"} value\"))",
+      "expected": "{:doc \"demo\"}"
+    },
+    {
+      "id": "edn-legacy-metadata-invalid",
+      "source": "(clojure.edn/read-string \"#^42 value\")",
+      "threw": "java.lang.IllegalArgumentException: Metadata must be Symbol,Keyword,String or Map"
+    },
+    {
+      "id": "edn-legacy-metadata-missing-target",
+      "source": "(clojure.edn/read-string \"#^:flag\")",
+      "threw": "java.lang.RuntimeException: EOF while reading"
+    },
+    {
+      "id": "edn-legacy-metadata-vector",
+      "source": "(clojure.edn/read-string \"#^[String] value\")",
+      "threw": "java.lang.IllegalArgumentException: Metadata must be Symbol,Keyword,String or Map"
     }
   ]
 }

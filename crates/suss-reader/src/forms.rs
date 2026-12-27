@@ -987,61 +987,7 @@ impl Reader<'_, '_, '_> {
             ')' | ']' | '}' => return Err(self.fail(start, "Unexpected closing delimiter")),
             '"' => Kind::String(self.string(start)?),
             '\\' => Kind::String(vec![self.character(start)?]),
-            '^' => {
-                let metadata = self.required()?;
-                if self.capture.is_some() {
-                    charge(self.meter,3,metadata.span.clone())?;
-                    source_snapshot::reserve(&mut self.raw_carets,1,self.meter,metadata.span.clone())?;
-                    self.raw_carets.push(((metadata.span.start,metadata.span.end),start));
-                }
-                if self.locations.is_some() {
-                    self.carets.insert(
-                        (metadata.span.start, metadata.span.end),
-                        self.source_positions
-                            .as_ref()
-                            .unwrap()
-                            .position(self.source, start),
-                    );
-                }
-                if !matches!(
-                    metadata.kind,
-                    Kind::Keyword(_)
-                        | Kind::AutoKeyword(_)
-                        | Kind::Symbol(_)
-                        | Kind::String(_)
-                        | Kind::Map(_)
-                ) {
-                    return Err(error(
-                        metadata.span.clone(),
-                        "Metadata must be a keyword, symbol, string or map",
-                    ));
-                }
-                let mut target = self.required()?;
-                if !matches!(
-                    target.kind,
-                    Kind::Symbol(_)
-                        | Kind::List(_)
-                        | Kind::Vector(_)
-                        | Kind::Map(_)
-                        | Kind::Set(_)
-                        | Kind::Conditional(_)
-                        | Kind::SplicingConditional(_)
-                        | Kind::Discard(_)
-                        | Kind::Prefix { .. }
-                        | Kind::Tagged { .. }
-                ) {
-                    return Err(error(
-                        target.span.clone(),
-                        "Metadata requires a symbol or collection",
-                    ));
-                }
-                target.metadata.insert(0, metadata);
-                target.span.start = start;
-                if let Some(capture)=&mut self.capture {
-                    capture.retarget(capture_slot.expect("metadata slot"),&target,self.meter)?;
-                }
-                return Ok(Some(target));
-            }
+            '^' => return self.metadata(start, capture_slot),
             '\'' | '`' | '~' | '@' => {
                 let name = match c {
                     '\'' => "quote",
@@ -1064,6 +1010,7 @@ impl Reader<'_, '_, '_> {
                 }));
             }
             '#' => match self.take() {
+                Some('^') => return self.metadata(start, capture_slot),
                 Some('(') => {
                     let kind = self.anonymous_function(start)?;
                     return Ok(Some(Form {

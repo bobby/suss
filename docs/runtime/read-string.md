@@ -6,6 +6,11 @@ Running programs read text into data with `read-string` in `suss.core` and
 phases, in source files, the REPL and AOT components. No compiler or host
 reader is linked into a component: the reader is Suss code in core.
 
+Both readers accept `^` and its legacy spelling `#^` for metadata. For
+example, `#^{:doc "demo"} value` attaches the map to the symbol `value`.
+In source and `suss.core/read-string`, `#^[String _] value` attaches
+`{:param-tags [String _]}`. The EDN reader rejects vector descriptors.
+
 ## `read-string`
 
 `(read-string s)` and `(read-string opts s)` read one form from `s` and ignore

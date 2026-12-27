@@ -232,7 +232,7 @@ fn code_only_syntax_and_unknown_tags_fail_with_spans() {
         ("::a", "Auto-resolved keywords require namespace resolution", 0..3),
         ("\"\\ud800\"", "EDN strings must be valid Unicode", 0..8),
         ("[1 2", "Unclosed collection; expected ]", 0..4),
-        ("^1 [x]", "Metadata must be a keyword, symbol, string or map", 1..2),
+        ("^1 [x]", "Metadata must be a keyword, symbol, string or map (code also accepts vectors)", 1..2),
     ] {
         let error = fails(source);
         assert_eq!((error.message.as_str(), error.span.clone()), (message, Some(span)), "{source}");
@@ -270,6 +270,12 @@ fn printed_with(source: &str, options: &Options) -> String {
 
 #[test]
 fn depth_and_size_are_bounded() {
+    let shallow = Options { max_depth: 1, ..Options::default() };
+    for prefix in ["^:a ", "#^:a "] {
+        assert!(edn::read_one(&format!("{prefix}x"), &shallow).is_ok());
+        let nested = format!("{prefix}{prefix}x");
+        assert_eq!(edn::read_one(&nested, &shallow).unwrap_err().message, "EDN nesting exceeds the depth limit");
+    }
     let deep = format!("{}{}", "[".repeat(2000), "]".repeat(2000));
     let error = fails(&deep);
     assert_eq!(error.message, "EDN nesting exceeds the depth limit");

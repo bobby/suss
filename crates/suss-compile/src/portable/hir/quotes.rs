@@ -733,23 +733,19 @@ fn metadata_pairs_metered(
                 kind: Kind::Bool(true),
             },
         ],
-        Kind::Symbol(_) | Kind::String(_) => vec![
+        _ => vec![
             Form {
                 span: prefix.span.clone(),
                 metadata: vec![],
                 kind: Kind::Keyword(suss_reader::Keyword {
                     namespace: None,
-                    name: "tag".into(),
+                    name: prefix.metadata_tag_key().ok_or_else(|| {
+                        fail(prefix.span.clone(), "Invalid metadata descriptor")
+                    })?.into(),
                 }),
             },
             super::super::clone_form_metered(prefix, meter)?,
         ],
-        _ => {
-            return Err(fail(
-                prefix.span.clone(),
-                "Invalid metadata: expected a map, keyword, symbol or string",
-            ));
-        }
     })
 }
 

@@ -3,7 +3,7 @@
 ;; Each :valid entry is read to equal data by all of them. Each :malformed entry
 ;; fails in every reader with the same message at the same position. Each
 ;; :edn-malformed entry fails in the EDN readers only: the compiler's reader and
-;; read-string resolve auto-resolved keywords against the current namespace (#30).
+;; read-string support auto-resolved keywords (#30) and vector metadata (#851).
 ;; Each :exact entry is one Clojure numeric literal a long or double can't hold (#333):
 ;; the compiler's reader reads it, evaluating it fails, and the other readers
 ;; fail on it with the same message, until Suss has Clojure's numbers (#335).
@@ -21,6 +21,7 @@
   "a ab/cd a.b/c.d + - -> <=> *x* a' a# a% .. / clojure.core// ns/a:b a:b .x x. a/b.c a? a! a_b -a +a --1"
   ":a :a/b :1 :+ :a.b/c :- :-> :/ :a.b"
   "() [] {} #{} (1 [2 {3 #{4}}]) {:a 1, :b [2 3]} #{:a \"b\" 3}"
+  "#^{:doc \"demo\"} value #^:outer ^{:outer false} [x] ^:k #^String sym #^:m #_a {}"
   "^:k [x] ^{:a 1} {} ^T sym ^\"S\" (x) ^:a ^:b ^{:a 2} [y] #queue [1 2] #queue ^:m [] ^{:a ^:b [c]} d"
   "[1 #_ 2 3] [#_ #_ 4 5 6] (a ; comment\n b) {:a #_ :x 1} [#_#_1 2 3] #queue [] #queue [1 [2]]"
   "  ,,    x y"]
@@ -70,6 +71,9 @@
   "]"
   "}"
   "{:a}"
+  "#^42 value"
+  "#^:k 1"
+  "#^:k"
   "^1 x"
   "^:a 1"
   "#queue 1"
@@ -96,7 +100,7 @@
   "^"
   "#queue"]
  :edn-malformed
- ["::a"]
+ ["::a" "^[] x" "#^[String] x"]
  ;; EDN-only identifiers are triples of input, namespace ("nil" for absent), name.
  :edn-identifiers
  [":/" "nil" "/"
