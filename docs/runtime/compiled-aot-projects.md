@@ -1,6 +1,58 @@
 # Native project compilation through compiled phases
 
-Native `suss compile --config deps.sus` now uses the portable source/AOT pipeline.
+## Project roots and inspection
+
+From the current working directory, Suss looks upward for the nearest
+`deps.edn` or `deps.sus`. In the same directory `deps.edn` wins. The files
+are independent. Use `suss --config path/to/deps.sus basis` to select the
+legacy project explicitly. The global option precedes the command. Project
+`compile` and `check` also accept their existing command-local `--config`.
+Use a single selector.
+
+For example, a `deps.edn` beside `src`, `resources` and `api.wit` can declare
+
+```clojure
+{:paths ["src" "resources"]
+ :suss/worlds
+ {:library {:namespace app.core
+            :wit "api.wit"
+            :wit-world "api"
+            :exports {"api#calculate" app.core/calculate}
+            :output "target/library.wasm"}}}
+```
+
+The native reader accepts one EDN map. It reads no code. Unrelated tooling
+keys and inactive alias definitions are preserved. Active nonempty `:deps`
+are diagnosed before source evaluation. The legacy `:deps` field in
+`deps.sus` retains its separate package meaning.
+
+Paths are relative to the manifest. Omitting `:paths` selects `src` and an
+empty vector selects no roots. In the absence of a manifest, source commands
+use `src` under the current directory and project builds require a manifest.
+For analysis and explicit file or namespace builds, repeated `--src` options
+replace the project roots and resolve from the invocation directory.
+Physical duplicates are collapsed. Missing directories remain lookup
+candidates for generated sources. Discovery of implicit `gen-world` entries
+requires readable directories. Multiple distinct matches remain an error.
+
+```sh
+suss basis
+suss basis --format json -n app.core
+suss analyze -n app.core
+suss check --world :library
+suss compile --world :library
+```
+
+The basis reports absolute project and manifest paths and the ordered
+source/resource roots. With `-n`, it also reports the resolved root and
+relative source path. Local project code has a local root and no library or
+revision. The `config-edn` field preserves the project EDN as canonical text
+so tools can distinguish symbols, keywords and strings even in JSON.
+Inspecting the basis does not compile or initialize source.
+
+## Project compilation
+
+Native `suss compile --config deps.sus` uses the portable source/AOT pipeline.
 Project compilation creates an isolated compiled Macro session for each selected
 world and defers Runtime initialization to component instantiation. It does not
 call the prototype compiler or its tree-walking macro evaluator.

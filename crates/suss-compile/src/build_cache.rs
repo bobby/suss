@@ -718,7 +718,7 @@ pub(crate) use native::module;
 
 /// The directory a CLI process uses, by documented precedence: an explicit
 /// flag, then `SUSS_NO_CACHE`/`SUSS_BUILD_DIR`, then a project's
-/// `:build-dir`, then `target/suss` beside the nearest `deps.sus` at or above
+/// `:build-dir`, then `target/suss` beside the nearest `deps.edn` or `deps.sus` at or above
 /// `start`, then the user cache directory.
 pub fn cli_settings(
     flag: Option<Settings>,
@@ -736,7 +736,7 @@ pub fn cli_settings(
     }
     let start = std::path::absolute(start).unwrap_or_else(|_| start.to_path_buf());
     for directory in start.ancestors() {
-        if directory.join("deps.sus").is_file() {
+        if directory.join("deps.edn").is_file() || directory.join("deps.sus").is_file() {
             return Settings::Directory(directory.join("target").join("suss"));
         }
     }

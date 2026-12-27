@@ -30,6 +30,7 @@ pub struct HttpRequest {
 #[derive(Debug)]
 pub enum Command {
     Doctor,
+    Basis { json: bool, namespace: Option<String> },
     Main { namespace: String, args: Vec<String> },
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
     Repl { fuel: Option<u64>, compile_fuel: Option<u64> },
@@ -141,6 +142,7 @@ pub enum AnalyzeEmit {
 /// build directory for every command (#272).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct GlobalFlags {
+    pub config: Option<String>,
     pub expansion_fuel: Option<u64>,
     pub build_dir: Option<String>,
     pub no_cache: bool,
@@ -164,6 +166,7 @@ fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlags, Command)
     // expressions or `run` arguments) are never mistaken for them.
     let command = loop {
         match parser.next()? {
+            Some(Long("config")) => flags.config = Some(parser.value()?.string()?),
             Some(Long("build-dir")) => flags.build_dir = Some(parser.value()?.string()?),
             Some(Long("expansion-fuel")) => flags.expansion_fuel = Some(parser.value()?.parse()?),
             Some(Long("no-cache")) => flags.no_cache = true,
@@ -189,6 +192,22 @@ fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlags, Command)
                 let val_str = val.string()?;
                 break match val_str.as_str() {
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
+                    "basis" => {
+                        let mut json = false;
+                        let mut namespace = None;
+                        while let Some(arg) = parser.next()? {
+                            match arg {
+                                Long("format") => json = match parser.value()?.string()?.as_str() {
+                                    "edn" => false,
+                                    "json" => true,
+                                    _ => return Err("basis --format expects edn or json".into()),
+                                },
+                                Short('n') | Long("namespace") => namespace = Some(parser.value()?.string()?),
+                                other => return Err(other.unexpected()),
+                            }
+                        }
+                        Command::Basis { json, namespace }
+                    }
                     "compile" => parse_compile(&mut parser, false)?,
                     "check" => parse_compile(&mut parser, true)?,
                     "doctor" => {
@@ -370,11 +389,6 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
         let namespace = entry_ns.unwrap();
         let world_wit = world_wit.unwrap();
 
-        // Default src-path to "src" if not specified
-        if src_paths.is_empty() {
-            src_paths.push("src".to_string());
-        }
-
         // Default output based on namespace
         let output = output.unwrap_or_else(|| {
             let name = namespace.split('.').last().unwrap_or(&namespace);
@@ -539,9 +553,6 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
     if file.is_none() == namespace.is_none() {
         return Err(lexopt::Error::from("analyze takes a FILE or -n NAMESPACE"));
     }
-    if namespace.is_some() && src_paths.is_empty() {
-        src_paths.push("src".to_string());
-    }
     Ok(Command::Analyze { file, namespace, src_paths, emit, pretty, compile_fuel })
 }
 
@@ -654,6 +665,7 @@ USAGE:
     suss compile -n <NS> -w <WORLD.wit> [--src <DIR>]   (namespace mode)
     suss run <COMPONENT.wasm> [ARGS...]                  (run CLI command)
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
+    suss basis [--format edn|json] [-n <NS>]
     suss analyze [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
 
 OPTIONS:
@@ -671,6 +683,7 @@ OPTIONS:
     -V, --version   Print version information
 
 GLOBAL OPTIONS (before the command):
+    --config <FILE>     Select deps.edn or a legacy project before the command
     --build-dir <DIR>   Persistent build directory (default: SUSS_BUILD_DIR, then a
                         project's :build-dir, then target/suss beside the nearest
                         deps.sus, then the user cache directory)
@@ -688,13 +701,13 @@ COMMANDS:
     analyze - Options:
         --emit forms|hir     The forms as read, or the analyzer's nodes (default hir)
         -n, --namespace <NS> Analyze a namespace found on the source paths
-        --src <DIR>          Source directory (default: src, repeatable)
+        --src <DIR>          Source directory (default: project paths, repeatable)
         --pretty             Print on several lines
         --compile-fuel <N>   Set compilation and macro-expansion fuel
 
     compile - Project mode (reads deps.sus):
         --world <NAME>       Compile specific world (e.g., :my-app/v1)
-        -c, --config <FILE>  Config file path (default: deps.sus)
+        -c, --config <FILE>  Config file path (default: nearest deps.edn or deps.sus)
 
     compile - Shared options:
         --compile-fuel <N>   Set compilation and macro-expansion fuel (default 10000000); artifact execution is unchanged
@@ -721,7 +734,7 @@ COMMANDS:
 
     compile - Namespace mode (multi-file with dependency resolution):
         -n, --namespace <NS> Entry namespace (e.g., myapp.core)
-        --src, --src-path <DIR>  Source directory (default: src, repeatable)
+        --src, --src-path <DIR>  Source directory (default: project paths, repeatable)
         -w, --wit <PATH>     WIT file or package directory (including deps)
         --wit-world <WORLD>  Select a world
         --export <PATH=VAR>  Explicit WIT export path to Suss var (repeatable)

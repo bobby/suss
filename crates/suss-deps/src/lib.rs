@@ -1,0 +1,267 @@
+//! Native project discovery and source identity. No compiler or runtime dependency.
+use serde::Serialize;
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+};
+use suss_reader::edn::{self, Value};
+
+#[derive(Debug)]
+pub enum Project {
+    Edn(PathBuf),
+    Legacy(PathBuf),
+    Defaults(PathBuf),
+}
+
+impl Project {
+    pub fn discover(cwd: &Path, explicit: Option<&Path>) -> Result<Self, String> {
+        let cwd = physical(cwd)?;
+        if let Some(path) = explicit {
+            let path = physical(&cwd.join(path))?;
+            return Ok(if path.extension().is_some_and(|ext| ext == "edn") {
+                Self::Edn(path)
+            } else {
+                Self::Legacy(path)
+            });
+        }
+        for dir in cwd.ancestors() {
+            for name in ["deps.edn", "deps.sus"] {
+                let candidate = dir.join(name);
+                if candidate
+                    .try_exists()
+                    .map_err(|e| format!("{}: {e}", candidate.display()))?
+                {
+                    return Self::discover(&cwd, Some(&candidate));
+                }
+            }
+        }
+        Ok(Self::Defaults(cwd))
+    }
+}
+
+fn physical(path: &Path) -> Result<PathBuf, String> {
+    path.canonicalize()
+        .map_err(|e| format!("{}: {e}", path.display()))
+}
+
+pub type Manifest = BTreeMap<Value, Value>;
+
+pub fn parse(source: &str) -> Result<Manifest, String> {
+    let form = edn::read_one(source, &edn::Options::default()).map_err(|e| e.to_string())?;
+    match form.unmeta() {
+        Value::Map(map) => Ok(map.clone()),
+        _ => Err("expected an EDN map".into()),
+    }
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub struct Root {
+    pub path: PathBuf,
+    pub local_root: PathBuf,
+    pub manifest: Option<PathBuf>,
+    pub library: Option<String>,
+    pub revision: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct Source {
+    pub root: Root,
+    pub relative_path: PathBuf,
+}
+
+#[derive(Debug)]
+pub struct Basis {
+    pub project_root: PathBuf,
+    pub manifest: Option<PathBuf>,
+    pub data: Manifest,
+    pub roots: Vec<Root>,
+}
+
+impl Basis {
+    pub fn load(path: &Path) -> Result<Self, String> {
+        let path = physical(path)?;
+        let source = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        Self::from_edn(&path, &source).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    pub fn from_edn(path: &Path, source: &str) -> Result<Self, String> {
+        let data = parse(source)?;
+        let base = path.parent().ok_or("missing manifest directory")?;
+        if let Some(deps) = data.get(&Value::keyword("deps")) {
+            let Value::Map(libs) = deps.unmeta() else {
+                return Err(":deps must be a map".into());
+            };
+            if let Some(lib) = libs.keys().next() {
+                return Err(format!(
+                    ":deps {}: unresolved dependency",
+                    edn::print(lib).map_err(|e| e.to_string())?
+                ));
+            }
+        }
+        if let Some(aliases) = data.get(&Value::keyword("aliases")) {
+            if !matches!(aliases.unmeta(), Value::Map(_)) {
+                return Err(":aliases must be a map".into());
+            }
+        }
+        let paths = match data.get(&Value::keyword("paths")).map(Value::unmeta) {
+            None => vec![base.join("src")],
+            Some(Value::Vector(paths)) => paths
+                .iter()
+                .enumerate()
+                .map(|(index, item)| match item {
+                    Value::String(s) => Ok(base.join(s)),
+                    _ => Err(format!(":paths[{index}] must be a string")),
+                })
+                .collect::<Result<Vec<_>, _>>()?,
+            _ => return Err(":paths must be a vector".into()),
+        };
+        let mut basis = Self::project(base, Some(path), paths)?;
+        basis.data = data;
+        Ok(basis)
+    }
+
+    pub fn project(
+        base: &Path,
+        manifest: Option<&Path>,
+        paths: Vec<PathBuf>,
+    ) -> Result<Self, String> {
+        let mut result = Self {
+            project_root: base.into(),
+            manifest: manifest.map(Path::to_owned),
+            data: Manifest::new(),
+            roots: vec![],
+        };
+        result.replace_paths(paths)?;
+        Ok(result)
+    }
+
+    pub fn replace_paths(&mut self, paths: Vec<PathBuf>) -> Result<(), String> {
+        let mut roots = vec![];
+        for path in paths {
+            let path = match path.canonicalize() {
+                Ok(p) if p.is_dir() => p,
+                Ok(_) => return Err(format!(":paths {} is not a directory", path.display())),
+                // Generated roots may appear after a build. Keep them for lookup probes.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => path,
+                Err(e) => return Err(format!(":paths {}: {e}", path.display())),
+            };
+            let root = Root {
+                path,
+                local_root: self.project_root.clone(),
+                manifest: self.manifest.clone(),
+                library: None,
+                revision: None,
+            };
+            if !roots.contains(&root) {
+                roots.push(root)
+            }
+        }
+        self.roots = roots;
+        Ok(())
+    }
+
+    pub fn paths(&self) -> Vec<PathBuf> {
+        self.roots.iter().map(|r| r.path.clone()).collect()
+    }
+
+    pub fn origin(&self, source: &Path) -> Result<Source, String> {
+        let path = physical(source)?;
+        for root in &self.roots {
+            if let Ok(relative) = path.strip_prefix(&root.path) {
+                return Ok(Source {
+                    root: root.clone(),
+                    relative_path: relative.to_owned(),
+                });
+            }
+        }
+        Err(format!("{} outside source roots", path.display()))
+    }
+
+    /// Project tool data stays canonical EDN even in JSON, where symbol and
+    /// keyword keys otherwise collide. Project paths double as resource roots.
+    pub fn render(&self, source: Option<&Source>, json: bool) -> Result<String, String> {
+        #[derive(Serialize)]
+        #[serde(rename_all = "kebab-case")]
+        struct Report<'a> {
+            project_root: &'a Path,
+            manifest: &'a Option<PathBuf>,
+            roots: &'a [Root],
+            source: Option<&'a Source>,
+            config_edn: String,
+        }
+        let report = Report {
+            project_root: &self.project_root,
+            manifest: &self.manifest,
+            roots: &self.roots,
+            source,
+            config_edn: edn::print(&Value::Map(self.data.clone())).map_err(|e| e.to_string())?,
+        };
+        if json {
+            serde_json::to_string(&report).map_err(|e| e.to_string())
+        } else {
+            edn::to_string(&report).map_err(|e| e.to_string())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strict_data_preserves_foreign_keys_and_inactive_coordinates() {
+        let path = Path::new("/work/deps.edn");
+        let config = r#"{:other/paths [app/core] :aliases {:dev {:extra-deps {vendor/test {:mvn/version "1"}}}}}"#;
+        let basis = Basis::from_edn(path, config).unwrap();
+        assert_eq!(basis.paths(), [PathBuf::from("/work/src")]);
+        assert_eq!(basis.data, parse(config).unwrap());
+        for input in [
+            "",
+            "[]",
+            "{} {}",
+            "{:paths [] :paths []}",
+            "{:x {:a 1 :a 2}}",
+            "{:x #=(println 2)}",
+            "{:x #?(:suss 1)}",
+            "{:paths [foo]}",
+            "{:deps {a/b {}}}",
+        ] {
+            assert!(Basis::from_edn(path, input).is_err(), "{input}");
+        }
+    }
+
+    #[test]
+    fn discovery_origins_and_order_survive_cwd_changes() {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path().canonicalize().unwrap();
+        let path = dir.join("deps.edn");
+        fs::create_dir_all(dir.join("src/foo")).unwrap();
+        fs::write(dir.join("src/foo/bar.cljc"), "(ns foo.bar)").unwrap();
+        fs::write(&path, r#"{:paths ["src" "missing" "./src"]}"#).unwrap();
+        fs::write(dir.join("deps.sus"), "{}").unwrap();
+        let mut reports = vec![];
+        for cwd in [&dir, &dir.join("src/foo")] {
+            let Project::Edn(file) = Project::discover(cwd, None).unwrap() else {
+                panic!()
+            };
+            let basis = Basis::load(&file).unwrap();
+            assert_eq!(basis.paths(), [dir.join("src"), dir.join("missing")]);
+            let origin = basis.origin(&dir.join("src/foo/bar.cljc")).unwrap();
+            assert_eq!(origin.relative_path, Path::new("foo/bar.cljc"));
+            let report = basis.render(Some(&origin), false).unwrap();
+            assert!(parse(&report).is_ok(), "{report}");
+            reports.push((report, basis.render(Some(&origin), true).unwrap()));
+        }
+        assert_eq!(reports[0], reports[1]);
+        assert!(matches!(
+            Project::discover(&dir, Some(Path::new("deps.sus"))),
+            Ok(Project::Legacy(_))
+        ));
+        fs::write(&path, "{:deps {a/b {}}}").unwrap();
+        let error = Basis::load(&path).unwrap_err();
+        assert!(error.contains("deps.edn: :deps a/b"), "{error}");
+    }
+}

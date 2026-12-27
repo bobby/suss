@@ -544,3 +544,68 @@ fn check_project_validates_mappings_without_running_initializers_or_writing_outp
     );
     assert!(!root.join("project/bad.wasm").exists());
 }
+
+#[test]
+fn project_basis_is_shared_across_commands_from_nested_directories() {
+    use std::{fs, io::Write, process::Stdio};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let nested = root.join("work/nested");
+    fs::create_dir_all(&nested).unwrap();
+    for (dir, value) in [("first", 41), ("second", 42)] {
+        fs::create_dir(root.join(dir)).unwrap();
+        fs::write(root.join(dir).join("dep.cljc"),
+            format!("(ns dep) (def answer #?(:clj 0 :suss {value}))")).unwrap();
+    }
+    fs::create_dir(root.join("app")).unwrap();
+    fs::write(root.join("app/main.sus"), "(ns main (:require [dep :as d])) (defn answer [] d/answer)").unwrap();
+    fs::write(root.join("app/entry.sus"), "(ns entry (:require [dep :as d])) (defn -main [] (wasi.cli/exit-with-code d/answer))").unwrap();
+    fs::write(root.join("api.wit"), "package example:app; world api { export answer: func() -> u32; }").unwrap();
+    let manifest = |dir: &str| {
+        fs::write(root.join("deps.edn"), r#"{:paths ["app" "DIR" "./DIR" "missing"]
+          :suss/worlds {:api {:namespace main :wit "api.wit" :output "app.wasm"
+                              :exports {"answer" main/answer}}}}"#.replace("DIR", dir)).unwrap();
+    };
+    manifest("first");
+    let cli = |args:&[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(&nested).args(args).output().unwrap()
+    };
+    let ok = |args:&[&str]| {
+        let out=cli(args);
+        success(&out);
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let inspect = ["basis","--format","json","-n","dep"];
+    let first = ok(&inspect);
+    let at_root = Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root).args(inspect).output().unwrap();
+    assert_eq!(at_root.stdout,first.as_bytes());
+    let report:serde_json::Value=serde_json::from_str(&first).unwrap();
+    assert_eq!(report["source"]["relative-path"],"dep.cljc");
+    assert_eq!(report["roots"].as_array().unwrap().len(),3);
+    let expr = "(require '[dep :as d])\nd/answer\n";
+    fs::write(nested.join("script.sus"),expr).unwrap();
+    for args in [&["-e",expr][..], &["script.sus"]] {
+        assert_eq!(ok(args).trim(),"41");
+    }
+    let mut repl=Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(&nested).arg("repl")
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    repl.stdin.take().unwrap().write_all(expr.as_bytes()).unwrap();
+    let out=repl.wait_with_output().unwrap();
+    success(&out);
+    assert!(String::from_utf8_lossy(&out.stdout).ends_with("41\n"),"{out:?}");
+    assert!(ok(&["analyze","-n","dep","--emit","forms"]).contains("41"));
+    assert!(ok(&["analyze","-n","dep","--src","../../second","--emit","forms"]).contains("42"));
+    assert_eq!(cli(&["-m","entry"]).status.code(),Some(41));
+    ok(&["check"]);
+    ok(&["compile"]);
+    let invoke=["run","../../app.wasm","--invoke","answer"];
+    assert_eq!(ok(&invoke).trim(),"41");
+    manifest("second");
+    assert_ne!(ok(&inspect),first);
+    ok(&["compile"]);
+    assert_eq!(ok(&invoke).trim(),"42");
+    manifest("first");
+    fs::write(root.join("app/dep.sus"),"(ns dep)").unwrap();
+    assert!(!cli(&inspect).status.success());
+    assert!(!cli(&["compile"]).status.success());
+}
