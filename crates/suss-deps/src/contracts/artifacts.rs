@@ -292,16 +292,43 @@ impl Basis {
         }
     }
 
+    pub(super) fn remote_contract(
+        &self,
+        name: &str,
+        coord: &Manifest,
+        library: Option<&Library>,
+        update: bool,
+    ) -> Result<Option<(PathBuf, Value)>, String> {
+        if library.is_some_and(|l| l.revision.is_some())
+            && (coord.contains_key(&kw("git/sha")) || coord.contains_key(&kw("git/url")))
+        {
+            let pin = git::Pin::parse(name, coord)?;
+            if pin.url.starts_with("file:") || Path::new(&pin.url).is_absolute() {
+                return Err(format!(
+                    "{name}: Git dependency cannot request a host file repository"
+                ));
+            }
+        }
+        self.remote(name, coord, true, update)
+    }
+
     pub(crate) fn artifact_records(&self, update: bool) -> Result<Manifest, String> {
         let mut records = Manifest::new();
-        for (key, wit) in [("suss/wit", true), ("suss/components", false)] {
-            let mut entries = declarations(&self.data, key)?;
-            entries.extend(declarations(&self.args, key)?);
-            for (id, v) in entries {
-                let name = symbol(&id, key)?;
-                if let Some((_, record)) = self.remote(&name, map(&v, key)?, wit, update)? {
-                    records.insert(artifact_key(&name, wit), record);
-                }
+        for (id, (library, v)) in self.wit_coordinates()? {
+            let name = symbol(&id, "suss/wit")?;
+            if let Some((_, record)) =
+                self.remote_contract(&name, map(&v, "suss/wit")?, library, update)?
+            {
+                records.insert(artifact_key(&name, true), record);
+            }
+        }
+        let key = "suss/components";
+        let mut entries = declarations(&self.data, key)?;
+        entries.extend(declarations(&self.args, key)?);
+        for (id, v) in entries {
+            let name = symbol(&id, key)?;
+            if let Some((_, record)) = self.remote(&name, map(&v, key)?, false, update)? {
+                records.insert(artifact_key(&name, false), record);
             }
         }
         Ok(records)
@@ -341,7 +368,7 @@ mod tests {
             .unwrap();
             (pin, file)
         };
-        let (api, _) = seed(wit.as_bytes(), "application/wit", "wit");
+        let (api, wit_file) = seed(wit.as_bytes(), "application/wit", "wit");
         let (runtime, file) = seed(&provider, "application/wasm", "wasm");
         let edn = format!(
             r#"{{:suss/wit {{demo/api {{:oci/repo "example.org/demo/api" :oci/digest "{api}"}}}}
@@ -363,6 +390,21 @@ mod tests {
             .unwrap()
             .0
         };
+        fs::create_dir_all(root.join("lib/src")).unwrap();
+        fs::write(root.join("lib/deps.edn"),format!(r#"{{:suss/wit {{demo/api {{:oci/repo "example.org/demo/api" :oci/digest "{api}"}}}}}}"#)).unwrap();
+        let nested = create(r#"{:deps {demo/lib {:local/root "lib"}}}"#);
+        nested.write_lock(false).unwrap();
+        assert!(
+            fs::read_to_string(root.join("suss.lock.edn"))
+                .unwrap()
+                .contains(&api)
+        );
+        assert_eq!(nested.binding_path("demo/api").unwrap(), wit_file);
+        nested.verify_lock().unwrap();
+        fs::write(&wit_file, b"tampered").unwrap();
+        assert!(nested.verify_lock().unwrap_err().contains("corrupt OCI"));
+        fs::write(&wit_file, wit).unwrap();
+        fs::remove_file(root.join("suss.lock.edn")).unwrap();
         let basis = create(&edn);
         basis.write_lock(false).unwrap();
         basis.verify_lock().unwrap();
