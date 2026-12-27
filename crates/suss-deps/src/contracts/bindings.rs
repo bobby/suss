@@ -1,0 +1,370 @@
+//! Generate Runtime Var mappings and an editor view from resolved WIT.
+//! All ABI lowering and guest validation remain in the existing compiler.
+use super::*;
+use std::collections::BTreeSet;
+use wit_parser::{Function, FunctionKind, Type, WorldItem};
+
+#[derive(Debug, Serialize)]
+pub struct Bindings {
+    pub package: String,
+    pub world: String,
+    pub imports: BTreeMap<String, Declaration>,
+    pub exports: BTreeMap<String, Declaration>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Declaration {
+    pub var: String,
+    pub interface: Option<String>,
+    pub declaration: String,
+    pub parameters: Vec<(String, String)>,
+    pub result: Option<String>,
+    pub asynchronous: bool,
+    pub docs: Option<String>,
+    pub template: Option<String>,
+}
+
+fn type_name(graph: &Resolve, ty: &Type) -> Result<String, String> {
+    let mut printer = wit_component::WitPrinter::default();
+    printer
+        .print_type_name(graph, ty)
+        .map_err(|e| e.to_string())?;
+    Ok(printer.output.into())
+}
+
+fn valid_name(s: &str) -> bool {
+    !s.is_empty()
+        && !s.starts_with(['-', '.'])
+        && !s.as_bytes()[0].is_ascii_digit()
+        && s.bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"-_?!*+.".contains(&c))
+}
+
+fn qualified(var: &str) -> Result<Value, String> {
+    let Some((ns, name)) = var.split_once('/') else {
+        return Err(format!("expected qualified Runtime Var {var}"));
+    };
+    if !valid_name(ns)
+        || !valid_name(name)
+        || matches!(
+            ns,
+            "suss.core" | "clojure.core" | "suss.wit" | "suss.result"
+        )
+    {
+        return Err(format!("invalid or reserved Runtime Var {var}"));
+    }
+    edn::read_one(var, &edn::Options::default()).map_err(|e| e.to_string())
+}
+
+fn declaration(
+    graph: &Resolve,
+    f: &Function,
+    ns: &str,
+    interface: Option<String>,
+    rename: Option<&String>,
+    export: bool,
+) -> Result<Declaration, String> {
+    let member = match f.kind {
+        FunctionKind::Constructor(_) => "make",
+        _ => f.item_name(),
+    };
+    let resource = f
+        .kind
+        .resource()
+        .and_then(|id| graph.types[id].name.as_deref());
+    let var = rename.cloned().unwrap_or_else(|| match resource {
+        Some(resource) => format!("{ns}.{resource}/{member}"),
+        None => format!("{ns}/{member}"),
+    });
+    qualified(&var)?;
+    let parameters = f
+        .params
+        .iter()
+        .map(|p| Ok((p.name.clone(), type_name(graph, &p.ty)?)))
+        .collect::<Result<Vec<_>, String>>()?;
+    let template = export.then(|| {
+        let args = (0..parameters.len()).map(|n|format!("arg{n}")).collect::<Vec<_>>().join(" ");
+        let (namespace,name) = var.split_once('/').unwrap();
+        format!("(ns {namespace})\n(defn {name} [{args}] (throw (ex-info \"Unimplemented WIT export\" {{}})))")
+    });
+    Ok(Declaration {
+        var,
+        interface,
+        declaration: f.name.clone(),
+        parameters,
+        result: f
+            .result
+            .as_ref()
+            .map(|ty| type_name(graph, ty))
+            .transpose()?,
+        asynchronous: f.kind.is_async(),
+        docs: f.docs.contents.clone(),
+        template,
+    })
+}
+
+impl Bindings {
+    pub fn generate(
+        path: &Path,
+        world: Option<&str>,
+        namespace: &str,
+        renames: &BTreeMap<String, String>,
+    ) -> Result<Self, String> {
+        let result = if path.extension().is_some_and(|e| e == "wasm") {
+            let bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            match wit_component::decode(&bytes).map_err(|e| format!("{}: {e:#}", path.display()))? {
+                wit_component::DecodedWasm::Component(graph, id) => {
+                    if world.is_some_and(|w| w != graph.worlds[id].name) {
+                        return Err("component world name does not match --world".into());
+                    }
+                    Self::from_world(&graph, id, namespace, renames)
+                }
+                wit_component::DecodedWasm::WitPackage(graph, pkg) => {
+                    Self::from_package(graph, pkg, world, namespace, renames)
+                }
+            }
+        } else {
+            let mut graph = Resolve::new();
+            let (pkg, _) = graph
+                .push_path(path)
+                .map_err(|e| format!("{}: {e:#}", path.display()))?;
+            Self::from_package(graph, pkg, world, namespace, renames)
+        };
+        result.map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    fn from_package(
+        graph: Resolve,
+        pkg: PackageId,
+        world: Option<&str>,
+        namespace: &str,
+        renames: &BTreeMap<String, String>,
+    ) -> Result<Self, String> {
+        let id = graph
+            .select_world(&[pkg], world)
+            .map_err(|e| e.to_string())?;
+        Self::from_world(&graph, id, namespace, renames)
+    }
+
+    fn from_world(
+        graph: &Resolve,
+        id: WorldId,
+        namespace: &str,
+        renames: &BTreeMap<String, String>,
+    ) -> Result<Self, String> {
+        let world = &graph.worlds[id];
+        let package = world
+            .package
+            .map(|p| graph.packages[p].name.to_string())
+            .unwrap_or_else(|| "component".into());
+        let mut seen = BTreeSet::new();
+        let mut bindings = Self {
+            package,
+            world: world.name.clone(),
+            imports: BTreeMap::new(),
+            exports: BTreeMap::new(),
+        };
+        for (items, output, export) in [
+            (&world.imports, &mut bindings.imports, false),
+            (&world.exports, &mut bindings.exports, true),
+        ] {
+            for (key, item) in items {
+                let prefix = graph.name_world_key(key);
+                let mut emit = |path: String,
+                                f: &Function,
+                                ns: &str,
+                                interface: Option<String>|
+                 -> Result<(), String> {
+                    let d = declaration(graph, f, ns, interface, renames.get(&path), export)?;
+                    if !seen.insert(d.var.clone()) {
+                        return Err(format!(
+                            "binding collision for {} at {path}, supply an explicit rename",
+                            d.var
+                        ));
+                    }
+                    output.insert(path, d);
+                    Ok(())
+                };
+                match item {
+                    WorldItem::Function(f) => emit(prefix, f, namespace, None)?,
+                    WorldItem::Interface { id, .. } => {
+                        let iface = &graph.interfaces[*id];
+                        let public = prefix
+                            .split('/')
+                            .next_back()
+                            .unwrap()
+                            .split('@')
+                            .next()
+                            .unwrap();
+                        let ns = format!("{namespace}.{public}");
+                        for (name, f) in &iface.functions {
+                            emit(format!("{prefix}#{name}"), f, &ns, Some(prefix.clone()))?;
+                        }
+                    }
+                    WorldItem::Type { .. } => (),
+                }
+            }
+        }
+        for key in renames.keys() {
+            if !bindings.imports.contains_key(key) && !bindings.exports.contains_key(key) {
+                return Err(format!("no WIT declaration for rename {key}"));
+            }
+        }
+        Ok(bindings)
+    }
+
+    pub fn render(&self) -> Result<String, String> {
+        let value = edn::to_value(self).map_err(|e| e.to_string())?;
+        Ok(format!(
+            "{}\n",
+            edn::print_pretty(&value).map_err(|e| e.to_string())?
+        ))
+    }
+
+    pub fn materialize(&self, path: &Path, check: bool) -> Result<(), String> {
+        let contents = self.render()?;
+        match fs::read(path) {
+            Ok(bytes) if bytes == contents.as_bytes() => return Ok(()),
+            Ok(_) if check => return Err(format!("stale bindings at {}", path.display())),
+            Ok(_) => return Err(format!("refusing to overwrite {}", path.display())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && !check => (),
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        }
+        use std::io::Write;
+        let dir = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
+        tmp.write_all(contents.as_bytes())
+            .map_err(|e| e.to_string())?;
+        tmp.persist_noclobber(path)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(())
+    }
+}
+
+impl Basis {
+    pub fn binding_path(&self, name: &str) -> Result<PathBuf, String> {
+        self.contracts(true)?
+            .packages
+            .get(name)
+            .map(|p| p.path.clone())
+            .ok_or_else(|| format!("unknown WIT package {name}"))
+    }
+
+    /// Translate opt-in generated imports to the same explicit maps the
+    /// compiler has always consumed. This never loads any provider binary.
+    pub fn bind_world(&self, opts: &mut Manifest) -> Result<Option<PathBuf>, String> {
+        let Some(ns) = opts.remove(&Value::keyword("bindings")) else {
+            return Ok(None);
+        };
+        let namespace = symbol(&ns, ":bindings")?;
+        let path = match opts.get(&Value::keyword("wit")) {
+            Some(Value::String(path)) => physical(&self.project_root.join(path))?,
+            Some(v) => self.binding_path(&symbol(v, ":wit")?)?,
+            None => return Err(":bindings requires :wit".into()),
+        };
+        let world = opts
+            .get(&Value::keyword("wit-world"))
+            .map(|w| string(w, ":wit-world"))
+            .transpose()?;
+        let mut renames = BTreeMap::new();
+        for key in ["imports", "exports"] {
+            for (path, var) in declarations(opts, key)? {
+                renames.insert(string(&path, key)?.to_string(), symbol(&var, key)?);
+            }
+        }
+        let bindings = Bindings::generate(&path, world, &namespace, &renames)?;
+        let mut imports = Manifest::new();
+        for (path, decl) in bindings.imports {
+            imports.insert(Value::String(path), qualified(&decl.var)?);
+        }
+        let exports = declarations(opts, "exports")?;
+        for name in bindings.exports.keys() {
+            if !exports.contains_key(&Value::String(name.clone())) {
+                return Err(format!("missing :exports implementation for {name}"));
+            }
+        }
+        opts.insert(
+            Value::keyword("wit"),
+            Value::String(path.to_str().ok_or("non-UTF8 WIT path")?.into()),
+        );
+        opts.insert(Value::keyword("imports"), Value::Map(imports));
+        Ok(Some(path))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn editor_view_and_project_imports_follow_declarations() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let path = root.join("demo.wit");
+        let source = r#"package demo:api@1.2.3;
+          interface calc {
+            /// Increment an integer.
+            step: func(x: s64) -> s64;
+          }
+          world app { import calc; import clock: func() -> u32; export run: func() -> s64; }"#;
+        fs::write(&path, source).unwrap();
+        let generate = |renames: &BTreeMap<String, String>| {
+            Bindings::generate(&path, Some("app"), "host", renames)
+        };
+        let b = generate(&BTreeMap::new()).unwrap();
+        let step = &b.imports["demo:api/calc@1.2.3#step"];
+        assert_eq!(step.var, "host.calc/step");
+        assert_eq!(step.parameters, [("x".into(), "s64".into())]);
+        assert!(step.docs.as_deref().unwrap().contains("Increment"));
+        assert!(
+            b.exports["run"]
+                .template
+                .as_ref()
+                .unwrap()
+                .contains("defn run")
+        );
+        let out = root.join("editor.edn");
+        b.materialize(&out, false).unwrap();
+        b.materialize(&out, true).unwrap();
+        assert!(parse(&fs::read_to_string(&out).unwrap()).is_ok());
+        let renamed = generate(&BTreeMap::from([("clock".into(), "clock/now".into())])).unwrap();
+        assert!(
+            renamed
+                .materialize(&out, true)
+                .unwrap_err()
+                .contains("stale")
+        );
+        assert!(
+            renamed
+                .materialize(&out, false)
+                .unwrap_err()
+                .contains("overwrite")
+        );
+        assert_eq!(fs::read_to_string(&out).unwrap(), b.render().unwrap());
+        for var in ["host.calc/step", "suss.wit/reserved", "x/y/z"] {
+            assert!(generate(&BTreeMap::from([("clock".into(), var.into())])).is_err());
+        }
+        let basis = Basis::from_edn(
+            &root.join("deps.edn"),
+            r#"{:suss/wit {demo/api {:local/root "demo.wit"}}}"#,
+        )
+        .unwrap();
+        let mut opts=parse(r#"{:wit demo/api :bindings host :imports {"clock" clock/now} :exports {"run" app/run}}"#).unwrap();
+        basis.bind_world(&mut opts).unwrap();
+        let imports = declarations(&opts, "imports").unwrap();
+        assert_eq!(imports.len(), 2);
+        assert_eq!(
+            imports[&Value::String("clock".into())],
+            qualified("clock/now").unwrap()
+        );
+        fs::write(&path, source.replace("s64", "u32")).unwrap();
+        assert!(
+            generate(&BTreeMap::new())
+                .unwrap()
+                .materialize(&out, true)
+                .is_err()
+        );
+    }
+}

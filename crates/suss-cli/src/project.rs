@@ -119,7 +119,7 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                 Some(&path),
                 flags,
             )?;
-            let options = ["worlds", "build-dir", "optimize"]
+            let mut options: Manifest = ["worlds", "build-dir", "optimize"]
                 .into_iter()
                 .filter_map(|key| {
                     basis
@@ -128,6 +128,15 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                         .map(|v| (Value::keyword(key), v.clone()))
                 })
                 .collect();
+            if let Some(Value::Map(worlds)) = options.get_mut(&Value::keyword("worlds")) {
+                for value in worlds.values_mut() {
+                    if let Value::Map(world) = value {
+                        if let Some(path) = basis.bind_world(world)? {
+                            inputs::tree(&path);
+                        }
+                    }
+                }
+            }
             let text = edn::print(&Value::Map(options)).map_err(|e| e.to_string())?;
             let mut config = SussConfig::parse(&text, basis.project_root.clone())
                 .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -278,6 +287,7 @@ fn inspect(
         )
     };
     match action {
+        Wit(request) => request.run(basis)?,
         Prefetch => (),
         Lock => basis.write_lock(false)?,
         Update => basis.write_lock(true)?,

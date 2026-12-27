@@ -3,6 +3,7 @@
 //! Uses lexopt for minimal, WASM-compatible argument parsing.
 //! Follows Clojure CLI conventions.
 
+mod wit;
 use lexopt::prelude::*;
 use suss_compile::portable::aot::optimize::{OptLevel, OptimizeConfig};
 
@@ -142,6 +143,7 @@ pub enum AnalyzeEmit {
 
 #[derive(Debug)]
 pub enum DependencyAction {
+    Wit(wit::Request),
     Prefetch,
     Lock,
     Update,
@@ -249,6 +251,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                 let val_str = val.string()?;
                 break match val_str.as_str() {
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
+                    "wit" => Command::Deps(DependencyAction::Wit(wit::parse(&mut parser)?)),
                     "deps" => {
                         let action = match parser.value()?.string()?.as_str() {
                             "lock" => DependencyAction::Lock,
@@ -755,6 +758,9 @@ USAGE:
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
     suss deps list | why <LIB> | find <NS> | check | outdated
     suss deps lock | update | verify
+    suss wit inspect <PATH|--package NAME> [--world WORLD] [--namespace NS]
+    suss wit bind <PATH|--package NAME> [--world WORLD] [--namespace NS]
+                  [--rename WIT-PATH=NS/VAR] [-o EDITOR.edn [--check]]
     suss basis [--contracts-only] [--format edn|json] [-n <NS> | --resource <PATH>]
     suss analyze [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
 

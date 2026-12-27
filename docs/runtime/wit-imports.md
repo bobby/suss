@@ -37,6 +37,44 @@ mappings in `deps.sus`:
         :output "app.wasm"}}}
 ```
 
+## Generating explicit Runtime mappings
+
+Use `suss wit inspect api.wit --world api` to preview a deterministic EDN
+view of a world. An input can be a WIT file, a package directory, a component
+`.wasm` file, or a package declared in the project. For the counter above,
+declare the following in `deps.edn`.
+
+```clojure
+{:suss/wit {example/counter {:local/root "api.wit"}}
+ :suss/worlds
+ {:app {:namespace app :wit example/counter :wit-world "api"
+        :bindings host :exports {"run" app/run} :output "app.wasm"}}}
+```
+
+`:bindings host` derives the import `host/increment` for compilation.
+Interface functions use `host.<interface>/<function>`. Resource members use
+a further resource namespace segment and constructors use `make`. To override
+one generated name, add a partial `:imports` map such as
+`{"increment" host/step}` and use that Var in your source. The ordinary
+compiler checks source namespace conflicts. Explicit export implementations
+are required. Selecting a provider does not change these names.
+
+```sh
+suss wit bind --package example/counter --world api --namespace host -o api.edn
+suss wit bind --package example/counter --world api --namespace host -o api.edn --check
+suss wit inspect app.wasm --namespace host
+```
+
+The output describes the package, world, WIT paths, parameters, result,
+documentation and export templates. It is editor data and is never loaded
+as a source namespace. Use `--rename increment=host/step` to preview a rename.
+Two versions that would create the same Var require explicit renames.
+`--check` fails on stale or missing data. Generation refuses to replace
+differing files, so regenerate into a fresh file for comparison. Export
+templates are strings in the view. Implement them in your application.
+
+## Supplying imports
+
 The host program supplies the declared WIT functions when it instantiates the
 component. Mapping changes participate in CLI cache keys. A mapped namespace
 cannot hide a source module and its initialization. Macro code receives no host

@@ -240,3 +240,39 @@ fn doctor_links_every_stable_official_world_and_identifies_optional_timezone() {
     );
     assert!(root.path().read_dir().unwrap().next().is_none());
 }
+
+#[test]
+fn generated_wit_bindings_feed_project_initializers_and_editor_checks() {
+    use std::fs;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("src/app.cljc"), "(ns app (:require [host :as h])) (def start (h/step 41)) (defn run [x] start)").unwrap();
+    fs::write(root.join("api.wit"), "package test:cli-imports; world api { import left: func(x: s64) -> s64; import right: func(x: s64) -> s64; export run: func(x: s64) -> s64; }").unwrap();
+    fs::write(root.join("deps.edn"), r#"
+      {:suss/wit {demo/api {:local/root "api.wit"}}
+       :suss/worlds {:app {:namespace app :wit demo/api :wit-world "api" :bindings host
+                            :imports {"left" host/step} :exports {"run" app/run}
+                            :output "app.wasm"}}}"#).unwrap();
+    let cli = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root)
+        .arg("-Srepro").args(args).output().unwrap();
+    let mut bind = vec!["wit","bind","--package","demo/api","--world","api",
+        "--namespace","host","--rename","left=host/step","-o","view.edn"];
+    let first = cli(&bind);
+    assert!(first.status.success(),"{first:?}");
+    bind.push("--check");
+    assert!(cli(&bind).status.success());
+    let view = fs::read_to_string(root.join("view.edn")).unwrap();
+    assert!(view.contains("host/step") && view.contains("host/right"));
+    let result = cli(&["compile"]);
+    assert!(result.status.success(), "{}",String::from_utf8_lossy(&result.stderr));
+    execute(&root.join("app.wasm"),42);
+    let inspect = cli(&["wit","inspect","app.wasm"]);
+    assert!(inspect.status.success(),"{inspect:?}");
+    assert!(String::from_utf8_lossy(&inspect.stdout).contains("host/left"));
+    fs::write(root.join("view.edn"),"user edits").unwrap();
+    assert!(!cli(&bind).status.success());
+    bind.pop();
+    assert!(!cli(&bind).status.success());
+    assert_eq!(fs::read_to_string(root.join("view.edn")).unwrap(),"user edits");
+}
