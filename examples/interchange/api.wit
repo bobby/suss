@@ -1,0 +1,14 @@
+package demo:interchange@1.0.0;
+
+world provider {
+    export step: func(x: u32) -> u32;
+}
+
+world application {
+    import step: func(x: u32) -> u32;
+    export run: func(x: u32) -> u32;
+}
+
+world incompatible {
+    export step: func(x: u64) -> u64;
+}
