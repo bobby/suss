@@ -204,7 +204,7 @@ def artifacts(root, output, modes, fixtures):
                     layout.append("async_bridge")
                 else:
                     layout.insert(1, "memory")
-                    layout[-1:] = ["context", "driver", "codec", "group", "wake"]
+                    layout[-1:] = ["context", "driver", "codec", "schema", "group", "wake"]
             row.update(sha256=sha256(data).hexdigest(), raw=len(data), gzip=len(gzip.compress(data, compresslevel=9, mtime=0)),
                        modules=component_bytes(data, layout), flags=flags, result=answer)
             print(json.dumps(row), flush=True)
