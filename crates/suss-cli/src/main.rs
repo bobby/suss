@@ -4,6 +4,7 @@
 
 mod args;
 mod test_runner;
+mod compatibility;
 mod project;
 use std::path::PathBuf;
 #[cfg(not(target_family = "wasm"))]

@@ -463,6 +463,7 @@ fn inspect(
     };
     match action {
         Wit(request) => request.run(basis)?,
+        Compatibility(request) => request.run(basis)?,
         Compose(request) => request.run(basis)?,
         Prefetch => (),
         Lock => basis.write_lock(false)?,

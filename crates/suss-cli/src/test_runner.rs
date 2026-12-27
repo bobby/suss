@@ -22,7 +22,7 @@ pub struct Request {
     pub roots: Vec<PathBuf>,
 }
 
-fn simple(name: &str) -> bool {
+pub(crate) fn simple(name: &str) -> bool {
     name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
         && name
             .bytes()
@@ -369,4 +369,16 @@ fn watch_tracks_dependencies_and_removed_tests() {
     names.remove("a");
     assert_eq!(refresh(&names), (true, vec![]));
     assert!(!state.runs.contains_key("a"));
+}
+
+pub(crate) fn probe(
+    paths: &[PathBuf],
+    ns: &str,
+    compile_fuel: Option<u64>,
+) -> Result<Suite, String> {
+    let request = Request {
+        compile_fuel,
+        ..Request::default()
+    };
+    execute(&request, paths, &BTreeSet::from([ns.to_string()]))
 }
