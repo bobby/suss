@@ -274,3 +274,20 @@ fn migrate_and_select_named_native_and_browser_targets() {
     cli(&["-A:dev", "compile"]);
     assert!(root.join("dist/index.js").is_file());
 }
+
+#[test]
+fn dependency_update_resolves_artifacts_before_world_bindings() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    std::fs::write(root.join("suss.lock.edn"), "{corrupt").unwrap();
+    std::fs::write(root.join("deps.edn"), r#"
+        {:suss/worlds {:app {:wit "unbuilt.wit" :bindings demo.host}}}"#).unwrap();
+    for args in [&["deps","update"][..], &["deps","verify"], &["--locked","-P"]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(["-Srepro","--offline"])
+            .args(args)
+            .output().unwrap();
+        success(&output);
+    }
+}
