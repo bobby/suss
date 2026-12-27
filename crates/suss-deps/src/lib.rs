@@ -23,7 +23,7 @@ impl Project {
     pub fn discover(cwd: &Path, explicit: Option<&Path>) -> Result<Self, String> {
         let cwd = physical(cwd)?;
         if let Some(path) = explicit {
-            let path = physical(&cwd.join(path))?;
+            let path = manifest_path(&cwd.join(path))?;
             return Ok(if path.extension().is_some_and(|ext| ext == "edn") {
                 Self::Edn(path)
             } else {
@@ -43,6 +43,19 @@ impl Project {
         }
         Ok(Self::Defaults(cwd))
     }
+}
+
+// Resolve the directory, preserving the selected filename and parser even
+// when a project links to a manifest stored under a different name.
+fn manifest_path(path: &Path) -> Result<PathBuf, String> {
+    let name = path.file_name().ok_or("expected a project filename")?;
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let selected = physical(parent)?.join(name);
+    fs::metadata(&selected).map_err(|e| format!("{}: {e}", selected.display()))?;
+    Ok(selected)
 }
 
 fn physical(path: &Path) -> Result<PathBuf, String> {
@@ -106,7 +119,7 @@ fn project_paths(base: &Path, data: &Manifest) -> Result<Vec<PathBuf>, String> {
 
 impl Basis {
     pub fn load(path: &Path) -> Result<Self, String> {
-        let path = physical(path)?;
+        let path = manifest_path(path)?;
         let source = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         Self::from_edn(&path, &source).map_err(|e| format!("{}: {e}", path.display()))
     }
