@@ -6,6 +6,14 @@ use std::io::Write;
 impl SessionHost<'_> {
     /// Grant stdout to this Runtime and its subsequent resets.
     pub fn inherit_stdout(&mut self) -> Result<(), SessionError> {
+        self.redirect_stdout(std::sync::Arc::new(|chunk| {
+            let mut out = std::io::stdout().lock();
+            if chunk.is_empty() { out.flush() } else { out.write_all(chunk.as_bytes()) }
+        }))
+    }
+
+    pub fn redirect_stdout(&mut self, output: crate::portable_session::OutputSink) -> Result<(), SessionError> {
+        let destination = output.clone();
         if self.phase != Phase::Runtime || !self.bootstrap_core {
             return Err(wasmtime::Error::msg("stdout requires a bootstrapped Runtime").into());
         }
@@ -25,7 +33,7 @@ impl SessionHost<'_> {
                 let arguments = args[1].unwrap_anyref().unwrap().as_array(&caller)?.unwrap();
                 let written = if arguments.len(&caller)? == 1 {
                     let text = arguments.get(&mut caller, 0)?;
-                    write_text(caller.as_context_mut(), text)?
+                    write_text(caller.as_context_mut(), text, &destination)?
                 } else {
                     false
                 };
@@ -54,12 +62,12 @@ impl SessionHost<'_> {
             &[cell, closure[0]],
             &mut [],
         )?;
-        registry_lock(&self.compiler).stdout = true;
+        registry_lock(&self.compiler).stdout = Some(output);
         Ok(())
     }
 }
 
-fn write_text(mut store: StoreContextMut<'_, ()>, value: Val) -> wasmtime::Result<bool> {
+fn write_text(mut store: StoreContextMut<'_, ()>, value: Val, output: &crate::portable_session::OutputSink) -> wasmtime::Result<bool> {
     let Some(text) = value
         .unwrap_anyref()
         .and_then(|v| v.as_array(&store).ok().flatten())
@@ -69,20 +77,19 @@ fn write_text(mut store: StoreContextMut<'_, ()>, value: Val) -> wasmtime::Resul
     if !matches!(text.ty(&store)?.element_type(), wasmtime::StorageType::I16) {
         return Ok(false);
     }
-    let mut output = std::io::stdout().lock();
     if text.len(&store)? == 0 {
-        return Ok(output.flush().is_ok());
+        return Ok(output("").is_ok());
     }
     let units = text.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16);
     let mut buffer = String::with_capacity(4096);
     for scalar in char::decode_utf16(units) {
         buffer.push(scalar.unwrap_or(char::REPLACEMENT_CHARACTER));
         if buffer.len() >= 4092 {
-            if output.write_all(buffer.as_bytes()).is_err() {
+            if output(&buffer).is_err() {
                 return Ok(false);
             }
             buffer.clear();
         }
     }
-    Ok(output.write_all(buffer.as_bytes()).is_ok())
+    Ok(output(&buffer).is_ok())
 }

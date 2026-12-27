@@ -147,3 +147,34 @@ History stays in memory unless you set `SUSS_REPL_HISTORY` to a private
 file you own. Interactive sessions append individual lines, including
 commands, and read up to the last MiB on startup. Prefix a sensitive line
 with a space to keep it off disk. Piped input bypasses history.
+
+## Local nREPL
+
+Run `suss -Srepro -A:dev nrepl --port 0` in a trusted project. Supply an
+existing alias or omit `-A:dev`. Port zero selects an ephemeral port.
+Connect to 127.0.0.1 using the printed port or the project .nrepl-port
+file. The server refuses to replace an existing file. On Unix, SIGINT
+and SIGTERM remove the marker on shutdown. After a crash check that the
+old server is gone before removing a stale file.
+
+**Anyone who can reach this port can execute code in your project.**
+The transport is unauthenticated. Do not forward it, expose it through
+a proxy, or use it on a machine with untrusted local users. The listener
+accepts only IPv4 loopback connections.
+
+Use `describe` to inspect the operation set. The server uses UTF-8
+bencode dictionaries up to 4 MiB. Each connection owns its sessions.
+Clone starts a fresh compiled Runtime and Macro pair with the launch
+basis. Variables and pending work stay local to the original session.
+Use the same connection for eval, load-file, interrupt and close.
+An interrupt targets the running evaluation by interrupt-id. Prior
+effects persist. Disconnect discards queued work and interrupts active
+evaluation. A returned value is the final form's printed result.
+
+For source queries use complete or completions, lookup or info,
+ns-list, ns-vars and suss/source. Supply a qualified symbol and optional
+world for generated WIT imports. The source operations read the project
+files on disk. Macroexpand runs in the compiled session. Use suss/test
+with an explicit test namespace for a fresh, fuel-limited test run.
+It reports case details, passed assertions and problems. Client-specific
+middleware such as debugging and JVM inspection is unavailable.

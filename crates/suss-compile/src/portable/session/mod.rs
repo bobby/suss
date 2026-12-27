@@ -44,6 +44,8 @@ mod store_access;
 mod reentry;
 pub(crate) mod suspended;
 mod evaluation;
+/// Destination for one Runtime's compiled *print-fn*. Empty chunks request a flush.
+pub type OutputSink = std::sync::Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;
 pub(crate) use evaluation::EvaluationMathContext;
 pub(crate) use reentry::ReentryProfile;
 #[cfg(test)]
@@ -759,7 +761,7 @@ impl SessionHost<'_> {
             numeric_memory,
             compiler: Arc::new(Mutex::new(CompilerState {
                 core: initialized,
-                stdout: false,
+                stdout: None,
                 linker,
                 environment,
                 cells: Arc::new(cells),
@@ -893,7 +895,7 @@ impl SessionHost<'_> {
         if self.bootstrap_core {
             replacement.provision_core()?;
         }
-        if registry_lock(&self.compiler).stdout { replacement.inherit_stdout()?; }
+        if let Some(output) = registry_lock(&self.compiler).stdout.clone() { replacement.redirect_stdout(output)?; }
         let profiles = registry_lock(&self.native_factories).clone();
         for profile in profiles {
             replacement.install_native_profile(profile)?;

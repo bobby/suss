@@ -7,6 +7,8 @@ mod build_tasks;
 mod test_runner;
 mod compatibility;
 mod editor;
+mod nrepl;
+mod repl_sources;
 mod project;
 use std::path::PathBuf;
 #[cfg(not(target_family = "wasm"))]
@@ -131,6 +133,12 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         args::Command::Doctor => {
             if let Err(error) = component::doctor::check() {
                 eprintln!("Host check failed: {error:#}");
+                std::process::exit(1);
+            }
+        }
+        args::Command::Nrepl { port } => {
+            if let Err(error) = nrepl::serve(repl_basis.expect("resolved nREPL basis"), port) {
+                eprintln!("nREPL: {error}");
                 std::process::exit(1);
             }
         }
