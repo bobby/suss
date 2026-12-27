@@ -362,7 +362,11 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         Project::Edn(path),
         Command::Deps(
             action @ (crate::args::DependencyAction::Wit(_)
-            | crate::args::DependencyAction::Compose(_)),
+            | crate::args::DependencyAction::Compose(_)
+            | crate::args::DependencyAction::Lock
+            | crate::args::DependencyAction::Update
+            | crate::args::DependencyAction::Verify
+            | crate::args::DependencyAction::Prefetch),
         ),
     ) = (&project, &*cmd)
     {
