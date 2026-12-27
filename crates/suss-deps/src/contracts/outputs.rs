@@ -48,6 +48,18 @@ impl Basis {
         for name in ["deps.edn", "deps.sus", "suss.lock.edn"] {
             guard(&self.project_root.join(name))?;
         }
+        // Providers can select a contract contributed by a source library.
+        // Check paths without resolving or parsing unselected WIT packages.
+        for lib in self.graph.libraries.values() {
+            let data = parse(&self.graph.inputs[&lib.manifest])?;
+            for value in declarations(&data, "suss/wit")?.values() {
+                if let Value::Map(coord) = value {
+                    if let Some(Value::String(path)) = coord.get(&Value::keyword("local/root")) {
+                        guard(&lib.root.join(path))?;
+                    }
+                }
+            }
+        }
         for key in ["suss/components", "suss/wit"] {
             let mut entries = declarations(&self.data, key)?;
             entries.extend(declarations(&self.args, key)?);
@@ -88,14 +100,22 @@ fn reject_output_aliases_before_publication() {
     let manifest = root.join("deps.edn");
     fs::write(
         &manifest,
-        r#"{:suss/components {demo/p {:local/root "p.wasm"}}
+        r#"{:deps {demo/lib {:local/root "lib"}}
+         :suss/components {demo/p {:local/root "p.wasm" :wit demo/api}}
          :suss/builds {:app {:wit "app.wit"}}}"#,
+    )
+    .unwrap();
+    fs::create_dir_all(root.join("lib/src")).unwrap();
+    fs::write(root.join("lib/deps.edn"), r#"{:suss/wit {demo/api {:local/root "provider.wit"} demo/unused {:local/root "missing.wit"}}}"#).unwrap();
+    fs::write(
+        root.join("lib/provider.wit"),
+        "package demo:provider; world api {}",
     )
     .unwrap();
     fs::write(root.join("app.wit"), "package demo:app; world app {}").unwrap();
     fs::write(root.join("p.wasm"), b"original").unwrap();
     let basis = Basis::load(&manifest).unwrap();
-    for path in ["deps.edn", "app.wit", "p.wasm"] {
+    for path in ["deps.edn", "app.wit", "p.wasm", "lib/provider.wit"] {
         let path = root.join(path);
         assert!(
             basis

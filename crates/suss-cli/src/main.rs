@@ -243,7 +243,7 @@ fn run_eval_compiled(
     print_result: bool,
     argv: Option<&[String]>,
 ) -> Result<(), String> {
-    let result = evaluate_source(paths, source, path, fuel, compile_fuel, argv)?;
+    let result = evaluate_source(paths, source, path, fuel, compile_fuel, argv, print_result)?;
     if print_result { println!("{result}"); }
     Ok(())
 }
@@ -255,6 +255,7 @@ fn evaluate_source(
     fuel: Option<u64>,
     compile_fuel: Option<u64>,
     argv: Option<&[String]>,
+    print_result: bool,
 ) -> Result<String, String> {
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
     let mut runtime = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).map_err(|error| error.to_string())?;
@@ -272,7 +273,7 @@ fn evaluate_source(
         runtime.eval_with_macros(&init, &mut macros).map_err(|e| e.to_string())?;
     }
     let expression = path.is_none();
-    let result = portable_repl::evaluate_script_compiled(&mut runtime, &mut macros, source, path)
+    let result = portable_repl::evaluate_script_with_display(&mut runtime, &mut macros, source, path, print_result)
         .map_err(|error| if expression {
             portable_repl::eval_error_display(&mut runtime, &macros, &error)
         } else {

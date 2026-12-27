@@ -357,6 +357,17 @@ pub fn evaluate_script_compiled(
     source: &str,
     path: Option<std::path::PathBuf>,
 ) -> Result<String, SessionError> {
+    evaluate_script_with_display(runtime, macros, source, path, true)
+}
+
+/// Launchers that discard the result must never print or realize lazy values.
+pub fn evaluate_script_with_display(
+    runtime: &mut Session,
+    macros: &mut crate::portable_macros::CompiledMacros,
+    source: &str,
+    path: Option<std::path::PathBuf>,
+    display_result: bool,
+) -> Result<String, SessionError> {
     let _memory = crate::portable::memory::operation().map_err(SessionError::Compile)?;
     runtime.attach_expander(macros);
     let forms = read_script_forms(source)?;
@@ -382,7 +393,7 @@ pub fn evaluate_script_compiled(
     let mut display = NativeDisplay::default();
     let mut prepared = prepared.into_iter().peekable();
     while let Some(input) = prepared.next() {
-        let final_form = prepared.peek().is_none();
+        let final_form = display_result && prepared.peek().is_none();
         match input {
             PreparedScript::Macro(value, _) if final_form => result = value,
             PreparedScript::Macro(_, _) => {}
