@@ -435,6 +435,9 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
             }
         }
         Command::Test(request) => {
+            if let Some(name) = &request.build {
+                request.graph = Some(crate::live::Graph::resolve(&basis, name)?);
+            }
             request.roots = basis
                 .roots
                 .iter()

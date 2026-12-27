@@ -140,7 +140,7 @@ pub fn run(basis: &Basis, source: &str, allowed: bool) -> Result<(), String> {
     if !allowed {
         return Err("build task requires --allow-build before -T or -X".into());
     }
-    let output = crate::evaluate_source(basis.paths(), source, None, None, None, None, true)?;
+    let output = crate::evaluate_source(basis.paths(), source, None, None, None, None, true, None)?;
     let Value::Vector(steps) =
         edn::read_one(&output, &edn::Options::default()).map_err(|e| e.to_string())?
     else {

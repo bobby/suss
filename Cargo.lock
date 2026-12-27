@@ -2058,6 +2058,7 @@ dependencies = [
  "suss-reader",
  "tempfile",
  "wasm-compose 0.258.0",
+ "wasm-encoder 0.258.0",
  "wasmparser 0.258.0",
  "wat",
  "wit-component 0.258.0",

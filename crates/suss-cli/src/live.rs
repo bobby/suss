@@ -1,0 +1,142 @@
+//! Session-owned, fuel-metered provider graph. Only Runtime scalar calls
+//! cross this bridge. Components never borrow the caller's GC references.
+use std::sync::{Arc, Mutex};
+use suss_compile::portable_session::Session;
+use suss_deps::{
+    Basis,
+    contracts::{bindings::Bindings, composition::Plan},
+};
+use wasmtime::{
+    Store, StoreLimits, StoreLimitsBuilder,
+    component::{Component, Instance, Linker, Val},
+};
+
+#[derive(Debug)]
+pub struct Graph {
+    bindings: Bindings,
+    plan: Plan,
+    bytes: Vec<u8>,
+}
+
+struct Owner {
+    identity: u64,
+    store: Store<StoreLimits>,
+    instance: Instance,
+}
+
+impl Owner {
+    fn new(identity: u64, component: &Component, fuel: u64) -> Result<Self, String> {
+        let engine = component.engine();
+        let limits = StoreLimitsBuilder::new()
+            .memory_size(64 * 1024 * 1024)
+            .instances(512)
+            .build();
+        let mut store = Store::new(engine, limits);
+        store.limiter(|state| state);
+        store.set_fuel(fuel).map_err(|e| e.to_string())?;
+        let instance = Linker::new(engine)
+            .instantiate(&mut store, component)
+            .map_err(|e| format!("provider initialization: {e:#}"))?;
+        Ok(Self {
+            identity,
+            store,
+            instance,
+        })
+    }
+
+    fn call(&mut self, export: &str, params: &[Val], fuel: u64) -> Result<i64, String> {
+        self.store.set_fuel(fuel).map_err(|e| e.to_string())?;
+        let function = self
+            .instance
+            .get_func(&mut self.store, export)
+            .ok_or_else(|| format!("missing {export}"))?;
+        let mut result = [Val::S64(0)];
+        function
+            .call(&mut self.store, params, &mut result)
+            .map_err(|e| format!("provider trapped: {e:#}"))?;
+        match &result[0] {
+            Val::U32(n) => Ok(i64::from(*n)),
+            Val::S32(n) => Ok(i64::from(*n)),
+            Val::S64(n) => Ok(*n),
+            _ => Err("unexpected provider return type".into()),
+        }
+    }
+}
+
+impl Graph {
+    pub fn resolve(basis: &Basis, build: &str) -> Result<Self, String> {
+        let (bindings, plan, bytes) = basis
+            .session_component(build)
+            .map_err(|e| format!("build {build}: {e}"))?;
+        Ok(Self {
+            bindings,
+            plan,
+            bytes,
+        })
+    }
+
+    pub fn install(&self, session: &mut Session, fuel: Option<u64>) -> Result<(), String> {
+        let fuel = fuel.unwrap_or(10_000_000);
+        let engine = crate::component::configured_engine(true)?;
+        let component = Component::new(&engine, &self.bytes)
+            .map_err(|e| format!("live provider graph: {e:#}"))?;
+        let shared = Arc::new(Mutex::new(None::<Owner>));
+        for (name, d) in &self.bindings.imports {
+            let (ns, var) = d.var.split_once('/').ok_or("invalid provider binding")?;
+            let export = format!("call-{name}");
+            let edge = self
+                .plan
+                .edges
+                .iter()
+                .find(|e| e.consumer == "@application" && &e.import == name)
+                .ok_or("missing live provider edge")?;
+            let library = &self.plan.instances[&edge.provider];
+            let context = format!(
+                "{} -> {library}.{} ({})",
+                d.var, edge.export, self.plan.digests[library]
+            );
+            let component = component.clone();
+            let shared = shared.clone();
+            let parameters = d.parameters.clone();
+            session
+                .install_scalar_import(
+                    suss_reader::Symbol::namespaced(ns, var),
+                    parameters.len(),
+                    move |identity, args| {
+                        let params = args
+                            .iter()
+                            .zip(&parameters)
+                            .map(|(n, (label, ty))| {
+                                let invalid = || format!("{context}: {label} is outside {ty}");
+                                match ty.as_str() {
+                                    "s32" => {
+                                        Ok(Val::S32(i32::try_from(*n).map_err(|_| invalid())?))
+                                    }
+                                    "s64" => Ok(Val::S64(*n)),
+                                    "u32" => {
+                                        Ok(Val::U32(u32::try_from(*n).map_err(|_| invalid())?))
+                                    }
+                                    _ => Err(invalid()),
+                                }
+                            })
+                            .collect::<Result<Vec<_>, String>>()?;
+                        let mut slot = shared
+                            .lock()
+                            .map_err(|_| format!("{context}: provider unavailable"))?;
+                        if slot.as_ref().is_none_or(|state| state.identity != identity) {
+                            *slot = Some(
+                                Owner::new(identity, &component, fuel)
+                                    .map_err(|e| format!("{context}: {e}"))?,
+                            );
+                        }
+                        slot.as_mut()
+                            .unwrap()
+                            .call(&export, &params, fuel)
+                            .map_err(|e| format!("{context}: {e}"))
+                    },
+                )
+                .map_err(|e| format!("{}: {e}", d.var))?;
+        }
+        Ok(())
+    }
+}

@@ -274,3 +274,47 @@ fn migrate_and_select_named_native_and_browser_targets() {
     cli(&["-A:dev", "compile"]);
     assert!(root.join("dist/index.js").is_file());
 }
+
+#[cfg(unix)]
+#[test]
+fn live_provider_initializers_repeated_calls_and_reset_use_one_session_instance() {
+    use std::{fs,io::Write,process::Stdio};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("api.wit"),"package demo:counter; world app { import step: func(x: u32) -> u32; }").unwrap();
+    fs::write(root.join("deps.edn"),r#"{:suss/components {demo/provider {:local/root "counter.wasm"}}
+      :suss/builds {:app {:wit "api.wit" :bindings demo.host :providers {"step" {:component demo/provider}}}}}"#).unwrap();
+    fs::write(root.join("src/counter_test.cljc"),r#"(ns counter-test
+        (:require [demo.host :as h] [clojure.test :refer [deftest is]]))
+      (def first-result (h/step 41))
+      (deftest state (is (= 42 first-result)) (is (= 43 (h/step 41))))"#).unwrap();
+    let cli = || {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_suss"));
+        cmd.current_dir(root).args(["-Srepro", "--offline"]);
+        cmd
+    };
+    let test = || cli().args(["test","--build","app","--compile-fuel","1000000000"]).output().unwrap();
+    let missing = test();
+    assert!(!missing.status.success() && String::from_utf8_lossy(&missing.stderr).contains("demo/provider"));
+    fs::write(root.join("counter.wasm"),wat::parse_str(r#"(component
+      (core module $m
+        (global $count (mut i32) (i32.const 0))
+        (func (export "step") (param i32) (result i32)
+          global.get $count i32.const 1 i32.add global.set $count
+          global.get $count local.get 0 i32.add))
+      (core instance $i (instantiate $m))
+      (func (export "step") (param "x" u32) (result u32)
+        (canon lift (core func $i "step"))))"#).unwrap()).unwrap();
+    let result = test();
+    success(&result);
+    assert!(String::from_utf8_lossy(&result.stdout).contains("2 assertions"));
+    let mut child = cli().args(["repl","--build","app"]).stdin(Stdio::piped())
+        .stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    child.stdin.take().unwrap().write_all(b"(require 'demo.host)\n(demo.host/step 41)\n(demo.host/step 41)\n:reset\n(require 'demo.host)\n(demo.host/step 41)\n").unwrap();
+    let result = child.wait_with_output().unwrap();
+    success(&result);
+    assert!(result.stderr.is_empty(),"{result:?}");
+    let values: Vec<_> = String::from_utf8_lossy(&result.stdout).lines().filter_map(|line|line.parse::<i64>().ok()).collect();
+    assert_eq!(values,[42,43,42]);
+}

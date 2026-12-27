@@ -45,7 +45,7 @@ pub enum Command {
     Main { namespace: String, args: Vec<String> },
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
     Nrepl { port: u16 },
-    Repl { fuel: Option<u64>, compile_fuel: Option<u64> },
+    Repl { build: Option<String>, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Evaluate an expression and print the result
     Eval { expr: String, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Run a file
@@ -266,7 +266,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
             _ if fuel.is_some() || compile_fuel.is_some() => {
                 return Err("budget flags before a command require -e".into());
             }
-            None => break Command::Repl { fuel: None, compile_fuel: None },
+            None => break Command::Repl { build: None, fuel: None, compile_fuel: None },
             Some(Short('h')) | Some(Long("help")) => break Command::Help,
             Some(Short('V')) | Some(Long("version")) => break Command::Version,
             Some(Short('r')) => break parse_evaluation(&mut parser, None, None, None)?,
@@ -653,10 +653,20 @@ fn parse_evaluation(
     fuel: Option<u64>,
     compile_fuel: Option<u64>,
 ) -> Result<Command, lexopt::Error> {
-    let (fuel, compile_fuel) = parse_limits(parser, fuel, compile_fuel)?;
+    let mut build = None;
+    let mut fuel = fuel;
+    let mut compile_fuel = compile_fuel;
+    while let Some(arg) = parser.next()? {
+        match arg {
+            Long("fuel") => fuel = Some(parser.value()?.parse()?),
+            Long("compile-fuel") => compile_fuel = Some(parser.value()?.parse()?),
+            Long("build") if expr.is_none() && build.is_none() => build = Some(parser.value()?.string()?),
+            _ => return Err(arg.unexpected()),
+        }
+    }
     Ok(match expr {
         Some(expr) => Command::Eval { expr, fuel, compile_fuel },
-        None => Command::Repl { fuel, compile_fuel },
+        None => Command::Repl { build, fuel, compile_fuel },
     })
 }
 

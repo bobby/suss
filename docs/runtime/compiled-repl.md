@@ -178,3 +178,27 @@ files on disk. Macroexpand runs in the compiled session. Use suss/test
 with an explicit test namespace for a fresh, fuel-limited test run.
 It reports case details, passed assertions and problems. Client-specific
 middleware such as debugging and JVM inspection is unavailable.
+
+## Live component imports
+
+On Unix, `suss repl --build c` selects the named provider graph. For a
+test invocation select `suss -A:test test --build c`. The build must name
+a WIT world, a generated bindings namespace and explicit providers. In
+the interchange example, require demo.host and call
+`(demo.host/step 41)`. Component installation is confined to Runtime.
+Resolution and inspection never instantiate providers.
+
+Imports share the instances specified by the composition plan. The first
+call creates the graph. Reloading a namespace retains the instance.
+Reset creates a new Runtime identity and the next call creates fresh
+provider state. Tests get their own graph. Restart to pick up provider
+file, wiring or WIT changes. Live test mode rejects watch. A provider
+trap may poison the instance, in which case reset the session.
+
+The live adapter supports synchronous top-level functions of up to
+16 s32, u32 or s64 parameters with one such result. Each call and
+instantiation has a separate Wasmtime fuel ceiling (10 million unless
+overridden with --fuel) and a 64 MiB per-memory limit. It grants no
+host imports. Use the packaged component path for interfaces, resources,
+async operations or explicit host grants. Browser targets reject live
+sessions.

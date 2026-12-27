@@ -21,6 +21,8 @@ pub struct Request {
     junit: Option<PathBuf>,
     watch: bool,
     pub roots: Vec<PathBuf>,
+    pub build: Option<String>,
+    pub graph: Option<crate::live::Graph>,
 }
 
 pub(crate) fn simple(name: &str) -> bool {
@@ -71,6 +73,7 @@ pub fn parse(parser: &mut lexopt::Parser) -> Result<Request, lexopt::Error> {
                 req.compile_fuel = Some(parser.value()?.parse()?)
             }
             Long("seed") if req.seed.is_none() => req.seed = Some(parser.value()?.parse()?),
+            Long("build") if req.build.is_none() => req.build = Some(parser.value()?.string()?),
             Long("watch") => req.watch = true,
             Long("junit") if req.junit.is_none() => {
                 let out = PathBuf::from(parser.value()?);
@@ -82,6 +85,7 @@ pub fn parse(parser: &mut lexopt::Parser) -> Result<Request, lexopt::Error> {
             other => return Err(other.unexpected()),
         }
     }
+    if req.watch && req.build.is_some() { return Err("restart test --build after changing providers".into()); }
     if !req.include.is_disjoint(&req.exclude) {
         return Err("conflicting metadata filters".into());
     }
@@ -266,6 +270,7 @@ fn execute(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Result
         req.compile_fuel,
         None,
         true,
+        req.graph.as_ref(),
     )?;
     edn::from_str(&result).map_err(|e| format!("invalid test results: {e}"))
 }

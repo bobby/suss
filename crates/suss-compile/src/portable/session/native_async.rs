@@ -12,6 +12,7 @@ pub struct NativeRequestId {
     pub session_identity: u64,
     pub generation: u64,
 }
+type ScalarCallback = Arc<dyn Fn(u64, &[i64]) -> Result<i64,String> + Send + Sync>;
 struct Cancellation {
     requested: AtomicBool,
     hook: Mutex<Option<Box<dyn FnOnce() + Send + 'static>>>,
@@ -114,6 +115,7 @@ pub(super) struct FactoryProfile {
     symbol: suss_reader::Symbol,
     arity: usize,
     queue: NativeRequestQueue,
+    scalar: Option<ScalarCallback>,
 }
 fn host_value(
     caller: &mut Caller<'_, ()>,
@@ -147,12 +149,23 @@ impl SessionHost<'_> {
         let profile = FactoryProfile {
             symbol,
             arity,
+            scalar: None,
             queue: NativeRequestQueue::new(),
         };
         let queue = profile.queue.clone();
         self.install_native_profile(profile)?;
         Ok(queue)
     }
+    /// Synchronous Runtime-only ABI. The generation identity separates
+    /// provider instances across Store replacements.
+    pub fn install_scalar_import(&mut self, symbol:suss_reader::Symbol, arity:usize,
+        call: impl Fn(u64, &[i64]) -> Result<i64,String> + Send + Sync + 'static
+    ) -> Result<(),SessionError> {
+        self.install_native_profile(FactoryProfile {
+            symbol, arity, queue:NativeRequestQueue::new(), scalar:Some(Arc::new(call)),
+        })
+    }
+
     pub(super) fn install_native_profile(
         &mut self,
         profile: FactoryProfile,
@@ -230,6 +243,8 @@ impl SessionHost<'_> {
         let identity = self.identity;
         let handles = self.handles.clone();
         let arity = profile.arity;
+        let scalar = profile.scalar.clone();
+        let runtime = self.runtime;
         let factory = Func::try_new(
             &mut self.store,
             invoke_type.clone(),
@@ -243,6 +258,19 @@ impl SessionHost<'_> {
                     })?;
                 if array.len(&caller)? as usize != arity {
                     return Err(wasmtime::Error::msg("Native factory arity mismatch"));
+                }
+                if let Some(call) = &scalar {
+                    let unbox = runtime.get_func(&mut caller, "long-unbox").unwrap();
+                    let mut args = Vec::with_capacity(arity);
+                    for i in 0..arity {
+                        let value = array.get(&mut caller, i as u32)?;
+                        let mut raw = [Val::I64(0)];
+                        unbox.call(&mut caller, &[value], &mut raw)?;
+                        args.push(raw[0].unwrap_i64());
+                    }
+                    let result = call(identity, &args).map_err(wasmtime::Error::msg)?;
+                    return runtime.get_func(&mut caller, "long-box").unwrap()
+                        .call(&mut caller, &[Val::I64(result)], results);
                 }
                 // Reserve both publication containers before any Wasm call. Store
                 // execution serializes producers; controllers only remove requests.
