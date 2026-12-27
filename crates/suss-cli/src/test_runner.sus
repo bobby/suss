@@ -25,7 +25,8 @@
                             (let [details (try (pr-str (select-keys event [:message :expected :actual]))
                                                (catch :default _ "Unprintable assertion"))]
                               (swap! cases update-in [(dec (count @cases)) 2] conj [(name kind) details])))))]
-    (binding [t/report record-report]
-      (doseq [n namespaces]
-        (t/test-vars (sort-by key-fn (filter selected? (vals (ns-interns n)))))))
-    @cases))
+    (let [output (with-out-str
+                   (binding [t/report record-report]
+                     (doseq [n namespaces]
+                       (t/test-vars (sort-by key-fn (filter selected? (vals (ns-interns n))))))))]
+      [@cases output])))

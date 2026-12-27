@@ -119,7 +119,8 @@ fn project_tests_report_shared_cljc_assertions_and_exit_codes() {
     fs::write(
         root.join("test/fixture_test.cljc"),
         r#"
-      (ns fixture-test (:require [clojure.test :refer [deftest is]]))
+      (ns fixture-test (:require [clojure.test :refer [deftest is use-fixtures]]))
+      (use-fixtures :once (fn [run] (println "<before>") (run) (println "after&")))
       (deftest ^:fast passes (is (= 2 (+ 1 1))))
       (deftest ^:slow ignored (is false))"#,
     )
@@ -156,6 +157,12 @@ fn project_tests_report_shared_cljc_assertions_and_exit_codes() {
     assert!(
         filtered.contains("Testing fixture-test/passes"),
         "{filtered}"
+    );
+    assert!(filtered.contains("<before>\nafter&"), "{filtered}");
+    let captured = fs::read_to_string(root.join("report.xml")).unwrap();
+    assert!(
+        captured.contains("<system-out>&lt;before&gt;\nafter&amp;"),
+        "{captured}"
     );
     let passed = run(&["--var", "sample.passing/arithmetic"], 0);
     assert!(

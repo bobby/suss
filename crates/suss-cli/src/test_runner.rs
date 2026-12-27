@@ -178,6 +178,8 @@ impl Request {
 
 type Case = (String, u64, Vec<(String, String)>);
 
+type Suite = (Vec<Case>, String);
+
 fn escape(text: &str) -> String {
     text.chars()
         .filter(|c| *c >= ' ' || matches!(c, '\n' | '\r' | '\t'))
@@ -188,7 +190,7 @@ fn escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn report(cases: &[Case], junit: Option<&Path>) -> Result<i32, String> {
+fn report((cases, output): &Suite, junit: Option<&Path>) -> Result<i32, String> {
     let (mut passed, mut failures, mut errors) = (0, 0, 0);
     let (mut failed_cases, mut error_cases) = (0, 0);
     let mut xml = String::new();
@@ -225,6 +227,10 @@ fn report(cases: &[Case], junit: Option<&Path>) -> Result<i32, String> {
         }
         xml.push_str("</testcase>\n");
     }
+    if !output.is_empty() {
+        print!("{output}");
+        xml.push_str(&format!("<system-out>{}</system-out>\n", escape(output)));
+    }
     let tests = cases.len();
     println!(
         "Ran {tests} tests containing {} assertions.\n{failures} failures, {errors} errors.",
@@ -245,16 +251,13 @@ fn report(cases: &[Case], junit: Option<&Path>) -> Result<i32, String> {
     })
 }
 
-fn execute(
-    req: &Request,
-    paths: &[PathBuf],
-    names: &BTreeSet<String>,
-) -> Result<Vec<Case>, String> {
+fn execute(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Result<Suite, String> {
     if names.is_empty() {
-        return Ok(vec![]);
+        return Ok(Suite::default());
     }
     let source = req.script(names)?;
-    let result = super::evaluate_source(paths.to_vec(), &source, None, None, req.compile_fuel, None)?;
+    let result =
+        super::evaluate_source(paths.to_vec(), &source, None, None, req.compile_fuel, None)?;
     edn::from_str(&result).map_err(|e| format!("invalid test results: {e}"))
 }
 
@@ -267,7 +270,7 @@ fn selection(req: &Request) -> Result<BTreeSet<String>, String> {
 
 #[derive(Default)]
 struct Watch {
-    runs: BTreeMap<String, (inputs::Recorded, Result<Vec<Case>, String>)>,
+    runs: BTreeMap<String, (inputs::Recorded, Result<Suite, String>)>,
     initialized: bool,
 }
 
@@ -275,7 +278,7 @@ impl Watch {
     fn refresh(
         &mut self,
         names: &BTreeSet<String>,
-        mut run: impl FnMut(&str) -> Result<Vec<Case>, String>,
+        mut run: impl FnMut(&str) -> Result<Suite, String>,
     ) -> bool {
         let mut changed = !self.initialized || self.runs.len() != names.len();
         self.initialized = true;
@@ -313,16 +316,21 @@ pub fn run(req: Request, paths: Vec<PathBuf>) -> Result<i32, String> {
             execute(&req, &paths, &BTreeSet::from([name.to_string()]))
         });
         if changed {
-            let mut cases = Vec::new();
+            let mut suite = Suite::default();
             for (name, (_, result)) in &watch.runs {
                 match result {
-                    Ok(rows) => cases.extend_from_slice(rows),
+                    Ok((rows, output)) => {
+                        suite.0.extend_from_slice(rows);
+                        suite.1.push_str(output);
+                    }
                     Err(e) => {
-                        cases.push((format!("{name}/load"), 0, vec![("error".into(), e.clone())]))
+                        suite
+                            .0
+                            .push((format!("{name}/load"), 0, vec![("error".into(), e.clone())]))
                     }
                 }
             }
-            report(&cases, req.junit.as_deref())?;
+            report(&suite, req.junit.as_deref())?;
             eprintln!("Watching source roots for changes");
         }
         std::thread::sleep(std::time::Duration::from_millis(750));
@@ -348,7 +356,7 @@ fn watch_tracks_dependencies_and_removed_tests() {
             if ns == "a" {
                 inputs::file(&dependency, &fs::read(&dependency).unwrap());
             }
-            Ok(vec![])
+            Ok(Suite::default())
         });
         (changed, ran)
     };

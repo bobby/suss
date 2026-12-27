@@ -138,6 +138,7 @@ runs fixtures and assertions. The runner bypasses custom `test-ns-hook`
 dispatch. Status 0 means all selected tests passed, 1 signals failures or
 errors and 2 indicates an empty selection. JUnit counts affected test
 cases. The console counts individual failed assertions and errors.
+Fixture and test output appears on the console and in JUnit `system-out`.
 
 For macro-heavy suites, supply an explicit budget such as
 `suss -A:test test --compile-fuel 1000000000`.
