@@ -400,7 +400,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         *cmd = main_mode(&basis, args)?;
     }
     let mut bindings = Vec::new();
-    if let Command::Analyze { world, imports, .. } = cmd {
+    if let Command::Analyze { world, imports, .. } = cmd && imports.is_empty() {
         let worlds = config.as_ref().map(|c| &c.worlds);
         let selected = match world {
             Some(name) => Some(

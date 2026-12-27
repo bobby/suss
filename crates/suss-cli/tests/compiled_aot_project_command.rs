@@ -913,7 +913,7 @@ fn project_basis_git_prefetch_and_standalone_command_run_offline() {
         success(&find);
         assert!(String::from_utf8_lossy(&find.stdout).contains(&sha));
         if answer == 41 {
-            let report = cli(&["--offline", "--locked", "analyze", "-n", "example.core", "--index", "json"]);
+            let report = cli(&["--offline", "--locked", "analyze", "--main", "-n", "example.core", "--index", "json"]);
             success(&report);
             let doc: serde_json::Value = serde_json::from_slice(&report.stdout).unwrap();
             assert_eq!(doc["targets"]["example.value"]["root"]["revision"], sha);
