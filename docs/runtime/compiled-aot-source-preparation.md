@@ -235,3 +235,10 @@ and validates the component again. The recursive types, globals, exception
 tag, memory and numeric data stay shared. Profiling builds with
 `SUSS_FUNCTION_NAMES=1` retain the full Runtime so names remain accurate.
 Merged builds use Binaryen for low-level function elimination.
+
+The report's `component` object describes the final Wasm before browser
+packaging. It lists outer imports and exports, including interface names,
+and reports the byte count for each top-level core module in order. The
+remaining bytes are counted once in `other_bytes`. A fixed contract can
+require an import even if no live Suss call uses it. Retention flags do
+not select providers, change host grants or authorize calls.

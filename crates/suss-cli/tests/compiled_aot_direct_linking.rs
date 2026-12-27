@@ -167,6 +167,9 @@ fn tree_shaking_keeps_command_effects_and_rejects_missing_roots() {
     let result = compile(&["--tree-shake", "--why-kept", "app/unused", "--why-kept", "lib/twice"]);
     assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
     let report: serde_json::Value = serde_json::from_slice(&result.stderr).unwrap();
+    let component = &report["links"][0]["component"];
+    assert_eq!(component["bytes"], std::fs::metadata(dir.path().join("app.wasm")).unwrap().len());
+    assert!(component["imports"].as_array().unwrap().iter().any(|i| i["name"].as_str().unwrap().contains("wasi:cli/")));
     let defs = report["links"][0]["definitions"].as_array().unwrap();
     assert!(defs.iter().any(|d| d["var"] == "app/unused" && d["reason"] == "removed"), "{defs:?}");
     assert!(defs.iter().any(|d| d["var"] == "lib/twice" && d["reason"] != "removed"), "{defs:?}");

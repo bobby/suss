@@ -119,6 +119,31 @@ fn canonical(ns: &str) -> &str {
 }
 
 impl LinkOptions {
+    // Isolate the intermediate trace until assembly and validation succeed.
+    // Cloned options can serve independent worlds concurrently.
+    #[cfg(suss_host)]
+    pub(super) fn for_assembly(&self) -> Self {
+        let mut local = self.clone();
+        if let Some(report) = &mut local.report {
+            report.builds = Default::default();
+        }
+        local
+    }
+
+    #[cfg(suss_host)]
+    pub(super) fn publish(&self, local: &Self, bytes: Vec<u8>) -> Result<Vec<u8>, String> {
+        if let (Some(report), Some(trace)) = (&self.report, &local.report) {
+            let contract = super::contract::inspect(&bytes).map_err(|e| e.to_string())?;
+            let [mut build]: [_; 1] = trace
+                .take()
+                .try_into()
+                .map_err(|_| "Expected one link trace per component")?;
+            build["component"] = contract;
+            report.builds.lock().unwrap().push(build);
+        }
+        Ok(bytes)
+    }
+
     /// Explicit CLI disabling clears inherited roots. Otherwise flags add
     /// roots, and an explicit request to link overrides a disabled default.
     pub fn with_overrides(&self, flags: &Self) -> Self {

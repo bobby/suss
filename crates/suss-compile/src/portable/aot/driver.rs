@@ -227,12 +227,13 @@ fn compile_main_source(
     fragments.push(portable::prepare_fragment(
         include_str!("command-entry.sus"), &env, Phase::Runtime,
     ).map_err(|e| e.to_string())?);
+    let local = link.for_assembly();
     if link.enabled() {
         let run = env.resolve(Phase::Runtime, &Symbol::namespaced(&entry, "run"), 0..0)
             .map_err(|e| e.to_string())?.global().clone();
         let exit = env.resolve(Phase::Runtime, &Symbol::namespaced("wasi.cli", "exit-with-code"), 0..0)
             .map_err(|e| e.to_string())?.global().clone();
-        super::prune::specialize(&mut fragments, &mut [], [&run, &exit].into_iter(), link)
+        super::prune::specialize(&mut fragments, &mut [], [&run, &exit].into_iter(), &local)
             .map_err(|e| e.to_string())?;
     }
     let bytes = portable::command::component_with_exit(
@@ -241,7 +242,8 @@ fn compile_main_source(
         &Symbol::namespaced("wasi.cli", "exit-with-code"),
     )
     .map_err(|error| error.to_string())?;
-    if link.enabled() { super::runtime::specialize(bytes) } else { Ok(bytes) }
+    let bytes = if link.enabled() { super::runtime::specialize(bytes)? } else { bytes };
+    link.publish(&local, bytes)
 }
 
 /// Resolve one namespace source and validate its declaration before constructing
@@ -400,11 +402,12 @@ pub(crate) fn compile_inputs_with_options(
         }
     }
     options.link.validate().map_err(CompileError::Semantic)?;
+    let local = options.link.for_assembly();
     let prune = if options.link.enabled() || options.link.tree_shake == Some(false) {
         options.link.enabled()
     } else {
         options.prune_core.unwrap_or(options.browser)
-    }.then_some(&options.link);
+    }.then_some(&local);
     let requested = options.effective_optimize();
     let separate = options.browser && requested.is_some() &&
         (!options.async_imports.is_empty() || !options.imports.is_empty() ||
@@ -426,11 +429,12 @@ pub(crate) fn compile_inputs_with_options(
         let bytes = if options.link.enabled() && opt_config.is_none() {
             super::runtime::specialize(bytes).map_err(CompileError::Component)?
         } else { bytes };
-        match requested.filter(|_| options.browser) {
+        let bytes = match requested.filter(|_| options.browser) {
             Some(config) => portable::aot::optimize::browser::finish(bytes, config, separate)
                 .map_err(CompileError::Component),
             None => Ok(bytes),
-        }
+        }?;
+        options.link.publish(&local, bytes).map_err(CompileError::Component)
     };
     let standalone_owned = options.async_imports.is_empty()
         && portable::aot::has_owned_async_exports(&resolve, world)

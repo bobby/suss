@@ -6,6 +6,8 @@ mod adapters;
 pub mod driver;
 #[cfg(suss_host)]
 mod runtime;
+#[cfg(suss_host)]
+mod contract;
 mod component;
 mod publication;
 pub(crate) mod prune;
