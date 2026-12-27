@@ -223,7 +223,9 @@ output. For example, both builds below use the same world and entry namespace.
 Run `suss compile --build :small` or `suss compile --build :full`. With
 `:suss/builds` present, the default outputs are the named builds. A build may
 supply the world fields directly. A referenced `:world` supplies defaults for
-omitted fields. The per-build root collections accept sets or vectors of
+omitted fields. A selected alias may supply `:suss/builds` entries. Its fields
+replace the corresponding fields of the same named project build before CLI
+overrides are applied. The per-build root collections accept sets or vectors of
 symbols. Explicit CLI keep flags add to these roots and enable linking.
 `--tree-shake` enables linking with the configured roots, and
 `--no-tree-shake` disables it and clears inherited roots. Combining a disabled
