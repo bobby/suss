@@ -31,7 +31,10 @@ fn user_paths(flags: &GlobalFlags) -> Vec<PathBuf> {
 
 pub fn cache_key(flags: &GlobalFlags) -> String {
     use sha2::{Digest, Sha256};
-    let key = format!("{:?}", (&flags.aliases, &flags.extra, user_paths(flags), flags.tool));
+    let key = format!(
+        "{:?}",
+        (&flags.aliases, &flags.extra, user_paths(flags), flags.tool)
+    );
     format!("{:x}", Sha256::digest(key.as_bytes()))
 }
 
@@ -50,8 +53,13 @@ fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags) -> Result<
         layers.project = read_layer(path)?;
     }
     if flags.tool {
-        layers.project.retain(|key, _| key == &Value::keyword("aliases"));
-        layers.project.insert(Value::keyword("paths"), Value::Vector(vec![Value::String(".".into())]));
+        layers
+            .project
+            .retain(|key, _| key == &Value::keyword("aliases"));
+        layers.project.insert(
+            Value::keyword("paths"),
+            Value::Vector(vec![Value::String(".".into())]),
+        );
     }
     if let Some(extra) = &flags.extra {
         layers.extra = if extra.trim_start().starts_with('{') {
@@ -173,7 +181,11 @@ fn resolve(
             if build.is_some() {
                 return Err("--build requires deps.edn".into());
             }
-            if flags.tool || !flags.aliases.is_empty() || flags.extra.is_some() || flags.clojure_user {
+            if flags.tool
+                || !flags.aliases.is_empty()
+                || flags.extra.is_some()
+                || flags.clojure_user
+            {
                 return Err("Clojure configuration layers require deps.edn instead of a legacy deps.sus project".into());
             }
             let config = SussConfig::load(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -350,6 +362,14 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
             if !src_paths.is_empty() {
                 basis.replace_paths(src_paths.iter().map(|s| cwd.join(s)).collect())?;
             }
+        }
+        Command::Test(request) => {
+            request.roots = basis
+                .roots
+                .iter()
+                .filter(|r| r.library.is_none())
+                .map(|r| r.path.clone())
+                .collect();
         }
         Command::Deps(action) => inspect(&basis, action, flags.offline)?,
         Command::Basis {

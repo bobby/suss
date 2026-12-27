@@ -1,0 +1,31 @@
+;; Order Vars independently of filesystem and namespace intern enumeration.
+;; clojure.test owns test execution, fixture lifetime and assertion counts.
+(defn test-name [v]
+  (let [m (meta v)] (str (ns-name (:ns m)) "/" (:name m))))
+
+(defn run-suite [namespaces focus include exclude seed]
+  (let [selected? (fn [v]
+                    (let [m (meta v)]
+                      (and (:test m)
+                           (or (empty? focus) (contains? focus (test-name v)))
+                           (every? #(get m %) include)
+                           (not-any? #(get m %) exclude))))
+        key-fn (fn [v]
+                 (let [id (test-name v)]
+                   (if seed [(hash [seed id]) id] [0 id])))
+        cases (atom [])
+        record-report (fn [event]
+                        (let [kind (:type event)]
+                          (cond
+                            (= kind :begin-test-var)
+                            (swap! cases conj [(test-name (:var event)) 0 []])
+                            (= kind :pass)
+                            (swap! cases update-in [(dec (count @cases)) 1] inc)
+                            (or (= kind :fail) (= kind :error))
+                            (let [details (try (pr-str (select-keys event [:message :expected :actual]))
+                                               (catch :default _ "Unprintable assertion"))]
+                              (swap! cases update-in [(dec (count @cases)) 2] conj [(name kind) details])))))]
+    (binding [t/report record-report]
+      (doseq [n namespaces]
+        (t/test-vars (sort-by key-fn (filter selected? (vals (ns-interns n)))))))
+    @cases))

@@ -102,3 +102,63 @@ fn application_options_follow_the_launcher_boundary() {
         "  -h, --help           Help\n  -v, --verbose    0   More\n  -n, --name NAME  me  Name\n      --tag TAG    []  Tags"
     );
 }
+
+#[test]
+fn project_tests_report_shared_cljc_assertions_and_exit_codes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let samples = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/oracle/fixtures/public-tests/src");
+    fs::create_dir(root.join("test")).unwrap();
+    fs::write(
+        root.join("test/fixture_test.cljc"),
+        r#"
+      (ns fixture-test (:require [clojure.test :refer [deftest is]]))
+      (deftest ^:fast passes (is (= 2 (+ 1 1))))
+      (deftest ^:slow ignored (is false))"#,
+    )
+    .unwrap();
+    fs::write(
+        root.join("deps.edn"),
+        format!(
+            r#"{{:aliases {{:test {{:extra-paths ["test" {:?}]}}}}}}"#,
+            samples
+        ),
+    )
+    .unwrap();
+    let run = |args: &[&str], code: i32| {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args([
+                "-Srepro",
+                "-A:test",
+                "test",
+                "--seed",
+                "7",
+                "--junit",
+                "report.xml",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let filtered = run(&["--include", ":fast", "--exclude", "slow"], 0);
+    assert!(
+        filtered.contains("Testing fixture-test/passes"),
+        "{filtered}"
+    );
+    let passed = run(&["--var", "sample.passing/arithmetic"], 0);
+    assert!(
+        passed.contains("Ran 1 tests containing 6 assertions"),
+        "{passed}"
+    );
+    let failed = run(&["-n", "sample.failing"], 1);
+    assert!(failed.contains("3 failures, 2 errors"), "{failed}");
+    let xml = fs::read_to_string(root.join("report.xml")).unwrap();
+    assert_eq!(xml.matches("<failure>").count(), 3);
+    assert_eq!(xml.matches("<error>").count(), 2);
+    fs::remove_file(root.join("test/fixture_test.cljc")).unwrap();
+    assert!(run(&[], 2).contains("Ran 0 tests"));
+}
