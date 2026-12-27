@@ -690,6 +690,7 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
     let mut src_paths = Vec::new();
     let mut emit = AnalyzeEmit::Hir;
     let mut index = None;
+    let mut main = false;
     let mut world = None;
     let mut pretty = false;
     let mut compile_fuel = None;
@@ -697,6 +698,7 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
         match arg {
             Short('n') | Long("namespace") => namespace = Some(parser.value()?.string()?),
             Long("src") | Long("src-path") => src_paths.push(parser.value()?.string()?),
+            Long("main") if !main => main = true,
             Long("index") if index.is_none() => {
                 index = Some(match parser.value()?.string()?.as_str() {
                     "json" => true,
@@ -728,7 +730,15 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
     if index.is_some() && (emit != AnalyzeEmit::Hir || pretty) {
         return Err("--index requires HIR without --pretty".into());
     }
-    Ok(Command::Analyze { index, world, imports: vec![], file, namespace, src_paths, emit, pretty, compile_fuel })
+    if main && world.is_some() {
+        return Err("--main and --world select different import contexts".into());
+    }
+    let imports = if main {
+        vec![suss_reader::Symbol::namespaced("wasi.cli", "exit-with-code")]
+    } else {
+        Vec::new()
+    };
+    Ok(Command::Analyze { index, world, imports, file, namespace, src_paths, emit, pretty, compile_fuel })
 }
 
 fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
@@ -861,7 +871,7 @@ USAGE:
     suss wit bind <PATH|--package NAME> [--world WORLD] [--namespace NS]
                   [--rename WIT-PATH=NS/VAR] [-o EDITOR.edn [--check]]
     suss basis [--contracts-only] [--format edn|json] [-n <NS> | --resource <PATH>]
-    suss analyze [--world NAME] [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
+    suss analyze [--main | --world NAME] [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
 
 OPTIONS:
     -r, repl        Start the REPL (default if no arguments)
