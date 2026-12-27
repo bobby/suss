@@ -156,3 +156,53 @@ fn compose_transitive_providers_then_remove_sources_and_invoke() {
         assert_eq!(cli(&["run", output, "--invoke", "run"]).trim(), expected);
     }
 }
+
+#[test]
+fn migrate_and_select_named_native_and_browser_targets() {
+    use std::fs;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir(root.join("app")).unwrap();
+    fs::write(root.join("app/demo.cljc"), "(ns demo) (defn answer [] 42)").unwrap();
+    fs::write(
+        root.join("api.wit"),
+        "package demo:example; world api { export answer: func() -> u32; }",
+    )
+    .unwrap();
+    let original = r#"{:src-paths ["app"] :worlds {:api {:namespace demo :wit "api.wit"
+        :exports {"answer" demo/answer} :output "old.wasm"}}}"#;
+    fs::write(root.join("deps.sus"), original).unwrap();
+    let cli = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap();
+        success(&output);
+        String::from_utf8(output.stdout).unwrap()
+    };
+    cli(&["compile"]);
+    let first = cli(&["run", "old.wasm", "--invoke", "answer"]);
+    assert_eq!(first.trim(), "42");
+    let preview = cli(&["config", "migrate", "--dry-run"]);
+    assert!(!root.join("deps.edn").exists());
+    cli(&["config", "migrate"]);
+    assert_eq!(fs::read_to_string(root.join("deps.sus")).unwrap(), original);
+    assert_eq!(fs::read_to_string(root.join("deps.edn")).unwrap(), preview);
+    let named = format!(
+        r#"{} :suss/builds {{:native {{:world :api :target :wasi :output "new.wasm"}}
+        :web {{:world :api :target :browser :output "dist"}}}}
+        :aliases {{:dev {{:suss/build :web}}}}}}"#,
+        preview.trim().strip_suffix('}').unwrap()
+    );
+    fs::write(root.join("deps.edn"), named).unwrap();
+    cli(&["check", "--build", "native"]);
+    assert!(!root.join("new.wasm").exists());
+    cli(&["-A:dev", "compile", "--build", "native"]);
+    assert_eq!(cli(&["run", "new.wasm", "--invoke", "answer"]), first);
+    cli(&["check", "--build", "web"]);
+    assert!(!root.join("dist").exists());
+    cli(&["-A:dev", "compile"]);
+    assert!(root.join("dist/index.js").is_file());
+}

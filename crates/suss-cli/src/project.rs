@@ -239,6 +239,28 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
     let explicit = flags.config.as_deref();
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     match cmd {
+        Command::Migrate { dry_run } => {
+            let path = match Project::discover(&cwd, explicit.map(Path::new))? {
+                Project::Defaults(_) => return Err("no legacy deps.sus project found".into()),
+                Project::Legacy(path) => path,
+                Project::Edn(path) if explicit.is_none() => path.with_file_name("deps.sus"),
+                Project::Edn(_) => {
+                    return Err("migration expects a legacy deps.sus manifest".into());
+                }
+            };
+            let source =
+                std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            SussConfig::parse(
+                &source,
+                path.parent().ok_or("missing project directory")?.to_owned(),
+            )
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+            print!(
+                "{}",
+                suss_deps::migration::migrate(&path, &source, *dry_run)?
+            );
+            return Ok(Default::default());
+        }
         Command::CompileProject { config_path, .. } => {
             if explicit.is_some() && config_path.is_some() {
                 return Err("project configuration specified twice".into());

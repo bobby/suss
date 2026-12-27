@@ -270,6 +270,19 @@ The usual runtime grants still apply. Composition uses the Rust
 The [Component Model composition guide](https://component-model.bytecodealliance.org/composing-and-distributing/composing.html)
 describes the corresponding WAC workflow.
 
+### Migrating a legacy project
+
+In the project directory, run `suss config migrate --dry-run` to inspect
+the proposed EDN, then `suss config migrate` to create `deps.edn` alongside
+`deps.sus`. This maps `:src-paths` to `:paths` and qualifies `:worlds`,
+`:build-dir` and `:optimize` under `suss`. Nonempty legacy `:deps` need
+manual review because their WASI versions are not Clojure coordinates.
+
+The legacy file stays untouched. If `deps.edn` already exists, dry run
+includes its unrelated data and reports conflicting keys. Migration never
+replaces an existing manifest. With both files present, discovery selects
+`deps.edn`. Use `suss compile --config deps.sus` to compare the old build.
+
 ### Named project builds
 
 Use `suss check --build app` to compile and validate without publishing,

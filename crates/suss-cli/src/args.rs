@@ -31,6 +31,7 @@ pub struct HttpRequest {
 /// Commands supported by the Suss CLI
 #[derive(Debug)]
 pub enum Command {
+    Migrate { dry_run: bool },
     Doctor,
     MainMode(Vec<String>),
     Deps(DependencyAction),
@@ -256,6 +257,17 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                 let val_str = val.string()?;
                 break match val_str.as_str() {
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
+                    "config" => {
+                        if parser.value()?.string()? != "migrate" { return Err("expected config migrate".into()); }
+                        let mut dry_run=false;
+                        while let Some(arg)=parser.next()? {
+                            match arg {
+                                Long("dry-run") => dry_run=true,
+                                other=>return Err(other.unexpected()),
+                            }
+                        }
+                        Command::Migrate { dry_run }
+                    }
                     "compose" => Command::Deps(DependencyAction::Compose(compose::parse(&mut parser)?)),
                     "wit" => Command::Deps(DependencyAction::Wit(wit::parse(&mut parser)?)),
                     "deps" => {
@@ -773,6 +785,7 @@ USAGE:
     suss deps list | why <LIB> | find <NS> | check | outdated
     suss deps lock | update | verify
     suss compile | check --build NAME
+    suss config migrate [--dry-run]
     suss compose APP.wasm --build NAME (--plan | -o OUTPUT.wasm)
     suss wit inspect <PATH|--package NAME> [--world WORLD] [--namespace NS]
     suss wit bind <PATH|--package NAME> [--world WORLD] [--namespace NS]
