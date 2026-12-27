@@ -224,11 +224,15 @@ fn compile_main_source(
     env.enter_namespace(Phase::Runtime, &entry).map_err(|e| e.to_string())?;
     env.refer(Phase::Runtime, "command-main", namespace, "-main")
         .map_err(|e| e.to_string())?;
-    fragments.push(portable::prepare_fragment(
+    let adapter = portable::prepare_fragment(
         include_str!("command-entry.sus"), &env, Phase::Runtime,
-    ).map_err(|e| e.to_string())?);
+    ).map_err(|e| e.to_string())?;
+    fragments.push(adapter);
     let local = link.for_assembly();
     if link.enabled() {
+        // The generated entry is declared by the adapter, after the
+        // application environment was snapshotted.
+        let env = &fragments.last().unwrap().environment;
         let run = env.resolve(Phase::Runtime, &Symbol::namespaced(&entry, "run"), 0..0)
             .map_err(|e| e.to_string())?.global().clone();
         let exit = env.resolve(Phase::Runtime, &Symbol::namespaced("wasi.cli", "exit-with-code"), 0..0)
