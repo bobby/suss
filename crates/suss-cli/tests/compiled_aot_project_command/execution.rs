@@ -19,7 +19,7 @@ fn project_execution_modes_use_edn_overrides_and_isolate_tools() {
         root.join("tools/demo/task.cljc"),
         r#"
        (ns demo.task)
-       (defn run [m] (println (+ (:x m) (:a (:n m)) (:b (:n m)))) 13)"#,
+       (defn run [m] (println (+ (:x m) (:a (:n m)) (:b (:n m)))) (map (fn [x] (println "unexpected") x) [1]))"#,
     )
     .unwrap();
     let manifest = r#"{:paths ["src"]
@@ -114,7 +114,7 @@ fn script_arguments_after_main_mode_are_application_data() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(
         dir.path().join("demo.cljc"),
-        "(ns demo) (prn (vec *command-line-args*)) 13",
+        "(ns demo) (prn (vec *command-line-args*)) (map (fn [x] (println :unexpected) x) [1])",
     )
     .unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_suss"))

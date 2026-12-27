@@ -251,7 +251,7 @@ fn run_eval_compiled(
         runtime.eval_with_macros(&init, &mut macros).map_err(|e| e.to_string())?;
     }
     let expression = path.is_none();
-    let result = portable_repl::evaluate_script_compiled(&mut runtime, &mut macros, source, path)
+    let result = portable_repl::evaluate_script_with_display(&mut runtime, &mut macros, source, path, print_result)
         .map_err(|error| if expression {
             portable_repl::eval_error_display(&mut runtime, &macros, &error)
         } else {
