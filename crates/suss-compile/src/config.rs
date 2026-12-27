@@ -47,6 +47,8 @@ pub struct SussConfig {
 /// Configuration for a single world
 #[derive(Debug, Clone)]
 pub struct WorldConfig {
+    /// Source gen-world identity inherited by a named output.
+    pub source_world: Option<String>,
     /// Runtime roots apply only to this output.
     pub link: crate::portable::aot::LinkOptions,
     /// Package this world as a browser module directory.
@@ -252,6 +254,7 @@ impl SussConfig {
             _ => return Err(CompileError::Config("World config must be a map".into())),
         };
 
+        let mut source_world = None;
         let mut browser = false;
         let mut wit: Option<PathBuf> = None;
         let mut output: Option<PathBuf> = None;
@@ -266,6 +269,12 @@ impl SussConfig {
         for (key, val) in map {
             match key {
                 Edn::Keyword(kw) => match kw.name.as_str() {
+                    "world" => {
+                        let Edn::Keyword(name) = val else {
+                            return Err(CompileError::Config("Build :world must be a keyword".into()));
+                        };
+                        source_world = Some(name.to_string());
+                    }
                     "tree-shake" => {
                         let Edn::Bool(enabled) = val else {
                             return Err(CompileError::Config(":tree-shake must be a boolean".into()));
@@ -339,6 +348,7 @@ impl SussConfig {
         }
         link.validate().map_err(CompileError::Config)?;
         Ok(WorldConfig {
+            source_world,
             link,
             browser,
             wit: wit.ok_or_else(|| CompileError::Config("World config missing :wit".into()))?,

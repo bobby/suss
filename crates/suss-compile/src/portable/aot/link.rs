@@ -13,7 +13,7 @@ pub(crate) enum Emission {
 pub(crate) struct Unit {
     pub slots: std::collections::BTreeMap<usize, String>,
     pub key: Option<[u8; 32]>,
-    pub remaining: u64,
+    pub remaining: std::sync::Arc<std::sync::atomic::AtomicU64>,
     pub forms: Vec<suss_reader::forms::Form>,
     pub hir: crate::portable::hir::Hir,
     pub function: ir::Function,
@@ -26,15 +26,24 @@ impl Unit {
         &mut self,
         hir: &crate::portable::hir::Hir,
     ) -> Result<ir::Function, Diagnostic> {
-        ir::lower_metered(hir, &mut |work| debit(&mut self.remaining, work, &hir.span))
+        ir::lower_metered(hir, &mut |work| debit(&self.remaining, work, &hir.span))
     }
 }
 
-fn debit(remaining: &mut u64, work: u64, span: &std::ops::Range<usize>) -> Result<(), Diagnostic> {
-    *remaining = remaining.checked_sub(work).ok_or_else(|| Diagnostic {
-        span: span.clone(),
-        message: "Artifact preparation fuel exhausted during AOT linking".into(),
-    })?;
+// Each input's dependency units and root share a single post-expansion
+// balance. A clone of a unit must never replenish its operation budget.
+fn debit(
+    remaining: &std::sync::atomic::AtomicU64,
+    work: u64,
+    span: &std::ops::Range<usize>,
+) -> Result<(), Diagnostic> {
+    use std::sync::atomic::Ordering::Relaxed;
+    remaining
+        .fetch_update(Relaxed, Relaxed, |n| n.checked_sub(work))
+        .map_err(|_| Diagnostic {
+            span: span.clone(),
+            message: "Artifact preparation fuel exhausted during AOT linking".into(),
+        })?;
     Ok(())
 }
 
@@ -61,7 +70,7 @@ pub(super) fn emit_units(
 ) -> Result<(), Diagnostic> {
     let mut cache = ArtifactCache::default();
     for source in sources {
-        let Some(mut unit) = source.pending.take() else {
+        let Some(unit) = source.pending.take() else {
             continue;
         };
         // Verify the rewritten SSA, then seal the actual load requirement
@@ -78,7 +87,7 @@ pub(super) fn emit_units(
                 &unit.forms,
                 unit.origin.as_ref(),
                 unit.dependencies.as_deref(),
-                &mut |work| debit(&mut unit.remaining, work, &unit.function.span),
+                &mut |work| debit(&unit.remaining, work, &unit.function.span),
             )?
         } else {
             cache.emit_prepared(&unit.function, unit.key)?
@@ -116,6 +125,7 @@ pub struct LinkOptions {
 #[derive(Clone, Debug, Default)]
 pub struct LinkReport {
     pub queries: BTreeSet<String>,
+    pub(crate) build: Option<String>,
     builds: std::sync::Arc<std::sync::Mutex<Vec<serde_json::Value>>>,
 }
 
@@ -140,7 +150,7 @@ impl LinkReport {
         }
         let bytes: Vec<_> = fragments.iter().map(|f| f.wasm.len()).collect();
         self.builds.lock().unwrap().push(serde_json::json!({
-            "exports":trace.exports, "queries":queries, "definitions":trace.definitions,
+            "build":self.build, "exports":trace.exports, "queries":queries, "definitions":trace.definitions,
             "bootstrap_bytes":bytes[0], "source_bytes":&bytes[1..], "sources": trace.paths
         }));
     }
@@ -186,7 +196,9 @@ impl LinkOptions {
         if flags.enabled() {
             result.tree_shake = Some(true);
         }
-        result.report = flags.report.clone();
+        if flags.report.is_some() {
+            result.report = flags.report.clone();
+        }
         result.keep_vars.extend(flags.keep_vars.iter().cloned());
         result
             .keep_namespaces
@@ -284,5 +296,53 @@ impl LinkOptions {
             )));
         }
         Ok(())
+    }
+}
+
+#[cfg(all(test, not(suss_generator)))]
+mod tests {
+    use super::*;
+    use crate::portable::{NoExpansion, modules::prepare_modules_with_expander};
+    use std::sync::{Arc, atomic::Ordering};
+
+    #[test]
+    fn retained_sibling_modules_share_the_settled_request_budget() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("helper.sus"), "(ns helper) (def n 1)").unwrap();
+        std::fs::write(
+            dir.path().join("parent.sus"),
+            "(ns parent (:require [helper])) (def n 2)",
+        )
+        .unwrap();
+        let mut env = resolve::Environment::default();
+        env.aot_load = Some(Emission::Deferred);
+        let plan = prepare_modules_with_expander(
+            "parent",
+            &[dir.path()],
+            &env,
+            Phase::Runtime,
+            &BTreeSet::new(),
+            &mut NoExpansion,
+        )
+        .unwrap();
+        assert_eq!(plan.modules.len(), 2);
+        let first = &plan.modules[0].pending.as_ref().unwrap().remaining;
+        let second = &plan.modules[1].pending.as_ref().unwrap().remaining;
+        assert!(Arc::ptr_eq(first, second));
+        let left = first.load(Ordering::Relaxed);
+        assert!(left > 0 && left < crate::portable::DEFAULT_OPERATION_FUEL);
+        debit(first, left, &(0..0)).unwrap();
+        assert!(debit(second, 1, &(0..0)).is_err());
+    }
+
+    #[test]
+    fn default_override_preserves_a_world_report() {
+        let local = LinkOptions {
+            report: Some(LinkReport::default()),
+            ..Default::default()
+        };
+        let effective = local.with_overrides(&LinkOptions::default());
+        assert!(effective.enabled());
+        assert!(effective.report.is_some());
     }
 }

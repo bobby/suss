@@ -255,11 +255,11 @@ fn named_builds(layers: [Option<&Value>; 2], worlds: Option<&Value>) -> Result<V
     }
     let mut result = std::collections::BTreeMap::new();
     for (name, mut settings) in selected {
-        if let Some(key) = settings.remove(&Value::keyword("world")) {
+        if let Some(key) = settings.get(&Value::keyword("world")) {
             let Some(Value::Map(worlds)) = worlds else {
                 return Err("A build with :world requires :suss/worlds".into());
             };
-            let Some(Value::Map(world)) = worlds.get(&key) else {
+            let Some(Value::Map(world)) = worlds.get(key) else {
                 return Err(format!("Unknown build :world {key:?}"));
             };
             for (k, v) in world {

@@ -266,9 +266,15 @@ fn project_compilation_defers_original_runtime_exception_to_each_fresh_store() {
         "deps.sus",
         "{:worlds {:bundle {:wit \"api.wit\" :output \"app.wasm\"}}}",
     );
-    success(&command(root.path(), &[]));
+    for flags in [&[][..], &["--no-tree-shake"], &["--tree-shake"]] {
+        success(&command(root.path(), flags));
+        check_first_exception(root.path());
+    }
+}
+
+fn check_first_exception(root: &Path) {
     let engine = engine();
-    let component = Component::from_file(&engine, root.path().join("project/app.wasm")).unwrap();
+    let component = Component::from_file(&engine, root.join("project/app.wasm")).unwrap();
     for _ in 0..2 {
         let mut store = Store::new(&engine, ());
         store.set_fuel(40_000_000).unwrap();
@@ -846,7 +852,7 @@ fn tree_shaking_named_builds_isolate_alias_roots_and_allow_explicit_override() {
     write(
         root.path(),
         "src/app/core.sus",
-        "(ns app.core (:require [state :as s])) (defn run [] @s/n)",
+        "(ns app.core (:require [state :as s]) (gen-world :api)) (defn run [] @s/n)",
     );
     write(
         root.path(),
@@ -862,7 +868,7 @@ fn tree_shaking_named_builds_isolate_alias_roots_and_allow_explicit_override() {
         "deps.edn",
         r#"{:paths ["src"]
             :aliases {:debug {:suss/builds {:small {:keep-vars [hooks/notify]}}}}
-            :suss/worlds {:api {:namespace app.core :wit "app.wit" :exports {"run" app.core/run}}}
+            :suss/worlds {:api {:wit "app.wit" :exports {"run" app.core/run}}}
             :suss/builds {:small {:world :api :output "small.wasm" :tree-shake true
                                   :keep-vars [hooks/only-macro]}
                           :full {:world :api :output "full.wasm" :tree-shake false}}}"#,

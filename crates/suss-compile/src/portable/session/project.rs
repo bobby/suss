@@ -269,27 +269,30 @@ fn compile_project_typed_with_compile_fuel(
     }
     let mut result = BTreeMap::new();
     for (name, world) in worlds {
-        let inputs = if let Some(namespace) = &world.namespace {
+        let target_name = world.source_world.as_ref().unwrap_or(&name);
+        let explicit;
+        let inputs: &[SourceInput] = if let Some(namespace) = &world.namespace {
             let path = resolve::locate_source(namespace, &config.src_paths, 0..0)
                 .map_err(|error| CompileError::Semantic(error.to_string()))?;
             let (input, target) = source(path.clone())?;
             modules::validate_namespace_source(namespace, &input.forms, Phase::Runtime)
                 .map_err(|error| CompileError::Semantic(format!("{}: {error}", path.display())))?;
-            if target.as_ref().is_some_and(|target| target != &name) {
+            if target.as_ref().is_some_and(|target| target != target_name) {
                 return Err(CompileError::Config(format!(
-                    "Namespace {namespace} targets {}, not selected project world {name}",
+                    "Namespace {namespace} targets {}, not selected project world {target_name}",
                     target.unwrap()
                 )));
             }
-            vec![input]
+            explicit = [input];
+            &explicit
         } else {
-            discovered.remove(&name).ok_or_else(|| {
+            discovered.get(target_name).ok_or_else(|| {
                 CompileError::Config(format!(
-                    "No source files found with (gen-world {name}) for world '{name}'"
+                    "No source files found with (gen-world {target_name}) for world '{name}'"
                 ))
             })?
         };
-        for input in &inputs {
+        for input in inputs {
             let namespace = input
                 .namespace
                 .as_deref()
@@ -310,8 +313,12 @@ fn compile_project_typed_with_compile_fuel(
                 None => config.optimize,
             },
         };
+        let mut selection = world.link.with_overrides(link);
+        if let Some(report) = &mut selection.report {
+            report.build = Some(name.clone());
+        }
         let bytes = portable_aot::compile_inputs_with_options(
-            &inputs,
+            inputs,
             &config.wit_path(&name)?,
             world.wit_world.as_deref(),
             &config.src_paths,
@@ -324,7 +331,7 @@ fn compile_project_typed_with_compile_fuel(
                 optimize_config: world_opt,
                 browser: world.browser,
                 prune_core,
-                link: world.link.with_overrides(link),
+                link: selection,
                 ..Default::default()
             },
             world.wasi_imports,

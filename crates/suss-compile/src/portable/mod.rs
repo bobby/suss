@@ -395,7 +395,7 @@ pub(crate) fn prepare_selected_fragment_with_origin(
         )?;
         (Vec::new(), Some(aot::link::Unit {
             forms, hir: analyzed.hir.clone(), function, origin: origin.cloned(), dependencies,
-            key, remaining: request.host.expansion_work_fuel(),
+            key, remaining: std::sync::Arc::new(request.link_fuel().into()),
             slots: analyzed.environment.slot_names_since(Some(environment)),
         }))
     } else {
@@ -427,6 +427,10 @@ pub(crate) struct ExpansionRequest<'a> {
     remaining: u64,
 }
 impl<'a> ExpansionRequest<'a> {
+    fn link_fuel(&self) -> u64 {
+        self.remaining.min(self.host.expansion_work_fuel())
+    }
+
     pub(crate) fn new(host: &'a mut dyn ExpansionHost, span: Range<usize>) -> Result<Self, Diagnostic> {
         let _memory = memory::operation()?;
         host.begin_expansion_request(span)?;
