@@ -13,6 +13,8 @@ use std::{
 use suss_reader::Symbol;
 
 mod resource_contexts;
+mod retention;
+use super::LinkOptions;
 mod bindings;
 mod wasi;
 
@@ -44,8 +46,8 @@ pub struct AotOptions {
     /// Specialize the Runtime bootstrap for this WIT world. Defaults to
     /// enabled for browser output and disabled for other targets.
     pub prune_core: Option<bool>,
-    /// Link ordered Runtime source units before emission. Implies core pruning.
-    pub tree_shake: bool,
+    /// Whole-program source linking and explicit retention.
+    pub link: LinkOptions,
     /// Optional explicit Binaryen settings (`--opt-level`, `--closed-world`, `#379`).
     /// When `Some`, takes precedence over `optimize`.
     pub optimize_config: Option<portable::aot::optimize::OptimizeConfig>,
@@ -155,11 +157,21 @@ pub fn compile_main_with_compile_fuel(
     source_paths: &[PathBuf],
     compile_fuel: Option<u64>,
 ) -> Result<Vec<u8>, String> {
+    compile_main_with_link_options(source_path, namespace, source_paths, compile_fuel, &LinkOptions::default())
+}
+
+pub fn compile_main_with_link_options(
+    source_path: &Path,
+    namespace: &str,
+    source_paths: &[PathBuf],
+    compile_fuel: Option<u64>,
+    link: &LinkOptions,
+) -> Result<Vec<u8>, String> {
     let source = crate::portable::memory::read_source(source_path)
         .map_err(|error| format!("Failed to read {}: {error}", source_path.display()))?;
     crate::build_cache::inputs::file(source_path, source.as_bytes());
-    compile_main_source_with_compile_fuel(
-        &source, Some(source_path.to_owned()), namespace, source_paths, compile_fuel,
+    compile_main_source(
+        &source, Some(source_path.to_owned()), namespace, source_paths, compile_fuel, link,
     )
 }
 
@@ -173,10 +185,23 @@ pub(crate) fn compile_main_source_with_compile_fuel(
     source_paths: &[PathBuf],
     compile_fuel: Option<u64>,
 ) -> Result<Vec<u8>, String> {
+    compile_main_source(source, path, namespace, source_paths, compile_fuel, &LinkOptions::default())
+}
+
+fn compile_main_source(
+    source: &str,
+    path: Option<PathBuf>,
+    namespace: &str,
+    source_paths: &[PathBuf],
+    compile_fuel: Option<u64>,
+    link: &LinkOptions,
+) -> Result<Vec<u8>, String> {
+    link.validate()?;
+    let _memory = portable::memory::operation().map_err(|e| e.to_string())?;
     let forms = read_script_forms(source).map_err(|error| error.to_string())?;
     portable::modules::validate_namespace_source(namespace, &forms, Phase::Runtime)
         .map_err(|error| error.to_string())?;
-    let mut fragments = prepare_inputs_with_command(
+    let mut fragments = prepare_inputs_with_hints(
         &[SourceInput {
             source: source.to_owned(),
             path,
@@ -184,8 +209,7 @@ pub(crate) fn compile_main_source_with_compile_fuel(
             namespace: Some(namespace.to_owned()),
         }],
         source_paths,
-        true,
-        compile_fuel,
+        true, &[], compile_fuel, true, Default::default(), None, link,
     )
     .map_err(|error| error.to_string())?;
     // The ABI passes positional user arguments. A compiled Suss entry
@@ -203,6 +227,14 @@ pub(crate) fn compile_main_source_with_compile_fuel(
     fragments.push(portable::prepare_fragment(
         include_str!("command-entry.sus"), &env, Phase::Runtime,
     ).map_err(|e| e.to_string())?);
+    if link.enabled() {
+        let run = env.resolve(Phase::Runtime, &Symbol::namespaced(&entry, "run"), 0..0)
+            .map_err(|e| e.to_string())?.global().clone();
+        let exit = env.resolve(Phase::Runtime, &Symbol::namespaced("wasi.cli", "exit-with-code"), 0..0)
+            .map_err(|e| e.to_string())?.global().clone();
+        super::prune::specialize(&mut fragments, &mut [], [&run, &exit].into_iter(), link)
+            .map_err(|e| e.to_string())?;
+    }
     portable::command::component_with_exit(
         &fragments,
         &Symbol::namespaced(&entry, "run"),
@@ -366,10 +398,12 @@ pub(crate) fn compile_inputs_with_options(
             )));
         }
     }
-    if options.tree_shake && options.prune_core == Some(false) {
-        return Err(CompileError::Semantic("Tree shaking requires core pruning".into()));
-    }
-    let prune = options.tree_shake || options.prune_core.unwrap_or(options.browser);
+    options.link.validate().map_err(CompileError::Semantic)?;
+    let prune = if options.link.enabled() || options.link.tree_shake == Some(false) {
+        options.link.enabled()
+    } else {
+        options.prune_core.unwrap_or(options.browser)
+    }.then_some(&options.link);
     let requested = options.effective_optimize();
     let separate = options.browser && requested.is_some() &&
         (!options.async_imports.is_empty() || !options.imports.is_empty() ||
@@ -436,7 +470,7 @@ pub(crate) fn compile_inputs_with_options(
             }
         }
         let hints = export_param_hints(&resolve, world, &options.exports);
-        let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, hints, Some((&resolve, world)), options.tree_shake)
+        let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, hints, Some((&resolve, world)), &options.link)
             .map_err(|error| CompileError::Semantic(error.to_string()))?;
         let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
             .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
@@ -531,7 +565,7 @@ pub(crate) fn compile_inputs_with_options(
         }
     }
     imported.extend(resource_symbols.iter().cloned());
-    let mut fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, Default::default(), Some((&resolve, world)), options.tree_shake)
+    let mut fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, Default::default(), Some((&resolve, world)), &options.link)
         .map_err(|error| CompileError::Semantic(error.to_string()))?;
     if standalone_ordinary {
         let inferred = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
@@ -616,7 +650,7 @@ pub(crate) fn prepare_source_with_bindings(
         true,
         Default::default(),
         Some((resolve, world)),
-        false,
+        &LinkOptions::default(),
     )
 }
 
@@ -673,7 +707,7 @@ fn prepare_inputs_with_imports(
     compile_fuel: Option<u64>,
     direct_linking: bool,
 ) -> Result<Vec<PreparedFragment>, SessionError> {
-    prepare_inputs_with_hints(inputs, source_paths, command, imports, compile_fuel, direct_linking, Default::default(), None, false)
+    prepare_inputs_with_hints(inputs, source_paths, command, imports, compile_fuel, direct_linking, Default::default(), None, &LinkOptions::default())
 }
 
 /// The numeric parameters of each explicitly mapped WIT export function, by
@@ -711,7 +745,7 @@ fn prepare_inputs_with_hints(
     direct_linking: bool,
     param_hints: std::collections::BTreeMap<(String, String), Vec<Option<bool>>>,
     wit: Option<(&wit_parser::Resolve, wit_parser::WorldId)>,
-    tree_shake: bool,
+    link: &LinkOptions,
 ) -> Result<Vec<PreparedFragment>, SessionError> {
     let _memory = portable::memory::operation().map_err(SessionError::Compile)?;
     let generated = match wit {
@@ -755,7 +789,7 @@ fn prepare_inputs_with_hints(
     // AOT builds direct-link user code (#360); sessions and the REPL don't.
     let mut environment = core.environment.clone();
     environment.set_direct_linking(direct_linking);
-    environment.aot_load = Some(if tree_shake {
+    environment.aot_load = Some(if link.enabled() {
         super::link::Emission::Deferred
     } else {
         super::link::Emission::Immediate
@@ -872,6 +906,7 @@ fn prepare_inputs_with_hints(
             snapshot.environment.enter_namespace(Phase::Runtime, "user").map_err(SessionError::Compile)?;
         }
     }
+    retention::load(link, &mut snapshot, &mut macros, &mut fragments)?;
     // Catalogs remain reusable by ordinary incremental preparation. Assembly
     // reads the sealed artifact markers, not a sticky catalog policy (#312).
     for fragment in &mut fragments {

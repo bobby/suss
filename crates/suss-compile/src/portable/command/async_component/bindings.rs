@@ -3,7 +3,7 @@ use super::*;
 
 pub(super) fn prepare(
     fragments: &mut [PreparedFragment],
-    prune: bool,
+    prune: Option<&crate::portable::aot::LinkOptions>,
     imports: &[ImportMapping<'_>],
     exports: &[ExportMapping<'_>],
     sync: Option<&sync_imports::Plan<'_>>,
@@ -107,8 +107,8 @@ pub(super) fn prepare(
             Phase::Runtime,
         )?);
     }
-    if prune {
-        crate::portable::aot::prune::specialize(fragments, &mut schemas, cells.iter())?;
+    if let Some(link) = prune {
+        crate::portable::aot::prune::specialize(fragments, &mut schemas, cells.iter(), link)?;
         for fragment in fragments.iter().chain(&schemas) {
             artifact_identity::verify(&fragment.wasm, artifact_identity::Expected {
                 phase: Some(Phase::Runtime), ..Default::default()

@@ -174,10 +174,29 @@ and user-defined functions are outside the scope of this pass.
 
 ### Whole-program source linking
 
-For WIT file and namespace builds, Rust callers can opt in with
-`AotOptions { tree_shake: true, ..Default::default() }`. This implies core
-pruning and conflicts with `prune_core: Some(false)`. It works without
-Binaryen. The default keeps the source fragments intact.
+Use `--tree-shake` on `suss compile` to link source definitions together
+before pruning core. This works independently of Binaryen. It applies to
+file, namespace, command and project compilation. Without an explicit
+selection, the existing browser and component core policies still apply.
+
+```sh
+suss compile -n app.core -w api.wit --tree-shake -o app.wasm
+suss compile --main app.core --keep-var handlers/on-event --keep-ns plugins -o app.wasm
+```
+
+* Repeat `--keep-var ns/name` to retain named Runtime Vars and their
+  dependencies. Use canonical names, not aliases local to the caller.
+* Repeat `--keep-ns ns` to retain all Runtime definitions in a namespace,
+  including private helpers. Additional namespaces load after the selected
+  sources, in sorted root order with dependencies first. The ordinary Runtime
+  loader resolves them using the project's source paths. Keeping a Var does
+  not expose it as a WIT export.
+* Either retention option implies tree-shaking. `--no-tree-shake` disables
+  both source and core pruning and conflicts with manual retention. Explicit
+  choices override the default browser policy and `SUSS_AOT_CORE`.
+* Rust callers use `portable::aot::LinkOptions` through `AotOptions.link`,
+  `compile_main_with_link_options` or `compile_project_with_link_options`.
+  Exhaustive `AotOptions` literals need the new field.
 
 The compiler analyzes all active source forms and verifies the lowered
 Runtime code before linking. It follows references from the selected world,

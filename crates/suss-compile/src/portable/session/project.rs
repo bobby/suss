@@ -159,14 +159,14 @@ pub(crate) fn compile_project_typed(
     config: &SussConfig,
     selected: Option<&str>,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
-    compile_project_typed_with_compile_fuel(config, selected, None, None, None)
+    compile_project_typed_with_compile_fuel(config, selected, None, None, None, &Default::default())
 }
 
 /// Apply the explicit compilation limit to the existing compilation session for each selected world.
 pub fn compile_project_with_compile_fuel(
     config: &SussConfig, selected: Option<&str>, compile_fuel: Option<u64>,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, None, None)
+    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, None, None, &Default::default())
         .map_err(|error| error.to_string())
 }
 
@@ -204,7 +204,18 @@ pub fn compile_project_with_core_policy(
     optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
     prune_core: Option<bool>,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, optimize_override, prune_core)
+    compile_project_with_link_options(config, selected, compile_fuel, optimize_override, prune_core, &Default::default())
+}
+
+pub fn compile_project_with_link_options(
+    config: &SussConfig,
+    selected: Option<&str>,
+    compile_fuel: Option<u64>,
+    optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
+    prune_core: Option<bool>,
+    link: &crate::portable::aot::LinkOptions,
+) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, optimize_override, prune_core, link)
         .map_err(|error| error.to_string())
 }
 
@@ -214,6 +225,7 @@ fn compile_project_typed_with_compile_fuel(
     compile_fuel: Option<u64>,
     optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
     prune_core: Option<bool>,
+    link: &crate::portable::aot::LinkOptions,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
     let _memory = crate::portable::memory::operation().map_err(|e| CompileError::Config(e.message))?;
     if !config.deps.is_empty() {
@@ -307,6 +319,7 @@ fn compile_project_typed_with_compile_fuel(
                 optimize_config: world_opt,
                 browser: world.browser,
                 prune_core,
+                link: link.clone(),
                 ..Default::default()
             },
             world.wasi_imports,

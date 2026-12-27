@@ -1,10 +1,11 @@
 //! Execute linked AOT code and inspect the actual embedded modules.
 use suss_compile::portable::aot::{
+    LinkOptions,
     driver::{AotOptions, compile_file_with_options},
     input_source_manifests,
 };
 use wasmtime::{
-    Config, Engine, Store,
+    Store,
     component::{Component, Linker},
 };
 
@@ -32,21 +33,28 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
         (defn unused [xs] (dead-helper xs))",
     )
     .unwrap();
-    let mut config = Config::new();
-    config
-        .wasm_gc(true)
-        .wasm_function_references(true)
-        .wasm_tail_call(true)
-        .wasm_exceptions(true)
-        .wasm_component_model(true)
-        .wasm_component_model_implements(true)
-        .cranelift_opt_level(wasmtime::OptLevel::None);
-    let engine = Engine::new(&config).unwrap();
+    std::fs::write(
+        dir.path().join("extra.sus"),
+        "(ns extra)
+        (defn ^:export run [x] 99)
+        (defn retained [x] (+ x x))
+        (defn ignored [] 100)",
+    )
+    .unwrap();
+    let engine = suss_test_support::engine();
     let mut sizes = vec![];
-    for tree_shake in [false, true] {
+    for (tree_shake, keep) in [(false, false), (true, false), (true, true)] {
+        let mut link = LinkOptions {
+            tree_shake: tree_shake.then_some(true),
+            ..Default::default()
+        };
+        if keep {
+            link.keep_namespaces.insert("stuff".into());
+            link.keep_vars.insert("extra/retained".into());
+        }
         let options = AotOptions {
             prune_core: Some(true),
-            tree_shake,
+            link,
             ..Default::default()
         };
         let bytes =
@@ -80,9 +88,13 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
         assert_eq!(run.call(&mut store, (21,)).unwrap().0, 42);
         run.post_return(&mut store).unwrap();
         for name in ["stuff/unused", "stuff/dead-helper"] {
-            assert_eq!(cells.contains(name), !tree_shake, "{name}");
+            assert_eq!(cells.contains(name), !tree_shake || keep, "{name}");
         }
+        assert_eq!(cells.contains("extra/retained"), keep);
+        assert!(!cells.contains("extra/ignored"));
+        assert!(!cells.contains("extra/run"));
         sizes.push(bytes.len());
     }
+    eprintln!("core only, whole program, explicit retention (bytes): {sizes:?}");
     assert!(sizes[1] < sizes[0], "{sizes:?}");
 }

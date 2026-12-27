@@ -31,14 +31,16 @@ pub(crate) fn specialize<'a>(
     fragments: &mut [PreparedFragment],
     schemas: &mut [PreparedFragment],
     mapped: impl Iterator<Item = &'a Global>,
+    link: &super::LinkOptions,
 ) -> Result<(), Diagnostic> {
+    let mut roots = world::Roots::default();
+    link.add_roots(fragments, &mut roots)?;
     let (core, sources) = fragments
         .split_first_mut()
         .ok_or_else(|| error("No Runtime image"))?;
     if core.wasm != bootstrap::shipped(Phase::Runtime)?.wasm {
         return Err(error("Expected the verified Runtime image"));
     }
-    let mut roots = world::Roots::default();
     roots.cells.extend(mapped.map(Global::import_name));
     for fragment in sources
         .iter()

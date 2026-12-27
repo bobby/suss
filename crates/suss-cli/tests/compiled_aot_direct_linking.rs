@@ -37,6 +37,15 @@ const CASES: &[(&str, &str, i64)] = &[
 
 #[test]
 fn aot_builds_direct_link_user_calls_as_jvm_clojure_does() {
+    check_direct_links(&[]);
+}
+
+#[test]
+fn tree_shaking_preserves_direct_links_and_live_var_reads() {
+    check_direct_links(&["--tree-shake"]);
+}
+
+fn check_direct_links(flags: &[&str]) {
     let root = tempfile::tempdir().unwrap();
     std::fs::write(root.path().join("lib.sus"), LIB).unwrap();
     let mut app = format!("(ns app (:require [lib]))\n{DEFINITIONS}\n");
@@ -51,7 +60,7 @@ fn aot_builds_direct_link_user_calls_as_jvm_clojure_does() {
     for (name, ..) in CASES {
         compile.args(["--export", &format!("case-{name}=app/case-{name}")]);
     }
-    let output = compile.output().unwrap();
+    let output = compile.args(flags).output().unwrap();
     assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
     // Calls between user functions import each other's entries.
     let component = std::fs::read(root.path().join("app.wasm")).unwrap();
@@ -130,4 +139,33 @@ fn aot_keyword_equality_matches_core() {
         assert!(output.status.success(), "{source}: {}", String::from_utf8_lossy(&output.stderr));
         assert_eq!(stdout.trim(), expected.to_string(), "{source}");
     }
+}
+
+#[test]
+fn tree_shaking_keeps_command_effects_and_rejects_missing_roots() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("lib.sus"), LIB).unwrap();
+    std::fs::write(dir.path().join("app.sus"), "(ns app (:require [lib]))
+        (def calls (atom 0))
+        (def ignored (swap! calls inc))
+        (defn -main [& args] (println (lib/twice (+ 20 @calls))))
+        (defn unused [xs] (map inc xs))").unwrap();
+    let compile = |flags: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(dir.path())
+            .args(["compile", "--main", "app", "--src", ".", "-o", "app.wasm"])
+            .args(flags).output().unwrap()
+    };
+    let result = compile(&["--tree-shake"]);
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let result = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(dir.path()).args(["run", "app.wasm"]).output().unwrap();
+    assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    assert_eq!(String::from_utf8(result.stdout).unwrap().trim(), "42");
+    let output = dir.path().join("app.wasm");
+    let saved = std::fs::read(&output).unwrap();
+    let error = compile(&["--keep-var", "lib/absent"]);
+    assert!(!error.status.success());
+    assert!(String::from_utf8_lossy(&error.stderr).contains("lib/absent"));
+    assert_eq!(std::fs::read(output).unwrap(), saved);
 }

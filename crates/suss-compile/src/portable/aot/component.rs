@@ -29,7 +29,7 @@ pub fn component_with_imports_and_optimize(
     import_mappings: &[(String, Symbol)],
     optimize: Option<optimize::OptimizeConfig>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    assemble(fragments.to_vec(), resolve, world, mappings, import_mappings, optimize, false, false)
+    assemble(fragments.to_vec(), resolve, world, mappings, import_mappings, optimize, None, false)
 }
 
 pub(super) fn assemble(
@@ -39,7 +39,7 @@ pub(super) fn assemble(
     mappings: &[(String, Symbol)],
     import_mappings: &[(String, Symbol)],
     optimize: Option<optimize::OptimizeConfig>,
-    prune: bool,
+    prune: Option<&LinkOptions>,
     merge_sources: bool,
 ) -> Result<Vec<u8>, Diagnostic> {
     validate_import_boundary(resolve, world, import_mappings)?;
@@ -225,9 +225,9 @@ pub(super) fn assemble(
             Phase::Runtime,
         )?);
     }
-    if prune {
+    if let Some(link) = prune {
         prune::specialize(&mut fragments, &mut schemas, exports.iter().map(|e| &e.global)
-            .chain(&import_globals).chain(&resource_bindings).chain(&error_context_bindings))?;
+            .chain(&import_globals).chain(&resource_bindings).chain(&error_context_bindings), link)?;
     }
     fragments.extend(schemas);
     // Reject every artifact before assembling any initialization start function.
