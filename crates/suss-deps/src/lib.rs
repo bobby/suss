@@ -1,4 +1,6 @@
 //! Native project discovery and source identity. No compiler or runtime dependency.
+mod graph;
+pub use graph::{Decision, Graph, Library};
 mod layers;
 pub use layers::{Effective, Layers};
 use serde::Serialize;
@@ -82,6 +84,23 @@ pub struct Basis {
     pub args: Manifest,
     pub selected: Vec<Value>,
     pub roots: Vec<Root>,
+    pub graph: Graph,
+}
+
+fn project_paths(base: &Path, data: &Manifest) -> Result<Vec<PathBuf>, String> {
+    let paths = match data.get(&Value::keyword("paths")).map(Value::unmeta) {
+        None => vec![base.join("src")],
+        Some(Value::Vector(paths)) => paths
+            .iter()
+            .enumerate()
+            .map(|(index, item)| match item {
+                Value::String(s) => Ok(base.join(s)),
+                _ => Err(format!(":paths[{index}] must be a string")),
+            })
+            .collect::<Result<Vec<_>, _>>()?,
+        _ => return Err(":paths must be a vector".into()),
+    };
+    Ok(paths)
 }
 
 impl Basis {
@@ -117,38 +136,18 @@ impl Basis {
             args,
             warnings,
         } = layers.resolve(selected)?;
-        if let Some(deps) = data.get(&Value::keyword("deps")) {
-            let Value::Map(libs) = deps.unmeta() else {
-                return Err(":deps must be a map".into());
-            };
-            if let Some(lib) = libs.keys().next() {
-                return Err(format!(
-                    ":deps {}: unresolved dependency",
-                    edn::print(lib).map_err(|e| e.to_string())?
-                ));
-            }
-        }
         if let Some(aliases) = data.get(&Value::keyword("aliases")) {
             if !matches!(aliases.unmeta(), Value::Map(_)) {
                 return Err(":aliases must be a map".into());
             }
         }
-        let paths = match data.get(&Value::keyword("paths")).map(Value::unmeta) {
-            None => vec![base.join("src")],
-            Some(Value::Vector(paths)) => paths
-                .iter()
-                .enumerate()
-                .map(|(index, item)| match item {
-                    Value::String(s) => Ok(base.join(s)),
-                    _ => Err(format!(":paths[{index}] must be a string")),
-                })
-                .collect::<Result<Vec<_>, _>>()?,
-            _ => return Err(":paths must be a vector".into()),
-        };
+        let paths = project_paths(base, &data)?;
         let mut basis = Self::project(base, path, paths)?;
         basis.data = data;
         basis.args = args;
         basis.selected = selected.to_vec();
+        basis.graph = Graph::resolve(&basis)?;
+        basis.append_libraries();
         Ok((basis, warnings))
     }
 
@@ -164,6 +163,7 @@ impl Basis {
             args: Manifest::new(),
             selected: vec![],
             roots: vec![],
+            graph: Graph::default(),
         };
         result.replace_paths(paths)?;
         Ok(result)
@@ -191,11 +191,51 @@ impl Basis {
             }
         }
         self.roots = roots;
+        self.append_libraries();
         Ok(())
+    }
+
+    fn append_libraries(&mut self) {
+        for root in &self.graph.roots {
+            if !self.roots.iter().any(|item| item.path == root.path) {
+                self.roots.push(root.clone());
+            }
+        }
     }
 
     pub fn paths(&self) -> Vec<PathBuf> {
         self.roots.iter().map(|r| r.path.clone()).collect()
+    }
+
+    /// Resource lookup uses classpath order. No guest filesystem capability
+    /// is granted by exposing a location to a native developer tool.
+    pub fn resource(&self, name: &Path) -> Result<Source, String> {
+        if name.as_os_str().is_empty()
+            || name
+                .components()
+                .any(|c| !matches!(c, std::path::Component::Normal(_)))
+        {
+            return Err("expected a relative resource name without parent components".into());
+        }
+        for root in &self.roots {
+            let path = root.path.join(name);
+            if path
+                .try_exists()
+                .map_err(|e| format!("{}: {e}", path.display()))?
+            {
+                let physical = physical(&path)?;
+                if !physical.starts_with(&root.path) {
+                    return Err(format!("resource {} escapes its root", name.display()));
+                }
+                if physical.is_file() {
+                    return Ok(Source {
+                        root: root.clone(),
+                        relative_path: name.into(),
+                    });
+                }
+            }
+        }
+        Err(format!("no resource named {}", name.display()))
     }
 
     pub fn origin(&self, source: &Path) -> Result<Source, String> {
@@ -220,6 +260,8 @@ impl Basis {
             project_root: &'a Path,
             manifest: &'a Option<PathBuf>,
             roots: &'a [Root],
+            libraries: &'a BTreeMap<String, Library>,
+            trace: &'a [Decision],
             source: Option<&'a Source>,
             config_edn: String,
             argmap_edn: String,
@@ -229,6 +271,8 @@ impl Basis {
             project_root: &self.project_root,
             manifest: &self.manifest,
             roots: &self.roots,
+            libraries: &self.graph.libraries,
+            trace: &self.graph.trace,
             source,
             argmap_edn: edn::print(&Value::Map(self.args.clone())).map_err(|e| e.to_string())?,
             aliases: self

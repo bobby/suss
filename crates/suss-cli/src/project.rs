@@ -63,6 +63,9 @@ fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags) -> Result<
         .collect::<Vec<_>>();
     let (basis, warnings) = Basis::from_layers(base, manifest, layers, &selected)
         .map_err(|e| format!("{}: {e}", manifest.unwrap_or(base).display()))?;
+    for (path, source) in &basis.graph.inputs {
+        inputs::file(path, source.as_bytes());
+    }
     for message in warnings {
         eprintln!("Warning: {message}")
     }
@@ -121,6 +124,14 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
             let mut config = SussConfig::parse(&text, basis.project_root.clone())
                 .map_err(|e| format!("{}: {e}", path.display()))?;
             config.src_paths = basis.paths();
+            config.discovery_paths = Some(
+                basis
+                    .roots
+                    .iter()
+                    .filter(|root| root.library.is_none())
+                    .map(|root| root.path.clone())
+                    .collect(),
+            );
             Ok((basis, Some(config)))
         }
         Project::Legacy(path) => {
@@ -187,7 +198,11 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
                 basis.replace_paths(src_paths.iter().map(|s| cwd.join(s)).collect())?;
             }
         }
-        Command::Basis { json, namespace } => {
+        Command::Basis {
+            json,
+            namespace,
+            resource,
+        } => {
             let source = namespace
                 .as_ref()
                 .map(|ns| {
@@ -197,6 +212,10 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
                     basis.origin(&path)
                 })
                 .transpose()?;
+            let source = match resource {
+                Some(name) => Some(basis.resource(Path::new(name))?),
+                None => source,
+            };
             println!("{}", basis.render(source.as_ref(), *json)?);
         }
         _ => (),

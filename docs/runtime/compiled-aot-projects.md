@@ -22,7 +22,7 @@ For example, a `deps.edn` beside `src`, `resources` and `api.wit` can declare
 ```
 
 The native reader accepts one EDN map. It reads no code. Unrelated tooling
-keys and inactive alias definitions are preserved. Active nonempty `:deps`
+keys and inactive alias definitions are preserved. Unsupported active dependency coordinates
 are diagnosed before source evaluation. The legacy `:deps` field in
 `deps.sus` retains its separate package meaning.
 
@@ -81,8 +81,41 @@ dependencies (including legacy alias `:paths` and `:deps`) apply to the
 project layer. Extra dependencies override direct coordinates. The basis
 reports the effective configuration and the alias argument map separately
 in `config-edn` and `argmap-edn`. The argument map retains function execution
-options, defaults and overrides for inspection. Active library coordinates
-still require resolver support.
+options, defaults and overrides for inspection. Local coordinates use defaults and overrides during graph expansion.
+
+### Local projects
+
+A dependency can point to a sibling project or a subdirectory of a monorepo.
+
+```clojure
+{:paths ["src"]
+ :deps {example/shared {:local/root "../common"}
+        example/util {:local/root "../libraries"
+                      :deps/root "util"
+                      :deps/manifest :deps}}}
+```
+
+Each dependency needs a `deps.edn` at its selected root. Its production paths
+and dependencies resolve from that directory. Its own development aliases
+and build targets stay inactive. Project roots precede dependency roots.
+Explicit `--src` replaces the project roots and keeps dependency lookup.
+Only project roots contribute implicit `gen-world` targets.
+
+Direct coordinates win over transitive ones. Different transitive local
+roots for one library require an explicit choice. Use a direct coordinate
+or a selected alias with `:override-deps`. A dependency excluded on one path
+can still arrive on another. Inspect `libraries` and `trace` in `suss basis`
+to see the selected roots, incoming edges and decisions.
+
+```sh
+suss basis -n example.shared
+suss basis --resource templates/index.html
+```
+
+Resource inspection returns the first matching file under the ordered
+roots and conveys no guest filesystem grant. Directory libraries using
+`:deps/manifest :deps` are supported. JARs, Maven and Git coordinates,
+and automated library preparation are unsupported.
 
 ## Project compilation
 

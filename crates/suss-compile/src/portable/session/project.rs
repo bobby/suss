@@ -240,7 +240,7 @@ fn compile_project_typed_with_compile_fuel(
     if worlds.values().any(|world| world.namespace.is_none()) {
         let mut files = BTreeSet::new();
         let mut directories = BTreeSet::new();
-        for root in &config.src_paths {
+        for root in config.discovery_paths.as_ref().unwrap_or(&config.src_paths) {
             collect(root, &mut directories, &mut files)?;
         }
         for path in files {

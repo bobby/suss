@@ -31,6 +31,9 @@ pub struct SussConfig {
     pub worlds: HashMap<String, WorldConfig>,
     /// Source roots, resolved relative to the configuration directory.
     pub src_paths: Vec<PathBuf>,
+    /// When supplied, restrict implicit gen-world scanning to project roots.
+    /// Explicit entry selection and requires still check all source roots.
+    pub discovery_paths: Option<Vec<PathBuf>>,
     /// Dependencies (package-name -> version)
     pub deps: HashMap<String, String>,
     /// Base directory (where deps.sus is located)
@@ -141,6 +144,7 @@ impl SussConfig {
         Ok(SussConfig {
             worlds,
             src_paths,
+            discovery_paths: None,
             deps,
             base_dir,
             build_dir,

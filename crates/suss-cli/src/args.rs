@@ -31,7 +31,7 @@ pub struct HttpRequest {
 pub enum Command {
     Doctor,
     MainMode(Vec<String>),
-    Basis { json: bool, namespace: Option<String> },
+    Basis { json: bool, namespace: Option<String>, resource: Option<String> },
     Main { namespace: String, args: Vec<String> },
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
     Repl { fuel: Option<u64>, compile_fuel: Option<u64> },
@@ -218,9 +218,11 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
                     "basis" => {
                         let mut json = false;
+                        let mut resource = None;
                         let mut namespace = None;
                         while let Some(arg) = parser.next()? {
                             match arg {
+                                Long("resource") => resource = Some(parser.value()?.string()?),
                                 Long("format") => json = match parser.value()?.string()?.as_str() {
                                     "edn" => false,
                                     "json" => true,
@@ -230,7 +232,8 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                                 other => return Err(other.unexpected()),
                             }
                         }
-                        Command::Basis { json, namespace }
+                        if resource.is_some() && namespace.is_some() { return Err("choose -n or --resource".into()); }
+                        Command::Basis { json, namespace, resource }
                     }
                     "compile" => parse_compile(&mut parser, false)?,
                     "check" => parse_compile(&mut parser, true)?,
@@ -689,7 +692,7 @@ USAGE:
     suss compile -n <NS> -w <WORLD.wit> [--src <DIR>]   (namespace mode)
     suss run <COMPONENT.wasm> [ARGS...]                  (run CLI command)
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
-    suss basis [--format edn|json] [-n <NS>]
+    suss basis [--format edn|json] [-n <NS> | --resource <PATH>]
     suss analyze [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
 
 OPTIONS:

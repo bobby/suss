@@ -524,6 +524,7 @@ fn compile_project(
             ("mode", "project".into()),
             ("config", config_path.into()),
             ("basis", project::cache_key(flags)),
+            ("roots", format!("{:?}", config.src_paths)),
             ("world", format!("{world:?}")),
             ("compile-fuel", format!("{compile_fuel:?}")),
             ("optimize", opt_key),

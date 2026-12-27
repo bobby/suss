@@ -751,3 +751,75 @@ fn project_basis_layers_user_extra_and_selected_aliases() {
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("demo/lib"));
 }
+
+#[test]
+fn project_basis_local_transitive_source_resource_macro_and_cache() {
+    use std::fs;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    for dir in ["app", "middle/src", "leaf/src", "leaf/resources"] {
+        fs::create_dir_all(root.join(dir)).unwrap();
+    }
+    for (name, source) in [
+        (
+            "deps.edn",
+            r#"{:paths ["app"] :deps {demo/middle {:local/root "middle"}}
+         :suss/worlds {:api {:wit "api.wit" :output "app.wasm" :exports {"answer" app/answer}}}}"#,
+        ),
+        (
+            "api.wit",
+            "package example:app; world api { export answer: func() -> u32; }",
+        ),
+        (
+            "app/app.cljc",
+            "(ns app (gen-world :api) (:require [middle :as m])) (defn answer [] m/value)",
+        ),
+        (
+            "middle/deps.edn",
+            r#"{:deps {demo/leaf {:local/root "../leaf"}}}"#,
+        ),
+        (
+            "middle/src/middle.cljc",
+            "(ns middle (:require [leaf :as l]) (:require-macros [tools :refer [twice]])) (def value (twice l/value))",
+        ),
+        (
+            "leaf/deps.edn",
+            r#"{:paths ["src" "resources"] :aliases {:dev {:extra-paths ["missing"]}}}"#,
+        ),
+        (
+            "leaf/src/tools.cljc",
+            "(ns tools) (defmacro twice [x] `(+ ~x ~x))",
+        ),
+        (
+            "leaf/src/unreachable.cljc",
+            "(ns unreachable (gen-world :api)) (throw 17)",
+        ),
+        ("leaf/resources/marker.txt", "portable"),
+    ] {
+        fs::write(root.join(name), source).unwrap();
+    }
+    let cli = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap();
+        success(&out);
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let basis = cli(&["basis", "--format", "json", "--resource", "marker.txt"]);
+    let report: serde_json::Value = serde_json::from_str(&basis).unwrap();
+    assert_eq!(report["source"]["root"]["library"], "demo/leaf");
+    for (n, expected) in [(21, "42"), (22, "44")] {
+        fs::write(
+            root.join("leaf/src/leaf.cljc"),
+            format!("(ns leaf) (def value #?(:suss {n} :default 0))"),
+        )
+        .unwrap();
+        cli(&["compile"]);
+        assert_eq!(
+            cli(&["run", "app.wasm", "--invoke", "answer"]).trim(),
+            expected
+        );
+    }
+}
