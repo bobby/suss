@@ -35,7 +35,13 @@ fn project_execution_modes_use_edn_overrides_and_isolate_tools() {
         success(&result);
         assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), "18");
     }
-    for args in [&["-X:tool", ":x"][..], &["-J-Xmx1g"], &["-X", "run"]] {
+    for args in [
+        &["-X:tool", ":x"][..],
+        &["-J-Xmx1g"],
+        &["-X", "run"],
+        &["--fuel", "1", "-X:tool"],
+        &["--compile-fuel", "1", "-M"],
+    ] {
         let result = cli(args);
         assert!(!result.status.success());
         assert!(!result.stderr.is_empty());

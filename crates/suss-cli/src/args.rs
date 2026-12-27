@@ -233,6 +233,9 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                         flags.aliases.push(name.to_owned());
                     }
                 }
+                if mode != 'A' && (fuel.is_some() || compile_fuel.is_some()) {
+                    return Err("budget flags before a command require -e".into());
+                }
                 if matches!(mode, 'X' | 'T') {
                     flags.tool = mode == 'T';
                     break Command::ExecMode(parser.raw_args()?.map(|arg| arg.string()).collect::<Result<_, _>>()?);

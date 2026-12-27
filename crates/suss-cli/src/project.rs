@@ -278,6 +278,12 @@ pub fn load_config(
     let (basis, config, selected) = resolve(project, flags, build, world.is_none())?;
     let config = config.ok_or("missing project configuration")?;
     let resolution = format!("{}:{selected:?}", resolution_key(&basis)?);
+    if let Some(name) = &selected {
+        for world in config.worlds.keys() {
+            let output = config.output_path(world).map_err(|e| e.to_string())?;
+            basis.guard_output(name, &output, &[])?;
+        }
+    }
     let composition = match selected {
         Some(name) if basis.needs_composition(&name)? => Some(Composition { basis, name }),
         _ => None,
@@ -336,6 +342,27 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         _ => (),
     }
     let project = Project::discover(&cwd, explicit.map(Path::new))?;
+    // Inspection and binding generation must work before the project has
+    // implementations for all exports, or a working provider installation.
+    if let (
+        Project::Edn(path),
+        Command::Deps(
+            action @ (crate::args::DependencyAction::Wit(_)
+            | crate::args::DependencyAction::Compose(_)),
+        ),
+    ) = (&project, &*cmd)
+    {
+        let basis = layered(
+            path.parent().ok_or("missing manifest directory")?,
+            Some(path),
+            flags,
+        )?;
+        if flags.locked {
+            basis.verify_lock()?;
+        }
+        inspect(&basis, action, flags.offline)?;
+        return Ok(Default::default());
+    }
     let (mut basis, config, _) = resolve(project, flags, None, false)?;
     if let Command::ExecMode(args) = cmd {
         *cmd = Command::Invoke(suss_deps::exec::invocation(&basis.args, args)?);
