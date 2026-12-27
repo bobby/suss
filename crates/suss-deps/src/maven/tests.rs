@@ -145,6 +145,28 @@ fn local_archives_and_poms_are_data_only() {
             .unwrap()
             .pom
             .unwrap()
+            .manifest
             .contains("\"app\"")
     );
+}
+
+#[test]
+fn local_pom_observations_contain_the_exact_input() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir_all(root.join("lib/app")).unwrap();
+    let path = root.join("lib/pom.xml");
+    let xml = "<project><groupId>demo</groupId><artifactId>lib</artifactId><version>1</version><build><sourceDirectory>app</sourceDirectory></build></project>\n";
+    fs::write(&path, xml).unwrap();
+    let basis = Basis::from_layers_with_cache(
+        root,
+        None,
+        Layers {
+            project: parse(r#"{:deps {demo/lib {:local/root "lib" :deps/manifest :pom}}}"#).unwrap(),
+            ..Default::default()
+        },
+        &[],
+        None,
+    ).unwrap().0;
+    assert_eq!(basis.graph.inputs[&path], xml);
 }
