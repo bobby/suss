@@ -1094,7 +1094,8 @@
                     (map? metadata) metadata
                     (keyword? metadata) {metadata true}
                     (if (symbol? metadata) true (string? metadata)) {:tag metadata}
-                    :else (reader-fail st at "Metadata must be a keyword, symbol, string or map" false))
+                    (if (aget st 3) false (vector? metadata)) {:param-tags metadata}
+                    :else (reader-fail st at "Metadata must be a keyword, symbol, string or map (code also accepts vectors)" false))
           target-at (reader-skip st (aget st 1))
           target (reader-required st)]
       (if (implements? IWithMeta target)
@@ -1607,6 +1608,7 @@
           (do (if (reader-letter? c) (aset dispatches c reader-tag-or-js) nil) (recur (inc c)))
           nil))
       (aset dispatches 128 reader-tag-or-js)
+      (aset dispatches 94 (fn [st start] (reader-metadata st (inc start))))
       (aset dispatches 123 (fn [st start]
                              (aset st 1 (+ start 2))
                              (persistent! (reader-items st start 125 1 (transient #{})))))

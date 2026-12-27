@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "9b8b86b40dc7091f6bfec34b8090dafd98d436ee1fd0dd2496c1c214e1f7e46c",
+  "cases-sha256": "7b5713cbced6c6e3cf29f06e3c8036b34c03c0ad3f350a556b047ae6b9ce8c80",
   "cases": [
     {
       "id": "double-rounding",
@@ -95,6 +95,61 @@
       "id": "astral-length",
       "source": "(count \"\ud83d\ude00\")",
       "expected": "2"
+    },
+    {
+      "id": "legacy-metadata-quote",
+      "source": "(meta (quote #^{:doc \"demo\"} value))",
+      "expected": "{:doc \"demo\"}"
+    },
+    {
+      "id": "legacy-metadata-precedence",
+      "source": "(meta (quote #^:outer ^{:outer false} value))",
+      "expected": "{:outer true}"
+    },
+    {
+      "id": "legacy-metadata-param-tags",
+      "source": "(meta (quote #^[String _] value))",
+      "expected": "{:param-tags [String _]}"
+    },
+    {
+      "id": "legacy-metadata-read",
+      "source": "(meta (read-string \"#^String value\"))",
+      "expected": "{:tag String}"
+    },
+    {
+      "id": "legacy-metadata-read-vector",
+      "source": "(meta (read-string \"#^[String _] value\"))",
+      "expected": "{:param-tags [String _]}"
+    },
+    {
+      "id": "legacy-metadata-invalid",
+      "source": "(read-string \"#^42 value\")",
+      "threw": "java.lang.IllegalArgumentException: Metadata must be Symbol,Keyword,String,Vector or Map"
+    },
+    {
+      "id": "legacy-metadata-invalid-target",
+      "source": "(read-string \"#^:flag 42\")",
+      "threw": "java.lang.IllegalArgumentException: Metadata can only be applied to IMetas"
+    },
+    {
+      "id": "legacy-metadata-missing-target",
+      "source": "(read-string \"#^:flag\")",
+      "threw": "java.lang.RuntimeException: EOF while reading"
+    },
+    {
+      "id": "legacy-metadata-conditional",
+      "source": "(meta (quote #^#?(:default :flag) value))",
+      "expected": "{:flag true}"
+    },
+    {
+      "id": "legacy-metadata-unmatched",
+      "source": "(meta (quote #^#?(:cljs :other) :flag value))",
+      "expected": "{:flag true}"
+    },
+    {
+      "id": "legacy-metadata-spliced",
+      "source": "(let [xs (quote [#^#?@(:default [:flag x y]) z])] [xs (meta (first xs))])",
+      "expected": "[[x y z] {:flag true}]"
     }
   ]
 }

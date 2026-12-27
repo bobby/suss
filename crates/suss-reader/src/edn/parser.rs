@@ -326,6 +326,10 @@ impl<'s> Parser<'s, '_> {
     fn dispatch(&mut self, start: usize, depth: usize) -> Result<Option<Value>, Error> {
         let fail = |parser: &Self, message: &str| Err(failure(start..parser.pos, message));
         match self.peek_char() {
+            Some('^') => {
+                self.pos += 1;
+                self.metadata(depth).map(Some)
+            }
             Some(':') => self.namespaced_map(start, depth).map(Some),
             Some('{') => {
                 self.pos += 1;
@@ -399,7 +403,7 @@ impl<'s> Parser<'s, '_> {
             }
             Value::Keyword(keyword) => BTreeMap::from([(Value::Keyword(keyword), Value::Bool(true))]),
             tag @ (Value::Symbol(_) | Value::String(_)) => BTreeMap::from([(Value::keyword("tag"), tag)]),
-            _ => return Err(failure(meta_span, "Metadata must be a keyword, symbol, string or map")),
+            _ => return Err(failure(meta_span, "Metadata must be a keyword, symbol, string or map (code also accepts vectors)")),
         };
         let (target, target_span) = self.required(depth + 1)?;
         if check_meta_target(target.unmeta()).is_err() {

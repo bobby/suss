@@ -748,38 +748,8 @@ impl Reader<'_, '_, '_> {
                 -1
             }
             Some('#') => {
-                let mut pending = std::mem::take(&mut self.logical_pending);
-                let selected = loop {
-                    let raw = match pending.pop_front() {
-                        Some(form) => form,
-                        None => self.required()?,
-                    };
-                    let selected = loop {
-                        let mut trial = pending
-                            .iter()
-                            .map(|form| form.clone_metered(self.meter))
-                            .collect::<Result<VecDeque<_>, _>>()?;
-                        match select(raw.clone_metered(self.meter)?, &mut trial, 0, self.meter) {
-                            Ok(selected) => {
-                                pending = trial;
-                                break selected;
-                            }
-                            Err(failure)
-                                if failure
-                                    .expected
-                                    .iter()
-                                    .any(|hint| hint == "logical continuation") =>
-                            {
-                                pending.push_back(self.required()?);
-                            }
-                            Err(failure) => return Err(failure),
-                        }
-                    };
-                    if let Some(form) = selected {
-                        break form;
-                    }
-                };
-                self.logical_pending = pending;
+                let raw = self.required()?;
+                let selected = self.logical_form(raw)?;
                 if !matches!(selected.kind, Kind::Long(_) | Kind::Number(_)) {
                     return Err(self.fail(start, "Anonymous argument index requires an integer"));
                 }
@@ -935,6 +905,33 @@ impl Reader<'_, '_, '_> {
         }
         &self.source[start..self.offset]
     }
+    // Anonymous argument indices and metadata descriptors need the selected
+    // form now. Leave any additional spliced forms for the surrounding reader.
+    fn logical_form(&mut self, mut raw: Form) -> Result<Form, ParseError> {
+        loop {
+            let mut trial = self.logical_pending
+                .iter()
+                .map(|form| form.clone_metered(self.meter))
+                .collect::<Result<VecDeque<_>, _>>()?;
+            match select(raw.clone_metered(self.meter)?, &mut trial, 0, self.meter) {
+                Ok(selected) => {
+                    self.logical_pending = trial;
+                    if let Some(form) = selected {
+                        return Ok(form);
+                    }
+                    raw = self.required()?;
+                }
+                Err(failure) if failure.expected.iter().any(|hint| hint == "logical continuation") => {
+                    // Retry with one more raw form, without rereading pending siblings.
+                    let mut pending = std::mem::take(&mut self.logical_pending);
+                    pending.push_back(self.required()?);
+                    pending.append(&mut self.logical_pending);
+                    self.logical_pending = pending;
+                }
+                Err(failure) => return Err(failure),
+            }
+        }
+    }
     fn required(&mut self) -> Result<Form, ParseError> {
         loop {
             self.padding();
@@ -987,61 +984,7 @@ impl Reader<'_, '_, '_> {
             ')' | ']' | '}' => return Err(self.fail(start, "Unexpected closing delimiter")),
             '"' => Kind::String(self.string(start)?),
             '\\' => Kind::String(vec![self.character(start)?]),
-            '^' => {
-                let metadata = self.required()?;
-                if self.capture.is_some() {
-                    charge(self.meter,3,metadata.span.clone())?;
-                    source_snapshot::reserve(&mut self.raw_carets,1,self.meter,metadata.span.clone())?;
-                    self.raw_carets.push(((metadata.span.start,metadata.span.end),start));
-                }
-                if self.locations.is_some() {
-                    self.carets.insert(
-                        (metadata.span.start, metadata.span.end),
-                        self.source_positions
-                            .as_ref()
-                            .unwrap()
-                            .position(self.source, start),
-                    );
-                }
-                if !matches!(
-                    metadata.kind,
-                    Kind::Keyword(_)
-                        | Kind::AutoKeyword(_)
-                        | Kind::Symbol(_)
-                        | Kind::String(_)
-                        | Kind::Map(_)
-                ) {
-                    return Err(error(
-                        metadata.span.clone(),
-                        "Metadata must be a keyword, symbol, string or map",
-                    ));
-                }
-                let mut target = self.required()?;
-                if !matches!(
-                    target.kind,
-                    Kind::Symbol(_)
-                        | Kind::List(_)
-                        | Kind::Vector(_)
-                        | Kind::Map(_)
-                        | Kind::Set(_)
-                        | Kind::Conditional(_)
-                        | Kind::SplicingConditional(_)
-                        | Kind::Discard(_)
-                        | Kind::Prefix { .. }
-                        | Kind::Tagged { .. }
-                ) {
-                    return Err(error(
-                        target.span.clone(),
-                        "Metadata requires a symbol or collection",
-                    ));
-                }
-                target.metadata.insert(0, metadata);
-                target.span.start = start;
-                if let Some(capture)=&mut self.capture {
-                    capture.retarget(capture_slot.expect("metadata slot"),&target,self.meter)?;
-                }
-                return Ok(Some(target));
-            }
+            '^' => return self.metadata(start, capture_slot),
             '\'' | '`' | '~' | '@' => {
                 let name = match c {
                     '\'' => "quote",
@@ -1064,6 +1007,7 @@ impl Reader<'_, '_, '_> {
                 }));
             }
             '#' => match self.take() {
+                Some('^') => return self.metadata(start, capture_slot),
                 Some('(') => {
                     let kind = self.anonymous_function(start)?;
                     return Ok(Some(Form {

@@ -113,8 +113,8 @@
         "test-subsets": 18
       },
       "suss": {
-        "source-error": "Unsupported reader dispatch at bytes 711..713",
-        "tests-error": "Unsupported reader dispatch at bytes 711..713"
+        "source-error": "let binding has no initializer at bytes 13714..13878",
+        "tests-error": "let binding has no initializer at bytes 13714..13878"
       }
     },
     {

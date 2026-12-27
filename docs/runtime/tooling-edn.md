@@ -93,8 +93,9 @@ malformed text with the same message and span.
   - a map with an odd number of forms fails.
   - explicit [namespaced maps and EDN identifier rules](read-string.md#sussednread-string)
     match the runtime EDN reader. The source printer checks the narrower source grammar.
-- **Metadata** follows Clojure's shorthand: `^:k` becomes `{:k true}`, and
-  `^T` or `^"T"` becomes `{:tag T}`. When prefixes repeat, the outermost wins.
+- **Metadata** accepts both `^` and `#^`. For example, `#^:k` becomes
+  `{:k true}`, `^T` becomes `{:tag T}` and `^"T"` becomes `{:tag "T"}`.
+  EDN rejects vector descriptors. When prefixes repeat, the outermost wins.
   Metadata on the metadata map itself is dropped.
 - **Numbers** follow the compiler's reader, which supports decimal, hex, octal,
   radix, ratios, `N`/`M` suffixes and `##` forms. Numeric categories and Decimal
