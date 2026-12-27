@@ -180,7 +180,10 @@ Commit the optional `suss.lock.edn` beside the project manifest. Version 1
 records selected aliases, a hash of effective configuration and arguments,
 dependency edges, manifest hashes, Git commits and content hashes. Local
 dependencies include all files in their declared roots except Git metadata.
-Keep build outputs outside these roots. Missing roots, nested symlinks and
+Keep build outputs outside these roots. Locking rejects a local root that
+contains the consuming project lockfile. Narrow the library’s `:paths` to
+exclude it. `-Strace` includes the requested commit for resolved Git edges,
+including superseded pins. Missing roots, nested symlinks and
 special files prevent locking. Application sources can change independently.
 
 `deps lock` creates the file or verifies an existing one. After reviewing
