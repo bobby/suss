@@ -252,7 +252,12 @@ pub(super) fn assemble(
         .iter()
         .flat_map(|fragment| fragment.cells.iter().cloned())
         .collect::<Vec<_>>();
-    let bindings = core_bindings::compile_with_cells(Phase::Runtime, &cells)?;
+    let bindings = if prune.is_some_and(LinkOptions::enabled) && resolve.worlds[world].imports.is_empty()
+        && !exports.iter().any(|e| e.asynchronous) && resource_plan.is_none() {
+        core_bindings::synchronous_aot(&cells, &fragments)?
+    } else {
+        core_bindings::compile_with_cells(Phase::Runtime, &cells)?
+    };
     let has_host_adapter = !host_imports.is_empty() || resource_plan.is_some() || registry.has_error_contexts();
     let has_memory = has_host_adapter || exports.iter().any(Export::uses_memory);
     let mut initialization = super::super::initialization::Plan::new(
