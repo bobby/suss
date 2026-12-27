@@ -98,6 +98,7 @@ pub struct PreparedModule {
     /// Exact immutable text used to discover and compile this module.
     pub source: String,
     pub dependencies: Vec<ModuleIdentity>,
+    pub(crate) pending: Option<super::aot::link::Unit>,
     pub wasm: Vec<u8>,
 }
 #[derive(Debug)]
@@ -655,7 +656,7 @@ fn compile_snapshot_declarations(
         );
         let finished = expander.end_source_module();
         let PreparedFragment {
-            wasm, environment, ..
+            wasm, pending, environment, ..
         } = prepared.and_then(|prepared| finished.map(|_| prepared))
         .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
         snapshot = environment;
@@ -667,6 +668,7 @@ fn compile_snapshot_declarations(
             source_path: unit.path,
             source: unit.source,
             dependencies: unit.dependencies,
+            pending,
             wasm,
         });
     }

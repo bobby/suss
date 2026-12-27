@@ -44,6 +44,8 @@ pub struct AotOptions {
     /// Specialize the Runtime bootstrap for this WIT world. Defaults to
     /// enabled for browser output and disabled for other targets.
     pub prune_core: Option<bool>,
+    /// Link ordered Runtime source units before emission. Implies core pruning.
+    pub tree_shake: bool,
     /// Optional explicit Binaryen settings (`--opt-level`, `--closed-world`, `#379`).
     /// When `Some`, takes precedence over `optimize`.
     pub optimize_config: Option<portable::aot::optimize::OptimizeConfig>,
@@ -329,6 +331,8 @@ pub(crate) fn compile_inputs_with_options(
     options: &AotOptions,
     wasi_imports: bool,
 ) -> CompileResult<Vec<u8>> {
+    let _memory = portable::memory::operation()
+        .map_err(|e| CompileError::Semantic(e.to_string()))?;
     let (mut resolve, package) = wasi::application(wit_path)?;
     let world = resolve
         .select_world(&[package], wit_world)
@@ -362,7 +366,10 @@ pub(crate) fn compile_inputs_with_options(
             )));
         }
     }
-    let prune = options.prune_core.unwrap_or(options.browser);
+    if options.tree_shake && options.prune_core == Some(false) {
+        return Err(CompileError::Semantic("Tree shaking requires core pruning".into()));
+    }
+    let prune = options.tree_shake || options.prune_core.unwrap_or(options.browser);
     let requested = options.effective_optimize();
     let separate = options.browser && requested.is_some() &&
         (!options.async_imports.is_empty() || !options.imports.is_empty() ||
@@ -429,12 +436,12 @@ pub(crate) fn compile_inputs_with_options(
             }
         }
         let hints = export_param_hints(&resolve, world, &options.exports);
-        let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, hints, Some((&resolve, world)))
+        let fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, hints, Some((&resolve, world)), options.tree_shake)
             .map_err(|error| CompileError::Semantic(error.to_string()))?;
         let mappings = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
             .map_err(|error| CompileError::ExportMismatch(error.to_string()))?;
         return finish(portable::aot::component::assemble(
-            &fragments, &resolve, world, &mappings, &options.imports, opt_config, prune, merge_sources,
+            fragments, &resolve, world, &mappings, &options.imports, opt_config, prune, merge_sources,
         )
         .map_err(|error| CompileError::Component(error.to_string()))?);
     }
@@ -524,7 +531,7 @@ pub(crate) fn compile_inputs_with_options(
         }
     }
     imported.extend(resource_symbols.iter().cloned());
-    let mut fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, Default::default(), Some((&resolve, world)))
+    let mut fragments = prepare_inputs_with_hints(inputs, source_paths, false, &imported, options.compile_fuel, true, Default::default(), Some((&resolve, world)), options.tree_shake)
         .map_err(|error| CompileError::Semantic(error.to_string()))?;
     if standalone_ordinary {
         let inferred = portable::aot::source_export_mappings(&fragments, &resolve, world, &options.exports)
@@ -609,6 +616,7 @@ pub(crate) fn prepare_source_with_bindings(
         true,
         Default::default(),
         Some((resolve, world)),
+        false,
     )
 }
 
@@ -665,7 +673,7 @@ fn prepare_inputs_with_imports(
     compile_fuel: Option<u64>,
     direct_linking: bool,
 ) -> Result<Vec<PreparedFragment>, SessionError> {
-    prepare_inputs_with_hints(inputs, source_paths, command, imports, compile_fuel, direct_linking, Default::default(), None)
+    prepare_inputs_with_hints(inputs, source_paths, command, imports, compile_fuel, direct_linking, Default::default(), None, false)
 }
 
 /// The numeric parameters of each explicitly mapped WIT export function, by
@@ -703,6 +711,7 @@ fn prepare_inputs_with_hints(
     direct_linking: bool,
     param_hints: std::collections::BTreeMap<(String, String), Vec<Option<bool>>>,
     wit: Option<(&wit_parser::Resolve, wit_parser::WorldId)>,
+    tree_shake: bool,
 ) -> Result<Vec<PreparedFragment>, SessionError> {
     let _memory = portable::memory::operation().map_err(SessionError::Compile)?;
     let generated = match wit {
@@ -746,7 +755,11 @@ fn prepare_inputs_with_hints(
     // AOT builds direct-link user code (#360); sessions and the REPL don't.
     let mut environment = core.environment.clone();
     environment.set_direct_linking(direct_linking);
-    environment.ordered_namespace_initialization = true;
+    environment.aot_load = Some(if tree_shake {
+        super::link::Emission::Deferred
+    } else {
+        super::link::Emission::Immediate
+    });
     environment.set_export_param_hints(param_hints);
     let mut snapshot = CompilationSnapshot::new(
         environment,
@@ -839,6 +852,7 @@ fn prepare_inputs_with_hints(
                 prepared_sources.insert(module.identity.clone());
                 fragments.push(PreparedFragment {
                     wasm: module.wasm,
+                    pending: module.pending,
                     environment: input.fragment.environment.clone(),
                     cells: input.fragment.cells.clone(),
                     namespace_directive: None,
@@ -861,7 +875,7 @@ fn prepare_inputs_with_hints(
     // Catalogs remain reusable by ordinary incremental preparation. Assembly
     // reads the sealed artifact markers, not a sticky catalog policy (#312).
     for fragment in &mut fragments {
-        fragment.environment.ordered_namespace_initialization = false;
+        fragment.environment.aot_load = None;
         fragment.environment.clear_import_definitions();
     }
     Ok(fragments)

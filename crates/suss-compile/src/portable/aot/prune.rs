@@ -1,6 +1,5 @@
-//! Link-time specialization of the verified Runtime bootstrap. The rest of
-//! the world, including generated WIT schemas, is opaque executable code.
-//! Retain every import it could call, even from a dormant callback.
+//! Link ordered sources first. Opaque modules (including adapter schemas)
+//! retain every import. Only surviving imports root the verified bootstrap.
 use super::{Diagnostic, Phase, PreparedFragment, error};
 use crate::portable::{bootstrap, ir::world, resolve::Global};
 use wasmparser::{Parser, Payload};
@@ -41,8 +40,18 @@ pub(crate) fn specialize<'a>(
     }
     let mut roots = world::Roots::default();
     roots.cells.extend(mapped.map(Global::import_name));
-    for fragment in sources.iter().chain(schemas.iter()) {
+    for fragment in sources
+        .iter()
+        .chain(schemas.iter())
+        .filter(|f| f.pending.is_none())
+    {
         imports(&fragment.wasm, &mut roots)?;
+    }
+    if sources.iter().any(|fragment| fragment.pending.is_some()) {
+        super::link::emit_sources(sources, &roots)?;
+        for fragment in sources.iter() {
+            imports(&fragment.wasm, &mut roots)?;
+        }
     }
     let mut ir = bootstrap::runtime_ir()?;
     world::retain(&mut ir, &roots)?;

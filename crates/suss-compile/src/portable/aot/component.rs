@@ -29,11 +29,11 @@ pub fn component_with_imports_and_optimize(
     import_mappings: &[(String, Symbol)],
     optimize: Option<optimize::OptimizeConfig>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    assemble(fragments, resolve, world, mappings, import_mappings, optimize, false, false)
+    assemble(fragments.to_vec(), resolve, world, mappings, import_mappings, optimize, false, false)
 }
 
 pub(super) fn assemble(
-    fragments: &[PreparedFragment],
+    mut fragments: Vec<PreparedFragment>,
     resolve: &Resolve,
     world: WorldId,
     mappings: &[(String, Symbol)],
@@ -205,30 +205,31 @@ pub(super) fn assemble(
         }
     }
     let generic_schema = !registry.nodes.is_empty();
-    let (environment, records) = schema_environment(fragments);
+    let (environment, records) = schema_environment(&fragments);
     let list_schema = exports.iter().any(|export| {
         export.params.iter().any(|(_, ty)| ty.list().is_some())
             || export.result.is_some_and(|ty| ty.list().is_some())
     });
-    let mut fragments = fragments.to_vec();
+    let mut schemas = Vec::new();
     if list_schema {
-        fragments.push(super::super::prepare_privileged_fragment(
+        schemas.push(super::super::prepare_privileged_fragment(
             list_schema::SOURCE,
             &fragments[0].environment,
             Phase::Runtime,
         )?);
     }
     if generic_schema {
-        fragments.push(super::super::prepare_privileged_fragment(
+        schemas.push(super::super::prepare_privileged_fragment(
             &registry.source(records)?,
             environment,
             Phase::Runtime,
         )?);
     }
     if prune {
-        prune::specialize(&mut fragments, &mut [], exports.iter().map(|e| &e.global)
+        prune::specialize(&mut fragments, &mut schemas, exports.iter().map(|e| &e.global)
             .chain(&import_globals).chain(&resource_bindings).chain(&error_context_bindings))?;
     }
+    fragments.extend(schemas);
     // Reject every artifact before assembling any initialization start function.
     let mut source_manifests = Vec::with_capacity(fragments.len());
     for fragment in &mut fragments {

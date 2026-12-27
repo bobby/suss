@@ -171,3 +171,26 @@ body digest. No application-specific state enters the shipped catalog.
 This conservatively retains some entire families, including those reachable
 only from protocol implementations. The shared low-level runtime, scheduler
 and user-defined functions are outside the scope of this pass.
+
+### Whole-program source linking
+
+For WIT file and namespace builds, Rust callers can opt in with
+`AotOptions { tree_shake: true, ..Default::default() }`. This implies core
+pruning and conflicts with `prune_core: Some(false)`. It works without
+Binaryen. The default keeps the source fragments intact.
+
+The compiler analyzes all active source forms and verifies the lowered
+Runtime code before linking. It follows references from the selected world,
+ordered initialization and opaque adapter schemas through binding cells,
+direct-link slots, closure bodies and continuations. A function that is only
+called by other dead functions can disappear along with its imports. The
+ordered loader discards initializer results, so a trailing definition is not
+implicitly exported. Calls, possible exceptions, namespace publication and
+mutations through unknown receivers are retained in their original order.
+Surviving code receives a new artifact digest with its original source and
+macro provenance.
+
+This option does not specialize the low-level runtime or scheduler. It
+leaves incremental sessions, Macro execution and the shared bootstrap
+unchanged. Source declarations may still contribute namespace metadata even
+when their implementations are removed.
