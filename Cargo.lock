@@ -1948,6 +1948,9 @@ dependencies = [
  "sha2",
  "suss-reader",
  "tempfile",
+ "wasmparser 0.258.0",
+ "wit-component 0.258.0",
+ "wit-parser 0.258.0",
 ]
 
 [[package]]
