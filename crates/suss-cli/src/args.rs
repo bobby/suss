@@ -4,6 +4,7 @@
 //! Follows Clojure CLI conventions.
 
 mod wit;
+mod compose;
 use lexopt::prelude::*;
 use suss_compile::portable::aot::optimize::{OptLevel, OptimizeConfig};
 
@@ -143,6 +144,7 @@ pub enum AnalyzeEmit {
 
 #[derive(Debug)]
 pub enum DependencyAction {
+    Compose(compose::Request),
     Wit(wit::Request),
     Prefetch,
     Lock,
@@ -251,6 +253,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                 let val_str = val.string()?;
                 break match val_str.as_str() {
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
+                    "compose" => Command::Deps(DependencyAction::Compose(compose::parse(&mut parser)?)),
                     "wit" => Command::Deps(DependencyAction::Wit(wit::parse(&mut parser)?)),
                     "deps" => {
                         let action = match parser.value()?.string()?.as_str() {
@@ -758,6 +761,7 @@ USAGE:
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
     suss deps list | why <LIB> | find <NS> | check | outdated
     suss deps lock | update | verify
+    suss compose APP.wasm --build NAME (--plan | -o OUTPUT.wasm)
     suss wit inspect <PATH|--package NAME> [--world WORLD] [--namespace NS]
     suss wit bind <PATH|--package NAME> [--world WORLD] [--namespace NS]
                   [--rename WIT-PATH=NS/VAR] [-o EDITOR.edn [--check]]

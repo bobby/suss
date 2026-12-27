@@ -55,3 +55,83 @@ fn project_basis_contracts_only_checks_world_without_loading_provider() {
         inspect()["contracts"]["packages"][":app/wit"]["sha256"]
     );
 }
+
+#[test]
+fn compose_transitive_providers_then_remove_sources_and_invoke() {
+    use std::fs;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let consumer = |import: &str, export: &str| {
+        wat::parse_str(format!(
+            r#"(component
+      (import "{import}" (func $imp (result u32)))
+      (core func $lower (canon lower (func $imp)))
+      (core module $m
+        (import "i" "f" (func $f (result i32)))
+        (func (export "out") (result i32) call $f i32.const 1 i32.add))
+      (core instance $i (instantiate $m (with "i" (instance (export "f" (func $lower))))))
+      (func (export "{export}") (result u32) (canon lift (core func $i "out"))))"#
+        ))
+        .unwrap()
+    };
+    let provider = |n: u32| {
+        wat::parse_str(format!(
+            r#"(component
+      (core module $m (func (export "f") (result i32) i32.const {n}))
+      (core instance $i (instantiate $m))
+      (func (export "value") (result u32) (canon lift (core func $i "f"))))"#
+        ))
+        .unwrap()
+    };
+    fs::write(
+        root.join("app.wit"),
+        "package demo:app; world app { import next: func() -> u32; export run: func() -> u32; }",
+    )
+    .unwrap();
+    fs::write(
+        root.join("deps.edn"),
+        r#"
+      {:suss/components
+        {demo/middle {:local/root "middle.wasm" :providers {"value" {:component demo/leaf}}}
+         demo/leaf {:local/root "leaf.wasm"}}
+       :suss/builds {:app {:wit "app.wit" :providers {"next" {:component demo/middle}}}}}"#,
+    )
+    .unwrap();
+    fs::write(root.join("app.wasm"), consumer("next", "run")).unwrap();
+    fs::write(root.join("middle.wasm"), consumer("value", "next")).unwrap();
+    let cli = |args: &[&str]| {
+        let result = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap();
+        success(&result);
+        String::from_utf8(result.stdout).unwrap()
+    };
+    for value in [39, 40] {
+        fs::write(root.join("leaf.wasm"), provider(value)).unwrap();
+        let check = cli(&["compose", "--build", "app", "app.wasm", "--plan"]);
+        let plan: serde_json::Value = serde_json::from_str(&check).unwrap();
+        assert_eq!(plan["host-imports"], serde_json::json!([]));
+        assert_eq!(plan["exports"], serde_json::json!(["run"]));
+        assert_eq!(plan["edges"].as_array().unwrap().len(), 2);
+        let output = format!("out-{value}.wasm");
+        assert_eq!(
+            cli(&["compose", "--build", "app", "app.wasm", "-o", &output]),
+            check
+        );
+    }
+    for path in [
+        "app.wit",
+        "deps.edn",
+        "app.wasm",
+        "middle.wasm",
+        "leaf.wasm",
+    ] {
+        fs::remove_file(root.join(path)).unwrap();
+    }
+    for (output, expected) in [("out-39.wasm", "41"), ("out-40.wasm", "42")] {
+        assert_eq!(cli(&["run", output, "--invoke", "run"]).trim(), expected);
+    }
+}

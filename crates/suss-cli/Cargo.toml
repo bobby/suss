@@ -37,6 +37,7 @@ tokio = { version = "=1.53.1", features = ["rt", "time", "net"] }
 nix = { version = "0.28", default-features = false, features = ["signal"] }
 
 [dev-dependencies]
+wat = "=1.263.0"
 suss-test-support = { path = "../suss-test-support" }
 suss-usermanager-host = { path = "../../examples/usermanager/host" }
 tempfile = { workspace = true }

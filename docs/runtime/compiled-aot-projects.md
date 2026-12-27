@@ -239,6 +239,37 @@ The application can declare its contract and provider in `deps.edn`.
 These commands inspect wiring. They do not compose or run the declared
 providers. The dependency lock currently covers source dependencies only.
 
+### Composing a deployable component
+
+Given the `:app` declaration above and a compiled consumer `app.wasm`,
+inspect the graph and then embed the providers.
+
+```sh
+suss compose app.wasm --build app --plan
+suss compose app.wasm --build app -o bundled.wasm
+```
+
+Both commands check the consumer against its WIT world, type-check the
+connections, validate the composed bytes and print the plan as JSON.
+`--plan` does not publish a component. The plan lists instances, hashes,
+edges, public exports and remaining host imports. Only application exports
+are public. The input and provider components are embedded in the output.
+Each invocation reads the provider bytes again.
+
+A provider declaration can itself have `:providers`. By default each
+component has one shared instance per application instance. Use
+`:instance "other"` on a binding for a separate instance. Cycles and
+conflicting instance names are errors. Use `:required-imports ["name"]`
+on the build to assert an import must survive compilation.
+
+Every remaining import needs explicit `:host-imports ["name"]` on the
+consuming build or provider. This only leaves the import for a host to
+supply. It grants no access to files, environment variables or the network.
+The usual runtime grants still apply. Composition uses the Rust
+`wasm-compose` library with the same parser version as the compiler.
+The [Component Model composition guide](https://component-model.bytecodealliance.org/composing-and-distributing/composing.html)
+describes the corresponding WAC workflow.
+
 ## Project compilation
 
 Native `suss compile --config deps.sus` uses the portable source/AOT pipeline.

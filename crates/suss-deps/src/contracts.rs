@@ -1,6 +1,7 @@
 //! Resolve WIT and component types as data. No runtime or foreign build tools.
 use super::*;
 pub mod bindings;
+pub mod composition;
 use sha2::{Digest, Sha256};
 use wit_parser::{PackageId, Resolve, WorldId};
 

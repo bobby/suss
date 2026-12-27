@@ -288,6 +288,7 @@ fn inspect(
     };
     match action {
         Wit(request) => request.run(basis)?,
+        Compose(request) => request.run(basis)?,
         Prefetch => (),
         Lock => basis.write_lock(false)?,
         Update => basis.write_lock(true)?,
