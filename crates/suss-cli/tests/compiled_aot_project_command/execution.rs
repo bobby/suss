@@ -1,0 +1,104 @@
+use super::{Command, success};
+use std::fs;
+
+#[test]
+fn project_execution_modes_use_edn_overrides_and_isolate_tools() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    fs::create_dir_all(root.join("tools/demo")).unwrap();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(
+        root.join("tools/demo/task.cljc"),
+        r#"
+       (ns demo.task)
+       (defn run [m] (println (+ (:x m) (:a (:n m)) (:b (:n m)))) 13)"#,
+    )
+    .unwrap();
+    let manifest = r#"{:paths ["src"]
+        :aliases {:tool {:extra-paths ["tools"] :ns-default demo.task
+                         :ns-aliases {t demo.task} :exec-fn run
+                         :exec-args {:x 1 :n {:a 2}}}}}"#;
+    fs::write(root.join("deps.edn"), manifest).unwrap();
+    for args in [
+        &["-X:tool", "t/run", ":x", "9", "[:n :b]", "7"][..],
+        &["-T:tool", "[:n :b]", "7", "{:x 9}"],
+    ] {
+        let result = cli(args);
+        success(&result);
+        assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), "18");
+    }
+    for args in [&["-X:tool", ":x"][..], &["-J-Xmx1g"], &["-X", "run"]] {
+        let result = cli(args);
+        assert!(!result.status.success());
+        assert!(!result.stderr.is_empty());
+    }
+    fs::write(
+        root.join("deps.edn"),
+        manifest.replacen('{', r#"{:deps {demo/missing {:local/root "missing"}} "#, 1),
+    )
+    .unwrap();
+    assert!(!cli(&["-P", "-X:tool"]).status.success());
+    let prepared = cli(&["-P", "-T:tool"]);
+    success(&prepared);
+    assert!(!String::from_utf8_lossy(&prepared.stdout).contains("18"));
+}
+
+#[test]
+fn application_options_follow_the_launcher_boundary() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let lib = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../libraries/tools.cli");
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(
+        root.join("deps.edn"),
+        format!(
+            r#"{{:deps {{demo/options {{:local/root {:?}}}}}
+         :aliases {{:run {{:main-opts ["-m" "demo"]}}}}}}"#,
+            lib
+        ),
+    )
+    .unwrap();
+    fs::write(root.join("src/demo.cljc"), r#"
+      (ns demo (:require [clojure.tools.cli :as cli]))
+      (def specs [["-h" "--help" "Help"]
+                  ["-v" "--verbose" "More" :default 0 :update-fn inc]
+                  ["-n" "--name NAME" "Name" :default "me" :validate [seq "empty"]]
+                  [nil "--tag TAG" "Tags" :default [] :multi true :update-fn conj]])
+      (defn -main [& args]
+        (let [result (cli/parse-opts args specs)
+              invalid (cli/parse-opts ["--name=" "--oops"] specs)]
+          (println (:summary result))
+          (wasi.cli/exit-with-code
+            (if (and (= (:arguments result) ["p" "-v"])
+                     (= (:options result) {:verbose 2 :name "A" :tag ["x" "y"] :help true})
+                     (nil? (:errors result))
+                     (= (:name (:options invalid)) "me")
+                     (= (:errors invalid) ["Failed to validate \"--name \": empty" "Unknown option: \"--oops\""]))
+              42 1))))"#).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(root)
+        .args([
+            "-Srepro", "-M:run", "-vv", "--name=A", "--tag", "x", "--tag", "y", "-h", "p", "--",
+            "-v",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(42),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim_end(),
+        "  -h, --help           Help\n  -v, --verbose    0   More\n  -n, --name NAME  me  Name\n      --tag TAG    []  Tags"
+    );
+}

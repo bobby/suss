@@ -34,6 +34,8 @@ pub enum Command {
     Migrate { dry_run: bool },
     Doctor,
     MainMode(Vec<String>),
+    ExecMode(Vec<String>),
+    Invoke(String),
     Deps(DependencyAction),
     Basis { contracts_only: bool, json: bool, namespace: Option<String>, resource: Option<String> },
     Main { namespace: String, args: Vec<String> },
@@ -172,6 +174,7 @@ pub struct GlobalFlags {
     pub locked: bool,
     pub offline: bool,
     pub prefetch: bool,
+    pub tool: bool,
     pub config: Option<String>,
     pub aliases: Vec<String>,
     pub extra: Option<String>,
@@ -218,14 +221,19 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                 other => return Err(format!("unsupported -S option: {other}").into()),
             },
             Some(Long("clojure-user")) => flags.clojure_user = true,
-            Some(Short(mode @ ('A' | 'M'))) => {
+            Some(Short('J')) => return Err("-J JVM flags are unsupported by Suss".into()),
+            Some(Short(mode @ ('A' | 'M' | 'X' | 'T'))) => {
                 if let Some(value) = parser.optional_value() {
                     let value = value.string()?;
-                    let aliases = value.strip_prefix(':').ok_or("expected :alias after -A or -M")?;
+                    let aliases = value.strip_prefix(':').ok_or("expected :alias after -A, -M, -X or -T")?;
                     for name in aliases.split(':') {
                         if name.is_empty() { return Err("empty alias name".into()); }
                         flags.aliases.push(name.to_owned());
                     }
+                }
+                if matches!(mode, 'X' | 'T') {
+                    flags.tool = mode == 'T';
+                    break Command::ExecMode(parser.raw_args()?.map(|arg| arg.string()).collect::<Result<_, _>>()?);
                 }
                 if mode == 'M' {
                     break Command::MainMode(parser.raw_args()?.map(|arg| arg.string()).collect::<Result<_, _>>()?);
@@ -327,8 +335,8 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
         }
     };
     let command = if flags.prefetch {
-        if !matches!(command, Command::MainMode(_) | Command::Repl { .. }) {
-            return Err("-P expects optional -M aliases".into());
+        if !matches!(command, Command::MainMode(_) | Command::ExecMode(_) | Command::Repl { .. }) {
+            return Err("-P expects optional -M, -X or -T aliases".into());
         }
         Command::Deps(DependencyAction::Prefetch)
     } else { command };
@@ -816,6 +824,8 @@ GLOBAL OPTIONS (before the command):
     -Strace             Print dependency selection decisions as EDN
     -Sdescribe          Describe the effective project configuration
     -A:dev:test         Select project aliases for a Suss command
+    -X:alias [ns/fn]    Invoke a function with EDN key/value arguments
+    -T:alias [ns/fn]    Invoke with tool paths and dependencies
     -M:dev:test         Apply alias main options and pass remaining arguments
     -Sdeps <EDN|FILE>   Overlay project data
     -Srepro             Omit all user configuration

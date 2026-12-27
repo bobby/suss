@@ -110,7 +110,13 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
     });
     match cmd {
         args::Command::Migrate { .. } | args::Command::Basis { .. } | args::Command::Deps(_) => (),
-        args::Command::MainMode(_) => unreachable!("resolved during project preparation"),
+        args::Command::MainMode(_) | args::Command::ExecMode(_) => unreachable!("resolved during project preparation"),
+        args::Command::Invoke(source) => {
+            if let Err(error) = run_eval_compiled(paths, &source, None, None, None, false) {
+                eprintln!("Error: {error}");
+                std::process::exit(1);
+            }
+        }
         args::Command::Doctor => {
             if let Err(error) = component::doctor::check() {
                 eprintln!("Host check failed: {error:#}");
@@ -206,7 +212,7 @@ fn analyze_command(
 
 /// Evaluate a single expression using WASM compilation and wasmtime
 fn run_eval(paths: Vec<PathBuf>, expr: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
-    match run_eval_compiled(paths, expr, None, fuel, compile_fuel) {
+    match run_eval_compiled(paths, expr, None, fuel, compile_fuel, true) {
         Ok(()) => {}
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -222,6 +228,7 @@ fn run_eval_compiled(
     path: Option<std::path::PathBuf>,
     fuel: Option<u64>,
     compile_fuel: Option<u64>,
+    print_result: bool,
 ) -> Result<(), String> {
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
     let mut runtime = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).map_err(|error| error.to_string())?;
@@ -240,7 +247,7 @@ fn run_eval_compiled(
         } else {
             portable_repl::error_display(&mut runtime, &error)
         })?;
-    println!("{result}");
+    if print_result { println!("{result}"); }
     Ok(())
 }
 
@@ -255,7 +262,7 @@ fn run_file(paths: Vec<PathBuf>, path: &str, fuel: Option<u64>, compile_fuel: Op
     };
 
     // Each source form imports the same persistent runtime and compiled macro phase.
-    if let Err(e) = run_eval_compiled(paths, &contents, Some(std::path::PathBuf::from(path)), fuel, compile_fuel) {
+    if let Err(e) = run_eval_compiled(paths, &contents, Some(std::path::PathBuf::from(path)), fuel, compile_fuel, true) {
         eprintln!("Error: {}", e);
         std::process::exit(1);
     }
