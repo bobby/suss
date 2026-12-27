@@ -78,8 +78,8 @@ supply the C client itself as a provider. Its own import has no binding
 or host grant. Both commands should fail.
 
 ```sh
-suss -Srepro --offline -A:wrong basis
-suss -Srepro --offline -Sdeps '{:suss/components {demo/delegating {:local/root "target/client.wasm"}} :suss/builds {:denied {:world :app :providers {"step" {:component demo/delegating :export "run"}}}}}' compose target/client.wasm --build denied --plan
+if suss -Srepro --offline -A:wrong basis; then echo "unexpected acceptance" >&2; exit 1; fi
+if suss -Srepro --offline -Sdeps '{:suss/components {demo/delegating {:local/root "target/client.wasm"}} :suss/builds {:denied {:world :app :providers {"step" {:component demo/delegating :export "run"}}}}}' compose target/client.wasm --build denied --plan; then echo "unexpected acceptance" >&2; exit 1; fi
 ```
 
 ## Call Suss from C

@@ -11,6 +11,24 @@ impl Basis {
     }
 
     pub fn guard_output(&self, build: &str, output: &Path, extra: &[&Path]) -> Result<(), String> {
+        // A composed result must never replace a verified dependency, even
+        // through a symlink or a new filename in the artifact cache.
+        if let Some(cache) = &self.artifact_cache {
+            if cache.directory.try_exists().map_err(|e| e.to_string())? {
+                let directory = physical(&cache.directory)?;
+                for parent in output.ancestors() {
+                    if parent.try_exists().map_err(|e| e.to_string())? {
+                        let path = physical(parent)?;
+                        if path.starts_with(&directory)
+                            || (parent == output && directory.starts_with(&path))
+                        {
+                            return Err(format!("{} aliases the artifact cache", output.display()));
+                        }
+                        break;
+                    }
+                }
+            }
+        }
         if !output
             .try_exists()
             .map_err(|e| format!("{}: {e}", output.display()))?
@@ -114,7 +132,23 @@ fn reject_output_aliases_before_publication() {
     .unwrap();
     fs::write(root.join("app.wit"), "package demo:app; world app {}").unwrap();
     fs::write(root.join("p.wasm"), b"original").unwrap();
-    let basis = Basis::load(&manifest).unwrap();
+    let mut basis = Basis::load(&manifest).unwrap();
+    let cache = root.join("cache");
+    fs::create_dir(&cache).unwrap();
+    basis.artifact_cache = Some(crate::git::Cache {
+        directory: cache.clone(),
+        offline: true,
+    });
+    assert!(
+        basis
+            .guard_output("app", &cache.join("new.wasm"), &[])
+            .is_err()
+    );
+    assert!(
+        basis
+            .guard_output("app", &root.join("new.wasm"), &[])
+            .is_ok()
+    );
     for path in ["deps.edn", "app.wit", "p.wasm", "lib/provider.wit"] {
         let path = root.join(path);
         assert!(
