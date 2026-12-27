@@ -160,6 +160,7 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
     let mut options = std::collections::BTreeSet::new();
     let mut alias = None;
     let mut referred = Vec::new();
+    let mut refer_all = false;
     let mut renamed = Vec::new();
     for pair in items[1..].chunks_exact(2) {
         let key = keyword(&pair[0])?;
@@ -170,6 +171,10 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
             "as" => {
                 symbol(&pair[1])?;
                 alias = Some(&pair[1]);
+            }
+            "refer" if clause == "require" && keyword(&pair[1]).ok() == Some("all")
+                && super::stdlib::paired_exports(symbol(&items[0])?).is_some() => {
+                refer_all = true;
             }
             "only" | "refer" if (key == "only") == use_clause => {
                 let mut names = std::collections::BTreeSet::new();
@@ -188,7 +193,7 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
         return Err(error(spec, "Use requires an :only sequence"));
     }
     for (original, _) in &renamed {
-        if !referred
+        if !refer_all && !referred
             .iter()
             .any(|name| symbol(name).ok() == symbol(original).ok())
         {
@@ -200,6 +205,7 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
         reload,
         alias,
         referred,
+        refer_all,
         renamed,
     })
 }
@@ -208,12 +214,14 @@ struct Requirement<'a> {
     namespace: &'a Form,
     alias: Option<&'a Form>,
     referred: Vec<&'a Form>,
+    refer_all: bool,
     renamed: Vec<(&'a Form, &'a Form)>,
 }
 fn apply_requirement(
     env: &mut Environment,
     phase: Phase,
     requirement: &Requirement<'_>,
+    expander: &mut dyn super::ExpansionHost,
 ) -> Result<(), Diagnostic> {
     let namespace = super::resolve::required(symbol(requirement.namespace)?);
     if !env.has_namespace(phase, namespace) {
@@ -226,11 +234,47 @@ fn apply_requirement(
     if let Some(alias) = requirement.alias {
         located(env.alias(phase, symbol(alias)?, namespace), alias)?;
     }
+    // Clojure libraries can supply macros and values under one public name.
+    // Use the same isolated loader as :require-macros, including publication
+    // after a nested native-host call. Runtime aliases already resolve macros.
+    let mut macros = Vec::new();
+    if phase == Phase::Runtime && super::stdlib::paired_exports(namespace).is_some() {
+        let span = requirement.namespace.span.clone();
+        macros = expander.load_macro_namespace(namespace, span.clone())?;
+        expander.refresh_native_environment(env, span)?;
+        env.declare_macro_exports(phase, namespace, &macros)?;
+        located(env.record_requirement(phase, namespace, true), requirement.namespace)?;
+    }
+    let mut names = Vec::new();
+    if requirement.refer_all {
+        if phase != Phase::Runtime {
+            return Err(error(requirement.namespace, "Refer-all requires a paired runtime namespace"));
+        }
+        let public = super::stdlib::paired_exports(namespace).unwrap_or_default();
+        names.extend(public.iter().map(|name| (*name, requirement.namespace)));
+        names.extend(macros.iter().map(|name| (name.as_str(), requirement.namespace)));
+        for (original, _) in &requirement.renamed {
+            let requested = symbol(original)?;
+            if !names.iter().any(|(name, _)| *name == requested) {
+                return Err(error(original, "Renamed name must be referred"));
+            }
+        }
+    }
     for original in &requirement.referred {
-        let name = symbol(original)?;
+        names.push((symbol(original)?, *original));
+    }
+    for (name, original) in names {
         let rename = requirement.renamed.iter().find(|(old, _)| symbol(old).ok() == Some(name));
-        let target = rename.map_or(*original, |(_, new)| *new);
-        located(env.refer_with_role(phase, symbol(target)?, namespace, name, rename.is_some()), target)?;
+        let (local, target) = match rename {
+            Some((_, new)) => (symbol(new)?, *new),
+            None => (name, original),
+        };
+        let result = if macros.iter().any(|export| export == name) {
+            env.macro_refer_with_role(phase, local, namespace, name, rename.is_some())
+        } else {
+            env.refer_with_role(phase, local, namespace, name, rename.is_some())
+        };
+        located(result, target)?;
     }
     Ok(())
 }
@@ -504,7 +548,7 @@ pub(crate) fn namespace(
     }
     if let Some(requirements) = interactive_require(form, env, phase)? {
         for spec in requirements {
-            apply_requirement(env, phase, &spec)?;
+            apply_requirement(env, phase, &spec, expander)?;
         }
         form.kind = Kind::Nil;
         return Ok(None);
@@ -521,7 +565,7 @@ pub(crate) fn namespace(
             Clause::World(_) => {}
             Clause::Require(requirements) => {
                 for requirement in requirements {
-                    apply_requirement(env, phase, requirement)?;
+                    apply_requirement(env, phase, requirement, expander)?;
                 }
             }
             Clause::Macros(requirements) => {

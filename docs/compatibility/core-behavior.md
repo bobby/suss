@@ -6,7 +6,8 @@ its behavior changes and which alternatives work in a portable component.
 
 The [standard library guide](https://github.com/bobby/suss/blob/main/docs/runtime/standard-libraries.md)
 lists supported math operations, traversal examples and alternatives for the
-excluded namespaces `clojure.pprint` and `clojure.test`.
+excluded namespace `clojure.pprint`. The [testing guide](https://github.com/bobby/suss/blob/main/docs/runtime/testing.md)
+covers the public `clojure.test` namespace.
 
 ## Differences from JVM Clojure
 

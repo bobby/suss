@@ -293,3 +293,45 @@ fn prompt_resolves_live_core_and_local_vars_with_aliases_and_exclusions() {
     assert_eq!(String::from_utf8(output.stderr).unwrap(), "");
     assert!(String::from_utf8(output.stdout).unwrap().ends_with("[true true true true true]\n"));
 }
+
+#[test]
+fn public_clojure_test_projects_match_the_pinned_jvm_runs() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/oracle/fixtures/public-tests");
+    // The unchanged JVM driver exercises the same three scripts, including
+    // the nonzero exit control. No files from the private suite are on src.
+    let cycle = ":open :outer :inner :body :message :inner-end :outer-end :close";
+    let trace = format!(":trace [{cycle} {cycle} {cycle}]");
+    let projects: [(&str, i32, &[&str]); 3] = [
+        ("pass", 0, &[":passing [[1 6 0 0] [1 6 0 0] [1 6 0 0]]", &trace]),
+        ("fail", 1, &[
+            ":totals [2 6 3 2]", ":cleanup [:cleanup]", "FAIL in (broken)",
+            "nested diagnostic", "intentional failure", "expected: (= 1 2)",
+            "ERROR in (broken)", "inside", "outside",
+        ]),
+        ("hooks", 0, &[
+            ":non-test nil",
+            ":reported [:begin-test-ns :begin-test-var :pass :end-test-var :end-test-ns :summary]",
+            ":events [selected :called selected :called]",
+            ":custom 1 1",
+            ":results [[1 1 0 0] [1 1 0 0]]",
+        ]),
+    ];
+    for (file, exit, lines) in projects {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(&root)
+            .arg(format!("{file}.cljc"))
+            .arg("--compile-fuel")
+            .arg(suss_test_support::compilation_fuel::COMPILATION_FUEL.to_string())
+            .output().unwrap();
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(exit), "{file}: {stdout}\n{stderr}");
+        for line in lines {
+            assert!(stdout.contains(line), "{file}: missing {line} in {stdout}\n{stderr}");
+        }
+        if exit != 0 {
+            assert!(stderr.contains("Tests failed"), "{stderr}");
+        }
+    }
+}

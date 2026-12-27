@@ -67,9 +67,13 @@ or declare an explicit host function through [WIT imports](wit-imports.md).
 | Powers and logarithms | `pow`, `exp`, `expm1`, `log`, `log10`, `log1p`, `cbrt`, `hypot` |
 | Floating-point operations | `IEEE-remainder`, `get-exponent`, `next-after`, `next-down`, `next-up`, `scalb`, `ulp` |
 
+## Application tests
+
+Use [clojure.test](testing.md) in a native Suss script or the REPL. Load
+test namespaces with an ordinary require and use `run-tests` for a summary.
+
 ## Excluded namespaces
 
 | Namespace | Why | Portable alternative |
 | --- | --- | --- |
 | `clojure.pprint` | The Common Lisp formatter and column-sensitive writer dispatch are unavailable. | Use `pr-str` for strings, `prn` to print data and `format` for fixed layouts. In Rust tooling use `suss_reader::edn::print_pretty` for EDN. |
-| `clojure.test` | Suss has no public test discovery, fixture registry or reporting framework. The vendored suite's harness is private to the compiler tests. | Put checks in ordinary functions that throw `ex-info` on failure. Call them from a Suss script. For shared code, run `clojure.test` on the JVM and check the same data in Suss. |

@@ -5,6 +5,21 @@ pub(crate) fn binding_library(namespace: &str, phase: Phase) -> bool {
     phase == Phase::Runtime && matches!(namespace, "suss.wit" | "suss.result")
 }
 
+/// Public libraries with a macro companion imported by the ordinary libspec.
+/// Keep the runtime refer-all surface explicit so private helpers never leak.
+pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]> {
+    match namespace {
+        "clojure.test" => Some(&[
+            "*initial-report-counters*", "*report-counters*", "*test-out*", "*testing-contexts*",
+            "*testing-vars*", "compose-fixtures", "do-report", "inc-report-counter",
+            "join-fixtures", "report", "run-all-tests", "run-test-var", "run-tests",
+            "successful?", "test-all-vars", "test-ns", "test-var", "test-vars",
+            "testing-contexts-str", "testing-vars-str", "use-fixtures",
+        ]),
+        _ => None,
+    }
+}
+
 pub(super) fn source(
     namespace: &str,
     phase: Phase,
@@ -30,6 +45,14 @@ pub(super) fn source(
         ("suss.edn", Phase::Runtime | Phase::Macro) => {
             Some(("<suss-stdlib>/suss/edn.sus", include_str!("stdlib/edn.sus")))
         }
+        ("clojure.test", Phase::Runtime) => Some((
+            "<suss-stdlib>/clojure/test.sus",
+            include_str!("stdlib/clojure-test.sus"),
+        )),
+        ("clojure.test", Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/test-macros.sus",
+            include_str!("stdlib/clojure-test-macros.sus"),
+        )),
         ("clojure.walk", Phase::Runtime | Phase::Macro) => Some((
             "<suss-stdlib>/clojure/walk.sus",
             include_str!("stdlib/clojure-walk.sus"),
