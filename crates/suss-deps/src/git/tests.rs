@@ -304,6 +304,13 @@ fn only_winning_pin_supplies_child_paths() {
             basis.graph.libraries["demo/c"].revision.as_ref(),
             Some(&new)
         );
+        let losing = basis
+            .graph
+            .trace
+            .iter()
+            .find(|edge| edge.reason == "older-version")
+            .unwrap();
+        assert_eq!(losing.revision.as_ref(), Some(&old));
         let path = basis
             .graph
             .trace
