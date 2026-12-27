@@ -65,6 +65,11 @@ suss wit bind --package example/counter --world api --namespace host -o api.edn 
 suss wit inspect app.wasm --namespace host
 ```
 
+Use `suss wit complete --world app host/` to list generated Runtime imports
+whose qualified Var starts with the supplied prefix. Omit the prefix to
+include all imports. The EDN result retains package versions, world, exact
+WIT paths and signatures after applying project renames.
+
 Use `suss analyze -n app --world app` to resolve the configured import Vars
 and list them under `:suss/wit-imports` in the analysis document. A single
 project world is selected implicitly. With multiple worlds, select one to

@@ -797,6 +797,7 @@ USAGE:
     suss compile | check --build NAME
     suss config migrate [--dry-run]
     suss compose APP.wasm --build NAME (--plan | -o OUTPUT.wasm)
+    suss wit complete --world NAME [PREFIX]
     suss wit inspect <PATH|--package NAME> [--world WORLD] [--namespace NS]
     suss wit bind <PATH|--package NAME> [--world WORLD] [--namespace NS]
                   [--rename WIT-PATH=NS/VAR] [-o EDITOR.edn [--check]]
