@@ -931,3 +931,26 @@ fn project_basis_git_prefetch_and_standalone_command_run_offline() {
     let run = cli(&["run", "app.wasm"]);
     assert_eq!(run.status.code(), Some(42), "{run:?}");
 }
+
+#[test]
+fn project_basis_why_uses_an_unexcluded_path() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (dir, manifest) in [
+        (".", r#"{:deps {demo/a {:local/root "a"} demo/b {:local/root "b"}}}"#),
+        ("a", r#"{:deps {demo/c {:local/root "../c" :exclusions [demo/d]}}}"#),
+        ("b", r#"{:deps {demo/c {:local/root "../c"}}}"#),
+        ("c", r#"{:deps {demo/d {:local/root "../d"}}}"#),
+        ("d", "{}"),
+    ] {
+        let base = tmp.path().join(dir);
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::write(base.join("deps.edn"), manifest).unwrap();
+    }
+    let why = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(tmp.path())
+        .args(["-Srepro", "deps", "why", "demo/d"])
+        .output()
+        .unwrap();
+    success(&why);
+    assert!(String::from_utf8_lossy(&why.stdout).starts_with("demo/b -> demo/c -> demo/d\n"));
+}

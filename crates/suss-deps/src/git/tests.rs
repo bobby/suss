@@ -262,3 +262,55 @@ fn offline_nested_git_and_alias_override() {
         );
     }
 }
+
+#[test]
+fn only_winning_pin_supplies_child_paths() {
+    use crate::{Basis, Layers};
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    let repo = root.join("repo");
+    for path in ["a", "b", "repo"] {
+        fs::create_dir(root.join(path)).unwrap();
+    }
+    exec(&repo, &["init", "--quiet"]);
+    let old = commit(&repo, r#"{:deps {bad/old {:mvn/version "1"}}}"#);
+    let new = commit(&repo, r#"{:deps {bad/new {:local/root "missing"}}}"#);
+    let cache = Cache {
+        directory: root.join("cache"),
+        offline: false,
+    };
+    let project = parse(r#"{:deps {demo/a {:local/root "a"} demo/b {:local/root "b"}}}"#).unwrap();
+    for (a, b) in [(&old, &new), (&new, &old)] {
+        for (parent, sha) in [("a", a), ("b", b)] {
+            let exclusions = if sha == &new {
+                ":exclusions [bad/new]"
+            } else {
+                ""
+            };
+            let source = format!(
+                r#"{{:deps {{demo/c {{:git/url "{}" :git/sha "{sha}" {exclusions}}}}}}}"#,
+                repo.display()
+            );
+            fs::write(root.join(parent).join("deps.edn"), source).unwrap();
+        }
+        let layers = Layers {
+            project: project.clone(),
+            ..Default::default()
+        };
+        let (basis, _) =
+            Basis::from_layers_with_cache(root, None, layers, &[], Some(&cache)).unwrap();
+        assert_eq!(basis.graph.libraries.len(), 3);
+        assert_eq!(
+            basis.graph.libraries["demo/c"].revision.as_ref(),
+            Some(&new)
+        );
+        let path = basis
+            .graph
+            .trace
+            .iter()
+            .find(|edge| edge.library == "bad/new")
+            .unwrap();
+        assert_eq!(path.reason, "excluded");
+        assert_eq!(path.path[0], if a == &new { "demo/a" } else { "demo/b" });
+    }
+}

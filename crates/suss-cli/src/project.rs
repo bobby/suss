@@ -320,42 +320,25 @@ fn inspect(
             }
         }
         Tree | Why(_) => {
-            let mut children = std::collections::BTreeMap::<Option<&str>, Vec<&str>>::new();
-            for edge in &graph.trace {
-                if edge.reason == "excluded" {
-                    continue;
-                }
-                let next = children.entry(edge.parent.as_deref()).or_default();
-                if !next.contains(&edge.library.as_str()) {
-                    next.push(&edge.library)
-                }
-            }
-            let mut stack = vec![(None, Vec::<&str>::new())];
-            let mut seen = std::collections::BTreeSet::new();
-            while let Some((parent, path)) = stack.pop() {
-                if let Some(child) = parent {
-                    if let Why(target) = action {
-                        if child == target {
-                            println!("{}\n{}", path.join(" -> "), summary(child));
-                            return Ok(());
-                        }
-                    } else {
+            let selected = graph
+                .trace
+                .iter()
+                .filter(|edge| !matches!(edge.reason, "excluded" | "older-version" | "use-top"));
+            if let Why(target) = action {
+                let edge = selected
+                    .into_iter()
+                    .find(|edge| &edge.library == target)
+                    .ok_or_else(|| format!("no selected dependency {target}"))?;
+                println!("{}\n{}", edge.path.join(" -> "), summary(target));
+            } else {
+                let paths = selected
+                    .map(|edge| &edge.path)
+                    .collect::<std::collections::BTreeSet<_>>();
+                for path in paths {
+                    if let Some(child) = path.last() {
                         println!("{}{}", "  ".repeat(path.len() - 1), summary(child));
                     }
-                    if !seen.insert(child) {
-                        continue;
-                    }
                 }
-                if let Some(edges) = children.get(&parent) {
-                    for &child in edges.iter().rev() {
-                        let mut next = path.clone();
-                        next.push(child);
-                        stack.push((Some(child), next));
-                    }
-                }
-            }
-            if let Why(target) = action {
-                return Err(format!("no selected dependency {target}"));
             }
         }
     }
