@@ -1,4 +1,5 @@
 //! Native project discovery and source identity. No compiler or runtime dependency.
+pub mod git;
 mod graph;
 pub use graph::{Decision, Graph, Library};
 mod layers;
@@ -131,6 +132,16 @@ impl Basis {
         layers: Layers,
         selected: &[Value],
     ) -> Result<(Self, Vec<String>), String> {
+        Self::from_layers_with_cache(base, path, layers, selected, None)
+    }
+
+    pub fn from_layers_with_cache(
+        base: &Path,
+        path: Option<&Path>,
+        layers: Layers,
+        selected: &[Value],
+        cache: Option<&git::Cache>,
+    ) -> Result<(Self, Vec<String>), String> {
         let Effective {
             data,
             args,
@@ -146,7 +157,7 @@ impl Basis {
         basis.data = data;
         basis.args = args;
         basis.selected = selected.to_vec();
-        basis.graph = Graph::resolve(&basis)?;
+        basis.graph = Graph::resolve(&basis, cache)?;
         basis.append_libraries();
         Ok((basis, warnings))
     }

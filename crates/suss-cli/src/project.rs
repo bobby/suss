@@ -61,8 +61,16 @@ fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags) -> Result<
         .iter()
         .map(|a| Value::keyword(a))
         .collect::<Vec<_>>();
-    let (basis, warnings) = Basis::from_layers(base, manifest, layers, &selected)
-        .map_err(|e| format!("{}: {e}", manifest.unwrap_or(base).display()))?;
+    let cache = std::env::var_os("SUSS_GIT_DIR")
+        .map(PathBuf::from)
+        .or_else(|| std::env::home_dir().map(|p| p.join(".suss/git")))
+        .map(|directory| suss_deps::git::Cache {
+            directory,
+            offline: flags.offline,
+        });
+    let (basis, warnings) =
+        Basis::from_layers_with_cache(base, manifest, layers, &selected, cache.as_ref())
+            .map_err(|e| format!("{}: {e}", manifest.unwrap_or(base).display()))?;
     for (path, source) in &basis.graph.inputs {
         inputs::file(path, source.as_bytes());
     }
@@ -198,6 +206,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
                 basis.replace_paths(src_paths.iter().map(|s| cwd.join(s)).collect())?;
             }
         }
+        Command::Deps(action) => inspect(&basis, action)?,
         Command::Basis {
             json,
             namespace,
@@ -224,4 +233,81 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
         _ => (),
     }
     Ok(basis.paths())
+}
+
+fn inspect(basis: &Basis, action: &crate::args::DependencyAction) -> Result<(), String> {
+    use crate::args::DependencyAction::*;
+    let graph = &basis.graph;
+    let summary = |lib: &str| {
+        let entry = &graph.libraries[lib];
+        format!(
+            "{} {}",
+            lib,
+            entry
+                .revision
+                .clone()
+                .unwrap_or_else(|| entry.root.display().to_string())
+        )
+    };
+    match action {
+        Prefetch => (),
+        Path => println!(
+            "{}",
+            std::env::join_paths(basis.paths())
+                .map_err(|e| e.to_string())?
+                .to_string_lossy()
+        ),
+        Describe => println!("{}", basis.render(None, false)?),
+        Find(ns) => {
+            let located =
+                suss_compile::portable::resolve::locate_source_with_root(ns, &basis.paths(), 0..0)
+                    .map_err(|e| e.message)?;
+            let source = basis.origin_at(located.root_index, &located.relative_path)?;
+            println!("{}", edn::to_string(&source).map_err(|e| e.to_string())?);
+        }
+        Trace => println!(
+            "{}",
+            edn::to_string(&graph.trace).map_err(|e| e.to_string())?
+        ),
+        List => {
+            for lib in graph.libraries.keys() {
+                println!("{}", summary(lib))
+            }
+        }
+        Tree | Why(_) => {
+            let mut children = std::collections::BTreeMap::<Option<&str>, Vec<&str>>::new();
+            for edge in &graph.trace {
+                if edge.reason == "excluded" {
+                    continue;
+                }
+                let next = children.entry(edge.parent.as_deref()).or_default();
+                if !next.contains(&edge.library.as_str()) {
+                    next.push(&edge.library)
+                }
+            }
+            let mut queue = std::collections::VecDeque::from([(None, Vec::<&str>::new())]);
+            let mut seen = std::collections::BTreeSet::new();
+            while let Some((parent, path)) = queue.pop_front() {
+                for &child in children.get(&parent).into_iter().flatten() {
+                    let mut next = path.clone();
+                    next.push(child);
+                    if let Why(target) = action {
+                        if child == target {
+                            println!("{}\n{}", next.join(" -> "), summary(child));
+                            return Ok(());
+                        }
+                    } else {
+                        println!("{}{}", "  ".repeat(path.len()), summary(child));
+                    }
+                    if seen.insert(child) {
+                        queue.push_back((Some(child), next))
+                    }
+                }
+            }
+            if let Why(target) = action {
+                return Err(format!("no selected dependency {target}"));
+            }
+        }
+    }
+    Ok(())
 }

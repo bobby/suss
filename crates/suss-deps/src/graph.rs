@@ -1,6 +1,7 @@
 //! Breadth-first dependency expansion. A local library has one immutable
 //! identity for resolution (its canonical project root) but mutable contents.
 use super::{Basis, Layers, Manifest, Root, Value, edn, parse, physical};
+use crate::git::{Cache, Checkout, Pin};
 use serde::Serialize;
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
@@ -16,6 +17,7 @@ pub struct Library {
     pub root: PathBuf,
     pub manifest: PathBuf,
     pub revision: Option<String>,
+    pub digest: Option<String>,
     pub paths: Vec<PathBuf>,
 }
 
@@ -49,40 +51,119 @@ fn name(key: &Value) -> Result<String, String> {
     edn::print(key).map_err(|e| e.to_string())
 }
 
-fn local(base: &Path, coord: &Manifest) -> Result<PathBuf, String> {
-    let Some(Value::String(path)) = coord.get(&Value::keyword("local/root")) else {
-        return Err("unresolved dependency, expected :local/root".into());
-    };
-    if ["git/url", "git/sha", "mvn/version"]
-        .iter()
-        .any(|key| coord.contains_key(&Value::keyword(key)))
-    {
-        return Err("conflicting dependency coordinate kinds".into());
-    }
-    if let Some(manifest) = coord.get(&Value::keyword("deps/manifest")) {
-        if *manifest != Value::keyword("deps") {
-            return Err("unsupported :deps/manifest, expected :deps".into());
+#[derive(Debug, Clone)]
+struct Selection {
+    root: PathBuf,
+    checkout: Option<Checkout>,
+}
+
+#[derive(Default)]
+struct Resolver<'a> {
+    cache: Option<&'a Cache>,
+    pins: BTreeMap<Pin, Checkout>,
+    previous: BTreeMap<String, Selection>,
+    selected: BTreeMap<String, Selection>,
+}
+
+impl Resolver<'_> {
+    fn acquire(
+        &mut self,
+        lib: &str,
+        base: &Path,
+        coord: &Manifest,
+        parent: Option<&Checkout>,
+    ) -> Result<Selection, String> {
+        if let Some(manifest) = coord.get(&Value::keyword("deps/manifest")) {
+            if *manifest != Value::keyword("deps") {
+                return Err("unsupported :deps/manifest, expected :deps".into());
+            }
         }
-    }
-    let root = physical(&base.join(path))?;
-    let root = match coord.get(&Value::keyword("deps/root")) {
-        None => root,
-        Some(Value::String(sub)) if Path::new(sub).is_relative() => {
+        let is_git = ["git/url", "git/sha", "git/tag", "sha", "tag"]
+            .iter()
+            .any(|k| coord.contains_key(&Value::keyword(k)));
+        let local = coord.get(&Value::keyword("local/root"));
+        if (is_git && local.is_some()) || coord.contains_key(&Value::keyword("mvn/version")) {
+            return Err("unsupported or conflicting dependency coordinate kinds".into());
+        }
+        let (mut root, checkout) = if is_git {
+            let pin = Pin::parse(lib, coord)?;
+            if parent.is_some()
+                && (pin.url.starts_with("file:") || Path::new(&pin.url).is_absolute())
+            {
+                return Err("Git dependency cannot request a host file repository".into());
+            }
+            let checkout = match self.pins.get(&pin) {
+                Some(existing) => existing.clone(),
+                None => {
+                    let fetched = self
+                        .cache
+                        .ok_or("missing Git cache directory")?
+                        .acquire(&pin)?;
+                    self.pins.insert(pin, fetched.clone());
+                    fetched
+                }
+            };
+            (checkout.root.clone(), Some(checkout))
+        } else if let Some(Value::String(path)) = local {
+            let root = physical(&base.join(path))?;
+            if let Some(parent) = parent {
+                if Path::new(path).is_absolute() || !root.starts_with(&parent.root) {
+                    return Err(":local/root escapes Git checkout".into());
+                }
+            }
+            (root, parent.cloned())
+        } else {
+            return Err("unresolved dependency, expected :local/root or :git/sha".into());
+        };
+        if let Some(sub) = coord.get(&Value::keyword("deps/root")) {
+            let Value::String(sub) = sub else {
+                return Err(":deps/root must be a relative path".into());
+            };
             let child = physical(&root.join(sub))?;
-            if !child.starts_with(&root) {
+            if !Path::new(sub).is_relative() || !child.starts_with(&root) {
                 return Err(":deps/root escapes dependency".into());
             }
-            child
+            root = child;
         }
-        _ => return Err(":deps/root must be a relative path".into()),
-    };
-    if !root.is_dir() {
-        return Err(format!(
-            "expected a local project directory at {}",
-            root.display()
-        ));
+        if !root.is_dir() {
+            return Err(format!(
+                "expected a project directory at {}",
+                root.display()
+            ));
+        }
+        Ok(Selection { root, checkout })
     }
-    Ok(root)
+
+    fn select(&mut self, lib: &str, candidate: Selection) -> Result<Selection, String> {
+        let winner = self
+            .selected
+            .entry(lib.into())
+            .or_insert_with(|| candidate.clone());
+        if winner.root != candidate.root {
+            match (&candidate.checkout, &winner.checkout) {
+                (Some(a), Some(b)) if a.revision != b.revision => {
+                    if a.descends_from(b)? {
+                        *winner = candidate.clone()
+                    } else if !b.descends_from(a)? {
+                        return Err(format!(
+                            "divergent Git revisions {} and {}",
+                            a.revision, b.revision
+                        ));
+                    }
+                }
+                _ => {
+                    return Err(format!(
+                        "conflicting local roots {} and {}",
+                        candidate.root.display(),
+                        winner.root.display()
+                    ));
+                }
+            }
+        }
+        // Expand a single version per pass. Rebuilding from the top whenever
+        // the selected version changes drops dependencies of superseded pins.
+        Ok(self.previous.entry(lib.into()).or_insert(candidate).clone())
+    }
 }
 
 struct Edge {
@@ -91,10 +172,39 @@ struct Edge {
     key: Value,
     coord: Value,
     excluded: Exclusions,
+    checkout: Option<Checkout>,
 }
 
 impl Graph {
-    pub(crate) fn resolve(basis: &Basis) -> Result<Self, String> {
+    pub(crate) fn resolve(basis: &Basis, cache: Option<&Cache>) -> Result<Self, String> {
+        let mut resolver = Resolver {
+            cache,
+            ..Default::default()
+        };
+        let mut states = BTreeSet::new();
+        loop {
+            let graph = Self::expand(basis, &mut resolver)?;
+            let next = std::mem::take(&mut resolver.selected);
+            if next.iter().all(|(k, v)| {
+                resolver
+                    .previous
+                    .get(k)
+                    .is_some_and(|old| old.root == v.root)
+            }) {
+                return Ok(graph);
+            }
+            let state = next
+                .iter()
+                .map(|(k, v)| (k.clone(), v.root.clone()))
+                .collect::<Vec<_>>();
+            if !states.insert(state) || states.len() > 128 {
+                return Err("Git dependency selection did not converge".into());
+            }
+            resolver.previous = next;
+        }
+    }
+
+    fn expand(basis: &Basis, resolver: &mut Resolver<'_>) -> Result<Self, String> {
         let mut graph = Self::default();
         let Some(direct) = entries(&basis.data, "deps")? else {
             return Ok(graph);
@@ -109,6 +219,7 @@ impl Graph {
                 key: k.clone(),
                 coord: v.clone(),
                 excluded: Exclusions::new(),
+                checkout: None,
             })
             .collect();
         let mut expanded = BTreeMap::<String, (Exclusions, Manifest)>::new();
@@ -155,7 +266,19 @@ impl Graph {
             let Value::Map(coord) = coord.unmeta() else {
                 return Err(context("expected coordinate map".into()));
             };
-            let root = local(base, coord).map_err(context)?;
+            let parent = if matches!(reason, "default" | "override") {
+                None
+            } else {
+                edge.checkout.as_ref()
+            };
+            let candidate = resolver
+                .acquire(&lib, base, coord, parent)
+                .map_err(context)?;
+            let requested = candidate.root.clone();
+            let Selection { root, checkout } = resolver.select(&lib, candidate).map_err(context)?;
+            if root != requested {
+                record("older-version");
+            }
             let mut excluded = edge.excluded;
             if let Some(values) = coord.get(&Value::keyword("exclusions")) {
                 let mut exclude = |item: &Value| {
@@ -211,18 +334,36 @@ impl Graph {
                     ));
                 }
                 let paths = super::project_paths(&root, &data).map_err(context)?;
+                if let Some(tree) = &checkout {
+                    for path in &paths {
+                        let relative = path
+                            .strip_prefix(&tree.root)
+                            .map_err(|_| context(":paths escapes Git checkout".into()))?;
+                        let mut depth = 0;
+                        for component in relative.components() {
+                            match component {
+                                std::path::Component::Normal(_) => depth += 1,
+                                std::path::Component::CurDir => (),
+                                std::path::Component::ParentDir if depth > 0 => depth -= 1,
+                                _ => return Err(context(":paths escapes Git checkout".into())),
+                            }
+                        }
+                    }
+                }
                 let mut project = Basis::project(&root, Some(&path), paths).map_err(context)?;
                 graph.libraries.insert(
                     lib.clone(),
                     Library {
                         root: root.clone(),
                         manifest: path.clone(),
-                        revision: None,
+                        revision: checkout.as_ref().map(|c| c.revision.clone()),
+                        digest: checkout.as_ref().map(|c| c.digest.clone()),
                         paths: project.paths(),
                     },
                 );
                 for item in &mut project.roots {
                     item.library = Some(lib.clone());
+                    item.revision = checkout.as_ref().map(|c| c.revision.clone());
                 }
                 graph.roots.extend(project.roots);
                 graph.inputs.insert(path, source);
@@ -240,6 +381,7 @@ impl Graph {
                     key: key.clone(),
                     coord: value.clone(),
                     excluded: excluded.clone(),
+                    checkout: checkout.clone(),
                 });
             }
         }

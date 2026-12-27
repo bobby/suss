@@ -832,3 +832,81 @@ fn project_basis_local_transitive_source_resource_macro_and_cache() {
         );
     }
 }
+
+#[test]
+fn project_basis_git_prefetch_and_standalone_command_run_offline() {
+    use std::fs;
+    let tmp = tempfile::tempdir().unwrap();
+    let app = tmp.path().join("app");
+    let lib = tmp.path().join("lib");
+    fs::create_dir_all(app.join("src/example")).unwrap();
+    fs::create_dir_all(lib.join("pkg/src/example")).unwrap();
+    let git = |args: &[&str]| {
+        let output = Command::new("git")
+            .current_dir(&lib)
+            .args([
+                "-c",
+                "user.name=Suss Test",
+                "-c",
+                "user.email=test@example.invalid",
+                "-c",
+                "commit.gpgSign=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        success(&output);
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    };
+    git(&["init", "--quiet"]);
+    fs::write(lib.join("pkg/deps.edn"), r#"{:paths ["src"]}"#).unwrap();
+    fs::write(app.join("src/example/core.cljc"),
+        "(ns example.core (:require [example.value :as v])) (defn -main [] (wasi.cli/exit-with-code v/answer))").unwrap();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(&app)
+            .env("SUSS_GIT_DIR", tmp.path().join("cache"))
+            .args(["-Srepro"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    for answer in [41, 42] {
+        fs::write(
+            lib.join("pkg/src/example/value.cljc"),
+            format!("(ns example.value) (def answer #?(:clj 9 :suss {answer}))"),
+        )
+        .unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-qm", "fixture"]);
+        let sha = git(&["rev-parse", "HEAD"]);
+        let manifest = format!(
+            r#"{{:deps {{example/value {{:git/url "{}" :git/sha "{sha}" :deps/root "pkg"}}}}}}"#,
+            lib.display()
+        );
+        fs::write(app.join("deps.edn"), manifest).unwrap();
+        success(&cli(&["-P"]));
+        let disconnected = tmp.path().join("disconnected");
+        fs::rename(&lib, &disconnected).unwrap();
+        let find = cli(&["--offline", "deps", "find", "example.value"]);
+        success(&find);
+        assert!(String::from_utf8_lossy(&find.stdout).contains(&sha));
+        let direct = cli(&["--offline", "-M", "-m", "example.core"]);
+        assert_eq!(direct.status.code(), Some(answer), "{direct:?}");
+        success(&cli(&[
+            "--offline",
+            "compile",
+            "-m",
+            "example.core",
+            "-o",
+            "app.wasm",
+        ]));
+        fs::rename(&disconnected, &lib).unwrap();
+    }
+    fs::rename(tmp.path().join("cache"), tmp.path().join("hidden-cache")).unwrap();
+    assert!(!cli(&["--offline", "-P"]).status.success());
+    let run = cli(&["run", "app.wasm"]);
+    assert_eq!(run.status.code(), Some(42), "{run:?}");
+}

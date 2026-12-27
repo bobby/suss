@@ -109,7 +109,7 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         std::process::exit(1)
     });
     match cmd {
-        args::Command::Basis { .. } => (),
+        args::Command::Basis { .. } | args::Command::Deps(_) => (),
         args::Command::MainMode(_) => unreachable!("resolved during project preparation"),
         args::Command::Doctor => {
             if let Err(error) = component::doctor::check() {

@@ -114,8 +114,56 @@ suss basis --resource templates/index.html
 
 Resource inspection returns the first matching file under the ordered
 roots and conveys no guest filesystem grant. Directory libraries using
-`:deps/manifest :deps` are supported. JARs, Maven and Git coordinates,
-and automated library preparation are unsupported.
+`:deps/manifest :deps` are supported. JARs, Maven coordinates and automated library
+preparation are unsupported.
+
+### Pinned Git source libraries
+
+Use system Git and a full 40-digit commit ID. A tag may accompany an
+abbreviated SHA (at least four digits). Suss checks the tag's commit against
+the SHA. The legacy keys `:sha` and `:tag` are accepted.
+
+```clojure
+{:paths ["src"]
+ :deps {io.github.example/shared
+        {:git/url "https://github.com/example/shared.git"
+         :git/sha "0123456789abcdef0123456789abcdef01234567"
+         :deps/root "libraries/shared"}}}
+```
+
+Replace the illustrative URL and commit with a real project. For standard
+GitHub, GitLab, Codeberg, Bitbucket, Beanstalk and SourceHut library names
+the URL can be inferred. Use SSH agents or HTTPS credential helpers for
+private repositories. Absolute local Git repository paths are also accepted
+in local configuration. A fetched manifest cannot request a host file
+repository. Keep credentials out of manifests and URLs.
+
+```sh
+suss -P
+suss -P -M:dev:test
+suss --offline -M -m example.core
+suss --offline compile -m example.core -o app.wasm
+suss run app.wasm
+```
+
+Prefetch expands the basis without executing macros, build tasks or runtime
+initializers. Git data lives under `~/.suss/git` or `SUSS_GIT_DIR`, separate
+from the disposable compilation cache. One repository lock protects fetch
+and atomic publication. Suss reads Git blobs directly and verifies the file
+set and contents on reuse. Symlinks, submodules and unsupported file names
+are rejected. Git LFS pointers remain pointer files. All transitive local
+roots and source directories of a Git library must stay in its checkout.
+
+Two transitive revisions of a library must belong to the same repository
+and ancestry chain. The descendant wins and Suss recomputes the reachable
+graph. Choose a direct pin or an override for divergent revisions.
+
+Use `-Spath` for ordered paths, `-Stree` for dependencies, `-Strace` for
+selection decisions and `-Sdescribe` for the basis. `suss deps list` prints
+selected projects and revisions. `suss deps why example/lib` shows a
+requiring path and `suss deps find example.core` reports a namespace origin.
+These commands resolve the active graph. Add `--offline` before the command
+to disallow Git network access.
 
 ## Project compilation
 
