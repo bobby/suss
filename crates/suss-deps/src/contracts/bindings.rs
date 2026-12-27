@@ -7,6 +7,7 @@ use wit_parser::{Function, FunctionKind, Type, WorldItem};
 #[derive(Debug, Serialize)]
 pub struct Bindings {
     pub package: String,
+    pub contract_sha256: String,
     pub world: String,
     pub imports: BTreeMap<String, Declaration>,
     pub exports: BTreeMap<String, Declaration>,
@@ -157,9 +158,16 @@ impl Bindings {
             .package
             .map(|p| graph.packages[p].name.to_string())
             .unwrap_or_else(|| "component".into());
+        // Encode only resolved WIT declarations, never provider code. A
+        // printed type name alone misses changes within named payloads.
+        let pkg = world.package.ok_or("WIT world has no owning package")?;
+        let encoded = wit_component::encode(graph, pkg)
+            .map_err(|e| format!("cannot encode WIT declarations: {e:#}"))?;
+        let contract_sha256 = format!("{:x}", Sha256::digest(encoded));
         let mut seen = BTreeSet::new();
         let mut bindings = Self {
             package,
+            contract_sha256,
             world: world.name.clone(),
             imports: BTreeMap::new(),
             exports: BTreeMap::new(),
@@ -246,19 +254,23 @@ impl Bindings {
 
 impl Basis {
     pub fn binding_path(&self, name: &str) -> Result<PathBuf, String> {
-        self.contracts(true)?
-            .packages
-            .get(name)
-            .map(|p| p.path.clone())
+        self.package_paths(Some(name))?
+            .into_values()
+            .next()
             .ok_or_else(|| format!("unknown WIT package {name}"))
+    }
+
+    pub fn effective_worlds(&self) -> Result<Manifest, String> {
+        let mut worlds = declarations(&self.data, "suss/worlds")?;
+        worlds.extend(declarations(&self.args, "suss/worlds")?);
+        Ok(worlds)
     }
 
     /// Resolve the same package, renames and declaration paths used for
     /// compilation without instantiating or reading provider components.
     pub fn completions(&self, world: &str, prefix: &str) -> Result<Bindings, String> {
         let key = Value::keyword(world.trim_start_matches(':'));
-        let mut worlds = declarations(&self.data, "suss/worlds")?;
-        worlds.extend(declarations(&self.args, "suss/worlds")?);
+        let worlds = self.effective_worlds()?;
         let opts = map(
             worlds
                 .get(&key)
@@ -453,5 +465,34 @@ mod tests {
             bindings.imports["demo:calc/api@1.0.0#step"].var,
             "host.api/step"
         );
+    }
+    #[test]
+    fn freshness_tracks_nested_fields_but_not_implementation_code() {
+        let dir = tempfile::tempdir().unwrap();
+        let wit = dir.path().join("app.wit");
+        let out = dir.path().join("view.edn");
+        let source = "package demo:api; world app { record payload { n: u32 } import step: func(x: payload); }";
+        fs::write(&wit, source).unwrap();
+        let generate =
+            |path: &Path| Bindings::generate(path, None, "host", &BTreeMap::new()).unwrap();
+        generate(&wit).materialize(&out, false).unwrap();
+        fs::write(&wit, source.replace("u32", "u64")).unwrap();
+        assert!(
+            generate(&wit)
+                .materialize(&out, true)
+                .unwrap_err()
+                .contains("stale")
+        );
+        let component = dir.path().join("provider.wasm");
+        let render = |revision: u8| {
+            let mut bytes = super::super::tests::provider(
+                "package demo:api; world provider { export value: func() -> u32; }",
+            );
+            // A provider-specific custom section is not part of the contract.
+            bytes.extend_from_slice(&[0, 3, 1, b'x', revision]);
+            fs::write(&component, bytes).unwrap();
+            generate(&component).render().unwrap()
+        };
+        assert_eq!(render(1), render(2));
     }
 }

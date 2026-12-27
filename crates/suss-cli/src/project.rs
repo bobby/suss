@@ -314,6 +314,27 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         _ => (),
     }
     let project = Project::discover(&cwd, explicit.map(Path::new))?;
+    // Inspection and binding generation must work before the project has
+    // implementations for all exports, or a working provider installation.
+    if let (
+        Project::Edn(path),
+        Command::Deps(
+            action @ (crate::args::DependencyAction::Wit(_)
+            | crate::args::DependencyAction::Compose(_)),
+        ),
+    ) = (&project, &*cmd)
+    {
+        let basis = layered(
+            path.parent().ok_or("missing manifest directory")?,
+            Some(path),
+            flags,
+        )?;
+        if flags.locked {
+            basis.verify_lock()?;
+        }
+        inspect(&basis, action, flags.offline)?;
+        return Ok(Default::default());
+    }
     let (mut basis, config, _) = resolve(project, flags, None, false)?;
     if let Command::MainMode(args) = cmd {
         *cmd = main_mode(&basis, args)?;
