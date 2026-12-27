@@ -136,6 +136,9 @@ dispatch. Status 0 means all selected tests passed, 1 signals failures or
 errors and 2 indicates an empty selection. JUnit counts affected test
 cases. The console counts individual failed assertions and errors.
 
+For macro-heavy suites, supply an explicit budget such as
+`suss -A:test test --compile-fuel 1000000000`.
+
 Watch mode polls source contents and runs the selection in a fresh session
 after a change. This also removes deleted Vars. It currently reruns the
 whole selection. Restart it after changing manifests or aliases.
