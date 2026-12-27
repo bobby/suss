@@ -156,8 +156,12 @@ fn tree_shaking_keeps_command_effects_and_rejects_missing_roots() {
             .args(["compile", "--main", "app", "--src", ".", "-o", "app.wasm"])
             .args(flags).output().unwrap()
     };
-    let result = compile(&["--tree-shake"]);
+    let result = compile(&["--tree-shake", "--why-kept", "app/unused", "--why-kept", "lib/twice"]);
     assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
+    let report: serde_json::Value = serde_json::from_slice(&result.stderr).unwrap();
+    let defs = report["links"][0]["definitions"].as_array().unwrap();
+    assert!(defs.iter().any(|d| d["var"] == "app/unused" && d["reason"] == "removed"), "{defs:?}");
+    assert!(defs.iter().any(|d| d["var"] == "lib/twice" && d["reason"] != "removed"), "{defs:?}");
     let result = Command::new(env!("CARGO_BIN_EXE_suss"))
         .current_dir(dir.path()).args(["run", "app.wasm"]).output().unwrap();
     assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));

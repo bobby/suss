@@ -300,6 +300,8 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
                     return Err("--tree-shake conflicts with --no-tree-shake".into());
                 }
             }
+            Long("link-report") => { link.report.get_or_insert_default(); }
+            Long("why-kept") => { link.report.get_or_insert_default().queries.insert(parser.value()?.string()?); }
             Long("keep-var") => { link.keep_vars.insert(parser.value()?.string()?); }
             Long("keep-ns") => { link.keep_namespaces.insert(parser.value()?.string()?); }
             Long("target") => {
@@ -769,6 +771,8 @@ COMMANDS:
         --compile-fuel <N>   Set compilation and macro-expansion fuel (default 10000000); artifact execution is unchanged
         -O, --optimize       Merge the component's modules and optimize them with Binaryen 133 or later
                              (wasm-opt and wasm-merge, from SUSS_WASM_OPT or PATH); not yet with --main
+        --link-report        Print JSON retention paths and fragment sizes to stderr
+        --why-kept <NS/VAR>  Filter the report to a qualified Var (repeatable)
         --tree-shake         Link reachable Runtime definitions across namespaces
         --no-tree-shake      Disable source and core pruning
         --keep-var <NS/VAR>  Retain a Runtime Var and its dependencies (repeatable)

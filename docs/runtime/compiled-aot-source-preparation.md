@@ -213,3 +213,17 @@ This option does not specialize the low-level runtime or scheduler. It
 leaves incremental sessions, Macro execution and the shared bootstrap
 unchanged. Source declarations may still contribute namespace metadata even
 when their implementations are removed.
+
+Use `--link-report` to emit a JSON object on stderr after a successful build.
+Use repeated `--why-kept ns/name` to restrict the report to specific Vars.
+Queries do not load libraries or keep definitions. Either flag enables linking,
+conflicts with `--no-tree-shake` and bypasses the build cache so the compiler
+can trace the actual graph.
+
+Each entry in `links` reports pre-optimization bootstrap and source fragment
+bytes, mapped roots and publication decisions. Direct links and Var cells can
+have different decisions for the same name. A retained publication has one
+path from a root, with source byte ranges and the original unit and value
+indices. A removed publication has reason `removed`. A query without a matching
+publication has no definition entry. Bootstrap paths stop at the importing
+module boundary. Initializer roots include operations whose effects are unknown.

@@ -2,8 +2,10 @@
 //! initializer is sliced. A reachable closure retains every method, branch,
 //! nested closure and continuation, including targets of indirect calls.
 use super::*;
+mod trace;
 use crate::portable::hir::Nominal as N;
 use std::collections::{BTreeMap, BTreeSet};
+pub(crate) use trace::Trace;
 
 #[derive(Default)]
 pub(crate) struct Roots {
@@ -177,13 +179,18 @@ fn operations(f: &Function) -> impl Iterator<Item = &Operation> {
         .flat_map(|b| b.instructions.iter().map(|i| &i.operation))
 }
 
-pub(crate) fn retain(f: &mut Function, roots: &Roots) -> Result<(), Diagnostic> {
-    retain_units(&mut [f], roots)
+pub(crate) fn retain(
+    f: &mut Function,
+    roots: &Roots,
+    trace: Option<&mut Trace>,
+) -> Result<(), Diagnostic> {
+    retain_units(&mut [f], roots, trace)
 }
 
 pub(crate) fn retain_sources(
     functions: &mut [&mut Function],
     roots: &Roots,
+    trace: Option<&mut Trace>,
 ) -> Result<(), Diagnostic> {
     // The ordered loader drops each eval result. A trailing def must not
     // become an accidental root. Changes to effects are handled by index(),
@@ -206,10 +213,14 @@ pub(crate) fn retain_sources(
             }
         }
     }
-    retain_units(functions, roots)
+    retain_units(functions, roots, trace)
 }
 
-fn retain_units(functions: &mut [&mut Function], roots: &Roots) -> Result<(), Diagnostic> {
+fn retain_units(
+    functions: &mut [&mut Function],
+    roots: &Roots,
+    trace: Option<&mut Trace>,
+) -> Result<(), Diagnostic> {
     let mut graph = Graph::default();
     let mut defs = Vec::new();
     let mut live = Vec::new();
@@ -223,11 +234,19 @@ fn retain_units(functions: &mut [&mut Function], roots: &Roots) -> Result<(), Di
         live.push(vec![false; f.values.len()]);
     }
     graph.seed(roots);
+    let mut parents = trace.as_ref().map(|_| {
+        graph
+            .work
+            .iter()
+            .map(|&node| (node, None))
+            .collect::<HashMap<_, _>>()
+    });
     while let Some(node @ Node(unit, id)) = graph.work.pop() {
         if std::mem::replace(&mut live[unit][id.0], true) {
             continue;
         }
         let Some(op) = defs[unit][id.0] else { continue }; // block parameter
+        let start = graph.work.len();
         graph
             .work
             .extend(operands(op).iter().map(|v| Node(unit, *v)));
@@ -235,6 +254,14 @@ fn retain_units(functions: &mut [&mut Function], roots: &Roots) -> Result<(), Di
             graph.work.extend(writes);
         }
         graph.dependencies(op);
+        if let Some(parents) = &mut parents {
+            for child in &graph.work[start..] {
+                parents.entry(*child).or_insert(Some(node));
+            }
+        }
+    }
+    if let (Some(trace), Some(parents)) = (trace, parents) {
+        trace.record(functions, &defs, &parents, roots);
     }
     for (f, live) in functions.iter_mut().zip(live) {
         for block in &mut f.blocks {

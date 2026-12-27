@@ -100,7 +100,16 @@ fn cache_command(action: args::CacheAction) {
     }
 }
 
-fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
+fn run_command(mut flags: args::GlobalFlags, mut cmd: args::Command) {
+    let report = match &cmd {
+        args::Command::CompileFile { link, .. }
+        | args::Command::CompileNamespace { link, .. }
+        | args::Command::CompileProject { link, .. }
+        | args::Command::CompileMain { link, .. } => link.report.clone(),
+        _ => None,
+    };
+    // A cached final artifact does not contain a linker trace.
+    flags.no_cache |= report.is_some();
     if !matches!(cmd, args::Command::CompileProject { .. }) {
         configure_cache(&flags, None, std::path::Path::new("."));
     }
@@ -169,6 +178,9 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         }
         args::Command::Help => args::print_help(),
         args::Command::Version => println!("suss {}", env!("CARGO_PKG_VERSION")),
+    }
+    if let Some(report) = report {
+        eprintln!("{}", serde_json::json!({"links": report.take()}));
     }
 }
 

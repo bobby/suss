@@ -19,6 +19,7 @@ pub(crate) struct Unit {
 pub(super) fn emit_sources(
     sources: &mut [PreparedFragment],
     roots: &ir::world::Roots,
+    trace: Option<&mut ir::world::Trace>,
 ) -> Result<(), Diagnostic> {
     let mut functions = sources
         .iter_mut()
@@ -27,7 +28,7 @@ pub(super) fn emit_sources(
     if functions.is_empty() {
         return Ok(());
     }
-    ir::world::retain_sources(&mut functions, roots)?;
+    ir::world::retain_sources(&mut functions, roots, trace)?;
     for source in sources {
         let Some(unit) = source.pending.take() else {
             continue;
@@ -56,11 +57,46 @@ use std::collections::BTreeSet;
 
 /// AOT selection shared by file, namespace, project and command builds.
 /// Ordered sets ensure option order cannot affect initialization or cache keys.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default)]
 pub struct LinkOptions {
+    /// Collect per-link diagnostics. Shared by clones within one build.
+    pub report: Option<LinkReport>,
     pub tree_shake: Option<bool>,
     pub keep_vars: BTreeSet<String>,
     pub keep_namespaces: BTreeSet<String>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct LinkReport {
+    pub queries: BTreeSet<String>,
+    builds: std::sync::Arc<std::sync::Mutex<Vec<serde_json::Value>>>,
+}
+
+impl LinkReport {
+    pub fn take(&self) -> Vec<serde_json::Value> {
+        std::mem::take(&mut *self.builds.lock().unwrap())
+    }
+
+    pub(super) fn record(&self, mut trace: ir::world::Trace, fragments: &[PreparedFragment]) {
+        let queries = self
+            .queries
+            .iter()
+            .map(|q| {
+                let (ns, name) = q.split_once('/').unwrap();
+                format!("{}/{name}", canonical(ns))
+            })
+            .collect::<BTreeSet<_>>();
+        if !queries.is_empty() {
+            trace
+                .definitions
+                .retain(|d| d["var"].as_str().is_some_and(|v| queries.contains(v)));
+        }
+        let bytes: Vec<_> = fragments.iter().map(|f| f.wasm.len()).collect();
+        self.builds.lock().unwrap().push(serde_json::json!({
+            "exports":trace.exports, "queries":queries, "definitions":trace.definitions,
+            "bootstrap_bytes":bytes[0], "source_bytes":&bytes[1..], "sources": trace.paths
+        }));
+    }
 }
 
 fn canonical(ns: &str) -> &str {
@@ -69,8 +105,9 @@ fn canonical(ns: &str) -> &str {
 
 impl LinkOptions {
     pub fn enabled(&self) -> bool {
-        self.tree_shake
-            .unwrap_or(!self.keep_vars.is_empty() || !self.keep_namespaces.is_empty())
+        self.tree_shake.unwrap_or(
+            self.report.is_some() || !self.keep_vars.is_empty() || !self.keep_namespaces.is_empty(),
+        )
     }
 
     pub fn validate(&self) -> Result<(), String> {
@@ -79,13 +116,23 @@ impl LinkOptions {
         {
             return Err("--no-tree-shake conflicts with --keep-var and --keep-ns".into());
         }
+        if self.tree_shake == Some(false) && self.report.is_some() {
+            return Err("--no-tree-shake conflicts with --link-report and --why-kept".into());
+        }
         for namespace in &self.keep_namespaces {
             resolve::valid_namespace(namespace)
                 .map_err(|_| format!("Invalid --keep-ns {namespace:?}"))?;
         }
-        for var in &self.keep_vars {
-            let invalid =
-                || format!("Invalid --keep-var {var:?}, expected a qualified Runtime Var");
+        for var in self
+            .keep_vars
+            .iter()
+            .chain(self.report.iter().flat_map(|r| &r.queries))
+        {
+            let invalid = || {
+                format!(
+                    "Invalid --keep-var or --why-kept {var:?}, expected a qualified Runtime Var"
+                )
+            };
             let (ns, name) = var.split_once('/').ok_or_else(invalid)?;
             resolve::valid_namespace(ns).map_err(|_| invalid())?;
             if name.is_empty()
