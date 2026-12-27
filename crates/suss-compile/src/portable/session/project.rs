@@ -324,7 +324,7 @@ fn compile_project_typed_with_compile_fuel(
                 optimize_config: world_opt,
                 browser: world.browser,
                 prune_core,
-                link: link.clone(),
+                link: world.link.with_overrides(link),
                 ..Default::default()
             },
             world.wasi_imports,

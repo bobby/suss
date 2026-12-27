@@ -106,6 +106,22 @@ fn canonical(ns: &str) -> &str {
 }
 
 impl LinkOptions {
+    /// Explicit CLI disabling clears inherited roots. Otherwise flags add
+    /// roots, and an explicit request to link overrides a disabled default.
+    pub fn with_overrides(&self, flags: &Self) -> Self {
+        if flags.tree_shake == Some(false) {
+            return flags.clone();
+        }
+        let mut result = self.clone();
+        if flags.enabled() {
+            result.tree_shake = Some(true);
+        }
+        result.report = flags.report.clone();
+        result.keep_vars.extend(flags.keep_vars.iter().cloned());
+        result.keep_namespaces.extend(flags.keep_namespaces.iter().cloned());
+        result
+    }
+
     pub fn enabled(&self) -> bool {
         self.tree_shake.unwrap_or(
             self.report.is_some() || !self.keep_vars.is_empty() || !self.keep_namespaces.is_empty(),

@@ -327,9 +327,10 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
                 // --src/--src-path for source directories in namespace mode
                 src_paths.push(parser.value()?.string()?);
             }
-            Long("world") => {
-                // --world for world name in project mode
-                world_target = Some(parser.value()?.string()?);
+            Long("world" | "build") => {
+                if world_target.replace(parser.value()?.string()?).is_some() {
+                    return Err("Select one project --world or --build".into());
+                }
             }
             Long("compile-fuel") => compile_fuel = Some(parser.value()?.parse()?),
             Long("wit-world") => wit_world = Some(parser.value()?.string()?),
@@ -764,6 +765,7 @@ COMMANDS:
         --compile-fuel <N>   Set compilation and macro-expansion fuel
 
     compile - Project mode (reads deps.sus):
+        --build <NAME>       Select a named :suss/builds entry in deps.edn
         --world <NAME>       Compile specific world (e.g., :my-app/v1)
         -c, --config <FILE>  Config file path (default: nearest deps.edn or deps.sus)
 

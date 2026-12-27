@@ -111,7 +111,7 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                 Some(&path),
                 flags,
             )?;
-            let options = ["worlds", "build-dir", "optimize"]
+            let mut options: std::collections::BTreeMap<_, _> = ["worlds", "build-dir", "optimize"]
                 .into_iter()
                 .filter_map(|key| {
                     basis
@@ -120,6 +120,13 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                         .map(|v| (Value::keyword(key), v.clone()))
                 })
                 .collect();
+            if let Some(builds) = basis.data.get(&Value::keyword("suss/builds")) {
+                let worlds = options.remove(&Value::keyword("worlds"));
+                options.insert(
+                    Value::keyword("worlds"),
+                    named_builds(builds, worlds.as_ref())?,
+                );
+            }
             let text = edn::print(&Value::Map(options)).map_err(|e| e.to_string())?;
             let mut config = SussConfig::parse(&text, basis.project_root.clone())
                 .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -224,4 +231,65 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
         _ => (),
     }
     Ok(basis.paths())
+}
+
+/// A named component build can supply a complete world or inherit a WIT
+/// configuration. Only the named outputs are assembled when builds exist.
+fn named_builds(builds: &Value, worlds: Option<&Value>) -> Result<Value, String> {
+    let Value::Map(builds) = builds else {
+        return Err(":suss/builds must be a map".into());
+    };
+    let mut selected = std::collections::BTreeMap::new();
+    for (name, build) in builds {
+        let Value::Map(settings) = build else {
+            return Err("Each :suss/builds entry must be a map".into());
+        };
+        let mut settings = settings.clone();
+        if let Some(key) = settings.remove(&Value::keyword("world")) {
+            let Some(Value::Map(worlds)) = worlds else {
+                return Err("A build with :world requires :suss/worlds".into());
+            };
+            let Some(Value::Map(world)) = worlds.get(&key) else {
+                return Err(format!("Unknown build :world {key:?}"));
+            };
+            for (k, v) in world {
+                settings.entry(k.clone()).or_insert_with(|| v.clone());
+            }
+        }
+        selected.insert(name.clone(), Value::Map(settings));
+    }
+    Ok(Value::Map(selected))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tree_shaking_is_local_to_the_selected_build() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deps.edn");
+        std::fs::write(
+            &path,
+            r#"{:paths ["src"]
+            :suss/worlds {:api {:namespace app :wit "app.wit"}}
+            :suss/builds {:small {:world :api :output "small.wasm" :tree-shake true
+                                  :keep-vars [hooks/f hooks/f] :keep-namespaces #{plugins}}
+                          :full {:world :api :output "full.wasm" :tree-shake false}}}"#,
+        )
+        .unwrap();
+        let mut flags = GlobalFlags::default();
+        flags.repro = true;
+        let config = load_config(&path, &flags).unwrap();
+        let small = &config.worlds[":small"].link;
+        let full = &config.worlds[":full"].link;
+        assert_eq!(small.keep_vars.len(), 1);
+        assert!(small.keep_vars.contains("hooks/f"));
+        assert!(small.keep_namespaces.contains("plugins"));
+        assert!(small.enabled());
+        assert!(!full.enabled());
+        assert!(full.keep_vars.is_empty());
+        assert!(full.with_overrides(small).enabled());
+        assert!(small.with_overrides(full).keep_vars.is_empty());
+    }
 }
