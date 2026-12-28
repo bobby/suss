@@ -510,7 +510,7 @@ fn interchange_example_links_typed_providers_and_rejects_bad_ones() {
         (&["-A:wrong", "basis"][..], "u64"),
         (
             &["-Sdeps", delegating, "compose", "target/client.wasm", "--build", "denied", "--plan"],
-            "step",
+            "missing provider",
         ),
     ] {
         let output = run(args);
