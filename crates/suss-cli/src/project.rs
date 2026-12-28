@@ -277,7 +277,18 @@ pub fn load_config(
     let project = Project::discover(Path::new("."), Some(path))?;
     let (basis, config, selected) = resolve(project, flags, build, world.is_none())?;
     let config = config.ok_or("missing project configuration")?;
-    let resolution = format!("{}:{selected:?}", resolution_key(&basis)?);
+    // A registry tag can select new WIT without changing deps.edn. Its path
+    // names the verified content, so include it in the build identity.
+    let contracts = config
+        .worlds
+        .keys()
+        .map(|world| config.wit_path(world).map(|path| (world, path)))
+        .collect::<Result<std::collections::BTreeMap<_, _>, _>>()
+        .map_err(|e| e.to_string())?;
+    let resolution = format!(
+        "{}:{selected:?}:{contracts:?}",
+        resolution_key(&basis)?
+    );
     if let Some(name) = &selected {
         for world in config.worlds.keys() {
             let output = config.output_path(world).map_err(|e| e.to_string())?;
