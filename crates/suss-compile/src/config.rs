@@ -56,7 +56,9 @@ pub struct WorldConfig {
     /// Path to the WIT file (relative to base_dir)
     pub wit: PathBuf,
     /// Output path for compiled component (relative to base_dir)
-    pub output: PathBuf,
+    /// Required to write the component. A deps.edn world can leave it to the
+    /// named builds that inherit the world.
+    pub output: Option<PathBuf>,
     /// Explicit entry namespace; absent retains gen-world source discovery.
     pub namespace: Option<String>,
     /// Selected world within the resolved WIT package graph.
@@ -352,8 +354,7 @@ impl SussConfig {
             link,
             browser,
             wit: wit.ok_or_else(|| CompileError::Config("World config missing :wit".into()))?,
-            output: output
-                .ok_or_else(|| CompileError::Config("World config missing :output".into()))?,
+            output,
             namespace,
             wit_world,
             exports,
@@ -424,7 +425,10 @@ impl SussConfig {
             .worlds
             .get(world_name)
             .ok_or_else(|| CompileError::Config(format!("World '{}' not found", world_name)))?;
-        Ok(self.base_dir.join(&world.output))
+        let output = world.output.as_ref().ok_or_else(|| {
+            CompileError::Config(format!("World config missing :output for {world_name}"))
+        })?;
+        Ok(self.base_dir.join(output))
     }
 }
 
@@ -446,7 +450,7 @@ mod tests {
 
         let world = &config.worlds[":my-app/v1"];
         assert_eq!(world.wit, PathBuf::from("wit/my-app.wit"));
-        assert_eq!(world.output, PathBuf::from("target/my-app.wasm"));
+        assert_eq!(world.output, Some(PathBuf::from("target/my-app.wasm")));
     }
 
     #[test]
