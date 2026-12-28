@@ -3,6 +3,8 @@
 //! Uses WASM compilation + wasmtime for all expression evaluation.
 
 mod args;
+mod project;
+use std::path::PathBuf;
 #[cfg(not(target_family = "wasm"))]
 mod browser;
 mod component;
@@ -98,11 +100,17 @@ fn cache_command(action: args::CacheAction) {
     }
 }
 
-fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
+fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
     if !matches!(cmd, args::Command::CompileProject { .. }) {
         configure_cache(&flags, None, std::path::Path::new("."));
     }
+    let paths = project::prepare(&flags, &mut cmd).unwrap_or_else(|e| {
+        eprintln!("Error loading config: {e}");
+        std::process::exit(1)
+    });
     match cmd {
+        args::Command::Basis { .. } => (),
+        args::Command::MainMode(_) => unreachable!("resolved during project preparation"),
         args::Command::Doctor => {
             if let Err(error) = component::doctor::check() {
                 eprintln!("Host check failed: {error:#}");
@@ -110,25 +118,25 @@ fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
             }
         }
         args::Command::Repl { fuel, compile_fuel } => {
-            run_repl(fuel, compile_fuel, flags.expansion_fuel);
+            run_repl(paths, fuel, compile_fuel, flags.expansion_fuel);
         }
         args::Command::Eval { expr, fuel, compile_fuel } => {
-            run_eval(&expr, fuel, compile_fuel);
+            run_eval(paths, &expr, fuel, compile_fuel);
         }
         args::Command::RunFile { path, fuel, compile_fuel } => {
-            run_file(&path, fuel, compile_fuel);
+            run_file(paths, &path, fuel, compile_fuel);
         }
-        args::Command::CompileFile { browser, source, world_wit, wit_world, src_paths, exports, imports, output, optimize, compile_fuel } => {
-            compile_source(browser, Some(&source), None, &world_wit, wit_world.as_deref(), &src_paths, &exports, &imports, &output, optimize, compile_fuel);
+        args::Command::CompileFile { browser, source, world_wit, wit_world, src_paths: _, exports, imports, output, optimize, compile_fuel } => {
+            compile_source(browser, Some(&source), None, &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
         }
         args::Command::Main { namespace, args } => {
-            let wasm = build_main(&flags, None, &namespace, &[], None);
+            let wasm = build_main(None, &namespace, &paths, None);
             component::run_main(&namespace, &wasm, &args);
         }
         args::Command::CompileMain {
             source,
             namespace,
-            src_paths,
+            src_paths: _,
             output,
             optimize,
             compile_fuel,
@@ -137,7 +145,7 @@ fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
                 eprintln!("Compilation error: --optimize doesn't support --main command components yet");
                 std::process::exit(1);
             }
-            let wasm = build_main(&flags, source.as_deref(), &namespace, &src_paths, compile_fuel);
+            let wasm = build_main(source.as_deref(), &namespace, &paths, compile_fuel);
             if let Err(e) = build_cache::write_output(std::path::Path::new(&output), &wasm) {
                 eprintln!("Error writing output file '{output}': {e}");
                 std::process::exit(1);
@@ -145,15 +153,15 @@ fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
             println!("Compiled {} -> {output} ({} bytes)", source.as_ref().unwrap_or(&namespace), wasm.len());
             println!("Run with: suss run {output}");
         }
-        args::Command::CompileNamespace { browser, namespace, src_paths, world_wit, wit_world, exports, imports, output, optimize, compile_fuel } => {
-            compile_source(browser, None, Some(&namespace), &world_wit, wit_world.as_deref(), &src_paths, &exports, &imports, &output, optimize, compile_fuel);
+        args::Command::CompileNamespace { browser, namespace, src_paths: _, world_wit, wit_world, exports, imports, output, optimize, compile_fuel } => {
+            compile_source(browser, None, Some(&namespace), &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
         }
         args::Command::CompileProject { browser, world, config_path, optimize, compile_fuel, check } => {
             compile_project(browser, &flags, world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
         }
         args::Command::Cache { action } => cache_command(action),
-        args::Command::Analyze { file, namespace, src_paths, emit, pretty, compile_fuel } => {
-            analyze_command(file.as_deref(), namespace.as_deref(), &src_paths, emit, pretty, compile_fuel);
+        args::Command::Analyze { file, namespace, src_paths: _, emit, pretty, compile_fuel } => {
+            analyze_command(file.as_deref(), namespace.as_deref(), &paths, emit, pretty, compile_fuel);
         }
         args::Command::Run { component_path, invoke, command_mode, args, grants, http, optimize } => {
             component::run(&component_path, &invoke, command_mode, &args, &grants, http.as_ref(), optimize);
@@ -167,19 +175,18 @@ fn run_command(flags: args::GlobalFlags, cmd: args::Command) {
 fn analyze_command(
     file: Option<&str>,
     namespace: Option<&str>,
-    src_paths: &[String],
+    paths: &[PathBuf],
     emit: args::AnalyzeEmit,
     pretty: bool,
     compile_fuel: Option<u64>,
 ) {
-    use std::path::{Path, PathBuf};
+    use std::path::Path;
     use suss_compile::portable_analyze::{Emit, analyze};
     let emit = match emit {
         args::AnalyzeEmit::Forms => Emit::Forms,
         args::AnalyzeEmit::Hir => Emit::Hir,
     };
-    let paths: Vec<PathBuf> = src_paths.iter().map(PathBuf::from).collect();
-    let document = analyze(file.map(Path::new), namespace, &paths, emit, compile_fuel).and_then(|value| {
+    let document = analyze(file.map(Path::new), namespace, paths, emit, compile_fuel).and_then(|value| {
         let printed = if pretty {
             suss_reader::edn::print_pretty(&value)
         } else {
@@ -197,8 +204,8 @@ fn analyze_command(
 }
 
 /// Evaluate a single expression using WASM compilation and wasmtime
-fn run_eval(expr: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
-    match run_eval_compiled(expr, None, fuel, compile_fuel) {
+fn run_eval(paths: Vec<PathBuf>, expr: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
+    match run_eval_compiled(paths, expr, None, fuel, compile_fuel) {
         Ok(()) => {}
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -209,13 +216,14 @@ fn run_eval(expr: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
 
 /// Execute native source with the same isolated compiled phases as the REPL.
 fn run_eval_compiled(
+    paths: Vec<PathBuf>,
     source: &str,
     path: Option<std::path::PathBuf>,
     fuel: Option<u64>,
     compile_fuel: Option<u64>,
 ) -> Result<(), String> {
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
-    let mut runtime = Session::new_repl().map_err(|error| error.to_string())?;
+    let mut runtime = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).map_err(|error| error.to_string())?;
     runtime.inherit_stdout().map_err(|error| error.to_string())?;
     let mut macros = CompiledMacros::new().map_err(|error| error.to_string())?;
     if let Some(limit) = fuel {
@@ -236,7 +244,7 @@ fn run_eval_compiled(
 }
 
 /// Run a Suss file using WASM compilation
-fn run_file(path: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
+fn run_file(paths: Vec<PathBuf>, path: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
     let contents = match suss_compile::portable::memory::read_source(std::path::Path::new(path)) {
         Ok(c) => c,
         Err(e) => {
@@ -246,7 +254,7 @@ fn run_file(path: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
     };
 
     // Each source form imports the same persistent runtime and compiled macro phase.
-    if let Err(e) = run_eval_compiled(&contents, Some(std::path::PathBuf::from(path)), fuel, compile_fuel) {
+    if let Err(e) = run_eval_compiled(paths, &contents, Some(std::path::PathBuf::from(path)), fuel, compile_fuel) {
         eprintln!("Error: {}", e);
         std::process::exit(1);
     }
@@ -259,7 +267,7 @@ fn compile_source(
     namespace: Option<&str>,
     wit_path: &str,
     wit_world: Option<&str>,
-    source_paths: &[String],
+    source_paths: &[PathBuf],
     exports: &[String],
     imports: &[String],
     output_path: &str,
@@ -268,7 +276,6 @@ fn compile_source(
 ) {
     #[cfg(not(target_family = "wasm"))]
     let result = (|| -> Result<Vec<u8>, String> {
-        use std::path::{Path, PathBuf};
         use suss_reader::Symbol;
         let parse_mappings = |values: &[String], direction: &str| values
             .iter()
@@ -311,7 +318,6 @@ fn compile_source(
             ("browser", browser.to_string()),
             ("prune-core", format!("{prune_core:?}")),
         ]);
-        let source_paths = source_paths.iter().map(PathBuf::from).collect::<Vec<_>>();
         let options = suss_cli::portable_aot::AotOptions {
             exports: mappings,
             imports: host_mappings,
@@ -324,7 +330,7 @@ fn compile_source(
             ..Default::default()
         };
         let (mut outputs, _) = build_cache::builds::reuse_or_build(&request, || {
-            compile_one(namespace, source_path, wit_path, wit_world, &source_paths, &options)
+            compile_one(namespace, source_path, wit_path, wit_world, source_paths, &options)
                 .map(|wasm| std::collections::BTreeMap::from([("component".to_owned(), wasm)]))
         })?;
         outputs.remove("component").ok_or_else(|| "Cached build lacks its component".to_owned())
@@ -388,32 +394,17 @@ fn compile_source(
 
 /// Direct and on-disk commands share resolution, compilation and cache keys.
 fn build_main(
-    flags: &args::GlobalFlags,
     source: Option<&str>,
     namespace: &str,
-    roots: &[String],
+    paths: &[PathBuf],
     compile_fuel: Option<u64>,
 ) -> Vec<u8> {
     #[cfg(not(target_family = "wasm"))]
     let result = (|| -> Result<Vec<u8>, String> {
-        use std::path::{Path, PathBuf};
-        let config_path = Path::new("deps.sus");
-        let paths = if source.is_some() || !roots.is_empty() {
-            roots.iter().map(PathBuf::from).collect()
-        } else if config_path.try_exists().map_err(|e| e.to_string())? {
-            let config = suss_compile::SussConfig::load(config_path).map_err(|e| e.to_string())?;
-            if !config.deps.is_empty() {
-                return Err("Published project dependency loading remains unimplemented; project :deps cannot be ignored".into());
-            }
-            configure_cache(flags, config.build_dir, &config.base_dir);
-            config.src_paths
-        } else {
-            vec![PathBuf::from("src")]
-        };
         // Resolve on every invocation so a newly ambiguous entry cannot hit a previous build.
         let path = match source {
             Some(path) => PathBuf::from(path),
-            None => suss_compile::portable::resolve::locate_source(namespace, &paths, 0..0)
+            None => suss_compile::portable::resolve::locate_source(namespace, paths, 0..0)
                 .map_err(|e| e.message)?,
         };
         let request = compile_request(&[
@@ -425,7 +416,7 @@ fn build_main(
         ]);
         let (mut outputs, _) = build_cache::builds::reuse_or_build(&request, || {
             suss_cli::portable_aot::compile_main_with_compile_fuel(
-                &path, namespace, &paths, compile_fuel,
+                &path, namespace, paths, compile_fuel,
             )
             .map(|wasm| std::collections::BTreeMap::from([("component".to_owned(), wasm)]))
         })?;
@@ -457,13 +448,13 @@ fn compile_project(
     let config_path = config_path.unwrap_or("deps.sus");
 
     let load = || {
-        let mut config = suss_compile::SussConfig::load(Path::new(config_path))?;
+        let mut config = project::load_config(Path::new(config_path), flags)?;
         if browser {
             for world in config.worlds.values_mut() {
                 world.browser = true;
             }
         }
-        Ok::<_, suss_compile::CompileError>(config)
+        Ok::<_, String>(config)
     };
     let config = match load() {
         Ok(cfg) => cfg,
@@ -532,6 +523,8 @@ fn compile_project(
         let request = compile_request(&[
             ("mode", "project".into()),
             ("config", config_path.into()),
+            ("basis", project::cache_key(flags)),
+            ("roots", format!("{:?}", config.src_paths)),
             ("world", format!("{world:?}")),
             ("compile-fuel", format!("{compile_fuel:?}")),
             ("optimize", opt_key),
@@ -707,11 +700,11 @@ fn repl_fuel_limits(fuel: Option<u64>, compile_fuel: Option<u64>) -> (u64, u64) 
 
 /// Run each input in the same Store using independently compiled fragments.
 #[cfg(unix)]
-fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option<u64>) {
+fn run_repl(paths: Vec<PathBuf>, fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option<u64>) {
     use std::{io::{self, IsTerminal}, os::fd::AsFd};
     use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-        let mut session = Session::new_repl()?;
+        let mut session = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() })?;
         session.inherit_stdout()?;
         let mut macros = CompiledMacros::new()?;
         macros.set_repl_expansion_fuel(expansion_fuel);
@@ -743,11 +736,11 @@ fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option
 }
 
 #[cfg(not(unix))]
-fn run_repl(fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option<u64>) {
+fn run_repl(paths: Vec<PathBuf>, fuel: Option<u64>, compile_fuel: Option<u64>, expansion_fuel: Option<u64>) {
     use std::io::{self, BufRead, IsTerminal};
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
 
-    let mut session = match Session::new_repl().and_then(|mut session| { session.inherit_stdout()?; Ok(session) }) {
+    let mut session = match Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).and_then(|mut session| { session.inherit_stdout()?; Ok(session) }) {
         Ok(session) => session,
         Err(error) => {
             eprintln!("Error: {error}");

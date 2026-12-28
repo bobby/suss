@@ -13,9 +13,9 @@ Precedence, highest first:
    the command, as in `suss --build-dir out/suss compile ...`.
 2. `SUSS_NO_CACHE=1` disables caching. Otherwise `SUSS_BUILD_DIR=<DIR>` selects a
    directory.
-3. In project mode, `:build-dir "<DIR>"` in `deps.sus`. It resolves relative to
-   the directory containing `deps.sus`, as `:src-paths` do.
-4. `target/suss` beside the nearest `deps.sus` at or above the project
+3. For source commands, `:suss/build-dir` in `deps.edn` or `:build-dir` in
+   `deps.sus`, relative to the manifest directory.
+4. `target/suss` beside the nearest `deps.edn` or `deps.sus` at or above the project
    directory, or the working directory outside project mode.
 5. The user cache directory: `$XDG_CACHE_HOME/suss`, else `~/.cache/suss`. On
    macOS it is `~/Library/Caches/suss`; on Windows, `%LOCALAPPDATA%\suss`.

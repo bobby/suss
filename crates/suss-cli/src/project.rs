@@ -1,0 +1,227 @@
+//! Adapt one native basis to the CLI and existing project compiler.
+use crate::args::{Command, GlobalFlags};
+use std::path::{Path, PathBuf};
+use suss_compile::SussConfig;
+use suss_deps::{Basis, Project};
+use suss_reader::edn::{self, Value};
+
+use suss_compile::build_cache::inputs;
+use suss_deps::{Layers, Manifest};
+
+fn read_layer(path: &Path) -> Result<Manifest, String> {
+    let source = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    inputs::file(path, source.as_bytes());
+    suss_deps::parse(&source).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn user_paths(flags: &GlobalFlags) -> Vec<PathBuf> {
+    if flags.repro {
+        return Vec::new();
+    }
+    let Some(home) = std::env::home_dir() else {
+        return Vec::new();
+    };
+    let mut paths = vec![];
+    if flags.clojure_user {
+        paths.push(home.join(".clojure/deps.edn"));
+    }
+    paths.push(home.join(".suss/deps.edn"));
+    paths
+}
+
+pub fn cache_key(flags: &GlobalFlags) -> String {
+    use sha2::{Digest, Sha256};
+    let key = format!("{:?}", (&flags.aliases, &flags.extra, user_paths(flags)));
+    format!("{:x}", Sha256::digest(key.as_bytes()))
+}
+
+fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags) -> Result<Basis, String> {
+    let mut layers = Layers::default();
+    for path in user_paths(flags) {
+        inputs::probe(&path);
+        if path
+            .try_exists()
+            .map_err(|e| format!("{}: {e}", path.display()))?
+        {
+            layers.user.push(read_layer(&path)?);
+        }
+    }
+    if let Some(path) = manifest {
+        layers.project = read_layer(path)?;
+    }
+    if let Some(extra) = &flags.extra {
+        layers.extra = if extra.trim_start().starts_with('{') {
+            suss_deps::parse(extra).map_err(|e| format!("-Sdeps: {e}"))?
+        } else {
+            read_layer(Path::new(extra))?
+        };
+    }
+    let selected = flags
+        .aliases
+        .iter()
+        .map(|a| Value::keyword(a))
+        .collect::<Vec<_>>();
+    let (basis, warnings) = Basis::from_layers(base, manifest, layers, &selected)
+        .map_err(|e| format!("{}: {e}", manifest.unwrap_or(base).display()))?;
+    for (path, source) in &basis.graph.inputs {
+        inputs::file(path, source.as_bytes());
+    }
+    for message in warnings {
+        eprintln!("Warning: {message}")
+    }
+    Ok(basis)
+}
+
+fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
+    let mut args = vec![];
+    if let Some(opts) = basis.args.get(&Value::keyword("main-opts")) {
+        let Value::Vector(opts) = opts else {
+            return Err(":main-opts must be a vector of strings".into());
+        };
+        for arg in opts {
+            let Value::String(s) = arg else {
+                return Err(":main-opts must contain strings".into());
+            };
+            args.push(s.clone());
+        }
+    }
+    args.extend_from_slice(tail);
+    let (flags, cmd) = crate::args::parse_invocation(lexopt::Parser::from_args(args))
+        .map_err(|e| e.to_string())?;
+    if flags != GlobalFlags::default()
+        || !matches!(
+            cmd,
+            Command::Main { .. }
+                | Command::Eval { .. }
+                | Command::Repl { .. }
+                | Command::RunFile { .. }
+        )
+    {
+        return Err("-M expects -m, -e, a script or a REPL invocation".into());
+    }
+    Ok(cmd)
+}
+
+fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussConfig>), String> {
+    match project {
+        Project::Defaults(base) => Ok((layered(&base, None, flags)?, None)),
+        Project::Edn(path) => {
+            let basis = layered(
+                path.parent().ok_or("missing manifest directory")?,
+                Some(&path),
+                flags,
+            )?;
+            let options = ["worlds", "build-dir", "optimize"]
+                .into_iter()
+                .filter_map(|key| {
+                    basis
+                        .data
+                        .get(&Value::keyword(&format!("suss/{key}")))
+                        .map(|v| (Value::keyword(key), v.clone()))
+                })
+                .collect();
+            let text = edn::print(&Value::Map(options)).map_err(|e| e.to_string())?;
+            let mut config = SussConfig::parse(&text, basis.project_root.clone())
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+            config.src_paths = basis.paths();
+            config.discovery_paths = Some(
+                basis
+                    .roots
+                    .iter()
+                    .filter(|root| root.library.is_none())
+                    .map(|root| root.path.clone())
+                    .collect(),
+            );
+            Ok((basis, Some(config)))
+        }
+        Project::Legacy(path) => {
+            if !flags.aliases.is_empty() || flags.extra.is_some() || flags.clojure_user {
+                return Err("Clojure configuration layers require deps.edn instead of a legacy deps.sus project".into());
+            }
+            let config = SussConfig::load(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            if !config.deps.is_empty() {
+                return Err("Published project dependency loading remains unimplemented; project :deps cannot be ignored".into());
+            }
+            let basis = Basis::project(&config.base_dir, Some(&path), config.src_paths.clone())?;
+            Ok((basis, Some(config)))
+        }
+    }
+}
+
+pub fn load_config(path: &Path, flags: &GlobalFlags) -> Result<SussConfig, String> {
+    let project = Project::discover(Path::new("."), Some(path))?;
+    resolve(project, flags)?
+        .1
+        .ok_or("missing project configuration".into())
+}
+
+pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, String> {
+    let explicit = flags.config.as_deref();
+    let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
+    match cmd {
+        Command::CompileProject { config_path, .. } => {
+            if explicit.is_some() && config_path.is_some() {
+                return Err("project configuration specified twice".into());
+            }
+            let project =
+                Project::discover(&cwd, config_path.as_deref().or(explicit).map(Path::new))?;
+            let path = match project {
+                Project::Edn(p) | Project::Legacy(p) => p,
+                Project::Defaults(_) => return Err("No deps.edn or deps.sus project found".into()),
+            };
+            *config_path = Some(
+                path.into_os_string()
+                    .into_string()
+                    .map_err(|_| "non-UTF8 project path")?,
+            );
+            return Ok(vec![]);
+        }
+        Command::Help
+        | Command::Version
+        | Command::Doctor
+        | Command::Run { .. }
+        | Command::Cache { .. } => return Ok(vec![]),
+        _ => (),
+    }
+    let project = Project::discover(&cwd, explicit.map(Path::new))?;
+    let (mut basis, config) = resolve(project, flags)?;
+    if let Command::MainMode(args) = cmd {
+        *cmd = main_mode(&basis, args)?;
+    }
+    super::configure_cache(flags, config.and_then(|c| c.build_dir), &basis.project_root);
+    match cmd {
+        Command::Analyze { src_paths, .. }
+        | Command::CompileMain { src_paths, .. }
+        | Command::CompileNamespace { src_paths, .. }
+        | Command::CompileFile { src_paths, .. } => {
+            if !src_paths.is_empty() {
+                basis.replace_paths(src_paths.iter().map(|s| cwd.join(s)).collect())?;
+            }
+        }
+        Command::Basis {
+            json,
+            namespace,
+            resource,
+        } => {
+            let source = namespace
+                .as_ref()
+                .map(|ns| {
+                    let located = suss_compile::portable::resolve::locate_source_with_root(
+                        ns,
+                        &basis.paths(),
+                        0..0,
+                    )
+                    .map_err(|e| e.message)?;
+                    basis.origin_at(located.root_index, &located.relative_path)
+                })
+                .transpose()?;
+            let source = match resource {
+                Some(name) => Some(basis.resource(Path::new(name))?),
+                None => source,
+            };
+            println!("{}", basis.render(source.as_ref(), *json)?);
+        }
+        _ => (),
+    }
+    Ok(basis.paths())
+}

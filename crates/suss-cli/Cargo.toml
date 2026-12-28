@@ -10,6 +10,7 @@ name = "suss"
 path = "src/main.rs"
 
 [dependencies]
+suss-deps = { path = "../suss-deps" }
 suss-reader = { path = "../suss-reader" }
 suss-compile = { path = "../suss-compile" }
 ariadne = { workspace = true }

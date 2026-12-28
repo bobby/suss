@@ -544,3 +544,296 @@ fn check_project_validates_mappings_without_running_initializers_or_writing_outp
     );
     assert!(!root.join("project/bad.wasm").exists());
 }
+
+#[test]
+fn project_basis_is_shared_across_commands_from_nested_directories() {
+    use std::{fs, io::Write, process::Stdio};
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let nested = root.join("work/nested");
+    fs::create_dir_all(&nested).unwrap();
+    for (dir, value) in [("first", 41), ("second", 42)] {
+        fs::create_dir(root.join(dir)).unwrap();
+        fs::write(
+            root.join(dir).join("dep.cljc"),
+            format!("(ns dep) (def answer #?(:clj 0 :suss {value}))"),
+        )
+        .unwrap();
+    }
+    fs::create_dir(root.join("app")).unwrap();
+    fs::write(
+        root.join("app/main.sus"),
+        "(ns main (:require [dep :as d])) (defn answer [] d/answer)",
+    )
+    .unwrap();
+    fs::write(
+        root.join("app/entry.sus"),
+        "(ns entry (:require [dep :as d])) (defn -main [] (wasi.cli/exit-with-code d/answer))",
+    )
+    .unwrap();
+    fs::write(
+        root.join("api.wit"),
+        "package example:app; world api { export answer: func() -> u32; }",
+    )
+    .unwrap();
+    let manifest = |dir: &str| {
+        fs::write(
+            root.join("deps.edn"),
+            r#"{:paths ["app" "DIR" "./DIR" "missing"]
+          :suss/worlds {:api {:namespace main :wit "api.wit" :output "app.wasm"
+                              :exports {"answer" main/answer}}}}"#
+                .replace("DIR", dir),
+        )
+        .unwrap();
+    };
+    manifest("first");
+    #[cfg(unix)]
+    {
+        fs::rename(root.join("deps.edn"), root.join("manifest")).unwrap();
+        std::os::unix::fs::symlink("manifest", root.join("deps.edn")).unwrap();
+    }
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(&nested)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let ok = |args: &[&str]| {
+        let out = cli(args);
+        success(&out);
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let inspect = ["basis", "--format", "json", "-n", "dep"];
+    let first = ok(&inspect);
+    let at_root = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(root)
+        .args(inspect)
+        .output()
+        .unwrap();
+    assert_eq!(at_root.stdout, first.as_bytes());
+    let report: serde_json::Value = serde_json::from_str(&first).unwrap();
+    assert_eq!(report["source"]["relative-path"], "dep.cljc");
+    assert_eq!(report["roots"].as_array().unwrap().len(), 3);
+    let expr = "(require '[dep :as d])\nd/answer\n";
+    fs::write(nested.join("script.sus"), expr).unwrap();
+    for args in [&["-e", expr][..], &["script.sus"]] {
+        assert_eq!(ok(args).trim(), "41");
+    }
+    let mut repl = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(&nested)
+        .arg("repl")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    repl.stdin
+        .take()
+        .unwrap()
+        .write_all(expr.as_bytes())
+        .unwrap();
+    let out = repl.wait_with_output().unwrap();
+    success(&out);
+    assert!(
+        String::from_utf8_lossy(&out.stdout).ends_with("41\n"),
+        "{out:?}"
+    );
+    assert!(ok(&["analyze", "-n", "dep", "--emit", "forms"]).contains("41"));
+    assert!(
+        ok(&[
+            "analyze",
+            "-n",
+            "dep",
+            "--src",
+            "../../second",
+            "--emit",
+            "forms"
+        ])
+        .contains("42")
+    );
+    assert_eq!(cli(&["-m", "entry"]).status.code(), Some(41));
+    ok(&["check"]);
+    ok(&["compile"]);
+    let invoke = ["run", "../../app.wasm", "--invoke", "answer"];
+    assert_eq!(ok(&invoke).trim(), "41");
+    manifest("second");
+    assert_ne!(ok(&inspect), first);
+    ok(&["compile"]);
+    assert_eq!(ok(&invoke).trim(), "42");
+    manifest("first");
+    fs::write(root.join("app/dep.sus"), "(ns dep)").unwrap();
+    assert!(!cli(&inspect).status.success());
+    assert!(!cli(&["compile"]).status.success());
+}
+
+#[test]
+fn project_basis_layers_user_extra_and_selected_aliases() {
+    use std::fs;
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path().canonicalize().unwrap();
+    for (name, contents) in [
+        (".clojure", r#"{:aliases {:dev {:extra-paths ["clj"]}}}"#),
+        (".suss", r#"{:aliases {:dev {:main-opts ["-e" "17"]}}}"#),
+    ] {
+        fs::create_dir(root.join(name)).unwrap();
+        fs::write(root.join(name).join("deps.edn"), contents).unwrap();
+    }
+    fs::write(
+        root.join("deps.edn"),
+        r#"{:paths ["app"]
+        :aliases {:test {:extra-paths ["test"] :jvm-opts ["-Xmx1g"]}
+                  :unused {:extra-deps {demo/lib {:mvn/version "1"}}}}}"#,
+    )
+    .unwrap();
+    fs::write(root.join("more.edn"), r#"{:paths ["extra"]}"#).unwrap();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(&root)
+            .env("HOME", &root)
+            .env("USERPROFILE", &root)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let roots = |args: &[&str]| {
+        let out = cli(args);
+        success(&out);
+        let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        report["roots"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| {
+                Path::new(r["path"].as_str().unwrap())
+                    .strip_prefix(&root)
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        roots(&[
+            "--clojure-user",
+            "-Sdeps",
+            "more.edn",
+            "-A:dev:test",
+            "basis",
+            "--format",
+            "json"
+        ]),
+        ["clj", "test", "extra"].map(std::path::PathBuf::from)
+    );
+    assert_eq!(
+        roots(&[
+            "--clojure-user",
+            "-Srepro",
+            "-A:dev:test",
+            "basis",
+            "--format",
+            "json"
+        ]),
+        ["test", "app"].map(std::path::PathBuf::from)
+    );
+    let out = cli(&["-M:dev"]);
+    success(&out);
+    assert_eq!(out.stdout, b"17\n");
+    let out = cli(&[
+        "-Sdeps",
+        r#"{:aliases {:dev {:main-opts ["-e" "23"]}}}"#,
+        "-M:dev",
+    ]);
+    success(&out);
+    assert_eq!(out.stdout, b"23\n");
+    let out = cli(&["-A:test:missing", "basis"]);
+    success(&out);
+    let warnings = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        warnings.contains(":missing") && warnings.contains(":jvm-opts"),
+        "{warnings}"
+    );
+    let out = cli(&["-A:unused", "basis"]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("demo/lib"));
+}
+
+#[test]
+fn project_basis_local_transitive_source_resource_macro_and_cache() {
+    use std::fs;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    for dir in ["app", "middle/src", "leaf/src", "leaf/resources"] {
+        fs::create_dir_all(root.join(dir)).unwrap();
+    }
+    for (name, source) in [
+        (
+            "deps.edn",
+            r#"{:paths ["." "app"] :deps {demo/middle {:local/root "middle"}}
+         :suss/worlds {:api {:wit "api.wit" :output "app.wasm" :exports {"answer" app/answer}}}}"#,
+        ),
+        (
+            "api.wit",
+            "package example:app; world api { export answer: func() -> u32; }",
+        ),
+        (
+            "app/app.cljc",
+            "(ns app (gen-world :api) (:require [middle :as m])) (defn answer [] m/value)",
+        ),
+        (
+            "middle/deps.edn",
+            r#"{:deps {demo/leaf {:local/root "../leaf"}}}"#,
+        ),
+        (
+            "middle/src/middle.cljc",
+            "(ns middle (:require [leaf :as l]) (:require-macros [tools :refer [twice]])) (def value (twice l/value))",
+        ),
+        (
+            "leaf/deps.edn",
+            r#"{:paths ["src" "resources"] :aliases {:dev {:extra-paths ["missing"]}}}"#,
+        ),
+        (
+            "leaf/src/tools.cljc",
+            "(ns tools) (defmacro twice [x] `(+ ~x ~x))",
+        ),
+        (
+            "leaf/src/unreachable.cljc",
+            "(ns unreachable (gen-world :api)) (throw 17)",
+        ),
+        ("leaf/resources/marker.txt", "portable"),
+    ] {
+        fs::write(root.join(name), source).unwrap();
+    }
+    let cli = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap();
+        success(&out);
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let basis = cli(&["basis", "--format", "json", "--resource", "marker.txt"]);
+    let report: serde_json::Value = serde_json::from_str(&basis).unwrap();
+    assert_eq!(report["source"]["root"]["library"], "demo/leaf");
+    for (ns,lib,relative) in [
+        ("tools",Some("demo/leaf"),"tools.cljc"),
+        ("leaf.src.tools",None,"leaf/src/tools.cljc"),
+    ] {
+        let output=cli(&["basis","--format","json","-n",ns]);
+        let report:serde_json::Value=serde_json::from_str(&output).unwrap();
+        assert_eq!(report["source"]["root"]["library"].as_str(),lib);
+        assert_eq!(report["source"]["relative-path"],relative);
+    }
+    for (n, expected) in [(21, "42"), (22, "44")] {
+        fs::write(
+            root.join("leaf/src/leaf.cljc"),
+            format!("(ns leaf) (def value #?(:suss {n} :default 0))"),
+        )
+        .unwrap();
+        cli(&["compile"]);
+        assert_eq!(
+            cli(&["run", "app.wasm", "--invoke", "answer"]).trim(),
+            expected
+        );
+    }
+}

@@ -1865,6 +1865,7 @@ dependencies = [
  "serde_json",
  "sha2",
  "suss-compile",
+ "suss-deps",
  "suss-reader",
  "suss-test-support",
  "suss-usermanager-host",
@@ -1936,6 +1937,16 @@ dependencies = [
  "num-traits",
  "pretty_assertions",
  "wit-bindgen 0.61.1",
+]
+
+[[package]]
+name = "suss-deps"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "suss-reader",
+ "tempfile",
 ]
 
 [[package]]

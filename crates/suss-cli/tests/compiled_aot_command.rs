@@ -420,3 +420,26 @@ fn compile_file_fuel_exhaustion_preserves_output_and_recovers_without_budget_cha
     let calculate = instance.get_typed_func::<(), (f64,)>(&mut store, "calculate").unwrap();
     assert_eq!(calculate.call(&mut store, ()).unwrap().0.to_bits(), 42.0_f64.to_bits());
 }
+
+#[test]
+fn project_basis_file_defaults_preserve_cljc_and_cljs_inputs() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join("example.sus");
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("api.wit"), "package test:example; world api { export answer: func() -> u32; }").unwrap();
+    for extension in ["cljc", "cljs"] {
+        let input = format!("example.sus/app.{extension}");
+        let source = "(ns app) (defn answer [] #?(:suss 42 :default 0))";
+        std::fs::write(root.path().join(&input), source).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root.path())
+            .args(["compile", &input, "-w", "example.sus/api.wit", "--export", "answer=app/answer"])
+            .output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(std::fs::read_to_string(root.path().join(&input)).unwrap(), source);
+        let result = invoke(&dir, "answer", &[]);
+        assert!(result.status.success(), "{result:?}");
+        assert_eq!(result.stdout, b"42\n");
+        std::fs::remove_file(dir.join("app.wasm")).unwrap();
+    }
+}

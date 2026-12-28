@@ -39,6 +39,7 @@ fn source(path: PathBuf) -> CompileResult<(SourceInput, Option<String>)> {
 
 fn collect(
     path: &Path,
+    libraries: &BTreeSet<&Path>,
     directories: &mut BTreeSet<PathBuf>,
     files: &mut BTreeSet<PathBuf>,
 ) -> CompileResult<()> {
@@ -52,6 +53,7 @@ fn collect(
             path.display()
         ))
     })?;
+    if libraries.contains(path.as_path()) { return Ok(()); }
     if path.is_dir() {
         if !directories.insert(path.clone()) {
             return Ok(());
@@ -66,7 +68,7 @@ fn collect(
             .map_err(|error| CompileError::Io(error.to_string()))?;
         entries.sort();
         for entry in entries {
-            collect(&entry, directories, files)?;
+            collect(&entry, libraries, directories, files)?;
         }
     } else if matches!(
         path.extension().and_then(|extension| extension.to_str()),
@@ -240,8 +242,11 @@ fn compile_project_typed_with_compile_fuel(
     if worlds.values().any(|world| world.namespace.is_none()) {
         let mut files = BTreeSet::new();
         let mut directories = BTreeSet::new();
-        for root in &config.src_paths {
-            collect(root, &mut directories, &mut files)?;
+        let project = config.discovery_paths.as_ref().unwrap_or(&config.src_paths);
+        let libraries = config.src_paths.iter().filter(|p| !project.contains(p))
+            .map(PathBuf::as_path).collect::<BTreeSet<_>>();
+        for root in project {
+            collect(root, &libraries, &mut directories, &mut files)?;
         }
         for path in files {
             let (input, target) = source(path)?;
