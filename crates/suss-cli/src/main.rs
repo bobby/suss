@@ -3,6 +3,7 @@
 //! Uses WASM compilation + wasmtime for all expression evaluation.
 
 mod args;
+mod test_runner;
 mod project;
 use std::path::PathBuf;
 #[cfg(not(target_family = "wasm"))]
@@ -126,6 +127,13 @@ fn run_command(mut flags: args::GlobalFlags, mut cmd: args::Command) {
                 std::process::exit(1);
             }
         }
+        args::Command::Test(request) => {
+            let code = test_runner::run(request, paths).unwrap_or_else(|e| {
+                eprintln!("Test error: {e}");
+                1
+            });
+            std::process::exit(code)
+        }
         args::Command::Doctor => {
             if let Err(error) = component::doctor::check() {
                 eprintln!("Host check failed: {error:#}");
@@ -248,6 +256,20 @@ fn run_eval_compiled(
     print_result: bool,
     argv: Option<&[String]>,
 ) -> Result<(), String> {
+    let result = evaluate_source(paths, source, path, fuel, compile_fuel, argv, print_result)?;
+    if print_result { println!("{result}"); }
+    Ok(())
+}
+
+fn evaluate_source(
+    paths: Vec<PathBuf>,
+    source: &str,
+    path: Option<std::path::PathBuf>,
+    fuel: Option<u64>,
+    compile_fuel: Option<u64>,
+    argv: Option<&[String]>,
+    print_result: bool,
+) -> Result<String, String> {
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
     let mut runtime = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).map_err(|error| error.to_string())?;
     runtime.inherit_stdout().map_err(|error| error.to_string())?;
@@ -270,8 +292,7 @@ fn run_eval_compiled(
         } else {
             portable_repl::error_display(&mut runtime, &error)
         })?;
-    if print_result { println!("{result}"); }
-    Ok(())
+    Ok(result)
 }
 
 /// Run a Suss file using WASM compilation

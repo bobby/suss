@@ -115,6 +115,44 @@ Prefix either mode with `-P` to resolve only.
 For application arguments after `-m`, see the portable
 [clojure.tools.cli subset](../../libraries/tools.cli/README.md).
 
+### Running CLJC tests
+
+Add a test source directory with a standard alias such as
+`{:aliases {:test {:extra-paths ["test"]}}}`. A namespace such as
+`demo.math-test` lives at `test/demo/math_test.cljc`.
+
+```sh
+suss -A:test test
+suss -A:test test -n demo.math-test --seed 42 --junit report.xml
+suss -A:test test --var demo.math-test/addition
+suss -A:test test --include fast --exclude integration --watch
+```
+
+Automatic discovery selects `_test` files in application roots. Use
+repeated `-n` to select other namespaces, including those in a dependency.
+Repeated `--var` restricts the selection to named Vars. Each included
+metadata key must be truthy and each excluded key false or absent.
+The order is lexical by namespace and qualified Var unless a seed selects
+a repeatable order within each namespace. The compiled `clojure.test/test-vars`
+runs fixtures and assertions. The runner bypasses custom `test-ns-hook`
+dispatch. Status 0 means all selected tests passed, 1 signals failures or
+errors and 2 indicates an empty selection. A namespace that cannot load is
+reported as `NAMESPACE/(namespace)`, and an assertion or exception in a
+`:once` fixture as `NAMESPACE/(fixtures)`. The remaining namespaces still
+run and appear in the reports. JUnit counts affected test
+cases. The console counts individual failed assertions and errors.
+Fixture and test output appears on the console and in JUnit `system-out`.
+
+Use `--fuel` to set the per-input evaluation and compilation budgets.
+For macro-heavy suites, override just the compilation budget with
+`suss -A:test test --compile-fuel 1000000000`.
+
+Watch mode runs each test namespace in its own compiled session. The
+compiler records files and resolution probes for that run. An edit to an
+observed input reruns the affected namespaces in fresh sessions. Discovery
+also tracks added and removed test files. Reports combine the latest results
+for the current selection. Restart after changing manifests or aliases.
+
 ### Local projects
 
 A dependency can point to a sibling project or a subdirectory of a monorepo.

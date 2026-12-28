@@ -110,6 +110,147 @@ fn application_options_follow_the_launcher_boundary() {
 }
 
 #[test]
+fn project_tests_report_shared_cljc_assertions_and_exit_codes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let samples = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/oracle/fixtures/public-tests/src");
+    fs::create_dir(root.join("test")).unwrap();
+    fs::write(
+        root.join("test/fixture_test.cljc"),
+        r#"
+      (ns fixture-test (:require [clojure.test :refer [deftest is use-fixtures]]))
+      (use-fixtures :once (fn [run] (println "<before>") (run) (println "after&")))
+      (deftest ^:fast passes (is (= 2 (+ 1 1))))
+      (deftest ^:slow ignored (is false))"#,
+    )
+    .unwrap();
+    fs::write(
+        root.join("deps.edn"),
+        format!(
+            r#"{{:deps {{demo/dependency {{:local/root "dependency"}}}}
+                :aliases {{:test {{:extra-paths ["test" {:?}]}}}}}}"#,
+            samples
+        ),
+    )
+    .unwrap();
+    // A library can publish a test namespace alongside the code it covers.
+    fs::create_dir_all(root.join("dependency/src/dependency")).unwrap();
+    fs::write(root.join("dependency/deps.edn"), "{}").unwrap();
+    fs::write(
+        root.join("dependency/src/dependency/core.cljc"),
+        "(ns dependency.core) (defn twice [x] (* 2 x))",
+    )
+    .unwrap();
+    fs::write(
+        root.join("dependency/src/dependency/checks.cljc"),
+        "(ns dependency.checks (:require [clojure.test :refer [deftest is]] [dependency.core :as core]))
+         (deftest doubles (is (= 42 (core/twice 21))) (is (= 0 (core/twice 0))))",
+    )
+    .unwrap();
+    let run = |args: &[&str], code: i32| {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args([
+                "-Srepro",
+                "-A:test",
+                "test",
+                "--fuel",
+                "100000000",
+                "--compile-fuel",
+                "1000000000",
+                "--seed",
+                "7",
+                "--junit",
+                "report.xml",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let filtered = run(&["--include", ":fast", "--exclude", "slow"], 0);
+    assert!(
+        filtered.contains("Testing fixture-test/passes"),
+        "{filtered}"
+    );
+    assert!(filtered.contains("<before>\nafter&"), "{filtered}");
+    let captured = fs::read_to_string(root.join("report.xml")).unwrap();
+    assert!(
+        captured.contains("<system-out>&lt;before&gt;\nafter&amp;"),
+        "{captured}"
+    );
+    let passed = run(&["--var", "sample.passing/arithmetic"], 0);
+    assert!(
+        passed.contains("Ran 1 tests containing 6 assertions"),
+        "{passed}"
+    );
+    let dependency = run(&["-n", "dependency.checks"], 0);
+    assert!(
+        dependency.contains("Testing dependency.checks/doubles")
+            && dependency.contains("Ran 1 tests containing 2 assertions"),
+        "{dependency}"
+    );
+    let failed = run(&["-n", "sample.failing"], 1);
+    assert!(failed.contains("3 failures, 2 errors"), "{failed}");
+    let xml = fs::read_to_string(root.join("report.xml")).unwrap();
+    assert_eq!(xml.matches("<failure>").count(), 3);
+    assert_eq!(xml.matches("<error>").count(), 2);
+    // Problems outside a test keep every other result and the XML report.
+    fs::create_dir(root.join("test/outside")).unwrap();
+    for (name, body) in [
+        (
+            "asserts",
+            "(use-fixtures :once (fn [run] (is (= 1 1)) (run)))
+             (deftest inner (is true))
+             (deftest outer->inner (inner) (is (= 1 2)))",
+        ),
+        (
+            "throws",
+            "(use-fixtures :once (fn [run] (throw (ex-info \"fixture boom\" {}))))
+             (deftest unreached (is true))",
+        ),
+        ("broken", "(deftest unresolved (is (missing-function)))"),
+    ] {
+        fs::write(
+            root.join("test/outside").join(name).with_extension("cljc"),
+            format!(
+                "(ns outside.{name} (:require [clojure.test :refer [deftest is use-fixtures]]))\n{body}"
+            ),
+        )
+        .unwrap();
+    }
+    let nested = run(&["-n", "outside.asserts", "--var", "outside.asserts/outer->inner"], 1);
+    for expected in [
+        "Testing outside.asserts/(fixtures)",
+        "FAIL in outside.asserts/outer->inner:",
+        "Ran 2 tests containing 3 assertions.\n1 failures, 0 errors.",
+    ] {
+        assert!(nested.contains(expected), "{nested}");
+    }
+    let mixed = run(
+        &["-n", "outside.broken", "-n", "outside.throws", "-n", "dependency.checks"],
+        1,
+    );
+    for expected in [
+        "ERROR in outside.broken/(namespace):",
+        "missing-function",
+        "ERROR in outside.throws/(fixtures):",
+        "fixture boom",
+        "Ran 1 tests containing 4 assertions.\n0 failures, 2 errors.",
+    ] {
+        assert!(mixed.contains(expected), "{mixed}");
+    }
+    let xml = fs::read_to_string(root.join("report.xml")).unwrap();
+    assert!(xml.contains("tests=\"1\"") && xml.contains("name=\"doubles\""), "{xml}");
+    assert_eq!(xml.matches("<error>").count(), 2);
+    fs::remove_dir_all(root.join("test/outside")).unwrap();
+    fs::remove_file(root.join("test/fixture_test.cljc")).unwrap();
+    assert!(run(&[], 2).contains("Ran 0 tests"));
+}
+
+#[test]
 fn script_arguments_after_main_mode_are_application_data() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(

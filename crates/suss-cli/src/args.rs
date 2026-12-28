@@ -34,6 +34,7 @@ pub struct HttpRequest {
 pub enum Command {
     Migrate { dry_run: bool },
     Doctor,
+    Test(crate::test_runner::Request),
     MainMode(Vec<String>),
     ExecMode(Vec<String>),
     Invoke(String),
@@ -286,6 +287,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                         Command::Migrate { dry_run }
                     }
                     "compose" => Command::Deps(DependencyAction::Compose(compose::parse(&mut parser)?)),
+                    "test" => Command::Test(crate::test_runner::parse(&mut parser)?),
                     "wit" => Command::Deps(DependencyAction::Wit(wit::parse(&mut parser)?)),
                     "deps" => {
                         let action = match parser.value()?.string()?.as_str() {
@@ -827,6 +829,8 @@ USAGE:
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
     suss deps list | why <LIB> | find <NS> | check | outdated
     suss deps lock | update | verify
+    suss -A:test test [-n NS] [--var NS/NAME] [--include KEY] [--exclude KEY]
+                      [--seed N] [--junit report.xml] [--watch]
     suss compile | check --build NAME
     suss config migrate [--dry-run]
     suss compose APP.wasm --build NAME [--requirements FILE.json] (--plan | -o OUTPUT.wasm)
