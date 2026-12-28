@@ -128,9 +128,24 @@ fn project_tests_report_shared_cljc_assertions_and_exit_codes() {
     fs::write(
         root.join("deps.edn"),
         format!(
-            r#"{{:aliases {{:test {{:extra-paths ["test" {:?}]}}}}}}"#,
+            r#"{{:deps {{demo/dependency {{:local/root "dependency"}}}}
+                :aliases {{:test {{:extra-paths ["test" {:?}]}}}}}}"#,
             samples
         ),
+    )
+    .unwrap();
+    // A library can publish a test namespace alongside the code it covers.
+    fs::create_dir_all(root.join("dependency/src/dependency")).unwrap();
+    fs::write(root.join("dependency/deps.edn"), "{}").unwrap();
+    fs::write(
+        root.join("dependency/src/dependency/core.cljc"),
+        "(ns dependency.core) (defn twice [x] (* 2 x))",
+    )
+    .unwrap();
+    fs::write(
+        root.join("dependency/src/dependency/checks.cljc"),
+        "(ns dependency.checks (:require [clojure.test :refer [deftest is]] [dependency.core :as core]))
+         (deftest doubles (is (= 42 (core/twice 21))) (is (= 0 (core/twice 0))))",
     )
     .unwrap();
     let run = |args: &[&str], code: i32| {
@@ -170,6 +185,12 @@ fn project_tests_report_shared_cljc_assertions_and_exit_codes() {
     assert!(
         passed.contains("Ran 1 tests containing 6 assertions"),
         "{passed}"
+    );
+    let dependency = run(&["-n", "dependency.checks"], 0);
+    assert!(
+        dependency.contains("Testing dependency.checks/doubles")
+            && dependency.contains("Ran 1 tests containing 2 assertions"),
+        "{dependency}"
     );
     let failed = run(&["-n", "sample.failing"], 1);
     assert!(failed.contains("3 failures, 2 errors"), "{failed}");
@@ -274,4 +295,82 @@ fn compatibility_tracks_selected_sources_and_keeps_unused_diagnostics() {
     assert_eq!(failed["analysis"], "failed");
     assert_eq!(failed["execution"], "not-run");
     assert!(failed["diagnostic"].as_str().unwrap().contains("js"));
+    assert_eq!(failed["problem"]["kind"], "javascript-api");
+    assert_eq!(failed["problem"]["source"]["form"], "js/alert");
+}
+
+#[test]
+fn compatibility_names_the_library_revision_and_form_of_host_only_code() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let git = |args: &[&str]| {
+        let output = Command::new("git")
+            .current_dir(root.join("lib"))
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(["-c", "commit.gpgSign=false"])
+            .args(args)
+            .output()
+            .unwrap();
+        success(&output);
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    };
+    fs::create_dir_all(root.join("lib/src/jvm")).unwrap();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("lib/deps.edn"), "{}").unwrap();
+    fs::write(
+        root.join("lib/src/jvm/only.clj"),
+        "(ns jvm.only) (defmacro m [x] (System/getenv x))",
+    )
+    .unwrap();
+    // The failing form starts line 2 of the library, not of the application.
+    let cases = [
+        ("java", "(ns java-lib)\n(defn f [] (java.util.Date.))", "java-interop", "java.util.Date."),
+        ("static", "(ns static-lib)\n(defn f [] (System/nanoTime))", "java-interop", "System/nanoTime"),
+        ("script", "(ns script-lib)\n(defn f [] (js/alert 1))", "javascript-api", "js/alert"),
+        ("import", "(ns import-lib\n(:import java.util.Date))", "java-import", ":import"),
+        ("npm", "(ns npm-lib (:require\n[\"react\" :as r]))", "npm-module", "\"react\""),
+        (
+            "macro",
+            "(ns macro-lib (:require-macros\n[jvm.only :refer [m]]))\n(defn f [] (m 1))",
+            "jvm-only-macro",
+            "jvm.only",
+        ),
+        ("absent", "(ns absent-lib)\n(defn f [] (portable-only 1))", "unresolved-name", "portable-only"),
+    ];
+    for (name, source, ..) in &cases {
+        fs::write(root.join(format!("lib/src/{name}_lib.cljc")), source).unwrap();
+        let app = format!("(ns {name}-app (:require [{name}-lib :as lib]))");
+        fs::write(root.join(format!("src/{name}_app.cljc")), app).unwrap();
+    }
+    git(&["init", "--quiet"]);
+    git(&["add", "."]);
+    git(&["commit", "--quiet", "-m", "fixture"]);
+    let revision = git(&["rev-parse", "HEAD"]);
+    fs::write(
+        root.join("deps.edn"),
+        format!(
+            r#"{{:paths ["src"] :deps {{demo/hosted {{:git/url "{}" :git/sha "{revision}"}}}}}}"#,
+            root.join("lib").display()
+        ),
+    )
+    .unwrap();
+    for (name, _, kind, form) in cases {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .env("SUSS_GIT_DIR", root.join("cache"))
+            .args(["-Srepro", "compatibility", "-n", &format!("{name}-app")])
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "{name}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let problem = &report["problem"];
+        assert_eq!(report["analysis"], "failed", "{report}");
+        assert_eq!(problem["kind"], kind, "{problem}");
+        assert_eq!(problem["source"]["form"], form, "{problem}");
+        assert_eq!(problem["source"]["line"], 2, "{problem}");
+        assert_eq!(problem["origin"]["root"]["library"], "demo/hosted");
+        assert_eq!(problem["revision"], revision, "{problem}");
+        assert!(!problem["advice"].as_str().unwrap().is_empty());
+        assert_eq!(problem["jvmSource"].is_null(), kind != "jvm-only-macro");
+    }
 }
