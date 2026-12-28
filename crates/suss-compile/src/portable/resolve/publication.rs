@@ -213,3 +213,22 @@ impl Environment {
         if core { self.core_protocols.insert(global); } else { self.core_protocols.remove(&global); }
     }
 }
+
+impl Environment {
+    // Slot names survive later redefinitions, even after direct calls stop.
+    pub(in crate::portable) fn slot_names_since(&self, prior: Option<&Self>) -> BTreeMap<usize, String> {
+        let start = prior.map_or(0, |env| env.direct_link_count);
+        self.direct_slots.iter()
+            .filter(|(_, slot)| **slot > start)
+            .map(|(global, &slot)| (slot, global.import_name()))
+            .collect()
+    }
+
+    /// Whether source in this namespace declared a macro. A namespace with
+    /// macros and no Runtime cells has nothing for Runtime retention to keep.
+    pub(in crate::portable) fn declares_macros(&self, phase: Phase, namespace: &str) -> bool {
+        self.macro_declarations
+            .keys()
+            .any(|global| global.phase == phase && &*global.namespace == namespace)
+    }
+}
