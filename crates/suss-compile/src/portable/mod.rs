@@ -19,7 +19,7 @@ pub mod modules;
 pub mod resolve;
 pub mod persistent;
 pub(crate) mod source;
-mod stdlib;
+pub mod stdlib;
 mod origin;
 pub mod syntax_quote;
 pub mod bootstrap;
@@ -170,6 +170,10 @@ pub trait ExpansionHost {
     ) -> Result<Vec<String>, Diagnostic> {
         Err(Diagnostic { span, message: "Source macro imports require an isolated compiled macro session, not yet integrated".into() })
     }
+
+    /// While active, the first import of each macro namespace reads its source
+    /// again. A dependency reload uses this so callers see changed macros.
+    fn refresh_macros(&mut self, _active: bool) {}
 
     fn load_macro_namespace_with_policy(
         &mut self,

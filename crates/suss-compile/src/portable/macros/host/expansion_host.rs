@@ -317,6 +317,9 @@ impl ExpansionHost for MacroHost<'_> {
             }
         }
     }
+    fn refresh_macros(&mut self, active: bool) {
+        catalog(&self.catalog).refreshed = active.then(Default::default);
+    }
     fn load_macro_namespace(
         &mut self,
         namespace: &str,

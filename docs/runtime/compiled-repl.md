@@ -116,16 +116,32 @@ Use qualified names. The commands do not inspect dynamically created vars.
 :complete demo.math/an
 :doc demo.math/answer
 :source demo.math/answer
-:apropos demo.math/swe
+:apropos swe
+(doc m/answer)
+(source m/answer)
+(apropos "swe")
 ```
 
 Namespace completion lists source file candidates. Variable lookup uses
 the active reader branches. Source prints the original definition, path,
-line and revision. Use `:reload demo.math` after editing a local library.
-Use `:reload-all demo.math` to revisit dependencies, then reload callers
-that need new macro expansions. Existing captured functions keep their
-old code. See [namespace sessions](namespace-session.md) for failure and
-state semantics.
+line and revision. The parenthesized forms also accept aliases, referred
+names and a `clojure.repl` prefix, and a Var you define with the same name
+takes precedence. They cover clojure.core and the bundled libraries, but
+not definitions typed at the prompt. There is no `clojure.repl` namespace
+to require.
+
+After editing a library, reload it with `(require 'demo.math :reload)` or
+`:reload demo.math`. A changed macro needs its callers compiled again, so
+use `:reload-all` on the namespace that calls it. That reads every
+dependency again, including macro namespaces. Vars get new values, so an
+atom held by `def` starts over and one held by `defonce` survives. Captured
+functions keep their old code. If a source fails to compile, the previous
+code stays in use. See [namespace sessions](namespace-session.md) for
+failures during initialization.
+
+A library that does not compile is reported as `path:line:column`, including
+files in a Git checkout. An exception thrown while code runs has no source
+position. Use `source` to find the function that threw it.
 
 To add a source library for the current process, enter a single EDN map
 on one line, then require the namespace normally.
@@ -136,7 +152,8 @@ on one line, then require the namespace normally.
 ```
 
 This uses the launch cache policy, including `--offline`. Only additions
-that preserve existing libraries and append source paths are accepted.
+that preserve existing libraries are accepted. Their source paths follow the
+existing ones until a restart computes the ordinary order.
 Failed resolution leaves the session unchanged. The command never edits
 deps.edn or the lock. Restart after updating the manifest for version or
 order changes, provider and capability changes, or a locked session.

@@ -7,6 +7,8 @@ mod build_tasks;
 mod test_runner;
 mod compatibility;
 mod editor;
+#[cfg(unix)]
+mod repl_sources;
 mod project;
 use std::path::PathBuf;
 #[cfg(not(target_family = "wasm"))]
