@@ -52,7 +52,10 @@ fn local_digest(lib: &Library, project: &Path) -> io::Result<String> {
     }
     let mut state = Sha256::new();
     for path in &lib.paths {
-        if project.starts_with(path.canonicalize()?) {
+        if project.starts_with(
+            path.canonicalize()
+                .map_err(|e| io::Error::other(format!("{}: {e}", path.display())))?,
+        ) {
             return Err(io::Error::other(format!(
                 "source root {} contains the project lockfile, narrow :paths before locking",
                 path.display()
@@ -62,6 +65,20 @@ fn local_digest(lib: &Library, project: &Path) -> io::Result<String> {
             .map_err(|e| io::Error::other(format!("{}: {e}", path.display())))?;
     }
     Ok(format!("{:x}", state.finalize()))
+}
+
+// Manifest and configuration hashes already cover declared URLs and tags.
+// Edges identify content by commit.
+fn edges(trace: &[Decision]) -> Result<Value, String> {
+    let mut edges = edn::to_value(trace).map_err(|e| e.to_string())?;
+    if let Value::Vector(edges) = &mut edges {
+        for edge in edges {
+            if let Value::Map(fields) = edge {
+                fields.retain(|k, _| *k != Value::keyword("url") && *k != Value::keyword("tag"));
+            }
+        }
+    }
+    Ok(edges)
 }
 
 impl Basis {
@@ -109,10 +126,7 @@ impl Basis {
             ),
             (Value::keyword("basis-sha256"), Value::String(hash)),
             (Value::keyword("libraries"), Value::Map(libraries)),
-            (
-                Value::keyword("edges"),
-                edn::to_value(&self.graph.trace).map_err(|e| e.to_string())?,
-            ),
+            (Value::keyword("edges"), edges(&self.graph.trace)?),
         ]);
         let artifacts = self.artifact_records(update)?;
         if !artifacts.is_empty() {
@@ -260,4 +274,23 @@ fn reject_self_referential_lock_before_writing() {
         );
         assert!(!root.join("suss.lock.edn").exists());
     }
+}
+
+#[test]
+fn missing_local_root_names_the_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir(root.join("lib")).unwrap();
+    fs::write(root.join("lib/deps.edn"), "{}").unwrap();
+    fs::write(
+        root.join("deps.edn"),
+        r#"{:deps {example/lib {:local/root "lib"}}}"#,
+    )
+    .unwrap();
+    let basis = Basis::load(&root.join("deps.edn")).unwrap();
+    let error = basis.write_lock(false).unwrap_err();
+    assert!(
+        error.contains("example/lib") && error.contains("lib/src"),
+        "{error}"
+    );
 }

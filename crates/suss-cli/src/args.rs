@@ -179,7 +179,7 @@ pub enum DependencyAction {
 
 /// Global options, accepted before the command: they select the persistent
 /// build directory for every command (#272).
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GlobalFlags {
     pub allow_build: bool,
     pub locked: bool,
