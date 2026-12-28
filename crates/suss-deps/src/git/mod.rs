@@ -28,6 +28,7 @@ pub struct Pin {
 #[derive(Clone, Debug)]
 pub struct Checkout {
     pub(crate) remote: String,
+    pub(crate) tag: Option<String>,
     pub root: PathBuf,
     pub revision: String,
     pub repository: PathBuf,
@@ -161,12 +162,16 @@ fn io_error(error: std::io::Error) -> String {
     format!("Git cache: {error}")
 }
 
-fn run(dir: &Path, args: &[&str]) -> Result<Output, String> {
-    git()
-        .current_dir(dir)
-        .args(args)
-        .output()
-        .map_err(git_error)
+// Name the bare repository explicitly. safe.bareRepository=explicit disables
+// discovery from the current directory.
+fn bare(repository: &Path) -> Command {
+    let mut cmd = git();
+    cmd.arg("--git-dir").arg(repository);
+    cmd
+}
+
+fn run(repository: &Path, args: &[&str]) -> Result<Output, String> {
+    bare(repository).args(args).output().map_err(git_error)
 }
 
 fn revision(dir: &Path, reference: &str) -> Result<Option<String>, String> {
@@ -204,12 +209,13 @@ impl Cache {
             if self.offline {
                 return Err("offline: Git repository missing from cache".into());
             }
-            if !run(
-                &dir,
-                &["init", "--quiet", "--bare", "--template=", "repo.git"],
-            )?
-            .status
-            .success()
+            if !git()
+                .current_dir(&dir)
+                .args(["init", "--quiet", "--bare", "--template=", "repo.git"])
+                .output()
+                .map_err(git_error)?
+                .status
+                .success()
             {
                 return Err("cannot initialize bare Git cache".into());
             }
@@ -220,18 +226,19 @@ impl Cache {
             .map(|t| format!("refs/tags/{t}"))
             .unwrap_or_else(|| pin.sha.clone());
         let mut found = revision(&repository, &reference)?;
-        if found.is_none() {
+        // Refresh a cached tag once when the coordinate no longer matches it.
+        let moved = found.as_ref().is_some_and(|r| !r.starts_with(&pin.sha));
+        if found.is_none() || (moved && !self.offline) {
             if self.offline {
                 return Err("offline: requested Git revision is not cached".into());
             }
             let spec = if pin.tag.is_some() {
-                format!("{reference}:{reference}")
+                format!("+{reference}:{reference}")
             } else {
                 reference.clone()
             };
             // Never surface Git's remote diagnostics. They may include credential helper output.
-            let result = git()
-                .current_dir(&repository)
+            let result = bare(&repository)
                 .env("GIT_ALLOW_PROTOCOL", protocols(&pin.url))
                 .args([
                     "fetch",
@@ -254,7 +261,8 @@ impl Cache {
         let revision = found.ok_or("Git reference does not identify a commit")?;
         if !revision.starts_with(&pin.sha) {
             return Err(format!(
-                ":git/tag resolves to {revision}, which does not match :git/sha {}",
+                "{}:git/tag resolves to {revision}, which does not match :git/sha {}",
+                if self.offline { "offline: cached " } else { "" },
                 pin.sha
             ));
         }
@@ -262,6 +270,7 @@ impl Cache {
         let digest = tree::materialize(&repository, &revision, &root)?;
         Ok(Checkout {
             remote: pin.url.clone(),
+            tag: pin.tag.clone(),
             root,
             revision,
             repository,
@@ -272,25 +281,29 @@ impl Cache {
 
 impl Checkout {
     pub fn descends_from(&self, other: &Self) -> Result<bool, String> {
-        if self.repository != other.repository {
-            return Err("cannot compare revisions from different Git repositories".into());
+        // Two URL spellings use separate caches. A fetched commit brings its
+        // ancestors, so either cache may hold both commits.
+        for repository in [&self.repository, &other.repository] {
+            let status = run(
+                repository,
+                &[
+                    "merge-base",
+                    "--is-ancestor",
+                    &other.revision,
+                    &self.revision,
+                ],
+            )?
+            .status;
+            match status.code() {
+                Some(0) => return Ok(true),
+                Some(1) => return Ok(false),
+                _ => (),
+            }
         }
-        match run(
-            &self.repository,
-            &[
-                "merge-base",
-                "--is-ancestor",
-                &other.revision,
-                &self.revision,
-            ],
-        )?
-        .status
-        .code()
-        {
-            Some(0) => Ok(true),
-            Some(1) => Ok(false),
-            _ => Err("cannot determine Git ancestry".into()),
-        }
+        Err(format!(
+            "cannot compare Git revisions {} from {} and {} from {}, pin the library directly",
+            self.revision, self.remote, other.revision, other.remote
+        ))
     }
 }
 
@@ -305,7 +318,7 @@ fn protocols(url: &str) -> &'static str {
 impl super::Library {
     /// A different default branch tip may not descend from the selected commit.
     pub fn remote_head(&self) -> Result<Option<String>, String> {
-        let Some(url) = &self.remote else {
+        let Some(url) = &self.url else {
             return Ok(None);
         };
         let output = git()
