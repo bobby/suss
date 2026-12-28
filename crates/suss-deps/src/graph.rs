@@ -14,8 +14,14 @@ type Exclusions = BTreeSet<Value>;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Library {
-    #[serde(skip)]
-    pub(crate) remote: Option<String>,
+    /// Declared Git source, so a transitive selection stays traceable.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    /// Project directory inside the Git checkout, when not its root.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deps_root: Option<PathBuf>,
     pub root: PathBuf,
     pub manifest: PathBuf,
     pub revision: Option<String>,
@@ -30,6 +36,10 @@ pub struct Decision {
     pub library: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub revision: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
     pub reason: &'static str,
 }
 
@@ -66,9 +76,19 @@ struct Selection {
 struct Resolver<'a> {
     cache: Option<&'a Cache>,
     pins: BTreeMap<Pin, Checkout>,
+    // One commit reached through two URL spellings is still one source.
+    commits: BTreeMap<(String, String), Checkout>,
     previous: BTreeMap<String, Selection>,
     selected: BTreeMap<String, Selection>,
+    // Versions kept even when only a superseded version leads to them.
+    kept: BTreeMap<String, Selection>,
+    // Paths and accumulated exclusions that last requested each version.
+    requests: BTreeMap<(String, PathBuf), (usize, Vec<Request>)>,
+    order: BTreeMap<String, usize>,
+    pass: usize,
 }
+
+type Request = (Vec<String>, Exclusions);
 
 impl Resolver<'_> {
     fn acquire(
@@ -104,6 +124,14 @@ impl Resolver<'_> {
                         .cache
                         .ok_or("missing Git cache directory")?
                         .acquire(&pin)?;
+                    let mut fetched = self
+                        .commits
+                        .entry((lib.to_owned(), fetched.revision.clone()))
+                        .or_insert(fetched)
+                        .clone();
+                    // Report the coordinate this request declared.
+                    fetched.remote = pin.url.clone();
+                    fetched.tag = pin.tag.clone();
                     self.pins.insert(pin, fetched.clone());
                     fetched
                 }
@@ -143,7 +171,7 @@ impl Resolver<'_> {
         let winner = self
             .selected
             .entry(lib.into())
-            .or_insert_with(|| candidate.clone());
+            .or_insert_with(|| self.kept.get(lib).unwrap_or(&candidate).clone());
         if winner.root != candidate.root {
             match (&candidate.checkout, &winner.checkout) {
                 (Some(a), Some(b)) if a.revision != b.revision => {
@@ -155,6 +183,14 @@ impl Resolver<'_> {
                             a.revision, b.revision
                         ));
                     }
+                }
+                (Some(a), Some(_)) => {
+                    return Err(format!(
+                        "conflicting :deps/root {} and {} at Git revision {}",
+                        candidate.root.display(),
+                        winner.root.display(),
+                        a.revision
+                    ));
                 }
                 _ => {
                     return Err(format!(
@@ -178,6 +214,43 @@ struct Edge {
     coord: Value,
     excluded: Exclusions,
     checkout: Option<Checkout>,
+    kept: Option<Selection>,
+}
+
+impl Resolver<'_> {
+    // tools.deps replaces a superseded version in place and keeps the winner,
+    // even if the superseded version supplied the only path to it. Rebuilding
+    // from the top loses that path and alternates between the two versions.
+    // Keep one library at a time, the first discovered. Later ones may only
+    // alternate because of it.
+    fn keep_alternating(&mut self, cycle: &[BTreeMap<String, Selection>]) -> Result<bool, String> {
+        let libs = cycle.iter().flat_map(|s| s.keys()).collect::<BTreeSet<_>>();
+        let mut libs = libs.into_iter().collect::<Vec<_>>();
+        libs.sort_by_key(|lib| self.order.get(*lib));
+        for lib in libs {
+            let mut versions = cycle.iter().filter_map(|state| state.get(lib));
+            let Some(mut newest) = versions.next() else {
+                continue;
+            };
+            let mut alternates = false;
+            for version in versions.filter(|v| v.checkout.is_some()) {
+                if version.root == newest.root {
+                    continue;
+                }
+                alternates = true;
+                if let (Some(a), Some(b)) = (&version.checkout, &newest.checkout) {
+                    if a.descends_from(b)? {
+                        newest = version;
+                    }
+                }
+            }
+            if alternates && self.kept.get(lib).is_none_or(|k| k.root != newest.root) {
+                self.kept.insert(lib.clone(), newest.clone());
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
 }
 
 impl Graph {
@@ -186,8 +259,9 @@ impl Graph {
             cache,
             ..Default::default()
         };
-        let mut states = BTreeSet::new();
+        let mut states: Vec<BTreeMap<String, Selection>> = vec![];
         loop {
+            resolver.pass += 1;
             let graph = Self::expand(basis, &mut resolver);
             let next = std::mem::take(&mut resolver.selected);
             if next.iter().all(|(k, v)| {
@@ -198,13 +272,34 @@ impl Graph {
             }) {
                 return graph;
             }
-            let state = next
-                .iter()
-                .map(|(k, v)| (k.clone(), v.root.clone()))
-                .collect::<Vec<_>>();
-            if !states.insert(state) || states.len() > 128 {
-                return Err("Git dependency selection did not converge".into());
+            let same = |state: &BTreeMap<String, Selection>| {
+                state.len() == next.len()
+                    && state
+                        .iter()
+                        .all(|(k, v)| next.get(k).is_some_and(|n| n.root == v.root))
+            };
+            let repeated = states.iter().position(same);
+            if resolver.pass > 128
+                || match repeated {
+                    Some(start) => !resolver.keep_alternating(&states[start..])?,
+                    None => false,
+                }
+            {
+                return Err(format!(
+                    "Git dependency selection did not converge, pin one of {} directly",
+                    next.keys().cloned().collect::<Vec<_>>().join(", ")
+                ));
             }
+            let mut next = next;
+            if repeated.is_some() {
+                states.clear();
+                for (lib, version) in &resolver.kept {
+                    if next.contains_key(lib) {
+                        next.insert(lib.clone(), version.clone());
+                    }
+                }
+            }
+            states.push(next.clone());
             resolver.previous = next;
         }
     }
@@ -225,14 +320,29 @@ impl Graph {
                 coord: v.clone(),
                 excluded: Exclusions::new(),
                 checkout: None,
+                kept: None,
             })
             .collect();
         let mut expanded = BTreeMap::<String, (Vec<Exclusions>, Manifest)>::new();
         // A later edge can supersede an earlier pin. Only errors on the
         // converged graph are authoritative, including missing children.
         let mut failure = None;
-        while let Some(edge) = queue.pop_front() {
-            if let Some(parent) = edge.ancestors.last() {
+        // Expand a kept winner from the paths that chose it, only when no live
+        // path requests it. Those paths carry their own exclusions.
+        let mut superseded = BTreeMap::<String, Vec<Edge>>::new();
+        loop {
+            if queue.is_empty() {
+                while let Some((lib, edges)) = superseded.pop_first() {
+                    if !graph.libraries.contains_key(&lib) {
+                        queue.extend(edges);
+                        break;
+                    }
+                }
+            }
+            let Some(edge) = queue.pop_front() else {
+                break;
+            };
+            if let Some(parent) = edge.ancestors.last().filter(|_| edge.kept.is_none()) {
                 if resolver
                     .selected
                     .get(parent)
@@ -243,14 +353,18 @@ impl Graph {
             }
             let result = (|| -> Result<(), String> {
                 let lib = name(&edge.key)?;
+                let position = resolver.order.len();
+                resolver.order.entry(lib.clone()).or_insert(position);
                 let mut path = edge.ancestors.clone();
                 path.push(lib.clone());
-                let mut record = |reason, revision| {
+                let mut record = |reason, source: Option<&Checkout>| {
                     graph.trace.push(Decision {
                         path: path.clone(),
                         parent: edge.ancestors.last().cloned(),
                         library: lib.clone(),
-                        revision,
+                        revision: source.map(|c| c.revision.clone()),
+                        url: source.map(|c| c.remote.clone()),
+                        tag: source.and_then(|c| c.tag.clone()),
                         reason,
                     })
                 };
@@ -294,19 +408,10 @@ impl Graph {
                 } else {
                     edge.checkout.as_ref()
                 };
-                let candidate = resolver
-                    .acquire(&lib, base, coord, parent)
-                    .map_err(context)?;
-                let revision = candidate.checkout.as_ref().map(|c| c.revision.clone());
-                let requested = candidate.root.clone();
-                let Selection { root, checkout } =
-                    resolver.select(&lib, candidate).map_err(context)?;
-                if root != requested {
-                    record("older-version", revision);
-                    return Ok(());
-                }
-                let mut excluded = edge.excluded;
-                if let Some(values) = coord.get(&Value::keyword("exclusions")) {
+                let forced = edge.kept.is_some();
+                let mut excluded = edge.excluded.clone();
+                // A kept request already includes its own coordinate's exclusions.
+                if let Some(values) = coord.get(&Value::keyword("exclusions")).filter(|_| !forced) {
                     let mut exclude = |item: &Value| {
                         name(item).map_err(context)?;
                         excluded.insert(item.clone());
@@ -323,6 +428,53 @@ impl Graph {
                         }
                     }
                 }
+                let (Selection { root, checkout }, reason, declared) =
+                    if let Some(winner) = &edge.kept {
+                        (winner.clone(), "newer-version", winner.checkout.clone())
+                    } else {
+                        let candidate = resolver
+                            .acquire(&lib, base, coord, parent)
+                            .map_err(context)?;
+                        let requested = candidate.clone();
+                        let pass = resolver.pass;
+                        let requests = resolver
+                            .requests
+                            .entry((lib.clone(), requested.root.clone()))
+                            .or_insert((pass, vec![]));
+                        if requests.0 != pass {
+                            *requests = (pass, vec![]);
+                        }
+                        requests.1.push((edge.ancestors.clone(), excluded.clone()));
+                        let winner = resolver.select(&lib, candidate).map_err(context)?;
+                        if winner.root != requested.root {
+                            record("older-version", requested.checkout.as_ref());
+                            if resolver
+                                .kept
+                                .get(&lib)
+                                .is_some_and(|k| k.root == winner.root)
+                            {
+                                let request = (lib.clone(), winner.root.clone());
+                                superseded.entry(lib.clone()).or_insert_with(|| {
+                                    let requests = resolver.requests.get(&request);
+                                    requests
+                                        .into_iter()
+                                        .flat_map(|(_, requests)| requests)
+                                        .map(|(ancestors, excluded)| Edge {
+                                            ancestors: ancestors.clone(),
+                                            base: edge.base.clone(),
+                                            key: edge.key.clone(),
+                                            coord: edge.coord.clone(),
+                                            excluded: excluded.clone(),
+                                            checkout: None,
+                                            kept: Some(winner.clone()),
+                                        })
+                                        .collect()
+                                });
+                            }
+                            return Ok(());
+                        }
+                        (winner, reason, requested.checkout)
+                    };
                 if let Some(prev) = graph.libraries.get(&lib) {
                     if prev.root != root {
                         return Err(context(format!(
@@ -335,12 +487,12 @@ impl Graph {
                     // Keep actual incoming paths. Intersecting exclusions can
                     // admit a grandchild that no individual path permits.
                     if prior.iter().any(|seen| seen.is_subset(&excluded)) {
-                        record("same-version", revision);
+                        record("same-version", declared.as_ref());
                         return Ok(());
                     }
                     prior.retain(|seen| !excluded.is_subset(seen));
                     prior.push(excluded.clone());
-                    record("newly-included", revision);
+                    record("newly-included", declared.as_ref());
                 } else {
                     let path = root.join("deps.edn");
                     let source = fs::read_to_string(&path)
@@ -382,7 +534,13 @@ impl Graph {
                     graph.libraries.insert(
                         lib.clone(),
                         Library {
-                            remote: checkout.as_ref().map(|c| c.remote.clone()),
+                            url: checkout.as_ref().map(|c| c.remote.clone()),
+                            tag: checkout.as_ref().and_then(|c| c.tag.clone()),
+                            deps_root: checkout
+                                .as_ref()
+                                .and_then(|c| root.strip_prefix(&c.root).ok())
+                                .filter(|p| !p.as_os_str().is_empty())
+                                .map(Path::to_owned),
                             root: root.clone(),
                             manifest: path.clone(),
                             revision: checkout.as_ref().map(|c| c.revision.clone()),
@@ -397,7 +555,7 @@ impl Graph {
                     graph.roots.extend(project.roots);
                     graph.inputs.insert(path, source);
                     expanded.insert(lib.clone(), (vec![excluded.clone()], children));
-                    record(reason, revision);
+                    record(reason, declared.as_ref());
                 }
                 for (key, value) in &expanded[&lib].1 {
                     queue.push_back(Edge {
@@ -407,6 +565,7 @@ impl Graph {
                         coord: value.clone(),
                         excluded: excluded.clone(),
                         checkout: checkout.clone(),
+                        kept: None,
                     });
                 }
                 Ok(())

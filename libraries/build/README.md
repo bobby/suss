@@ -35,6 +35,22 @@ suss -Srepro --offline --allow-build -T:build compile-app
 suss -Srepro --offline --allow-build -T:build release
 ```
 
+In CI, commit a lock for the project (`suss -Srepro deps lock`) and verify
+it before running the task. Fetch every selection the steps use, then run
+the release without network access.
+
+```sh
+suss -Srepro --locked -P
+suss -Srepro -P -A:test
+suss -Srepro -P -T:build
+suss -Srepro --offline --allow-build -T:build release
+```
+
+A lock describes one alias selection, while the steps select the project,
+its tests and the tool separately. A build task therefore rejects `--locked`.
+Pin Git dependencies to full commits, use a clean checkout, and rely on the
+task's exit status. Any failing step makes the command fail.
+
 The plan is an ordered vector of operations. A marked alias requires
 `--allow-build` before `-T` or `-X`. Prefetch and dependency inspection
 never run the task. The grant authorizes invoking this Suss executable
