@@ -179,8 +179,9 @@ impl Request {
                         }
                     }
                 }
-                report["tests"] = json!({"count":cases.len(),"assertions":passes+failures+errors,"failures":failures,"errors":errors,"cases":cases,"output":output});
-                if cases.is_empty() {
+                let count = crate::test_runner::count(&cases);
+                report["tests"] = json!({"count":count,"assertions":passes+failures+errors,"failures":failures,"errors":errors,"cases":cases,"output":output});
+                if count == 0 && failures + errors == 0 {
                     return Err("empty test selection".into());
                 }
                 if failures + errors > 0 {
