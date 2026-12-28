@@ -441,6 +441,9 @@ A build may also declare the world fields inline. Build settings override
 inherited fields. The CLI build name takes precedence over an alias or
 project `:suss/build`. With neither, `suss compile` and `suss check` process
 every named build, or the `:suss/worlds` entries of a project without builds.
+Each compiled output needs an `:output`, which a build can supply for its
+world. Other commands do not need one. If a build exists only for
+`suss compose` or `suss run`, set `:suss/build` or pass `--build`.
 Builds with different `:build-dir` values must be selected one at a time.
 Use either `--build` or `--world` for an explicit selection. `--world` names a
 `:suss/worlds` entry. The WASI target uses the selected component
