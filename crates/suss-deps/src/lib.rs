@@ -1,4 +1,5 @@
 //! Native project discovery and source identity. No compiler or runtime dependency.
+pub mod contracts;
 pub mod git;
 mod graph;
 mod lock;
@@ -302,11 +303,21 @@ impl Basis {
     /// Project tool data stays canonical EDN even in JSON, where symbol and
     /// keyword keys otherwise collide. Project paths double as resource roots.
     pub fn render(&self, source: Option<&Source>, json: bool) -> Result<String, String> {
+        self.render_with_contracts(source, json, false)
+    }
+
+    pub fn render_with_contracts(
+        &self,
+        source: Option<&Source>,
+        json: bool,
+        contracts_only: bool,
+    ) -> Result<String, String> {
         #[derive(Serialize)]
         #[serde(rename_all = "kebab-case")]
         struct Report<'a> {
             project_root: &'a Path,
             manifest: &'a Option<PathBuf>,
+            contracts: contracts::Contracts,
             roots: &'a [Root],
             libraries: &'a BTreeMap<String, Library>,
             trace: &'a [Decision],
@@ -316,6 +327,7 @@ impl Basis {
             aliases: Vec<String>,
         }
         let report = Report {
+            contracts: self.contracts(contracts_only)?,
             project_root: &self.project_root,
             manifest: &self.manifest,
             roots: &self.roots,

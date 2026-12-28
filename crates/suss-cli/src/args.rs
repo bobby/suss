@@ -33,7 +33,7 @@ pub enum Command {
     Doctor,
     MainMode(Vec<String>),
     Deps(DependencyAction),
-    Basis { json: bool, namespace: Option<String>, resource: Option<String> },
+    Basis { contracts_only: bool, json: bool, namespace: Option<String>, resource: Option<String> },
     Main { namespace: String, args: Vec<String> },
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
     Repl { fuel: Option<u64>, compile_fuel: Option<u64> },
@@ -271,10 +271,12 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                     }
                     "basis" => {
                         let mut json = false;
+                        let mut contracts_only = false;
                         let mut resource = None;
                         let mut namespace = None;
                         while let Some(arg) = parser.next()? {
                             match arg {
+                                Long("contracts-only") => contracts_only = true,
                                 Long("resource") => resource = Some(parser.value()?.string()?),
                                 Long("format") => json = match parser.value()?.string()?.as_str() {
                                     "edn" => false,
@@ -286,7 +288,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                             }
                         }
                         if resource.is_some() && namespace.is_some() { return Err("choose -n or --resource".into()); }
-                        Command::Basis { json, namespace, resource }
+                        Command::Basis { contracts_only, json, namespace, resource }
                     }
                     "compile" => parse_compile(&mut parser, false)?,
                     "check" => parse_compile(&mut parser, true)?,
@@ -775,7 +777,7 @@ USAGE:
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
     suss deps list | why <LIB> | find <NS> | check | outdated
     suss deps lock | update | verify
-    suss basis [--format edn|json] [-n <NS> | --resource <PATH>]
+    suss basis [--contracts-only] [--format edn|json] [-n <NS> | --resource <PATH>]
     suss analyze [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
 
 OPTIONS:

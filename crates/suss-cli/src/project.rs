@@ -237,6 +237,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         }
         Command::Deps(action) => inspect(&basis, action, flags.offline)?,
         Command::Basis {
+            contracts_only,
             json,
             namespace,
             resource,
@@ -257,7 +258,10 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
                 Some(name) => Some(basis.resource(Path::new(name))?),
                 None => source,
             };
-            println!("{}", basis.render(source.as_ref(), *json)?);
+            println!(
+                "{}",
+                basis.render_with_contracts(source.as_ref(), *json, *contracts_only)?
+            );
         }
         _ => (),
     }
@@ -301,6 +305,7 @@ fn inspect(
         Verify => basis.verify_lock()?,
         Check => {
             basis.check_dependencies()?;
+            basis.contracts(false)?;
             println!("Checked {} dependencies", graph.libraries.len());
         }
         Outdated => {

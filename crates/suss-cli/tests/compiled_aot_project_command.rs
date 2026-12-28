@@ -1039,3 +1039,5 @@ fn project_basis_why_uses_an_unexcluded_path() {
     success(&why);
     assert!(String::from_utf8_lossy(&why.stdout).starts_with("demo/b -> demo/c -> demo/d\n"));
 }
+
+mod contracts;

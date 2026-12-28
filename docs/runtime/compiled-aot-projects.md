@@ -203,6 +203,50 @@ standalone `suss run` uses the component without resolving project sources.
 default branch tip. A difference can also mean a divergent branch or
 a deliberately pinned release. This query requires remote access.
 
+## Inspecting local WIT and providers
+
+A contract declares the types an application uses. The application can
+select a provider built by any language toolchain that produces a WebAssembly
+component. Suss reads the component and checks its types without executing
+initializers, invoking the foreign toolchain or granting capabilities.
+
+For example, put this in `wit/codec.wit`.
+
+```wit
+package demo:codec@1.0.0;
+interface api { encode: func(x: u32) -> u32; }
+world app { import api; }
+world provider { export api; }
+```
+
+The application can declare its contract and provider in `deps.edn`.
+
+```clojure
+{:suss/wit {demo/codec {:local/root "wit"}}
+ :suss/components {demo/native {:local/root "vendor/codec.wasm"
+                                :wit demo/codec :wit-world "provider"}}
+ :suss/builds {:app {:wit demo/codec :wit-world "app"
+                     :providers {"demo:codec/api@1.0.0"
+                                 {:component demo/native}}}}}
+```
+
+- `suss basis --contracts-only --format json` checks the contracts and
+  selected world imports with no provider files present. Each WIT root can
+  be a file or a directory with dependencies in `deps/`. A source library
+  may supply `:suss/wit` relative to its own manifest.
+- `suss basis` also reads the component files and reports their hashes,
+  imports and exports. `suss deps check` validates the same wiring.
+  A component can declare a target world to check its entire interface.
+  A binding defaults to the import name and can use `:export` to select
+  a differently named export. A matching name still requires compatible
+  component types. Bare core modules are rejected.
+- Selected aliases can replace named package, component or build entries.
+  A build can also refer directly to a WIT path. Existing `:suss/worlds`
+  paths and explicit Runtime Var mappings retain their compilation behavior.
+
+These commands inspect wiring. They do not compose or run the declared
+providers. The dependency lock currently covers source dependencies only.
+
 ## Project compilation
 
 Native `suss compile --config deps.sus` uses the portable source/AOT pipeline.
