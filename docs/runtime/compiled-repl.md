@@ -103,3 +103,149 @@ Differences from Clojure remain:
 
 The [display tests](../../crates/suss-cli/tests/repl_value_display.rs) drive
 `suss repl` through piped input.
+
+## Unix project sessions
+
+Launch `suss -Srepro -A:dev repl` to use the selected basis. The commands
+below work on project and library source paths, including cached Git
+checkouts. They read top-level definitions without evaluating the file.
+Use qualified names. The commands do not inspect dynamically created vars.
+
+```clojure
+:complete demo.
+:complete demo.math/an
+:doc demo.math/answer
+:source demo.math/answer
+:apropos swe
+(doc m/answer)
+(source m/answer)
+(apropos "swe")
+```
+
+Namespace completion lists source file candidates. Variable lookup uses
+the active reader branches. Source prints the original definition, path,
+line and revision. The parenthesized forms also accept aliases, referred
+names and a `clojure.repl` prefix, and a Var you define with the same name
+takes precedence. `(apropos "text")` takes part of a name, not a regular
+expression. They cover functions in clojure.core, bundled libraries and
+protocol methods. Core macros such as `when` are built into the compiler
+and have no source or docstring here. Definitions typed at the prompt are
+not covered. There is no `clojure.repl` namespace
+to require.
+
+After editing a library, reload it with `(require 'demo.math :reload)` or
+`:reload demo.math`. A changed macro needs its callers compiled again, so
+use `:reload-all` on the namespace that calls it. That reads every
+dependency again, including macro namespaces. Vars get new values, so an
+atom held by `def` starts over and one held by `defonce` survives. Captured
+functions keep their old code. If a source fails to compile, the previous
+code stays in use. See [namespace sessions](namespace-session.md) for
+failures during initialization.
+
+A library that does not compile is reported as `path:line:column`, including
+files in a Git checkout. An exception thrown while code runs has no source
+position. Use `source` to find the function that threw it.
+
+To add a source library for the current process, enter a single EDN map
+on one line, then require the namespace normally.
+
+```clojure
+:add-libs {demo/math {:local/root "../math"}}
+(require 'demo.math)
+```
+
+This uses the launch cache policy, including `--offline`. Only additions
+that preserve existing libraries are accepted. Their source paths follow the
+existing ones until a restart computes the ordinary order.
+Failed resolution leaves the session unchanged. The command never edits
+deps.edn or the lock. Restart after updating the manifest for version or
+order changes, provider and capability changes, or a locked session.
+A reset replaces the language state and retains the session paths.
+A new process starts with the original project basis.
+
+History stays in memory unless you set `SUSS_REPL_HISTORY` to a private
+file you own. Interactive sessions append individual lines, including
+commands, and read up to the last MiB on startup. Prefix a sensitive line
+with a space to keep it off disk. Piped input bypasses history.
+
+## Local nREPL
+
+Run `suss -Srepro -A:dev nrepl --port 0` in a trusted project. Supply an
+existing alias or omit `-A:dev`. Port zero selects an ephemeral port.
+Connect to 127.0.0.1 using the printed port or the project .nrepl-port
+file. The server refuses to replace an existing file. On Unix, SIGINT,
+SIGTERM and closing the terminal remove the marker. After a crash check that the
+old server is gone before removing a stale file.
+
+**Anyone who can reach this port can execute code in your project.**
+The transport is unauthenticated. Do not forward it, expose it through
+a proxy, or use it on a machine with untrusted local users. The listener
+accepts only IPv4 loopback connections.
+
+Use `describe` to inspect the operation set. The server uses UTF-8
+bencode dictionaries up to 4 MiB. Each connection owns its sessions.
+Clone starts a fresh compiled Runtime and Macro pair with the launch
+basis. Variables and pending work stay local to the original session.
+Use the same connection for eval, load-file, interrupt and close.
+An interrupt targets a running or waiting request by interrupt-id,
+including a test run. Prior effects persist. Loading a file does not
+change the current namespace. Up to eight clients can connect at once. Disconnect discards queued work and interrupts active
+evaluation. A returned value is the final form's printed result.
+
+For source queries use complete or completions, lookup or info,
+ns-list, ns-vars and suss/source. Names resolve through the aliases and
+referred names of the request's ns. lookup and info return the file, line,
+arguments and docstring, including for Git libraries. A generated WIT
+import points to its declaration. These operations read the project files
+on disk. Names from clojure.core and the bundled libraries have
+documentation but no file to open. `(doc name)`, `(source name)` and
+`(apropos "text")` work as evaluated forms. Macroexpand runs in the compiled session. Use suss/test
+with an explicit test namespace for a fresh, fuel-limited test run.
+It reports case details, passed assertions and problems. Client-specific
+middleware such as debugging and JVM inspection is unavailable.
+
+These client operations were checked against a Git library and the server
+above:
+
+| Client | Working | Unavailable |
+| --- | --- | --- |
+| CIDER 2.0.1 | connect, load buffer, eval, output, errors, completion, `cider-find-var`, interrupt | eldoc, test runner, debugger and inspector, which need cider-nrepl |
+| Conjure (f01c944, Neovim 0.13.0) | connect, eval buffer and form, completion, `K` documentation, go to definition, interrupt | operations provided by cider-nrepl, such as its test runner and debugger |
+| Calva 2.0.598 (Generic connect sequence) | connect, load file, eval, output, errors, hover, completion, go to definition | interrupt, which first evaluates in the busy session and also hangs on nREPL 1.3.1 |
+
+## Live component imports
+
+On Unix, `suss repl --build c` selects the named provider graph.
+`suss nrepl --build c` does the same for every editor session. For a
+test invocation select `suss -A:test test --build c`. The build must name
+a WIT world, a generated bindings namespace and explicit providers. In
+the interchange example, require demo.host and call
+`(demo.host/step 41)`. Component installation is confined to Runtime.
+Resolution and inspection never instantiate providers.
+
+Imports share the instances specified by the composition plan. The first
+call creates the graph. Reloading a namespace retains the instance.
+Reset creates a new Runtime identity and the next call creates fresh
+provider state. Tests get their own graph. Restart to pick up provider
+file, wiring or WIT changes. Live test mode rejects watch. Providers can
+pass resources to each other. Reset discards them without running their
+destructors.
+
+An error names the binding, provider, export and component digest.
+Arguments of the wrong type or range throw before the call and can be
+caught, as in a packaged component. A provider trap ends the evaluation
+and cannot be caught. After a trap, exhausted fuel or an interrupt the
+graph stays stopped until reset. In nREPL, clone a new session instead. If the graph fails to start, the next
+call tries again.
+Ctrl-C and an nREPL interrupt end a provider call in progress.
+
+The live adapter supports synchronous top-level functions of up to
+16 s32, u32 or s64 parameters with one such result. Each call and
+instantiation has a separate Wasmtime fuel ceiling (10 million unless
+overridden with --fuel). One memory can hold 64 MiB, and all memories and
+tables of the graph 256 MiB together. It grants no
+host imports. Use the packaged component path for interfaces, resources,
+async operations or explicit host grants. For example, a provider that
+declares `:host-imports ["wasi:cli/environment@0.2.6"]` sees no variables
+under `suss run --build app` until `--env NAME` grants one. Browser targets
+reject live sessions and `:providers`. Pass those imports to `initialize`.

@@ -1,5 +1,15 @@
 //! Native project discovery and source identity. No compiler or runtime dependency.
+pub mod contracts;
+pub mod exec;
+pub mod git;
 mod graph;
+mod maven;
+mod lock;
+pub mod migration;
+pub mod importer;
+pub mod readers;
+pub mod prep;
+pub mod templates;
 pub use graph::{Decision, Graph, Library};
 mod layers;
 pub use layers::{Effective, Layers};
@@ -91,6 +101,7 @@ pub struct Source {
 
 #[derive(Debug)]
 pub struct Basis {
+    artifact_cache: Option<git::Cache>,
     pub project_root: PathBuf,
     pub manifest: Option<PathBuf>,
     pub data: Manifest,
@@ -144,6 +155,16 @@ impl Basis {
         layers: Layers,
         selected: &[Value],
     ) -> Result<(Self, Vec<String>), String> {
+        Self::from_layers_with_cache(base, path, layers, selected, None)
+    }
+
+    pub fn from_layers_with_cache(
+        base: &Path,
+        path: Option<&Path>,
+        layers: Layers,
+        selected: &[Value],
+        cache: Option<&git::Cache>,
+    ) -> Result<(Self, Vec<String>), String> {
         let Effective {
             data,
             args,
@@ -156,10 +177,11 @@ impl Basis {
         }
         let paths = project_paths(base, &data)?;
         let mut basis = Self::project(base, path, paths)?;
+        basis.artifact_cache = cache.cloned();
         basis.data = data;
         basis.args = args;
         basis.selected = selected.to_vec();
-        basis.graph = Graph::resolve(&basis)?;
+        basis.graph = Graph::resolve(&basis, cache)?;
         basis.append_libraries();
         Ok((basis, warnings))
     }
@@ -170,6 +192,7 @@ impl Basis {
         paths: Vec<PathBuf>,
     ) -> Result<Self, String> {
         let mut result = Self {
+            artifact_cache: None,
             project_root: base.into(),
             manifest: manifest.map(Path::to_owned),
             data: Manifest::new(),
@@ -214,6 +237,55 @@ impl Basis {
                 self.roots.push(root.clone());
             }
         }
+    }
+
+    /// Resolve an isolated candidate using this session's original layers,
+    /// overrides and cache policy. No manifest or lock writes.
+    pub fn add_libraries(&self, additions: Manifest) -> Result<Self, String> {
+        let mut data = self.data.clone();
+        let Value::Map(deps) = data.entry(Value::keyword("deps"))
+            .or_insert_with(|| Value::Map(Manifest::new())) else {
+            return Err("expected a dependency map".into());
+        };
+        if additions.is_empty() { return Err("expected at least one library".into()); }
+        for (name, coord) in additions {
+            let Value::Symbol(lib) = name.unmeta() else {
+                return Err("expected library symbols. Restart for provider or build changes".into());
+            };
+            if lib.namespace.is_none() || !matches!(coord, Value::Map(_)) {
+                return Err("expected {group/lib {...}}".into());
+            }
+            if deps.insert(name, coord).is_some() {
+                return Err("restart to replace an existing dependency".into());
+            }
+        }
+        let mut candidate = Self {
+            project_root: self.project_root.clone(),
+            manifest: self.manifest.clone(),
+            roots: self.roots.iter().filter(|r| r.library.is_none()).cloned().collect(),
+            selected: self.selected.clone(),
+            artifact_cache: self.artifact_cache.clone(),
+            args: self.args.clone(), graph: Graph::default(), data,
+        };
+        candidate.graph = Graph::resolve(&candidate, candidate.artifact_cache.as_ref())?;
+        candidate.append_libraries();
+        // Existing sources keep their precedence. New roots follow them until
+        // a restart computes the ordinary order.
+        let (kept, added): (Vec<_>, Vec<_>) = std::mem::take(&mut candidate.roots)
+            .into_iter()
+            .partition(|root| self.roots.contains(root));
+        let unchanged = kept.len() == self.roots.len();
+        candidate.roots = self.roots.iter().cloned().chain(added).collect();
+        if !unchanged
+            || self.graph.libraries.iter().any(|(k,v)| candidate.graph.libraries.get(k) != Some(v))
+            || self.graph.inputs.iter().any(|(k,v)| candidate.graph.inputs.get(k) != Some(v))
+        {
+            return Err("restart to change existing libraries".into());
+        }
+        if candidate.roots[self.roots.len()..].iter().any(|r| !r.path.is_dir()) {
+            return Err("added library has a missing source root".into());
+        }
+        Ok(candidate)
     }
 
     pub fn paths(&self) -> Vec<PathBuf> {
@@ -290,11 +362,22 @@ impl Basis {
     /// Project tool data stays canonical EDN even in JSON, where symbol and
     /// keyword keys otherwise collide. Project paths double as resource roots.
     pub fn render(&self, source: Option<&Source>, json: bool) -> Result<String, String> {
+        self.render_with_contracts(source, json, false)
+    }
+
+    pub fn render_with_contracts(
+        &self,
+        source: Option<&Source>,
+        json: bool,
+        contracts_only: bool,
+    ) -> Result<String, String> {
         #[derive(Serialize)]
         #[serde(rename_all = "kebab-case")]
         struct Report<'a> {
             project_root: &'a Path,
             manifest: &'a Option<PathBuf>,
+            contracts: contracts::Contracts,
+            data_readers: BTreeMap<String, readers::Registration>,
             roots: &'a [Root],
             libraries: &'a BTreeMap<String, Library>,
             trace: &'a [Decision],
@@ -304,6 +387,8 @@ impl Basis {
             aliases: Vec<String>,
         }
         let report = Report {
+            data_readers: self.data_readers()?,
+            contracts: self.contracts(contracts_only)?,
             project_root: &self.project_root,
             manifest: &self.manifest,
             roots: &self.roots,
@@ -389,4 +474,30 @@ mod tests {
         let error = Basis::load(&path).unwrap_err();
         assert!(error.contains("deps.edn: :deps a/b"), "{error}");
     }
+}
+
+#[test]
+fn library_additions_preserve_the_original_basis_on_failure() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    fs::create_dir_all(root.join("lib/src")).unwrap();
+    fs::write(root.join("lib/deps.edn"), "{}").unwrap();
+    let base = Basis::from_edn(&root.join("deps.edn"), "{}").unwrap();
+    let paths = base.paths();
+    for bad in [r#"{a/b {:local/root "missing"}}"#, "{:suss/components {}}", "{}"] {
+        assert!(base.add_libraries(parse(bad).unwrap()).is_err());
+        assert_eq!(base.paths(), paths);
+    }
+    let addition = parse(r#"{demo/math {:local/root "lib"}}"#).unwrap();
+    let next = base.add_libraries(addition.clone()).unwrap();
+    assert_eq!(next.paths().len(), paths.len()+1);
+    assert!(next.paths().starts_with(&paths));
+    assert!(next.add_libraries(addition).is_err());
+    // A name that sorts before the existing libraries still follows them.
+    fs::create_dir_all(root.join("early/src")).unwrap();
+    fs::write(root.join("early/deps.edn"), "{}").unwrap();
+    let early = parse(r#"{a/early {:local/root "early"}}"#).unwrap();
+    let last = next.add_libraries(early).unwrap();
+    assert!(last.paths().starts_with(&next.paths()));
+    assert!(last.paths().last().unwrap().ends_with("early/src"));
 }

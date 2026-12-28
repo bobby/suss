@@ -1,6 +1,6 @@
 //! Browser packaging consumes the same checked component as the native runner.
 //! Never re-evaluate macros or synthesize a second source binding table here.
-mod contract;
+pub(super) mod contract;
 mod plan;
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -182,7 +182,7 @@ pub(super) fn prepare(directory: &Path, component: &[u8]) -> Result<Files, Strin
     Ok(files)
 }
 
-fn write_package(directory: &Path, files: Files) -> Result<(), String> {
+pub(super) fn write_package(directory: &Path, files: Files) -> Result<(), String> {
     use std::fs;
     // Publish the entry point last. A mixed deployment fails its manifest check.
     for (name, bytes) in files

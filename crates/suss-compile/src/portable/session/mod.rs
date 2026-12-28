@@ -35,7 +35,7 @@ use wasmtime::{
 mod frontend;
 pub use frontend::{AsyncDispatch, FutureState, FutureStatus};
 mod native_async;
-pub use native_async::{NativeRequest, NativeRequestId, NativeRequestQueue};
+pub use native_async::{InvalidArguments, NativeRequest, NativeRequestId, NativeRequestQueue};
 mod observation;
 mod installation;
 mod compiler_state;
@@ -44,6 +44,8 @@ mod store_access;
 mod reentry;
 pub(crate) mod suspended;
 mod evaluation;
+/// Destination for one Runtime's compiled *print-fn*. Empty chunks request a flush.
+pub type OutputSink = std::sync::Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;
 pub(crate) use evaluation::EvaluationMathContext;
 pub(crate) use reentry::ReentryProfile;
 #[cfg(test)]
@@ -71,46 +73,9 @@ impl Default for SessionOptions {
     }
 }
 
-/// Interrupts one session's running operation from any thread (design section 7:
-/// explicit cancellation). A request made while the session is idle is discarded
-/// when its next operation starts; the handle stays valid across `reset`.
-/// Requires an engine with epoch interruption, as the shared session engine has.
-#[derive(Clone)]
-pub struct InterruptHandle {
-    engine: Engine,
-    requested: Arc<AtomicBool>,
-}
-impl InterruptHandle {
-    pub(crate) fn has_suspended_parent(&self, parent: &Arc<AtomicBool>) -> bool {
-        suspended::observes_interrupt(parent, &self.engine)
-    }
-
-    /// Withdraw a request no guest code has consumed yet (#410): a SIGINT
-    /// received while the REPL waits for input is that input's interrupt,
-    /// not the next guest turn's.
-    pub fn clear(&self) {
-        self.requested.store(false, Ordering::SeqCst);
-    }
-    pub fn interrupt(&self) {
-        self.requested.store(true, Ordering::SeqCst);
-        // Every Store on this engine checks its own request at the next epoch;
-        // only the requesting session traps.
-        self.engine.increment_epoch();
-    }
-}
-/// Trap for this session or its synchronous suspended ancestors. Consume only
-/// this session's request; ancestors consume theirs during their own unwind.
-fn install_interrupt(store: &mut Store<()>, requested: &Arc<AtomicBool>) {
-    let requested = requested.clone();
-    store.set_epoch_deadline(1);
-    store.epoch_deadline_callback(move |_| {
-        if requested.swap(false, Ordering::SeqCst) || suspended::interrupt_requested() {
-            Err(wasmtime::Trap::Interrupt.into())
-        } else {
-            Ok(UpdateDeadline::Continue(1))
-        }
-    });
-}
+mod interrupt;
+pub use interrupt::InterruptHandle;
+use interrupt::install_interrupt;
 
 #[derive(Debug)]
 pub enum SessionError {
@@ -759,7 +724,7 @@ impl SessionHost<'_> {
             numeric_memory,
             compiler: Arc::new(Mutex::new(CompilerState {
                 core: initialized,
-                stdout: false,
+                stdout: None,
                 linker,
                 environment,
                 cells: Arc::new(cells),
@@ -893,7 +858,7 @@ impl SessionHost<'_> {
         if self.bootstrap_core {
             replacement.provision_core()?;
         }
-        if registry_lock(&self.compiler).stdout { replacement.inherit_stdout()?; }
+        if let Some(output) = registry_lock(&self.compiler).stdout.clone() { replacement.redirect_stdout(output)?; }
         let profiles = registry_lock(&self.native_factories).clone();
         for profile in profiles {
             replacement.install_native_profile(profile)?;

@@ -3,6 +3,8 @@
 //! Uses lexopt for minimal, WASM-compatible argument parsing.
 //! Follows Clojure CLI conventions.
 
+mod wit;
+mod compose;
 use lexopt::prelude::*;
 use suss_compile::portable::aot::LinkOptions;
 use suss_compile::portable::aot::optimize::{OptLevel, OptimizeConfig};
@@ -30,16 +32,26 @@ pub struct HttpRequest {
 /// Commands supported by the Suss CLI
 #[derive(Debug)]
 pub enum Command {
+    Migrate { dry_run: bool },
+    Import { path: String, world: Option<String> },
+    Compatibility(crate::compatibility::Request),
+    New { template: String, name: String },
     Doctor,
+    Test(crate::test_runner::Request),
     MainMode(Vec<String>),
-    Basis { json: bool, namespace: Option<String>, resource: Option<String> },
+    ExecMode(Vec<String>),
+    Invoke(String),
+    Deps(DependencyAction),
+    Basis { contracts_only: bool, json: bool, namespace: Option<String>, resource: Option<String> },
     Main { namespace: String, args: Vec<String> },
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
-    Repl { fuel: Option<u64>, compile_fuel: Option<u64> },
+    Watch(crate::watch::Request),
+    Nrepl { port: u16, build: Option<String> },
+    Repl { build: Option<String>, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Evaluate an expression and print the result
     Eval { expr: String, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Run a file
-    RunFile { path: String, fuel: Option<u64>, compile_fuel: Option<u64> },
+    RunFile { path: String, argv: Option<Vec<String>>, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Compile a source file to a WASM component (file mode with WIT)
     CompileFile {
         link: LinkOptions,
@@ -84,6 +96,7 @@ pub enum Command {
     },
     /// Compile a project from deps.sus
     CompileProject {
+        build: Option<String>,
         link: LinkOptions,
         browser: bool,
         check: bool,
@@ -98,6 +111,7 @@ pub enum Command {
     },
     /// Run a compiled WASM component
     Run {
+        build: Option<String>,
         grants: Grants,
         http: Option<HttpRequest>,
         optimize: Option<OptimizeConfig>,
@@ -114,7 +128,11 @@ pub enum Command {
     /// Inspect or clean the persistent build directory
     Cache { action: CacheAction },
     /// Print a file's forms or analysis as EDN
+    Lint { tool: String, file: String },
     Analyze {
+        index: Option<bool>,
+        world: Option<String>,
+        imports: Vec<suss_reader::Symbol>,
         file: Option<String>,
         namespace: Option<String>,
         src_paths: Vec<String>,
@@ -144,10 +162,35 @@ pub enum AnalyzeEmit {
     Hir,
 }
 
+#[derive(Debug)]
+pub enum DependencyAction {
+    Compose(compose::Request),
+    Wit(wit::Request),
+    Prep,
+    Prefetch,
+    Lock,
+    Update,
+    Verify,
+    Check,
+    Outdated,
+    Path,
+    Tree,
+    Trace,
+    Describe,
+    List,
+    Find(String),
+    Why(String),
+}
+
 /// Global options, accepted before the command: they select the persistent
 /// build directory for every command (#272).
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GlobalFlags {
+    pub allow_build: bool,
+    pub locked: bool,
+    pub offline: bool,
+    pub prefetch: bool,
+    pub tool: bool,
     pub config: Option<String>,
     pub aliases: Vec<String>,
     pub extra: Option<String>,
@@ -176,20 +219,41 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
     // expressions or `run` arguments) are never mistaken for them.
     let command = loop {
         match parser.next()? {
+            Some(Short('P')) => flags.prefetch = true,
+            Some(Long("allow-build")) => flags.allow_build = true,
+            Some(Long("locked")) => flags.locked = true,
+            Some(Long("offline")) => flags.offline = true,
             Some(Short('S')) => match parser.value()?.string()?.as_str() {
+                op @ ("path" | "tree" | "trace" | "describe") => {
+                    if let Some(arg) = parser.next()? { return Err(arg.unexpected()); }
+                    break Command::Deps(match op {
+                        "path" => DependencyAction::Path,
+                        "tree" => DependencyAction::Tree,
+                        "trace" => DependencyAction::Trace,
+                        _ => DependencyAction::Describe,
+                    })
+                }
                 "repro" => flags.repro = true,
                 "deps" => flags.extra = Some(parser.value()?.string()?),
                 other => return Err(format!("unsupported -S option: {other}").into()),
             },
             Some(Long("clojure-user")) => flags.clojure_user = true,
-            Some(Short(mode @ ('A' | 'M'))) => {
+            Some(Short('J')) => return Err("-J JVM flags are unsupported by Suss".into()),
+            Some(Short(mode @ ('A' | 'M' | 'X' | 'T'))) => {
                 if let Some(value) = parser.optional_value() {
                     let value = value.string()?;
-                    let aliases = value.strip_prefix(':').ok_or("expected :alias after -A or -M")?;
+                    let aliases = value.strip_prefix(':').ok_or("expected :alias after -A, -M, -X or -T")?;
                     for name in aliases.split(':') {
                         if name.is_empty() { return Err("empty alias name".into()); }
                         flags.aliases.push(name.to_owned());
                     }
+                }
+                if mode != 'A' && (fuel.is_some() || compile_fuel.is_some()) {
+                    return Err("budget flags before a command require -e".into());
+                }
+                if matches!(mode, 'X' | 'T') {
+                    flags.tool = mode == 'T';
+                    break Command::ExecMode(parser.raw_args()?.map(|arg| arg.string()).collect::<Result<_, _>>()?);
                 }
                 if mode == 'M' {
                     break Command::MainMode(parser.raw_args()?.map(|arg| arg.string()).collect::<Result<_, _>>()?);
@@ -208,7 +272,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
             _ if fuel.is_some() || compile_fuel.is_some() => {
                 return Err("budget flags before a command require -e".into());
             }
-            None => break Command::Repl { fuel: None, compile_fuel: None },
+            None => break Command::Repl { build: None, fuel: None, compile_fuel: None },
             Some(Short('h')) | Some(Long("help")) => break Command::Help,
             Some(Short('V')) | Some(Long("version")) => break Command::Version,
             Some(Short('r')) => break parse_evaluation(&mut parser, None, None, None)?,
@@ -220,13 +284,72 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
             Some(Value(val)) => {
                 let val_str = val.string()?;
                 break match val_str.as_str() {
+                    "dev" | "watch" => Command::Watch(crate::watch::parse(&mut parser, val_str == "dev")?),
+                    "nrepl" => {
+                        let (mut port, mut build) = (None, None);
+                        while let Some(arg) = parser.next()? {
+                            match arg {
+                                Long("build") if build.is_none() => build = Some(parser.value()?.string()?),
+                                Long("port") if port.is_none() => port = Some(parser.value()?.parse()?),
+                                other => return Err(other.unexpected()),
+                            }
+                        }
+                        Command::Nrepl { port: port.unwrap_or(0), build }
+                    }
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
+                    "new" => {
+                        let template = parser.value()?.string()?;
+                        let name = parser.value()?.string()?;
+                        if let Some(extra) = parser.next()? { return Err(extra.unexpected()); }
+                        Command::New { template, name }
+                    }
+                    "config" => {
+                        let action = parser.value()?.string()?;
+                        let mut dry_run = false;
+                        let mut path = None;
+                        let mut world = None;
+                        while let Some(arg) = parser.next()? {
+                            match arg {
+                                Long("dry-run") => dry_run = true,
+                                Long("world") if action == "import" && world.is_none() => world = Some(parser.value()?.string()?),
+                                Value(v) if action == "import" && path.is_none() => path = Some(v.string()?),
+                                other => return Err(other.unexpected()),
+                            }
+                        }
+                        match action.as_str() {
+                            "migrate" => Command::Migrate { dry_run },
+                            "import" => Command::Import { path: path.ok_or("expected config import FILE [--world NAME]")?, world },
+                            _ => return Err("expected config migrate or config import".into()),
+                        }
+                    }
+                    "compatibility" => Command::Compatibility(crate::compatibility::parse(&mut parser)?),
+                    "compose" => Command::Deps(DependencyAction::Compose(compose::parse(&mut parser)?)),
+                    "test" => Command::Test(crate::test_runner::parse(&mut parser)?),
+                    "wit" => Command::Deps(DependencyAction::Wit(wit::parse(&mut parser)?)),
+                    "deps" => {
+                        let action = match parser.value()?.string()?.as_str() {
+                            "prep" => DependencyAction::Prep,
+                            "lock" => DependencyAction::Lock,
+                            "update" => DependencyAction::Update,
+                            "verify" => DependencyAction::Verify,
+                            "check" => DependencyAction::Check,
+                            "outdated" => DependencyAction::Outdated,
+                            "list" => DependencyAction::List,
+                            "why" => DependencyAction::Why(parser.value()?.string()?),
+                            "find" => DependencyAction::Find(parser.value()?.string()?),
+                            _ => return Err("expected deps prep, lock, update, verify, check, outdated, list, why <lib> or find <ns>".into()),
+                        };
+                        if let Some(arg) = parser.next()? { return Err(arg.unexpected()); }
+                        Command::Deps(action)
+                    }
                     "basis" => {
                         let mut json = false;
+                        let mut contracts_only = false;
                         let mut resource = None;
                         let mut namespace = None;
                         while let Some(arg) = parser.next()? {
                             match arg {
+                                Long("contracts-only") => contracts_only = true,
                                 Long("resource") => resource = Some(parser.value()?.string()?),
                                 Long("format") => json = match parser.value()?.string()?.as_str() {
                                     "edn" => false,
@@ -238,7 +361,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                             }
                         }
                         if resource.is_some() && namespace.is_some() { return Err("choose -n or --resource".into()); }
-                        Command::Basis { json, namespace, resource }
+                        Command::Basis { contracts_only, json, namespace, resource }
                     }
                     "compile" => parse_compile(&mut parser, false)?,
                     "check" => parse_compile(&mut parser, true)?,
@@ -250,16 +373,31 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                     }
                     "run" => parse_run(&mut parser)?,
                     "cache" => parse_cache(&mut parser)?,
+                    "lint" => {
+                        if !matches!(parser.next()?, Some(Long("tool"))) {
+                            return Err("lint requires --tool clj-kondo|clojure-lsp|cljfmt FILE".into());
+                        }
+                        let tool = parser.value()?.string()?;
+                        let file = parser.value()?.string()?;
+                        if let Some(extra) = parser.next()? { return Err(extra.unexpected()); }
+                        Command::Lint { tool, file }
+                    }
                     "analyze" => parse_analyze(&mut parser)?,
                     _ => {
                         let (fuel, compile_fuel) = parse_limits(&mut parser, None, None)?;
-                        Command::RunFile { path: val_str, fuel, compile_fuel }
+                        Command::RunFile { path: val_str, argv: None, fuel, compile_fuel }
                     }
                 };
             }
             Some(arg) => return Err(arg.unexpected()),
         }
     };
+    let command = if flags.prefetch {
+        if !matches!(command, Command::MainMode(_) | Command::ExecMode(_) | Command::Repl { .. }) {
+            return Err("-P expects optional -M, -X or -T aliases".into());
+        }
+        Command::Deps(DependencyAction::Prefetch)
+    } else { command };
     Ok((flags, command))
 }
 
@@ -279,6 +417,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     let mut src_paths: Vec<String> = Vec::new();
     let mut output: Option<String> = None;
     let mut browser = false;
+    let mut build = None;
     let mut world_target: Option<String> = None;
     let mut config_path: Option<String> = None;
     let mut optimize_enabled = false;
@@ -327,8 +466,9 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
                 // --src/--src-path for source directories in namespace mode
                 src_paths.push(parser.value()?.string()?);
             }
-            Long("world" | "build") => {
-                if world_target.replace(parser.value()?.string()?).is_some() {
+            Long(option @ ("build" | "world")) => {
+                let target = if option == "build" { &mut build } else { &mut world_target };
+                if target.replace(parser.value()?.string()?).is_some() {
                     return Err("Select one project --world or --build".into());
                 }
             }
@@ -391,6 +531,9 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     if browser && (entry_ns.is_some() || (source.is_some() && world_wit.is_some())) {
         world_wit.get_or_insert_with(|| "world.wit".into());
         output.get_or_insert_with(|| "dist".into());
+    }
+    if build.is_some() && (entry_ns.is_some() || world_target.is_some() || main_ns.is_some() || world_wit.is_some()) {
+        return Err("--build selects a project target and cannot be combined with --world, --wit, --main or --namespace".into());
     }
     if check && (entry_ns.is_some() || main_ns.is_some() || world_wit.is_some()) {
         return Err(lexopt::Error::Custom("check requires project mode".into()));
@@ -511,6 +654,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
             optimize.map(Some)
         };
         Ok(Command::CompileProject {
+            build,
             link,
             browser,
             check,
@@ -534,10 +678,20 @@ fn parse_evaluation(
     fuel: Option<u64>,
     compile_fuel: Option<u64>,
 ) -> Result<Command, lexopt::Error> {
-    let (fuel, compile_fuel) = parse_limits(parser, fuel, compile_fuel)?;
+    let mut build = None;
+    let mut fuel = fuel;
+    let mut compile_fuel = compile_fuel;
+    while let Some(arg) = parser.next()? {
+        match arg {
+            Long("fuel") => fuel = Some(parser.value()?.parse()?),
+            Long("compile-fuel") => compile_fuel = Some(parser.value()?.parse()?),
+            Long("build") if expr.is_none() && build.is_none() => build = Some(parser.value()?.string()?),
+            _ => return Err(arg.unexpected()),
+        }
+    }
     Ok(match expr {
         Some(expr) => Command::Eval { expr, fuel, compile_fuel },
-        None => Command::Repl { fuel, compile_fuel },
+        None => Command::Repl { build, fuel, compile_fuel },
     })
 }
 
@@ -581,12 +735,23 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
     let mut namespace = None;
     let mut src_paths = Vec::new();
     let mut emit = AnalyzeEmit::Hir;
+    let mut index = None;
+    let mut main = false;
+    let mut world = None;
     let mut pretty = false;
     let mut compile_fuel = None;
     while let Some(arg) = parser.next()? {
         match arg {
             Short('n') | Long("namespace") => namespace = Some(parser.value()?.string()?),
             Long("src") | Long("src-path") => src_paths.push(parser.value()?.string()?),
+            Long("main") if !main => main = true,
+            Long("index") if index.is_none() => {
+                index = Some(match parser.value()?.string()?.as_str() {
+                    "json" => true,
+                    "edn" => false,
+                    _ => return Err("expected --index json|edn".into()),
+                });
+            }
             Long("emit") => {
                 emit = match parser.value()?.string()?.as_str() {
                     "forms" => AnalyzeEmit::Forms,
@@ -599,6 +764,7 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
                 }
             }
             Long("pretty") => pretty = true,
+            Long("world") if world.is_none() => world = Some(parser.value()?.string()?),
             Long("compile-fuel") => compile_fuel = Some(parser.value()?.parse()?),
             Value(value) if file.is_none() => file = Some(value.string()?),
             _ => return Err(arg.unexpected()),
@@ -607,7 +773,18 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
     if file.is_none() == namespace.is_none() {
         return Err(lexopt::Error::from("analyze takes a FILE or -n NAMESPACE"));
     }
-    Ok(Command::Analyze { file, namespace, src_paths, emit, pretty, compile_fuel })
+    if index.is_some() && (emit != AnalyzeEmit::Hir || pretty) {
+        return Err("--index requires HIR without --pretty".into());
+    }
+    if main && world.is_some() {
+        return Err("--main and --world select different import contexts".into());
+    }
+    let imports = if main {
+        vec![suss_reader::Symbol::namespaced("wasi.cli", "exit-with-code")]
+    } else {
+        Vec::new()
+    };
+    Ok(Command::Analyze { index, world, imports, file, namespace, src_paths, emit, pretty, compile_fuel })
 }
 
 fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
@@ -616,12 +793,16 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let mut next = None;
     let mut optimize_enabled = false;
     let mut opt_level = OptLevel::O3;
+    let mut build = None;
     let mut component_path: Option<String> = None;
     let mut invoke: Option<String> = None;
     let mut args: Vec<String> = Vec::new();
 
     while let Some(arg) = parser.next()? {
         match arg {
+            Long("build") if component_path.is_none() && build.is_none() => {
+                build = Some(parser.value()?.string()?);
+            }
             Short('O') | Long("optimize") if component_path.is_none() => {
                 optimize_enabled = true;
             }
@@ -682,6 +863,9 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let command_mode = invoke.is_none();
     let invoke = invoke.unwrap_or_else(|| "run".to_string());
 
+    if build.is_some() && http_path.is_some() {
+        return Err("--http requires a packaged component, use compose before run".into());
+    }
     if next.is_some() && http_path.is_none() {
         return Err(lexopt::Error::Custom("--next requires --http".into()));
     }
@@ -694,6 +878,7 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
         merge_sources: false,
     });
     Ok(Command::Run {
+        build,
         grants,
         http: http_path.map(|path| HttpRequest { path, next }),
         optimize,
@@ -717,10 +902,22 @@ USAGE:
     suss compile [OPTIONS]                              (project mode)
     suss compile <FILE> -w <WIT> --export <PATH=VAR> -o <OUTPUT.wasm>
     suss compile -n <NS> -w <WORLD.wit> [--src <DIR>]   (namespace mode)
+    suss run --build NAME <UNLINKED.wasm> [--invoke FUNCTION] [ARGS...]
     suss run <COMPONENT.wasm> [ARGS...]                  (run CLI command)
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
-    suss basis [--format edn|json] [-n <NS> | --resource <PATH>]
-    suss analyze [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
+    suss deps list | why <LIB> | find <NS> | check | outdated
+    suss deps lock | update | verify
+    suss -A:test test [-n NS] [--var NS/NAME] [--include KEY] [--exclude KEY]
+                      [--seed N] [--junit report.xml] [--watch]
+    suss compile | check --build NAME
+    suss config migrate [--dry-run]
+    suss compose APP.wasm --build NAME [--requirements FILE.json] (--plan | -o OUTPUT.wasm)
+    suss wit complete --world NAME [PREFIX]
+    suss wit inspect <PATH|--package NAME> [--world WORLD] [--namespace NS]
+    suss wit bind <PATH|--package NAME> [--world WORLD] [--namespace NS]
+                  [--rename WIT-PATH=NS/VAR] [-o EDITOR.edn [--check]]
+    suss basis [--contracts-only] [--format edn|json] [-n <NS> | --resource <PATH>]
+    suss analyze [--main | --world NAME] [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
 
 OPTIONS:
     -r, repl        Start the REPL (default if no arguments)
@@ -737,7 +934,16 @@ OPTIONS:
     -V, --version   Print version information
 
 GLOBAL OPTIONS (before the command):
+    -P                  Fetch dependencies only, including selected aliases
+    --locked            Require a matching suss.lock.edn
+    --offline           Resolve Git dependencies from the local cache only
+    -Spath              Print source and resource paths
+    -Stree              Show the selected dependency graph
+    -Strace             Print dependency selection decisions as EDN
+    -Sdescribe          Describe the effective project configuration
     -A:dev:test         Select project aliases for a Suss command
+    -X:alias [ns/fn]    Invoke a function with EDN key/value arguments
+    -T:alias [ns/fn]    Invoke with tool paths and dependencies
     -M:dev:test         Apply alias main options and pass remaining arguments
     -Sdeps <EDN|FILE>   Overlay project data
     -Srepro             Omit all user configuration
@@ -753,18 +959,28 @@ COMMANDS:
     compile         Compile Suss source to WASM components
     run             Run a compiled WASM component
     check           Validate project components without writing them (project compile options)
+    --allow-build   Authorize suss.build plans or explicit deps prep
+    new TEMPLATE GROUP/PROJECT    Create an app, lib, portable, component or browser project
+    config import FILE [--world NAME]    Preview foreign settings without writing files
+    compatibility -n NS [--test]   Report portable analysis and optional test evidence as JSON
     doctor          Check the pinned WASI worlds against the native host
     cache [info|clean]  Show the build directory and its size, or remove its cached state
+    watch --build NAME [--repl]    Rebuild a selected target on input changes
+    dev --build NAME [--port N]    Serve a watched browser target locally
+    nrepl [--port N] [--build NAME]
+                       Start a local compiled nREPL server (loopback only)
+    lint --tool clj-kondo|clojure-lsp|cljfmt FILE    Run an installed diagnostic tool
     analyze         Print a file's forms or analysis as EDN (unstable shape)
 
     analyze - Options:
+        --index json|edn     Emit the versioned editor index
         --emit forms|hir     The forms as read, or the analyzer's nodes (default hir)
         -n, --namespace <NS> Analyze a namespace found on the source paths
         --src <DIR>          Source directory (default: project paths, repeatable)
         --pretty             Print on several lines
         --compile-fuel <N>   Set compilation and macro-expansion fuel
 
-    compile - Project mode (reads deps.sus):
+    compile - Project mode (reads deps.edn or deps.sus):
         --build <NAME>       Select a named :suss/builds entry in deps.edn
         --world <NAME>       Compile specific world (e.g., :my-app/v1)
         -c, --config <FILE>  Config file path (default: nearest deps.edn or deps.sus)
@@ -824,7 +1040,7 @@ EXAMPLES:
     suss                           Start the REPL
     suss -e '(+ 1 2)'              Evaluate an expression
     suss script.sus                Run a file
-    suss compile                   Compile all worlds from deps.sus
+    suss compile                   Compile every named build, or every world
     suss compile --world :app/v1   Compile specific world from deps.sus
     suss compile src.sus -w world.wit --export add=app/add -o out.wasm
     suss compile -n myapp.core -w world.wit --export add=myapp.core/add

@@ -26,7 +26,7 @@ fn run_grants_must_be_explicit_and_precede_guest_arguments() {
 
 fn budgets(args: &[&str]) -> (Option<u64>, Option<u64>) {
     match parse_command(lexopt::Parser::from_args(args.iter().copied())).unwrap() {
-        Command::Repl { fuel, compile_fuel } => (fuel, compile_fuel),
+        Command::Repl { fuel, compile_fuel, .. } => (fuel, compile_fuel),
         command => panic!("expected REPL, got {command:?}"),
     }
 }
@@ -45,17 +45,33 @@ fn repl_fuel_defaults_and_legacy_aliases_are_unchanged() {
 fn repl_compile_fuel_is_independent_of_flag_order() {
     for mode in ["repl", "-r"] {
         assert_eq!(budgets(&[mode, "--compile-fuel", "1"]), (None, Some(1)));
-        assert_eq!(budgets(&[mode, "--fuel", "10000000", "--compile-fuel", "1"]),
-            (Some(10_000_000), Some(1)));
-        assert_eq!(budgets(&[mode, "--compile-fuel", "1", "--fuel", "10000000"]),
-            (Some(10_000_000), Some(1)));
+        assert_eq!(
+            budgets(&[mode, "--fuel", "10000000", "--compile-fuel", "1"]),
+            (Some(10_000_000), Some(1))
+        );
+        assert_eq!(
+            budgets(&[mode, "--compile-fuel", "1", "--fuel", "10000000"]),
+            (Some(10_000_000), Some(1))
+        );
     }
 }
 
 #[test]
 fn repl_repeated_budget_flags_only_replace_their_own_option() {
-    assert_eq!(budgets(&["repl", "--compile-fuel", "2", "--fuel", "7",
-        "--compile-fuel", "3", "--fuel", "11"]), (Some(11), Some(3)));
+    assert_eq!(
+        budgets(&[
+            "repl",
+            "--compile-fuel",
+            "2",
+            "--fuel",
+            "7",
+            "--compile-fuel",
+            "3",
+            "--fuel",
+            "11"
+        ]),
+        (Some(11), Some(3))
+    );
 }
 
 #[test]
@@ -63,8 +79,10 @@ fn repl_budget_values_reject_missing_invalid_negative_and_overflow() {
     for flag in ["--fuel", "--compile-fuel"] {
         assert!(parse_command(lexopt::Parser::from_args(["repl", flag])).is_err());
         for value in ["nope", "-1", "18446744073709551616"] {
-            assert!(parse_command(lexopt::Parser::from_args(["repl", flag, value])).is_err(),
-                "accepted {flag} {value}");
+            assert!(
+                parse_command(lexopt::Parser::from_args(["repl", flag, value])).is_err(),
+                "accepted {flag} {value}"
+            );
         }
     }
     assert!(parse_command(lexopt::Parser::from_args(["repl", "--unknown"])).is_err());
@@ -72,19 +90,40 @@ fn repl_budget_values_reject_missing_invalid_negative_and_overflow() {
 
 #[test]
 fn repl_budget_values_preserve_unsigned_boundaries() {
-    assert_eq!(budgets(&["repl", "--fuel", "0", "--compile-fuel", "18446744073709551615"]),
-        (Some(0), Some(u64::MAX)));
+    assert_eq!(
+        budgets(&[
+            "repl",
+            "--fuel",
+            "0",
+            "--compile-fuel",
+            "18446744073709551615"
+        ]),
+        (Some(0), Some(u64::MAX))
+    );
 }
 #[test]
 fn eval_budget_options_are_scoped_to_the_expression() {
     let parse = |args: &[&str]| parse_command(lexopt::Parser::from_args(args.iter().copied()));
     let cmd = parse(&["--compile-fuel", "1", "-e", "-4", "--fuel", "20"]).unwrap();
-    assert!(matches!(cmd, Command::Eval { expr, fuel: Some(20), compile_fuel: Some(1) } if expr == "-4"));
-    assert!(matches!(parse(&["tests.cljc", "--compile-fuel", "30", "--fuel", "20"]).unwrap(),
-        Command::RunFile { fuel: Some(20), compile_fuel: Some(30), .. }));
-    for args in [&["tests.cljc", "--fuel", "-1"][..], &["tests.cljc", "--compile-fuel"],
-                 &["--fuel", "1", "doctor"][..], &["-e", "1", "--fuel"],
-                 &["-e", "1", "--fuel", "-1"], &["-e", "1", "--bad"]] {
+    assert!(
+        matches!(cmd, Command::Eval { expr, fuel: Some(20), compile_fuel: Some(1) } if expr == "-4")
+    );
+    assert!(matches!(
+        parse(&["tests.cljc", "--compile-fuel", "30", "--fuel", "20"]).unwrap(),
+        Command::RunFile {
+            fuel: Some(20),
+            compile_fuel: Some(30),
+            ..
+        }
+    ));
+    for args in [
+        &["tests.cljc", "--fuel", "-1"][..],
+        &["tests.cljc", "--compile-fuel"],
+        &["--fuel", "1", "doctor"][..],
+        &["-e", "1", "--fuel"],
+        &["-e", "1", "--fuel", "-1"],
+        &["-e", "1", "--bad"],
+    ] {
         assert!(parse(args).is_err(), "{args:?}");
     }
 }
@@ -118,14 +157,25 @@ fn aot_compile_fuel_defaults_and_all_modes_are_explicit() {
 #[test]
 fn aot_compile_fuel_rejects_invalid_values_and_preserves_u64_boundaries() {
     for value in ["-1", "no", "18446744073709551616"] {
-        assert!(parse_command(lexopt::Parser::from_args(
-            ["compile", "--compile-fuel", value])).is_err());
+        assert!(
+            parse_command(lexopt::Parser::from_args([
+                "compile",
+                "--compile-fuel",
+                value
+            ]))
+            .is_err()
+        );
     }
-    assert!(parse_command(lexopt::Parser::from_args(
-        ["compile", "--compile-fuel"])).is_err());
+    assert!(parse_command(lexopt::Parser::from_args(["compile", "--compile-fuel"])).is_err());
     assert_eq!(aot_budget(&["compile", "--compile-fuel", "0"]), Some(0));
-    assert_eq!(aot_budget(&["compile", "--compile-fuel", "18446744073709551615"]), Some(u64::MAX));
-    assert_eq!(aot_budget(&["compile", "--compile-fuel", "1", "--compile-fuel", "2"]), Some(2));
+    assert_eq!(
+        aot_budget(&["compile", "--compile-fuel", "18446744073709551615"]),
+        Some(u64::MAX)
+    );
+    assert_eq!(
+        aot_budget(&["compile", "--compile-fuel", "1", "--compile-fuel", "2"]),
+        Some(2)
+    );
 }
 
 #[test]
@@ -150,8 +200,7 @@ fn optimize_flags_work_on_compile_and_run_and_reject_invalid_levels() {
         }))
     );
 
-    let Command::CompileProject { optimize, .. } =
-        parse(&["compile", "--no-optimize"]).unwrap()
+    let Command::CompileProject { optimize, .. } = parse(&["compile", "--no-optimize"]).unwrap()
     else {
         panic!("expected project compile");
     };

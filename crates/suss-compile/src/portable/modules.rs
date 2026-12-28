@@ -68,8 +68,7 @@ fn validate_declared_namespace(
     }
     Ok(())
 }
-#[derive(Debug, thiserror::Error)]
-#[error("{namespace} ({source_path:?}): {message} at bytes {span:?}")]
+#[derive(Debug)]
 pub struct ModuleDiagnostic {
     pub namespace: String,
     /// Location of the source containing the diagnostic, including require edges.
@@ -78,6 +77,23 @@ pub struct ModuleDiagnostic {
     pub source_path: Option<PathBuf>,
     pub span: Range<usize>,
     pub message: String,
+}
+impl std::error::Error for ModuleDiagnostic {}
+impl std::fmt::Display for ModuleDiagnostic {
+    /// Name the file and line, so an editor or terminal can open them. The file
+    /// was read moments ago to produce this diagnostic.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self { namespace, source_path, span, message } = self;
+        let Some(path) = source_path else {
+            return write!(f, "{namespace}: {message}");
+        };
+        write!(f, "{}", path.display())?;
+        let source = super::memory::read_source(path).ok();
+        if let Some(at) = source.and_then(|text| super::SourceOrigin::new(text, None).position(span.start)) {
+            write!(f, ":{}:{}", at.line, at.column)?;
+        }
+        write!(f, ": {message} ({namespace})")
+    }
 }
 fn located(
     identity: &ModuleIdentity,

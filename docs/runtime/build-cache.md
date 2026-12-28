@@ -216,6 +216,19 @@ A whole-build hit runs no compiler, so compiler fuel traces
 (`SUSS_MACRO_FUEL_TRACE`, `SUSS_METADATA_FUEL_TRACE`) print nothing. Use
 `--no-cache` when calibrating compilation fuel.
 
+## Dependency resolution and linking
+
+Whole-build requests include the ordered roots, source ownership, selected
+revisions and dependency decisions. The compiler records the source bytes
+and filesystem probes used by the build. The final component key also
+identifies the retention policy per target. The current emitter uses the
+core pruning policy and has no explicit keep roots.
+
+Git downloads live in `SUSS_GIT_DIR` (by default `~/.suss/git`). Neither
+`suss cache clean` nor a change of link policy evicts them. After prefetch,
+use `--offline --locked --no-cache` to rebuild from verified dependencies
+without reusing compilation outputs. See [dependency locks](compiled-aot-projects.md#reproducing-a-dependency-graph).
+
 ## Optimized components
 
 `suss compile -O` caches the merged component separately from an ordinary

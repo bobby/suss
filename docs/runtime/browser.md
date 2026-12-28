@@ -76,7 +76,7 @@ does not accept arbitrary third-party components. A rejected host Promise
 is a provider fault and invalidates the instance. Use a fresh instance after
 a trap. Synchronous host imports cannot reenter the guest. Calls may
 overlap while an asynchronous export is suspended. The export name `then`
-is reserved to prevent Promise resolution from invoking it. Calling `_util.stop()` prevents further calls and rejects pending work.
+is reserved to prevent Promise resolution from invoking it. An uncaught Suss exception stops the instance and reaches JavaScript as a `WebAssembly.Exception`. Pass it to `_util.message(error)` for its message. A failed async export traps instead and its message is lost ([#913](https://github.com/bobby/suss/issues/913)). `initialize` rejects with an `Error` containing that message if the program fails while loading. Calling `_util.stop()` prevents further calls and rejects pending work.
 
 In particular, JS callers pass 64-bit integers as `bigint`. The public entry
 point checks the manifest against the built-in version, runtime ABI, compiler
@@ -281,3 +281,57 @@ remain unassessed. A narrow viewport test covers layout only.
 modes with shared analysis code. Its
 [comparison with ClojureScript](../../experiments/runtime-comparison/browser.md)
 uses the same capture and measures startup and DOM update costs separately.
+
+## Editing a named build
+
+Use `suss -Srepro watch --build app` with a named `:suss/builds` entry in
+`deps.edn`. Add `--repl` for a persistent terminal session. The watcher polls
+the selected compiler's observed files and lookup probes, project layers,
+contract and provider inputs every 750 ms. It retains the compiled component
+in memory. Each rebuild reports whether it compiled, reused or linked the
+application:
+
+| Edit | Result |
+| --- | --- |
+| provider component | reuse the compiled application, link again |
+| source, macro, WIT, entry function or export | compile and link |
+| another build's source, the output or an unrelated file | nothing |
+
+A build that fails to compile or link, or whose input is removed, leaves the
+previous output in place. The watcher waits for the missing file too,
+including the manifest or directory of a local library.
+With `--repl`, Ctrl-C interrupts the REPL and watching continues. `:quit`
+ends both. Keep output and cache
+directories separate from input trees. Restart to select another build,
+change CLI options or pick up new environment variables. Terminal sessions
+keep their own definitions. Explicitly reload code there, and restart the
+session when changing the provider graph.
+
+For a self-contained browser build run `suss -Srepro dev --build app`.
+Open the printed loopback URL. Supply `--port 8080` for a fixed port.
+The server exposes versioned package files, diagnostics and export locations
+to local clients. It never serves the working directory. The page accepts
+export calls such as `(answer)` or `(add 20, 22)` with JSON arguments and
+JavaScript export names. Use `await sussCall("nextId", 1n)` in the browser
+console for BigInt. Use `--repl` for general Suss evaluation in the terminal.
+The browser console calls the running instance's exports only; evaluation in
+the page is tracked in [#916](https://github.com/bobby/suss/issues/916). Unresolved
+host capabilities require a custom host page. The development server grants
+none and refuses to publish that build.
+
+The page initializes a replacement before switching. On success it dispatches
+`suss:before-reload` on window, stops the old instance and its tasks, switches
+instances and dispatches `suss:after-reload`. Event detail is the respective
+generation number. Remove application listeners in the first hook and install
+them in the second. Browser page state survives compatible swaps. Guest
+state and handles belong to a single instance. A changed binding signature
+triggers a full page reload. When moving to a custom host, restart the page
+with the required capabilities. Build and call errors appear in the page. A
+Suss exception shows its message and the location of the called export, then
+needs a page reload or an edit to start another instance. A failed async
+export shows only a WebAssembly trap. A program that
+fails while loading is tried once per build. The page reloads when the
+server restarts.
+For explicitly mapped exports the development wrappers have source maps
+to selected top-level declarations. Macro-generated definitions and internal
+Wasm instructions have no inferred mappings.

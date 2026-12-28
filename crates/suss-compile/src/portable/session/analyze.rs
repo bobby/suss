@@ -7,6 +7,7 @@ use crate::portable::{
     analysis_record::{self, RecordedFragment},
     analyzer_edn::{self, Projector},
     resolve::Phase,
+    session::SessionError,
 };
 use crate::portable_aot::{SourceInput, prepare_inputs_for_analysis};
 use crate::portable_repl::read_script_forms;
@@ -26,6 +27,19 @@ pub enum Emit {
     Forms,
     /// The analyzer's nodes, in tools.analyzer's shape.
     Hir,
+}
+
+/// An analysis error with the source it refers to, when one is known.
+#[derive(Debug)]
+pub struct Failure {
+    pub message: String,
+    pub path: Option<PathBuf>,
+    pub span: Option<std::ops::Range<usize>>,
+}
+impl From<String> for Failure {
+    fn from(message: String) -> Self {
+        Self { message, path: None, span: None }
+    }
 }
 
 fn kw(name: &str) -> Value {
@@ -61,10 +75,26 @@ pub fn analyze_source(
     namespace: Option<&str>,
     compile_fuel: Option<u64>,
 ) -> Result<Vec<RecordedFragment>, String> {
+    analyze_source_with_imports(source, path, source_paths, namespace, compile_fuel, &[])
+        .map_err(|failure| failure.message)
+}
+
+fn analyze_source_with_imports(
+    source: &str,
+    path: &Path,
+    source_paths: &[PathBuf],
+    namespace: Option<&str>,
+    compile_fuel: Option<u64>,
+    imports: &[suss_reader::Symbol],
+) -> Result<Vec<RecordedFragment>, Failure> {
     let forms = read_script_forms(source).map_err(|error| format!("{}: {error}", path.display()))?;
     if let Some(namespace) = namespace {
         crate::portable::modules::validate_namespace_source(namespace, &forms, Phase::Runtime)
-            .map_err(|error| format!("{}: {error}", path.display()))?;
+            .map_err(|error| Failure {
+                message: format!("{}: {error}", path.display()),
+                path: Some(path.to_owned()),
+                span: Some(error.span),
+            })?;
     }
     let inputs = [SourceInput {
         source: source.to_owned(),
@@ -79,9 +109,18 @@ pub fn analyze_source(
         }
     };
     let (result, fragments) = analysis_record::record(Box::new(selected), || {
-        prepare_inputs_for_analysis(&inputs, source_paths, compile_fuel)
+        prepare_inputs_for_analysis(&inputs, source_paths, imports, compile_fuel)
     });
-    result.map_err(|error| error.to_string())?;
+    result.map_err(|error| {
+        let message = error.to_string();
+        let (path, span) = match error {
+            SessionError::Compile(error) => (Some(path.to_owned()), Some(error.span)),
+            SessionError::Module(error) => (error.source_path, Some(error.span)),
+            _ => (None, None),
+        };
+        // An empty span marks an error without a source location.
+        Failure { message, path, span: span.filter(|span| !span.is_empty()) }
+    })?;
     Ok(fragments)
 }
 
@@ -144,19 +183,55 @@ pub fn analyze(
     emit: Emit,
     compile_fuel: Option<u64>,
 ) -> Result<Value, String> {
+    analyze_with_imports(file, namespace, source_paths, emit, compile_fuel, &[])
+}
+
+/// Analyze with the selected world's Runtime Var declarations. No provider
+/// instance or Macro-phase binding is supplied.
+pub fn analyze_with_imports(
+    file: Option<&Path>,
+    namespace: Option<&str>,
+    source_paths: &[PathBuf],
+    emit: Emit,
+    compile_fuel: Option<u64>,
+    imports: &[suss_reader::Symbol],
+) -> Result<Value, String> {
+    analyze_located(file, namespace, source_paths, emit, compile_fuel, imports)
+        .map_err(|failure| failure.message)
+}
+
+/// Like [`analyze_with_imports`], keeping the location of an error.
+pub fn analyze_located(
+    file: Option<&Path>,
+    namespace: Option<&str>,
+    source_paths: &[PathBuf],
+    emit: Emit,
+    compile_fuel: Option<u64>,
+    imports: &[suss_reader::Symbol],
+) -> Result<Value, Failure> {
     let path = match (file, namespace) {
-        (Some(_), Some(_)) => return Err("analyze takes a file or a namespace, not both".into()),
+        (Some(_), Some(_)) => return Err("analyze takes a file or a namespace, not both".to_owned().into()),
         (Some(file), None) => file.to_owned(),
         (None, Some(namespace)) => crate::portable::resolve::locate_source(namespace, source_paths, 0..0)
             .map_err(|error| error.to_string())?,
-        (None, None) => return Err("analyze needs a file or a namespace".into()),
+        (None, None) => return Err("analyze needs a file or a namespace".to_owned().into()),
     };
     let source = crate::portable::memory::read_source(&path).map_err(|error| format!("Failed to read {}: {error}", path.display()))?;
     match emit {
-        Emit::Forms => forms_document(&source, &path),
+        Emit::Forms => Ok(forms_document(&source, &path)?),
         Emit::Hir => {
-            let fragments = analyze_source(&source, &path, source_paths, namespace, compile_fuel)?;
-            hir_document(&fragments, &path)
+            let fragments = analyze_source_with_imports(
+                &source, &path, source_paths, namespace, compile_fuel, imports,
+            )?;
+            let mut document = hir_document(&fragments, &path)?;
+            if let Value::Map(doc) = &mut document {
+                if !imports.is_empty() {
+                    doc.insert(kw("suss/wit-imports"), Value::Vector(
+                        imports.iter().cloned().map(Value::Symbol).collect(),
+                    ));
+                }
+            }
+            Ok(document)
         }
     }
 }

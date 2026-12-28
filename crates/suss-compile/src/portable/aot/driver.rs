@@ -709,9 +709,23 @@ pub(crate) fn prepare_inputs_with_command(
 pub(crate) fn prepare_inputs_for_analysis(
     inputs: &[SourceInput],
     source_paths: &[PathBuf],
+    imports: &[Symbol],
     compile_fuel: Option<u64>,
 ) -> Result<Vec<PreparedFragment>, SessionError> {
-    prepare_inputs_with_imports(inputs, source_paths, false, &[], compile_fuel, false)
+    for symbol in imports {
+        let Some(ns) = symbol.namespace.as_deref() else {
+            return Err(SessionError::Compile(portable::Diagnostic {
+                span: 0..0, message: format!("Expected a qualified Runtime import {symbol}"),
+            }));
+        };
+        if portable::resolve::locate_source_if_present(ns, source_paths, 0..0)
+            .map_err(SessionError::Compile)?.is_some() {
+            return Err(SessionError::Compile(portable::Diagnostic {
+                span: 0..0, message: format!("Host namespace {ns} is owned by a source module"),
+            }));
+        }
+    }
+    prepare_inputs_with_imports(inputs, source_paths, false, imports, compile_fuel, false)
 }
 
 fn prepare_inputs_with_imports(
@@ -865,8 +879,11 @@ fn prepare_inputs_with_hints(
         .map_err(|error| match error {
             SessionError::Compile(mut diagnostic) => {
                 if let Some(path) = &source.path {
+                    let at = origin
+                        .position(diagnostic.span.start)
+                        .map_or(String::new(), |at| format!(":{}:{}", at.line, at.column));
                     diagnostic.message = format!(
-                        "While compiling {}: {}",
+                        "While compiling {}{at}: {}",
                         path.display(), diagnostic.message
                     );
                 }

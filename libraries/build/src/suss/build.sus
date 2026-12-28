@@ -1,0 +1,10 @@
+(ns suss.build)
+
+;; Build functions return data. A launch must explicitly authorize the host
+;; to execute the ordered vector returned by the outermost task.
+(defn create-basis [_] [{:op :basis}])
+(defn delete [{:keys [path]}] [{:op :delete :path path}])
+(defn compile-app [{:keys [build]}] [{:op :compile :build build}])
+(defn test [{:keys [alias]}] [{:op :test :alias alias}])
+(defn package [{:keys [from to]}] [{:op :package :from from :to to}])
+(defn plan [& steps] (vec (apply concat steps)))

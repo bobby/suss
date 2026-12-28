@@ -26,7 +26,8 @@ replacement can mix characters and strings. Pattern replacements accept
 numbered groups and functions over matches, using the Suss regex engine.
 
 Interactive imports are resolved during compilation. Use quoted literal
-specifications at top level and the reload commands above for changed source.
+specifications at top level. For changed source add `:reload` or `:reload-all`
+to a `require` submitted as its own input, or use the commands above.
 Computed library names and calls from inside functions are unsupported.
 Use `:require` in the namespace declaration of a source module.
 
@@ -51,7 +52,7 @@ values keep their types. Use `:reset` to reprovision those libraries.
 `Session::load_namespace` initializes a module once. `reload_namespace(name,
 false)` reads/compiles/initializes that module again while reusing already-loaded
 dependencies. `reload_namespace(name, true)` recompiles its reachable dependency
-graph in require order. Unrelated modules are not reinitialized. Both reuse live
+graph in require order, including macro namespaces. Unrelated modules are not reinitialized. Both reuse live
 binding cells. Global reads see new definitions, while captured old function
 values retain their behavior and GC roots. `defonce` continues to skip already
 initialized bindings during an explicit reload.
