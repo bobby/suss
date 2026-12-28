@@ -42,7 +42,32 @@ fn location(source: &str, form: &Form) -> String {
     position(source, form.span.start)
 }
 
-fn project(source: &str, lein: bool) -> Result<(Manifest, BTreeMap<Value, String>), String> {
+// Positions of settings by their path from the project root. Vector items use
+// their own value as the last step.
+type Locations = BTreeMap<Vec<Value>, String>;
+type Notes = Vec<(Vec<Value>, String)>;
+
+fn locate(source: &str, form: &Form, path: &[Value], out: &mut Locations) -> Result<(), String> {
+    let (forms, step) = match &form.kind {
+        Kind::Map(parts) => (parts.as_slice(), 2),
+        Kind::Vector(items) => (items.as_slice(), 1),
+        _ => return Ok(()),
+    };
+    for entry in forms.chunks_exact(step) {
+        let key = edn::read_one(&source[entry[0].span.clone()], &edn::Options::default())
+            .map_err(|e| e.to_string())?;
+        let path = [path, &[key]].concat();
+        out.entry(path.clone())
+            .or_insert_with(|| location(source, &entry[0]));
+        // Project settings, their entries and the options of each entry.
+        if step == 2 && path.len() < 3 {
+            locate(source, &entry[1], &path, out)?;
+        }
+    }
+    Ok(())
+}
+
+fn project(source: &str, lein: bool) -> Result<(Manifest, Locations), String> {
     // EDN decoding rejects reader eval, unquotes and unknown tagged literals.
     let data = edn::read_one(source, &edn::Options::default()).map_err(|e| e.to_string())?;
     let syntax = forms::read_forms(source).map_err(|e| e.to_string())?;
@@ -76,11 +101,13 @@ fn project(source: &str, lein: bool) -> Result<(Manifest, BTreeMap<Value, String
         }
         _ => return Err("expected a static configuration map or literal defproject at 1:1".into()),
     };
-    let mut locations = BTreeMap::new();
+    let mut locations = Locations::new();
     for pair in parts.chunks_exact(2) {
         let key = edn::read_one(&source[pair[0].span.clone()], &edn::Options::default())
             .map_err(|e| e.to_string())?;
-        locations.insert(key, location(source, &pair[0]));
+        let path = [key];
+        locations.insert(path.to_vec(), location(source, &pair[0]));
+        locate(source, &pair[1], &path, &mut locations)?;
     }
     Ok((root, locations))
 }
@@ -108,21 +135,27 @@ fn build(
     opts: &Manifest,
     world: Option<&str>,
     out: &mut Manifest,
-    notes: &mut Vec<String>,
+    notes: &mut Notes,
 ) -> Result<(), String> {
     if !matches!(name, Keyword(_)) {
         return Err("build name must be a keyword".into());
     }
     let Some(ns) = entry(opts) else {
-        notes.push(format!(
-            "{} needs one explicit entry namespace",
-            show(name)?
+        notes.push((
+            vec![name.clone()],
+            format!("{} needs one explicit entry namespace", show(name)?),
         ));
         return Ok(());
     };
-    notes.push(format!("{} entry {}", show(name)?, show(&ns)?));
+    notes.push((
+        vec![name.clone()],
+        format!("{} entry {}", show(name)?, show(&ns)?),
+    ));
     let Some(world) = world else {
-        notes.push("select --world to supply WIT and exports for a named build".into());
+        notes.push((
+            vec![name.clone()],
+            "select --world to supply WIT and exports for a named build".into(),
+        ));
         return Ok(());
     };
     let mut settings = Manifest::from([
@@ -136,10 +169,11 @@ fn build(
     put(out, name.clone(), Map(settings))
 }
 
-fn tasks(data: &Manifest, aliases: &mut Manifest, notes: &mut Vec<String>) -> Result<(), String> {
-    for (name, task) in data {
-        let Symbol(name) = name else {
-            notes.push(format!("unsupported task setting {}", show(name)?));
+fn tasks(data: &Manifest, aliases: &mut Manifest, notes: &mut Notes) -> Result<(), String> {
+    for (key, task) in data {
+        let at = vec![key.clone()];
+        let Symbol(name) = key else {
+            notes.push((at, format!("unsupported task setting {}", show(key)?)));
             continue;
         };
         let task = match task {
@@ -171,8 +205,11 @@ fn tasks(data: &Manifest, aliases: &mut Manifest, notes: &mut Vec<String>) -> Re
                 continue;
             }
         }
-        notes.push(format!(
-            "unsupported task {name}, use a portable qualified function and literal argument map"
+        notes.push((
+            at,
+            format!(
+                "unsupported task {name}, use a portable qualified function and literal argument map"
+            ),
         ));
     }
     Ok(())
@@ -199,7 +236,8 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
     let mut deps = section("deps")?;
     let mut aliases = section("aliases")?;
     let mut builds = section("suss/builds")?;
-    let mut notes = vec![];
+    let mut notes = Notes::new();
+    let mut origins = vec![];
     let world = world.map(|s| s.trim_start_matches(':'));
     if let Some(w) = world {
         if !matches!(output.get(&kw("suss/worlds")),Some(Map(m)) if m.contains_key(&kw(w))) {
@@ -210,7 +248,6 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
     }
     let mut paths = BTreeSet::new();
     for (key, value) in &input {
-        let start = notes.len();
         let printed = show(key)?;
         match (printed.as_str(), value) {
             (":paths" | ":source-paths" | ":resource-paths", Vector(entries))
@@ -226,7 +263,10 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
                     {
                         put(&mut deps, lib.clone(), coord.clone())?
                     } else {
-                        notes.push(format!("unsupported dependency {}", show(lib)?))
+                        notes.push((
+                            vec![lib.clone()],
+                            format!("unsupported dependency {}", show(lib)?),
+                        ))
                     }
                 }
             }
@@ -250,7 +290,10 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
                             continue;
                         }
                     }
-                    notes.push(format!("unsupported dependency {}", show(item)?))
+                    notes.push((
+                        vec![item.clone()],
+                        format!("unsupported dependency {}", show(item)?),
+                    ))
                 }
             }
             (":tasks", Map(m)) => tasks(m, &mut aliases, &mut notes)?,
@@ -260,7 +303,10 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
                         return Err("expected build map".into());
                     };
                     if opts.get(&kw("target")) != Some(&kw("browser")) {
-                        notes.push(format!("unsupported target for {}", show(id)?));
+                        notes.push((
+                            vec![id.clone(), kw("target")],
+                            format!("unsupported target for {}", show(id)?),
+                        ));
                         continue;
                     }
                     build(id, opts, world, &mut builds, &mut notes)?;
@@ -269,7 +315,10 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
                             show(k)?.as_str(),
                             ":target" | ":entries" | ":main" | ":output-dir"
                         ) {
-                            notes.push(format!("unsupported {} setting {}", show(id)?, show(k)?))
+                            notes.push((
+                                vec![id.clone(), k.clone()],
+                                format!("unsupported {} setting {}", show(id)?, show(k)?),
+                            ))
                         }
                     }
                 }
@@ -287,17 +336,22 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
             )?,
             (":main", Symbol(_)) => build(&kw("app"), &input, world, &mut builds, &mut notes)?,
             (":output-dir", Value::String(_)) if input.contains_key(&kw("main")) => (),
-            _ => notes.push(format!("unsupported {printed}, preserved in original file")),
+            _ => notes.push((
+                vec![],
+                format!("unsupported {printed}, preserved in original file"),
+            )),
         }
-        if notes.len() == start {
-            notes.push(format!("read {printed}"))
+        if notes.is_empty() {
+            notes.push((vec![], format!("read {printed}")))
         }
-        for note in &mut notes[start..] {
-            *note = format!(
-                "{}:{}: {note}",
-                path.display(),
-                locations.get(key).ok_or("missing source position")?
-            )
+        for (at, note) in notes.drain(..) {
+            // An absent option, such as a missing :target, uses its parent.
+            let at = [&[key.clone()], at.as_slice()].concat();
+            let place = (1..=at.len())
+                .rev()
+                .find_map(|len| locations.get(&at[..len]))
+                .ok_or("missing source position")?;
+            origins.push(format!("{}:{place}: {note}", path.display()))
         }
     }
     if !paths.is_empty() {
@@ -330,7 +384,7 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
     if parse(&result)? != output {
         return Err("imported data failed round trip".into());
     }
-    Ok((result, notes))
+    Ok((result, origins))
 }
 
 #[cfg(test)]
@@ -393,6 +447,155 @@ mod tests {
             assert_eq!(fs::read_to_string(path).unwrap(), source);
             assert_eq!(fs::read_to_string(root.join("deps.edn")).unwrap(), prior);
             assert!(!root.join("ran").exists());
+        }
+    }
+
+    #[test]
+    fn unsupported_settings_report_their_own_positions() {
+        let dir = tempfile::tempdir().unwrap();
+        let manifest = r#"{:suss/worlds {:app {:namespace app :wit "app.wit" :output "dist"}}}"#;
+        fs::write(dir.path().join("deps.edn"), manifest).unwrap();
+        // Every unsupported setting starts its own line.
+        for (file, source, expected) in [
+            (
+                "shadow-cljs.edn",
+                r#"{:source-paths ["src"]
+ :dependencies [[reagent "1.2.0"]
+  [org/lib "1" :exclusions [org/other]]]
+ :npm-deps {:install false}
+ :dev-http {8080 "public"}
+ :builds {:web {:target :browser :entries [app]
+   :js-options {:resolve {"react" {:target :global :global "React"}}}
+   :compiler-options {:optimizations :advanced}
+   :build-hooks [(app.build/hook)]
+   :modules {:main {:entries [app]}}}
+  :server {:main server/start
+   :target :node-script}
+  :many {:target :browser :entries [a b]}}}"#,
+                &[
+                    (3, "unsupported dependency [org/lib"),
+                    (4, "unsupported :npm-deps"),
+                    (5, "unsupported :dev-http"),
+                    (7, "unsupported :web setting :js-options"),
+                    (8, "unsupported :web setting :compiler-options"),
+                    (9, "unsupported :web setting :build-hooks"),
+                    (10, "unsupported :web setting :modules"),
+                    (12, "unsupported target for :server"),
+                    (13, ":many needs one explicit entry"),
+                ][..],
+            ),
+            (
+                "build.edn",
+                r#"{:main app
+ :optimizations :advanced
+ :target :nodejs
+ :externs ["react.ext.js"]
+ :closure-defines {goog.DEBUG false}
+ :foreign-libs [{:file "a.js" :provides ["a"]}]
+ :install-deps true
+ :watch-fn app.build/changed}"#,
+                &[
+                    (2, "unsupported :optimizations"),
+                    (3, "unsupported :target"),
+                    (4, "unsupported :externs"),
+                    (5, "unsupported :closure-defines"),
+                    (6, "unsupported :foreign-libs"),
+                    (7, "unsupported :install-deps"),
+                    (8, "unsupported :watch-fn"),
+                ],
+            ),
+            (
+                "deps.cljs",
+                r#"{:foreign-libs [{:file "a.js" :provides ["a"]}]
+ :externs ["a.ext.js"]
+ :npm-deps {"react" "19"}}"#,
+                &[
+                    (1, "unsupported :foreign-libs"),
+                    (2, "unsupported :externs"),
+                    (3, "unsupported :npm-deps"),
+                ],
+            ),
+            (
+                "bb.edn",
+                r#"{:deps {org/lib {:mvn/version "1"}
+  org/bad {:url "x"}}
+ :pods {org/pod {:version "1"}}
+ :min-bb-version "1.0"
+ :tasks {:requires ([babashka.fs :as fs])
+  build (app.build/run {:target :web})
+  clean (shell "rm -rf target")
+  spawn (babashka.process/process {:cmd "ls"})
+  all {:depends [clean] :task (app.build/run {})}
+  local (app.build/run {:dir (System/getenv "HOME")})}}"#,
+                &[
+                    (2, "unsupported dependency org/bad"),
+                    (3, "unsupported :pods"),
+                    (4, "unsupported :min-bb-version"),
+                    (5, "unsupported task setting :requires"),
+                    (7, "unsupported task clean"),
+                    (8, "unsupported task spawn"),
+                    (9, "unsupported task all"),
+                    (10, "unsupported task local"),
+                ],
+            ),
+            (
+                "project.clj",
+                r#"(defproject org/sample "0"
+ :dependencies [[org/lib "1"]
+  [org/native "1" :classifier "linux"]]
+ :plugins [[lein-cljsbuild "1.1.8"]]
+ :hooks [app.hooks]
+ :middleware [app.plugin/middleware]
+ :java-source-paths ["java"]
+ :jvm-opts ["-Xmx1g"]
+ :aot [app]
+ :profiles {:dev {:source-paths ["dev"]}}
+ :aliases {"ci" ["do" "test"]})"#,
+                &[
+                    (3, "unsupported dependency [org/native"),
+                    (4, "unsupported :plugins"),
+                    (5, "unsupported :hooks"),
+                    (6, "unsupported :middleware"),
+                    (7, "unsupported :java-source-paths"),
+                    (8, "unsupported :jvm-opts"),
+                    (9, "unsupported :aot"),
+                    (10, "unsupported :profiles"),
+                    (11, "unsupported :aliases"),
+                ],
+            ),
+        ] {
+            let path = dir.path().join(file);
+            fs::write(&path, source).unwrap();
+            let (output, notes) = preview(&path, Some("app")).unwrap();
+            for (line, message) in expected {
+                let origin = format!("{}:{line}:", path.display());
+                assert!(
+                    notes
+                        .iter()
+                        .any(|n| n.starts_with(&origin) && n.contains(message)),
+                    "{file}:{line} {message}: {notes:#?}"
+                );
+            }
+            // No unsupported setting is dropped silently or carried over.
+            let unsupported = notes
+                .iter()
+                .filter(|n| n.contains("unsupported") || n.contains("needs one"));
+            assert_eq!(unsupported.count(), expected.len(), "{notes:#?}");
+            for foreign in ["npm", "foreign", "hooks", "shell", "advanced", "native"] {
+                assert!(!output.contains(foreign), "{output}");
+            }
+        }
+        // Reject code and host reader syntax in every position.
+        let path = dir.path().join("project.clj");
+        for value in [
+            "~(slurp \"version\")",
+            "[(System/getenv \"HOME\")]",
+            "{:a #=(spit \"ran\" 1)}",
+            "[#\"regex\"]",
+        ] {
+            fs::write(&path, format!("(defproject a \"0\"\n :jvm-opts {value})")).unwrap();
+            assert!(preview(&path, None).is_err(), "{value}");
+            assert!(!dir.path().join("ran").exists());
         }
     }
 
