@@ -119,7 +119,7 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                 Some(&path),
                 flags,
             )?;
-            let mut options: std::collections::BTreeMap<_, _> = ["worlds", "build-dir", "optimize"]
+            let mut options: Manifest = ["build-dir", "optimize"]
                 .into_iter()
                 .filter_map(|key| {
                     basis
@@ -128,15 +128,22 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                         .map(|v| (Value::keyword(key), v.clone()))
                 })
                 .collect();
+            let mut worlds = Value::Map(basis.effective_worlds()?);
             let key = Value::keyword("suss/builds");
             let layers = [basis.data.get(&key), basis.args.get(&key)];
             if layers.iter().any(Option::is_some) {
-                let worlds = options.remove(&Value::keyword("worlds"));
-                options.insert(
-                    Value::keyword("worlds"),
-                    named_builds(layers, worlds.as_ref())?,
-                );
+                worlds = named_builds(layers, Some(&worlds))?;
             }
+            if let Value::Map(worlds) = &mut worlds {
+                for value in worlds.values_mut() {
+                    if let Value::Map(world) = value {
+                        if let Some(path) = basis.bind_world(world)? {
+                            inputs::tree(&path);
+                        }
+                    }
+                }
+            }
+            options.insert(Value::keyword("worlds"), worlds);
             let text = edn::print(&Value::Map(options)).map_err(|e| e.to_string())?;
             let mut config = SussConfig::parse(&text, basis.project_root.clone())
                 .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -221,9 +228,47 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         _ => (),
     }
     let project = Project::discover(&cwd, explicit.map(Path::new))?;
+    // Inspection and binding generation must work before the project has
+    // implementations for all exports, or a working provider installation.
+    if let (Project::Edn(path), Command::Deps(crate::args::DependencyAction::Wit(request))) =
+        (&project, &*cmd)
+    {
+        let basis = layered(
+            path.parent().ok_or("missing manifest directory")?,
+            Some(path),
+            flags,
+        )?;
+        if flags.locked {
+            basis.verify_lock()?;
+        }
+        request.run(&basis)?;
+        return Ok(Default::default());
+    }
     let (mut basis, config) = resolve(project, flags)?;
     if let Command::MainMode(args) = cmd {
         *cmd = main_mode(&basis, args)?;
+    }
+    if let Command::Analyze { world, imports, .. } = cmd {
+        let worlds = config.as_ref().map(|c| &c.worlds);
+        let selected = match world {
+            Some(name) => Some(
+                worlds
+                    .and_then(|ws| {
+                        ws.iter()
+                            .find(|(key, _)| {
+                                key.trim_start_matches(':') == name.trim_start_matches(':')
+                            })
+                            .map(|(_, world)| world)
+                    })
+                    .ok_or_else(|| format!("unknown analysis world {name}"))?,
+            ),
+            None => worlds
+                .filter(|ws| ws.len() == 1)
+                .and_then(|ws| ws.values().next()),
+        };
+        if let Some(selected) = selected {
+            imports.extend(selected.imports.iter().map(|(_, var)| var.clone()));
+        }
     }
     super::configure_cache(flags, config.and_then(|c| c.build_dir), &basis.project_root);
     match cmd {
@@ -299,6 +344,7 @@ fn inspect(
         line
     };
     match action {
+        Wit(request) => request.run(basis)?,
         Prefetch => (),
         Lock => basis.write_lock(false)?,
         Update => basis.write_lock(true)?,

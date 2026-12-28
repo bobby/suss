@@ -61,6 +61,17 @@ pub fn analyze_source(
     namespace: Option<&str>,
     compile_fuel: Option<u64>,
 ) -> Result<Vec<RecordedFragment>, String> {
+    analyze_source_with_imports(source, path, source_paths, namespace, compile_fuel, &[])
+}
+
+fn analyze_source_with_imports(
+    source: &str,
+    path: &Path,
+    source_paths: &[PathBuf],
+    namespace: Option<&str>,
+    compile_fuel: Option<u64>,
+    imports: &[suss_reader::Symbol],
+) -> Result<Vec<RecordedFragment>, String> {
     let forms = read_script_forms(source).map_err(|error| format!("{}: {error}", path.display()))?;
     if let Some(namespace) = namespace {
         crate::portable::modules::validate_namespace_source(namespace, &forms, Phase::Runtime)
@@ -79,7 +90,7 @@ pub fn analyze_source(
         }
     };
     let (result, fragments) = analysis_record::record(Box::new(selected), || {
-        prepare_inputs_for_analysis(&inputs, source_paths, compile_fuel)
+        prepare_inputs_for_analysis(&inputs, source_paths, imports, compile_fuel)
     });
     result.map_err(|error| error.to_string())?;
     Ok(fragments)
@@ -144,6 +155,19 @@ pub fn analyze(
     emit: Emit,
     compile_fuel: Option<u64>,
 ) -> Result<Value, String> {
+    analyze_with_imports(file, namespace, source_paths, emit, compile_fuel, &[])
+}
+
+/// Analyze with the selected world's Runtime Var declarations. No provider
+/// instance or Macro-phase binding is supplied.
+pub fn analyze_with_imports(
+    file: Option<&Path>,
+    namespace: Option<&str>,
+    source_paths: &[PathBuf],
+    emit: Emit,
+    compile_fuel: Option<u64>,
+    imports: &[suss_reader::Symbol],
+) -> Result<Value, String> {
     let path = match (file, namespace) {
         (Some(_), Some(_)) => return Err("analyze takes a file or a namespace, not both".into()),
         (Some(file), None) => file.to_owned(),
@@ -155,8 +179,18 @@ pub fn analyze(
     match emit {
         Emit::Forms => forms_document(&source, &path),
         Emit::Hir => {
-            let fragments = analyze_source(&source, &path, source_paths, namespace, compile_fuel)?;
-            hir_document(&fragments, &path)
+            let fragments = analyze_source_with_imports(
+                &source, &path, source_paths, namespace, compile_fuel, imports,
+            )?;
+            let mut document = hir_document(&fragments, &path)?;
+            if let Value::Map(doc) = &mut document {
+                if !imports.is_empty() {
+                    doc.insert(kw("suss/wit-imports"), Value::Vector(
+                        imports.iter().cloned().map(Value::Symbol).collect(),
+                    ));
+                }
+            }
+            Ok(document)
         }
     }
 }

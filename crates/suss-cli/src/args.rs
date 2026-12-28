@@ -3,6 +3,7 @@
 //! Uses lexopt for minimal, WASM-compatible argument parsing.
 //! Follows Clojure CLI conventions.
 
+mod wit;
 use lexopt::prelude::*;
 use suss_compile::portable::aot::LinkOptions;
 use suss_compile::portable::aot::optimize::{OptLevel, OptimizeConfig};
@@ -116,6 +117,8 @@ pub enum Command {
     Cache { action: CacheAction },
     /// Print a file's forms or analysis as EDN
     Analyze {
+        world: Option<String>,
+        imports: Vec<suss_reader::Symbol>,
         file: Option<String>,
         namespace: Option<String>,
         src_paths: Vec<String>,
@@ -147,6 +150,7 @@ pub enum AnalyzeEmit {
 
 #[derive(Debug)]
 pub enum DependencyAction {
+    Wit(wit::Request),
     Prefetch,
     Lock,
     Update,
@@ -254,6 +258,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                 let val_str = val.string()?;
                 break match val_str.as_str() {
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
+                    "wit" => Command::Deps(DependencyAction::Wit(wit::parse(&mut parser)?)),
                     "deps" => {
                         let action = match parser.value()?.string()?.as_str() {
                             "lock" => DependencyAction::Lock,
@@ -637,6 +642,7 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
     let mut namespace = None;
     let mut src_paths = Vec::new();
     let mut emit = AnalyzeEmit::Hir;
+    let mut world = None;
     let mut pretty = false;
     let mut compile_fuel = None;
     while let Some(arg) = parser.next()? {
@@ -655,6 +661,7 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
                 }
             }
             Long("pretty") => pretty = true,
+            Long("world") if world.is_none() => world = Some(parser.value()?.string()?),
             Long("compile-fuel") => compile_fuel = Some(parser.value()?.parse()?),
             Value(value) if file.is_none() => file = Some(value.string()?),
             _ => return Err(arg.unexpected()),
@@ -663,7 +670,7 @@ fn parse_analyze(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> 
     if file.is_none() == namespace.is_none() {
         return Err(lexopt::Error::from("analyze takes a FILE or -n NAMESPACE"));
     }
-    Ok(Command::Analyze { file, namespace, src_paths, emit, pretty, compile_fuel })
+    Ok(Command::Analyze { world, imports: vec![], file, namespace, src_paths, emit, pretty, compile_fuel })
 }
 
 fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
@@ -777,8 +784,12 @@ USAGE:
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
     suss deps list | why <LIB> | find <NS> | check | outdated
     suss deps lock | update | verify
+    suss wit complete --world NAME [PREFIX]
+    suss wit inspect <PATH|--package NAME> [--world WORLD] [--namespace NS]
+    suss wit bind <PATH|--package NAME> [--world WORLD] [--namespace NS]
+                  [--rename WIT-PATH=NS/VAR] [-o EDITOR.edn [--check]]
     suss basis [--contracts-only] [--format edn|json] [-n <NS> | --resource <PATH>]
-    suss analyze [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
+    suss analyze [--world NAME] [--emit forms|hir] (<FILE> | -n <NS> [--src <DIR>])
 
 OPTIONS:
     -r, repl        Start the REPL (default if no arguments)
