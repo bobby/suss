@@ -20,23 +20,17 @@ pub struct Graph {
 
 /// Bounds one memory and the graph's memories and tables together.
 #[derive(Default)]
-struct Limits {
-    total: usize,
-    /// The growth just allowed. Wasmtime can still fail to perform it.
-    last: usize,
-}
+struct Limits(usize);
 impl Limits {
     fn grow(&mut self, bytes: usize) -> bool {
-        let total = self.total.saturating_add(bytes);
+        let total = self.0.saturating_add(bytes);
         let fits = total <= 256 << 20;
-        self.last = 0;
+        // Growth that Wasmtime then fails to perform stays counted. Its
+        // failure hooks do not say which growth failed.
         if fits {
-            (self.total, self.last) = (total, bytes);
+            self.0 = total;
         }
         fits
-    }
-    fn undo(&mut self) {
-        self.total -= std::mem::take(&mut self.last);
     }
 }
 impl ResourceLimiter for Limits {
@@ -47,12 +41,7 @@ impl ResourceLimiter for Limits {
         maximum: Option<usize>,
     ) -> wasmtime::Result<bool> {
         let limit = maximum.unwrap_or(usize::MAX).min(64 << 20);
-        self.last = 0;
         Ok(desired <= limit && self.grow(desired - current))
-    }
-    fn memory_grow_failed(&mut self, _: Error) -> wasmtime::Result<()> {
-        self.undo();
-        Ok(())
     }
     fn table_growing(
         &mut self,
@@ -60,13 +49,9 @@ impl ResourceLimiter for Limits {
         desired: usize,
         maximum: Option<usize>,
     ) -> wasmtime::Result<bool> {
-        self.last = 0;
         // No element representation is larger than 16 bytes.
-        Ok(desired <= maximum.unwrap_or(usize::MAX) && self.grow((desired - current).saturating_mul(16)))
-    }
-    fn table_grow_failed(&mut self, _: Error) -> wasmtime::Result<()> {
-        self.undo();
-        Ok(())
+        Ok(desired <= maximum.unwrap_or(usize::MAX)
+            && self.grow((desired - current).saturating_mul(16)))
     }
     fn instances(&self) -> usize {
         512
