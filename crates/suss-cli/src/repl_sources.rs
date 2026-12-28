@@ -4,7 +4,11 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
 };
-use suss_compile::portable::{memory, resolve::locate_source_with_root, stdlib::bundled};
+use suss_compile::portable::{
+    memory,
+    resolve::locate_source_with_root,
+    stdlib::{LIBRARIES, bundled},
+};
 use suss_reader::forms::{Form, Kind, resolve_conditionals};
 
 pub fn lookup(basis: &suss_deps::Basis, command: &str, argument: &str) -> Result<String, String> {
@@ -48,17 +52,25 @@ pub fn lookup(basis: &suss_deps::Basis, command: &str, argument: &str) -> Result
         }
     }
     if results.is_empty() && matches!(command, ":source" | ":doc") {
-        return Err(format!("no source definition for {argument}"));
+        let core = matches!(namespace, "suss.core" | "clojure.core" | "cljs.core");
+        return Err(if core {
+            format!(
+                "no source for {argument}. Core macros such as when are built into the compiler"
+            )
+        } else {
+            format!("no source definition for {argument}")
+        });
     }
     Ok(results.join("\n"))
 }
 
-/// Matching definitions in every selected source file and in clojure.core.
+/// Matching definitions in every selected source file and bundled library.
 fn apropos(basis: &suss_deps::Basis, query: &str) -> Result<String, String> {
     if query.is_empty() {
         return Err(":apropos expects part of a name".into());
     }
     let mut names = BTreeSet::from(["suss.core".to_owned()]);
+    names.extend(LIBRARIES.iter().map(|name| name.to_string()));
     for root in basis.paths().iter().filter(|root| root.is_dir()) {
         namespaces(root, root, "", &mut names)?;
     }
@@ -74,7 +86,7 @@ fn apropos(basis: &suss_deps::Basis, query: &str) -> Result<String, String> {
 
 /// `(doc name)`, `(source name)` or `(apropos "text")`, alone or qualified with
 /// `clojure.repl`, as a command and its argument.
-pub fn form(forms: &[Form]) -> Option<(&'static str, &suss_reader::Symbol, Argument<'_>)> {
+fn form(forms: &[Form]) -> Option<(&'static str, &suss_reader::Symbol, Argument<'_>)> {
     let [form] = forms else { return None };
     let Kind::List(items) = &form.kind else {
         return None;
@@ -105,11 +117,37 @@ pub fn form(forms: &[Form]) -> Option<(&'static str, &suss_reader::Symbol, Argum
     Some((command, head, argument))
 }
 
-pub enum Argument<'a> {
+enum Argument<'a> {
     Name(&'a suss_reader::Symbol),
     Text(String),
 }
 
+/// Answer `(doc x)`, `(source x)` and `(apropos "x")` from the sources, unless
+/// the session defines the name itself.
+pub fn answer(
+    basis: &suss_deps::Basis,
+    session: &suss_compile::portable_session::Session,
+    forms: &[Form],
+) -> Result<Option<String>, String> {
+    let Some((command, head, argument)) = form(forms) else {
+        return Ok(None);
+    };
+    if head.namespace.is_none() && session.qualify(head).is_some() {
+        return Ok(None);
+    }
+    let argument = match argument {
+        Argument::Text(text) => text,
+        Argument::Name(name) => {
+            let (namespace, name) = session
+                .qualify(name)
+                .ok_or_else(|| format!("no source definition for {name}"))?;
+            format!("{namespace}/{name}")
+        }
+    };
+    lookup(basis, command, &argument).map(Some)
+}
+
+#[derive(Clone)]
 pub struct Definition {
     pub name: String,
     pub path: PathBuf,
@@ -128,8 +166,8 @@ fn read(
     namespace: &str,
 ) -> Result<(PathBuf, String, String, Vec<Form>), String> {
     let located = locate_source_with_root(namespace, &basis.paths(), 0..0);
-    let (path, revision, source) = match (located, bundled(namespace)) {
-        (Err(_), Some((path, text))) => (path.into(), "bundled".into(), text.to_owned()),
+    let (path, revision, source) = match (located, bundled(namespace).first()) {
+        (Err(_), Some(&(path, text))) => (path.into(), "bundled".into(), text.to_owned()),
         (located, _) => {
             let found = located.map_err(|e| e.message)?;
             let origin = basis.origin_at(found.root_index, &found.relative_path)?;
@@ -144,8 +182,60 @@ fn read(
     Ok((path, revision, source, forms))
 }
 
+fn shipped(namespace: &str) -> Vec<Definition> {
+    let mut found = Vec::new();
+    for (path, text) in bundled(namespace) {
+        let forms = memory::read_forms(text, None)
+            .and_then(resolve_conditionals)
+            .expect("readable bundled source");
+        found.extend(select(path.into(), "bundled".into(), text, forms));
+    }
+    // A library's macro source can repeat its functions.
+    let mut seen = BTreeSet::new();
+    found.retain(|d| seen.insert(d.name.clone()));
+    found
+}
+
+/// Bundled clojure.core definitions, read once.
+pub fn core() -> &'static [Definition] {
+    static CORE: std::sync::OnceLock<Vec<Definition>> = std::sync::OnceLock::new();
+    CORE.get_or_init(|| shipped("suss.core"))
+}
+
 pub fn definitions(basis: &suss_deps::Basis, namespace: &str) -> Result<Vec<Definition>, String> {
+    if !bundled(namespace).is_empty()
+        && locate_source_with_root(namespace, &basis.paths(), 0..0).is_err()
+    {
+        return Ok(match namespace {
+            "suss.core" | "clojure.core" | "cljs.core" => core().to_vec(),
+            _ => shipped(namespace),
+        });
+    }
     let (path, revision, source, forms) = read(basis, namespace)?;
+    Ok(select(path, revision, &source, forms))
+}
+
+fn string(form: &Form) -> Option<String> {
+    match &form.kind {
+        Kind::String(text) => Some(String::from_utf16_lossy(text)),
+        _ => None,
+    }
+}
+
+/// The `:doc` entry of a metadata or attribute map.
+fn documented(form: &Form) -> Option<String> {
+    let Kind::Map(entries) = &form.kind else {
+        return None;
+    };
+    entries
+        .chunks_exact(2)
+        .find_map(|pair| match &pair[0].kind {
+            Kind::Keyword(key) if key.namespace.is_none() && key.name == "doc" => string(&pair[1]),
+            _ => None,
+        })
+}
+
+fn select(path: PathBuf, revision: String, source: &str, forms: Vec<Form>) -> Vec<Definition> {
     let mut found = Vec::new();
     for form in forms {
         let Kind::List(items) = &form.kind else {
@@ -154,22 +244,30 @@ pub fn definitions(basis: &suss_deps::Basis, namespace: &str) -> Result<Vec<Defi
         let [head, name, rest @ ..] = items.as_slice() else {
             continue;
         };
+        let metadata = &name.metadata;
         let (Kind::Symbol(head), Kind::Symbol(name)) = (&head.kind, &name.kind) else {
             continue;
         };
         if !matches!(
             head.name.as_str(),
-            "def" | "defn" | "defn-" | "defmacro" | "defonce" | "defprotocol" | "defrecord"
+            "def"
+                | "defn"
+                | "defn-"
+                | "defmacro"
+                | "defmulti"
+                | "defonce"
+                | "defprotocol"
+                | "defrecord"
+                | "deftype"
         ) {
             continue;
         }
-        let doc = match rest {
-            [text, _, ..] => match &text.kind {
-                Kind::String(text) => Some(String::from_utf16_lossy(text)),
-                _ => None,
-            },
+        // `(defn f "doc" ...)`, `(defn f {:doc "doc"} ...)` or `^{:doc "doc"} f`.
+        let written = match rest {
+            [text, _, ..] => string(text).or_else(|| documented(text)),
             _ => None,
         };
+        let doc = written.or_else(|| metadata.iter().find_map(documented));
         let text = |form: &Form| source[form.span.clone()].to_owned();
         let arguments = if matches!(head.name.as_str(), "defn" | "defn-" | "defmacro") {
             match rest.iter().find(|f| matches!(f.kind, Kind::Vector(_))) {
@@ -187,19 +285,36 @@ pub fn definitions(basis: &suss_deps::Basis, namespace: &str) -> Result<Vec<Defi
         } else {
             Vec::new()
         };
-        let before = &source[..form.span.start];
-        found.push(Definition {
-            name: name.name.clone(),
-            path: path.clone(),
-            line: 1 + before.bytes().filter(|c| *c == b'\n').count(),
-            column: 1 + before.rsplit('\n').next().unwrap_or("").chars().count(),
-            revision: revision.clone(),
-            source: text(&form),
-            doc,
-            arguments,
-        });
+        let define = |name: &str, form: &Form, doc, arguments| {
+            let before = &source[..form.span.start];
+            Definition {
+                name: name.to_owned(),
+                path: path.clone(),
+                line: 1 + before.bytes().filter(|c| *c == b'\n').count(),
+                column: 1 + before.rsplit('\n').next().unwrap_or("").chars().count(),
+                revision: revision.clone(),
+                source: text(form),
+                doc,
+                arguments,
+            }
+        };
+        found.push(define(&name.name, &form, doc, arguments));
+        if head.name != "defprotocol" {
+            continue;
+        }
+        for method in rest {
+            let Kind::List(parts) = &method.kind else {
+                continue;
+            };
+            let Some(Kind::Symbol(name)) = parts.first().map(|f| &f.kind) else {
+                continue;
+            };
+            let arities = parts.iter().filter(|f| matches!(f.kind, Kind::Vector(_)));
+            let doc = parts.last().and_then(string);
+            found.push(define(&name.name, method, doc, arities.map(text).collect()));
+        }
     }
-    Ok(found)
+    found
 }
 
 /// Aliases and referred names in a namespace's `ns` form, each mapped to the
