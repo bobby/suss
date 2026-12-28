@@ -121,7 +121,8 @@ preparation are unsupported.
 
 Use system Git and a full 40-digit commit ID. A tag may accompany an
 abbreviated SHA (at least four digits). Suss checks the tag's commit against
-the SHA. The legacy keys `:sha` and `:tag` are accepted.
+the SHA. If a tag moves and a project adopts it, the shared cache follows the
+new tag, so other projects pinned to the old one need a full SHA. The legacy keys `:sha` and `:tag` are accepted.
 
 ```clojure
 {:paths ["src"]

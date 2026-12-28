@@ -281,28 +281,29 @@ impl Cache {
 
 impl Checkout {
     pub fn descends_from(&self, other: &Self) -> Result<bool, String> {
-        if self.repository != other.repository {
-            return Err(format!(
-                "cannot compare revisions from different Git repositories {} and {}, pin the library directly",
-                self.remote, other.remote
-            ));
+        // Two URL spellings use separate caches. A fetched commit brings its
+        // ancestors, so either cache may hold both commits.
+        for repository in [&self.repository, &other.repository] {
+            let status = run(
+                repository,
+                &[
+                    "merge-base",
+                    "--is-ancestor",
+                    &other.revision,
+                    &self.revision,
+                ],
+            )?
+            .status;
+            match status.code() {
+                Some(0) => return Ok(true),
+                Some(1) => return Ok(false),
+                _ => (),
+            }
         }
-        match run(
-            &self.repository,
-            &[
-                "merge-base",
-                "--is-ancestor",
-                &other.revision,
-                &self.revision,
-            ],
-        )?
-        .status
-        .code()
-        {
-            Some(0) => Ok(true),
-            Some(1) => Ok(false),
-            _ => Err("cannot determine Git ancestry".into()),
-        }
+        Err(format!(
+            "cannot compare Git revisions {} from {} and {} from {}, pin the library directly",
+            self.revision, self.remote, other.revision, other.remote
+        ))
     }
 }
 

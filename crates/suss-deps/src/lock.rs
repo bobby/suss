@@ -67,8 +67,8 @@ fn local_digest(lib: &Library, project: &Path) -> io::Result<String> {
     Ok(format!("{:x}", state.finalize()))
 }
 
-// The configuration hash already covers declared URLs and tags. Edges identify
-// content by commit, so equivalent URL spellings do not make a lock stale.
+// Manifest and configuration hashes already cover declared URLs and tags.
+// Edges identify content by commit.
 fn edges(trace: &[Decision]) -> Result<Value, String> {
     let mut edges = edn::to_value(trace).map_err(|e| e.to_string())?;
     if let Value::Vector(edges) = &mut edges {

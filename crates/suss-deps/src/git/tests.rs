@@ -503,3 +503,196 @@ fn equivalent_urls_moved_tags_and_explicit_bare_repositories() {
         .unwrap();
     assert!(hardened.status.success());
 }
+
+#[test]
+fn kept_winners_match_the_pinned_cli() {
+    // Selected Git libraries from Clojure CLI 1.12.6.1673 -Spath. Commits are
+    // listed oldest first. A trailing ~ uses a second spelling of the URL and
+    // ! excludes a library below that request.
+    use crate::{Basis, Layers};
+    struct Case {
+        commits: &'static [(&'static str, &'static [&'static str])],
+        projects: &'static [&'static [&'static str]],
+        overrides: &'static [&'static str],
+        selected: &'static str,
+    }
+    let cases = [
+        // The path that requests the winner owns its exclusions.
+        Case {
+            commits: &[
+                ("m1", &[]),
+                ("n1", &[]),
+                ("l1", &["m1"]),
+                ("l2", &["n1"]),
+                ("m2", &["l2!n"]),
+            ],
+            projects: &[&["l1"]],
+            overrides: &["m2"],
+            selected: "l2",
+        },
+        Case {
+            commits: &[
+                ("m1", &[]),
+                ("n1", &[]),
+                ("l1", &["m1"]),
+                ("l2", &["n1"]),
+                ("m2", &["l2"]),
+            ],
+            projects: &[&["l1!n"]],
+            overrides: &["m2"],
+            selected: "l2",
+        },
+        // An orphan must not upgrade a library requested elsewhere.
+        Case {
+            commits: &[
+                ("m1", &[]),
+                ("l1", &["m1"]),
+                ("l2", &[]),
+                ("n1", &[]),
+                ("n2", &[]),
+                ("m2", &["l2", "n2"]),
+            ],
+            projects: &[&["l1"], &["n1"]],
+            overrides: &["m2"],
+            selected: "l2 n1",
+        },
+        Case {
+            commits: &[
+                ("m1", &[]),
+                ("l1", &["m1"]),
+                ("l2", &[]),
+                ("m2", &["l2"]),
+                ("q1", &[]),
+                ("p1", &["q1"]),
+                ("p2", &[]),
+                ("q2", &["p2"]),
+            ],
+            projects: &[&["l1", "p1"]],
+            overrides: &["m2", "q2"],
+            selected: "l2 p2",
+        },
+        // Compare revisions fetched through different URL spellings.
+        Case {
+            commits: &[
+                ("l1", &[]),
+                ("l2", &[]),
+                ("x1", &["l1"]),
+                ("x2", &["l1~"]),
+                ("w1", &["x2"]),
+            ],
+            projects: &[&["x1"], &["w1"], &["l2~"]],
+            overrides: &[],
+            selected: "l2 w1 x2",
+        },
+        Case {
+            commits: &[("l1", &[]), ("l2", &[])],
+            projects: &[&["l1"], &["l2~"]],
+            overrides: &[],
+            selected: "l2",
+        },
+    ];
+    for (index, case) in cases.iter().enumerate() {
+        let tmp = tempdir().unwrap();
+        let root = tmp.path();
+        let mut revisions = std::collections::BTreeMap::new();
+        let url = |lib: &str, alternate: bool| {
+            format!(
+                "https://example.invalid/{lib}{}",
+                if alternate { "" } else { ".git" }
+            )
+        };
+        let map = |requests: &[&str], revisions: &std::collections::BTreeMap<&str, String>| {
+            let mut entries = String::new();
+            for request in requests {
+                let (request, excluded) = request.split_once('!').unwrap_or((request, ""));
+                let version = request.trim_end_matches('~');
+                let lib = &version[..1];
+                let excluded = if excluded.is_empty() {
+                    String::new()
+                } else {
+                    format!("x/{excluded}")
+                };
+                entries.push_str(&format!(
+                    r#"x/{lib} {{:git/url "{}" :git/sha "{}" :exclusions [{excluded}]}} "#,
+                    url(lib, request.ends_with('~')),
+                    revisions[version]
+                ));
+            }
+            entries
+        };
+        for (version, deps) in case.commits {
+            let repo = root.join("repos").join(&version[..1]);
+            if !repo.exists() {
+                fs::create_dir_all(&repo).unwrap();
+                exec(&repo, &["init", "--quiet"]);
+            }
+            let source = format!(
+                r#"{{:paths ["{version}"] :deps {{{}}}}}"#,
+                map(deps, &revisions)
+            );
+            revisions.insert(*version, commit(&repo, &source));
+        }
+        let cache = Cache {
+            directory: root.join("cache"),
+            offline: true,
+        };
+        for repo in fs::read_dir(root.join("repos")).unwrap() {
+            let repo = repo.unwrap();
+            let lib = repo.file_name().into_string().unwrap();
+            for alternate in [false, true] {
+                let key = format!("{:x}", Sha256::digest(url(&lib, alternate).as_bytes()));
+                let base = cache.directory.join(key);
+                fs::create_dir_all(&base).unwrap();
+                exec(
+                    &base,
+                    &[
+                        "clone",
+                        "--quiet",
+                        "--bare",
+                        repo.path().to_str().unwrap(),
+                        "repo.git",
+                    ],
+                );
+            }
+        }
+        let mut locals = String::new();
+        for (name, requests) in ["a", "b", "y"].iter().zip(case.projects) {
+            fs::create_dir(root.join(name)).unwrap();
+            let source = format!("{{:deps {{{}}}}}", map(requests, &revisions));
+            fs::write(root.join(name).join("deps.edn"), source).unwrap();
+            locals.push_str(&format!(r#"d/{name} {{:local/root "{name}"}} "#));
+        }
+        let project = parse(&format!(
+            "{{:deps {{{locals}}} :aliases {{:up {{:override-deps {{{}}}}}}}}}",
+            map(case.overrides, &revisions)
+        ))
+        .unwrap();
+        let layers = Layers {
+            project,
+            ..Default::default()
+        };
+        let basis = Basis::from_layers_with_cache(
+            root,
+            None,
+            layers,
+            &[Value::keyword("up")],
+            Some(&cache),
+        )
+        .unwrap_or_else(|e| panic!("case {index}: {e}"))
+        .0;
+        let selected = basis
+            .graph
+            .libraries
+            .values()
+            .filter_map(|lib| {
+                let revision = lib.revision.as_ref()?;
+                revisions
+                    .iter()
+                    .find(|(_, r)| *r == revision)
+                    .map(|(v, _)| *v)
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert_eq!(selected, case.selected, "case {index}");
+    }
+}

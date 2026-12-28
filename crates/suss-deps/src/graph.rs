@@ -82,7 +82,13 @@ struct Resolver<'a> {
     selected: BTreeMap<String, Selection>,
     // Versions kept even when only a superseded version leads to them.
     kept: BTreeMap<String, Selection>,
+    // Paths and accumulated exclusions that last requested each version.
+    requests: BTreeMap<(String, PathBuf), (usize, Vec<Request>)>,
+    order: BTreeMap<String, usize>,
+    pass: usize,
 }
+
+type Request = (Vec<String>, Exclusions);
 
 impl Resolver<'_> {
     fn acquire(
@@ -118,11 +124,14 @@ impl Resolver<'_> {
                         .cache
                         .ok_or("missing Git cache directory")?
                         .acquire(&pin)?;
-                    let fetched = self
+                    let mut fetched = self
                         .commits
                         .entry((lib.to_owned(), fetched.revision.clone()))
                         .or_insert(fetched)
                         .clone();
+                    // Report the coordinate this request declared.
+                    fetched.remote = pin.url.clone();
+                    fetched.tag = pin.tag.clone();
                     self.pins.insert(pin, fetched.clone());
                     fetched
                 }
@@ -212,9 +221,12 @@ impl Resolver<'_> {
     // tools.deps replaces a superseded version in place and keeps the winner,
     // even if the superseded version supplied the only path to it. Rebuilding
     // from the top loses that path and alternates between the two versions.
+    // Keep one library at a time, the first discovered. Later ones may only
+    // alternate because of it.
     fn keep_alternating(&mut self, cycle: &[BTreeMap<String, Selection>]) -> Result<bool, String> {
-        let mut changed = false;
         let libs = cycle.iter().flat_map(|s| s.keys()).collect::<BTreeSet<_>>();
+        let mut libs = libs.into_iter().collect::<Vec<_>>();
+        libs.sort_by_key(|lib| self.order.get(*lib));
         for lib in libs {
             let mut versions = cycle.iter().filter_map(|state| state.get(lib));
             let Some(mut newest) = versions.next() else {
@@ -234,10 +246,10 @@ impl Resolver<'_> {
             }
             if alternates && self.kept.get(lib).is_none_or(|k| k.root != newest.root) {
                 self.kept.insert(lib.clone(), newest.clone());
-                changed = true;
+                return Ok(true);
             }
         }
-        Ok(changed)
+        Ok(false)
     }
 }
 
@@ -248,8 +260,8 @@ impl Graph {
             ..Default::default()
         };
         let mut states: Vec<BTreeMap<String, Selection>> = vec![];
-        let mut passes = 0;
         loop {
+            resolver.pass += 1;
             let graph = Self::expand(basis, &mut resolver);
             let next = std::mem::take(&mut resolver.selected);
             if next.iter().all(|(k, v)| {
@@ -267,8 +279,7 @@ impl Graph {
                         .all(|(k, v)| next.get(k).is_some_and(|n| n.root == v.root))
             };
             let repeated = states.iter().position(same);
-            passes += 1;
-            if passes > 128
+            if resolver.pass > 128
                 || match repeated {
                     Some(start) => !resolver.keep_alternating(&states[start..])?,
                     None => false,
@@ -316,15 +327,22 @@ impl Graph {
         // A later edge can supersede an earlier pin. Only errors on the
         // converged graph are authoritative, including missing children.
         let mut failure = None;
-        // Expand a kept winner from its superseded request only when no live
-        // path requested the winner itself.
-        let mut superseded = BTreeMap::<String, Edge>::new();
-        while let Some(edge) = queue.pop_front().or_else(|| {
-            std::iter::from_fn(|| superseded.pop_first())
-                .find(|(lib, _)| !graph.libraries.contains_key(lib))
-                .map(|(_, edge)| edge)
-        }) {
-            if let Some(parent) = edge.ancestors.last() {
+        // Expand a kept winner from the paths that chose it, only when no live
+        // path requests it. Those paths carry their own exclusions.
+        let mut superseded = BTreeMap::<String, Vec<Edge>>::new();
+        loop {
+            if queue.is_empty() {
+                while let Some((lib, edges)) = superseded.pop_first() {
+                    if !graph.libraries.contains_key(&lib) {
+                        queue.extend(edges);
+                        break;
+                    }
+                }
+            }
+            let Some(edge) = queue.pop_front() else {
+                break;
+            };
+            if let Some(parent) = edge.ancestors.last().filter(|_| edge.kept.is_none()) {
                 if resolver
                     .selected
                     .get(parent)
@@ -335,6 +353,8 @@ impl Graph {
             }
             let result = (|| -> Result<(), String> {
                 let lib = name(&edge.key)?;
+                let position = resolver.order.len();
+                resolver.order.entry(lib.clone()).or_insert(position);
                 let mut path = edge.ancestors.clone();
                 path.push(lib.clone());
                 let mut record = |reason, source: Option<&Checkout>| {
@@ -389,37 +409,8 @@ impl Graph {
                     edge.checkout.as_ref()
                 };
                 let forced = edge.kept.is_some();
-                let (Selection { root, checkout }, reason) = if let Some(winner) = &edge.kept {
-                    (winner.clone(), "newer-version")
-                } else {
-                    let candidate = resolver
-                        .acquire(&lib, base, coord, parent)
-                        .map_err(context)?;
-                    let requested = candidate.clone();
-                    let winner = resolver.select(&lib, candidate).map_err(context)?;
-                    if winner.root != requested.root {
-                        record("older-version", requested.checkout.as_ref());
-                        if resolver
-                            .kept
-                            .get(&lib)
-                            .is_some_and(|k| k.root == winner.root)
-                        {
-                            superseded.entry(lib.clone()).or_insert(Edge {
-                                ancestors: edge.ancestors.clone(),
-                                base: edge.base.clone(),
-                                key: edge.key.clone(),
-                                coord: edge.coord.clone(),
-                                excluded: edge.excluded.clone(),
-                                checkout: edge.checkout.clone(),
-                                kept: Some(winner),
-                            });
-                        }
-                        return Ok(());
-                    }
-                    (winner, reason)
-                };
-                let mut excluded = edge.excluded;
-                // Exclusions on a superseded coordinate do not apply to the winner.
+                let mut excluded = edge.excluded.clone();
+                // A kept request already includes its own coordinate's exclusions.
                 if let Some(values) = coord.get(&Value::keyword("exclusions")).filter(|_| !forced) {
                     let mut exclude = |item: &Value| {
                         name(item).map_err(context)?;
@@ -437,6 +428,52 @@ impl Graph {
                         }
                     }
                 }
+                let (Selection { root, checkout }, reason) = if let Some(winner) = &edge.kept {
+                    (winner.clone(), "newer-version")
+                } else {
+                    let candidate = resolver
+                        .acquire(&lib, base, coord, parent)
+                        .map_err(context)?;
+                    let requested = candidate.clone();
+                    let pass = resolver.pass;
+                    let requests = resolver
+                        .requests
+                        .entry((lib.clone(), requested.root.clone()))
+                        .or_insert((pass, vec![]));
+                    if requests.0 != pass {
+                        *requests = (pass, vec![]);
+                    }
+                    requests.1.push((edge.ancestors.clone(), excluded.clone()));
+                    let winner = resolver.select(&lib, candidate).map_err(context)?;
+                    if winner.root != requested.root {
+                        record("older-version", requested.checkout.as_ref());
+                        if resolver
+                            .kept
+                            .get(&lib)
+                            .is_some_and(|k| k.root == winner.root)
+                        {
+                            let request = (lib.clone(), winner.root.clone());
+                            superseded.entry(lib.clone()).or_insert_with(|| {
+                                let requests = resolver.requests.get(&request);
+                                requests
+                                    .into_iter()
+                                    .flat_map(|(_, requests)| requests)
+                                    .map(|(ancestors, excluded)| Edge {
+                                        ancestors: ancestors.clone(),
+                                        base: edge.base.clone(),
+                                        key: edge.key.clone(),
+                                        coord: edge.coord.clone(),
+                                        excluded: excluded.clone(),
+                                        checkout: None,
+                                        kept: Some(winner.clone()),
+                                    })
+                                    .collect()
+                            });
+                        }
+                        return Ok(());
+                    }
+                    (winner, reason)
+                };
                 if let Some(prev) = graph.libraries.get(&lib) {
                     if prev.root != root {
                         return Err(context(format!(
