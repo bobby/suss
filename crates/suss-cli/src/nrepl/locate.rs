@@ -47,9 +47,9 @@ fn wit_position(path: &Path, declaration: &str) -> Option<(String, usize)> {
     })
 }
 
-/// Editors parse `file` as a URL, so escape what a URL would interpret.
+/// Editors parse `file` as a Java-style URL (file:/path), as cider-nrepl returns.
 fn file_url(path: &str) -> String {
-    let mut url = String::from("file://");
+    let mut url = String::from("file:");
     for byte in path.bytes() {
         if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
             url.push(byte.into());
