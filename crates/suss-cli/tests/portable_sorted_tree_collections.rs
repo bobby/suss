@@ -396,7 +396,7 @@ fn assert_rotation_shape(
             let class = classes
                 .iter()
                 .find_map(|(_, known, ty, name)| {
-                    if wasmtime::Rooted::ref_eq(&store, known, descriptor).unwrap() {
+                    if wasmtime::Rooted::ref_eq(&store, known, &descriptor.unwrap_rooted()).unwrap() {
                         Some((ty, *name))
                     } else {
                         None

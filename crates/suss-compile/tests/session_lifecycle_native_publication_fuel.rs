@@ -34,7 +34,7 @@ fn state(session: &mut Session, future: &SessionValue) -> u32 {
             let status = status
                 .unwrap_anyref()
                 .unwrap()
-                .as_i31(&store)?
+                .unwrap_rooted().as_i31(&store)?
                 .unwrap()
                 .get_u32();
             if status == 1 || status == 2 {

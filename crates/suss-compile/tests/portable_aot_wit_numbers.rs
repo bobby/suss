@@ -184,7 +184,7 @@ fn val(ty: &str, value: i64) -> Val {
 fn call(store: &mut Store<BoundaryLimits>, instance: &Instance, name: &str, args: &[Val]) -> Val {
     let function = instance.get_func(&mut *store, name).unwrap();
     let mut results = [Val::Bool(false)];
-    function.call_rooted(&mut *store, args, &mut results).unwrap_or_else(|error| panic!("{name}: {error:?}"));
+    function.call(&mut *store, args, &mut results).unwrap_or_else(|error| panic!("{name}: {error:?}"));
     results.into_iter().next().unwrap()
 }
 
@@ -239,7 +239,7 @@ fn floats_cross_as_doubles_and_f32_rounds_when_leaving() {
 fn thrown(mut store: Store<BoundaryLimits>, instance: Instance, name: &str, args: &[Val]) -> String {
     let function = instance.get_func(&mut store, name).unwrap();
     let mut results = [Val::Bool(false)];
-    assert!(function.call_rooted(&mut store, args, &mut results).is_err(), "{name}");
+    assert!(function.call(&mut store, args, &mut results).is_err(), "{name}");
     let exception = store
         .as_context_mut()
         .take_pending_exception()

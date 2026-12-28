@@ -210,7 +210,7 @@ fn shipped_type_returns_retained_nominal_constructors_in_both_phases() {
                     .inspect(&value, |store, value| wasmtime::Rooted::ref_eq(
                         &store,
                         &constructor_root,
-                        value.unwrap_anyref().unwrap()
+                        &value.unwrap_anyref().unwrap().unwrap_rooted()
                     ))
                     .unwrap(),
                 "{phase:?}: {source}"
@@ -333,7 +333,7 @@ fn shipped_type_returns_retained_nominal_constructors_in_both_phases() {
                     .inspect(&value, |store, value| wasmtime::Rooted::ref_eq(
                         &store,
                         &constructor_root,
-                        value.unwrap_anyref().unwrap()
+                        &value.unwrap_anyref().unwrap().unwrap_rooted()
                     ))
                     .unwrap(),
                 "retained constructor after redefinition: {source}"
@@ -421,7 +421,7 @@ fn scalar_classes_are_canonical_rooted_and_not_callable() {
                         .inspect(&returned, |store, value| wasmtime::Rooted::ref_eq(
                             &store,
                             &root,
-                            value.unwrap_anyref().unwrap()
+                            &value.unwrap_anyref().unwrap().unwrap_rooted()
                         ))
                         .unwrap(),
                     "canonical scalar class: {source}"

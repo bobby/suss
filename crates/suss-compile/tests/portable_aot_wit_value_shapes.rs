@@ -73,14 +73,14 @@ fn enum_keywords_flag_sets_and_general_variants_use_core_operations() {
         ("done", "waiting"),
     ] {
         transition
-            .call_rooted(&mut store, &[Val::Enum(input.into())], &mut output)
+            .call(&mut store, &[Val::Enum(input.into())], &mut output)
             .unwrap();
         assert_eq!(output[0], Val::Enum(expected.into()));
     }
     let permissions = instance.get_func(&mut store, "permissions").unwrap();
     for flags in [vec![], vec!["f0", "f1"], vec!["f31"], vec!["f1", "f31"]] {
         permissions
-            .call_rooted(
+            .call(
                 &mut store,
                 &[Val::Flags(flags.iter().map(|s| (*s).into()).collect())],
                 &mut output,
@@ -109,7 +109,7 @@ fn enum_keywords_flag_sets_and_general_variants_use_core_operations() {
     ];
     for value in &values {
         event
-            .call_rooted(&mut store, &[value.clone()], &mut output)
+            .call(&mut store, &[value.clone()], &mut output)
             .unwrap();
         let expected = if let Val::Variant(name, _) = value {
             if name == "text" {
@@ -124,7 +124,7 @@ fn enum_keywords_flag_sets_and_general_variants_use_core_operations() {
         store.gc(None).unwrap();
     }
     events
-        .call_rooted(&mut store, &[Val::List(values.clone())], &mut output)
+        .call(&mut store, &[Val::List(values.clone())], &mut output)
         .unwrap();
     let mut expected = values;
     expected.push(Val::Variant("idle".into(), None));
@@ -142,7 +142,7 @@ fn narrow_flags_keep_declared_bit_positions_in_records() {
     let narrow = instance.get_func(&mut store, "narrow").unwrap();
     let mut output = [Val::Bool(false)];
     narrow
-        .call_rooted(
+        .call(
             &mut store,
             &[Val::Record(vec![
                 ("one".into(), Val::Flags(vec![])),
@@ -175,7 +175,7 @@ fn wit_maps_use_native_assoc_conj_and_last_duplicate_wins() {
     for _ in 0..20 {
         let mut output = [Val::Bool(false)];
         amend
-            .call_rooted(
+            .call(
                 &mut store,
                 &[Val::Map(vec![
                     pair("same", &[1]),
@@ -221,7 +221,7 @@ fn fixed_length_lists_are_native_vectors_with_nested_owned_payloads() {
     for _ in 0..20 {
         let mut output = [Val::Bool(false)];
         rotate
-            .call_rooted(
+            .call(
                 &mut store,
                 &[Val::FixedLengthList(values.clone())],
                 &mut output,
@@ -381,7 +381,7 @@ fn malformed_composite_results_raise_language_errors_before_canonical_growth() {
         instance
             .get_func(&mut store, name)
             .unwrap()
-            .call_rooted(&mut store, &[], &mut [Val::Bool(false)])
+            .call(&mut store, &[], &mut [Val::Bool(false)])
             .unwrap_err();
         let message = language_message(&mut store);
         assert!(
@@ -426,12 +426,12 @@ fn ten_thousand_nested_composite_calls_reuse_one_transfer_page_and_retain_owned_
             store.set_fuel(100_000_000).unwrap();
             store.gc(None).unwrap();
         }
-        echo.call_rooted(&mut store, &[input.clone()], &mut output)
+        echo.call(&mut store, &[input.clone()], &mut output)
             .unwrap();
         assert_eq!(output[0], input);
         if i % 500 == 0 {
             store.gc(None).unwrap();
-            recall.call_rooted(&mut store, &[], &mut output).unwrap();
+            recall.call(&mut store, &[], &mut output).unwrap();
             assert_eq!(output[0], input);
         }
     }
@@ -465,14 +465,14 @@ fn composite_schemas_retain_nominal_types_and_captured_core_functions() {
             Val::Map(vec![(Val::String("key".into()), Val::U8(255))]),
         ),
     ]);
-    echo.call_rooted(&mut store, &[expected.clone()], &mut output)
+    echo.call(&mut store, &[expected.clone()], &mut output)
         .unwrap();
     assert_eq!(output[0], expected);
     store.gc(None).unwrap();
     instance
         .get_func(&mut store, "bad")
         .unwrap()
-        .call_rooted(&mut store, &[], &mut output)
+        .call(&mut store, &[], &mut output)
         .unwrap_err();
     use wasmtime::AsContextMut;
     assert!(store.as_context_mut().take_pending_exception().is_some());

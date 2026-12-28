@@ -674,7 +674,7 @@ fn namespace_uninitialized_reads_are_undefined_and_internal_cells_still_raise() 
         fields[4]
             .unwrap_anyref()
             .unwrap()
-            .as_i31(&store)
+            .unwrap_rooted().as_i31(&store)
             .unwrap()
             .unwrap()
             .get_u32(),

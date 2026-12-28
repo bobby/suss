@@ -147,7 +147,7 @@ fn source_typed_catches_use_descriptor_identity_and_preserve_payload_roots() {
         .inspect(&original, |store, value| wasmtime::Rooted::ref_eq(
             &store,
             &root,
-            value.unwrap_anyref().unwrap()
+            &value.unwrap_anyref().unwrap().unwrap_rooted()
         ))
         .unwrap());
     assert_eq!(

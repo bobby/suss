@@ -330,7 +330,7 @@ impl Harness {
         }
     }
     fn function(&mut self, name: &str) -> wasmtime::Func {
-        self.core.get_func(&mut self.store, name).or_else(|| self.linker.rooted_get(&mut self.store, "suss.runtime", name).ok()?.into_func()).unwrap()
+        self.core.get_func(&mut self.store, name).or_else(|| self.linker.get(&mut self.store, "suss.runtime", name).ok()?.into_func()).unwrap()
     }
     fn value(&mut self, name: &str, args: &[Val]) -> Val {
         let mut result = [Val::null_any_ref()];
@@ -550,7 +550,7 @@ impl Harness {
         // ABI v3 nil is a null eqref; two nils are the same value.
         match (a.unwrap_anyref(), b.unwrap_anyref()) {
             (None, None) => true,
-            (Some(a), Some(b)) => Rooted::ref_eq(&self.store, a, b).unwrap(),
+            (Some(a), Some(b)) => Rooted::ref_eq(&self.store, &a.unwrap_rooted(), &b.unwrap_rooted()).unwrap(),
             _ => false,
         }
     }
@@ -674,7 +674,7 @@ fn failed_and_cancelled_dependencies_deliver_distinct_events_not_task_cancellati
             status
                 .unwrap_anyref()
                 .unwrap()
-                .as_i31(&h.store)
+                .unwrap_rooted().as_i31(&h.store)
                 .unwrap()
                 .unwrap()
                 .get_u32(),
@@ -716,7 +716,7 @@ fn pending_producer_live_slots_and_captured_closure_survive_without_external_han
         let linker = &h.linker;
         let call = |scope: &mut RootScope<&mut Store<()>>, name: &str, args: &[Val]| {
             let mut value = [Val::null_any_ref()];
-            linker.rooted_get(&mut *scope, if name.starts_with("future-") || name.starts_with("async-") { "suss.bindings.runtime" } else { "suss.runtime" }, name).unwrap().into_func()
+            linker.get(&mut *scope, if name.starts_with("future-") || name.starts_with("async-") { "suss.bindings.runtime" } else { "suss.runtime" }, name).unwrap().into_func()
                 .unwrap()
                 .call_rooted(&mut *scope, args, &mut value)
                 .unwrap();
@@ -1874,7 +1874,7 @@ fn registration_operations_reject_non_tokens_and_preserve_unsigned_generations()
             let snapshot = h.value("async-continuation-snapshot", &[cont.clone()]);
             let array = snapshot.unwrap_anyref().unwrap().rooted_array(&mut h.store).unwrap().unwrap();
             let next = array.rooted_get(&mut h.store, 5).unwrap();
-            assert_eq!(next.unwrap_anyref().unwrap().as_i31(&h.store).unwrap().unwrap().get_u32(), generation + 1);
+            assert_eq!(next.unwrap_anyref().unwrap().unwrap_rooted().as_i31(&h.store).unwrap().unwrap().get_u32(), generation + 1);
             h.advance(&cont, generation + 2);
         }
     }

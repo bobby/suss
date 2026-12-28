@@ -573,7 +573,7 @@ fn persistent_session_arithmetic_values_share_cells_and_keep_old_functions() {
                 .inspect(&alias, |store, value| wasmtime::Rooted::ref_eq(
                     &store,
                     &root,
-                    value.unwrap_anyref().unwrap()
+                    &value.unwrap_anyref().unwrap().unwrap_rooted()
                 ))
                 .unwrap(),
             "{source}"
@@ -590,7 +590,7 @@ fn persistent_session_arithmetic_values_share_cells_and_keep_old_functions() {
             .inspect(&replacement, |store, value| wasmtime::Rooted::ref_eq(
                 &store,
                 &root,
-                value.unwrap_anyref().unwrap()
+                &value.unwrap_anyref().unwrap().unwrap_rooted()
             ))
             .unwrap()
     );
@@ -798,7 +798,7 @@ fn named_function_identity_and_multiple_dispatch_survive_gc_and_rebinding() {
             .inspect(&returned, |store, value| wasmtime::Rooted::ref_eq(
                 &store,
                 &root,
-                value.unwrap_anyref().unwrap()
+                &value.unwrap_anyref().unwrap().unwrap_rooted()
             ))
             .unwrap()
     );
@@ -816,7 +816,7 @@ fn named_function_identity_and_multiple_dispatch_survive_gc_and_rebinding() {
             .inspect(&returned_outer, |store, value| wasmtime::Rooted::ref_eq(
                 &store,
                 &outer_root,
-                value.unwrap_anyref().unwrap()
+                &value.unwrap_anyref().unwrap().unwrap_rooted()
             ))
             .unwrap()
     );

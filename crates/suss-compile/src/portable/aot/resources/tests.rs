@@ -1,3 +1,4 @@
+use crate::portable_session::gc::RootedCall;
 use super::*;
 use std::sync::OnceLock;
 use wasmtime::{Config, Engine, Instance, Linker, Module, Store, Val};
@@ -218,7 +219,7 @@ fn value(store: &mut Store<Vec<u32>>, instance: Instance, name: &str, params: &[
     instance
         .get_func(&mut *store, name)
         .unwrap()
-        .call(store, params, &mut result)
+        .call_rooted(store, params, &mut result)
         .unwrap();
     result[0].clone()
 }
@@ -253,10 +254,10 @@ fn opaque_resource_carriers_reject_numeric_wrong_type_and_closed_aliases_after_g
         .unwrap();
     let check = instance.get_func(&mut store, "check").unwrap();
     let close = instance.get_func(&mut store, "close").unwrap();
-    let numeric = Val::AnyRef(Some(wasmtime::AnyRef::from_i31(
+    let numeric = Val::from(wasmtime::AnyRef::from_i31(
         &mut store,
         wasmtime::I31::wrapping_u32(42),
-    )));
+    ));
     assert!(
         check
             .call(
@@ -383,7 +384,7 @@ fn borrow_call_finally_invalidates_aliases_and_releases_entries_before_rethrowin
     let alias = instance
         .get_global(&mut store, "retained-borrow")
         .unwrap()
-        .get(&mut store);
+        .get(&store).to_rooted(&mut store).unwrap();
     assert!(
         check
             .call(

@@ -225,7 +225,7 @@ impl Session {
             fields[4]
                 .unwrap_anyref()
                 .unwrap()
-                .as_i31(&self.store)
+                .unwrap_rooted().as_i31(&self.store)
                 .unwrap()
                 .unwrap()
                 .get_u32(),
@@ -266,7 +266,7 @@ fn source_definitions_rebind_live_globals_without_changing_old_captures() {
     assert!(old_function
         .unwrap_anyref()
         .unwrap()
-        .is_struct(&session.store)
+        .unwrap_rooted().is_struct(&session.store)
         .unwrap());
     session.eval("(def value 9) (def function (fn [] 11))");
     for (source, expected) in [

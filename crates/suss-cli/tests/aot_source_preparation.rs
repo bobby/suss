@@ -193,7 +193,7 @@ fn published_catalogs_prepare_independent_fragments_with_namespace_recovery() {
             assert_eq!(runtime_number(&mut store, &fields[0]).unwrap(), Some(RuntimeNumber::Long(17)), "catalog cannot leak AOT execution policy");
             store.gc(None).unwrap();
             get.call_rooted(&mut store, &[cell], &mut result).unwrap();
-            assert!(Rooted::ref_eq(&store, before.unwrap_anyref().unwrap(), result[0].unwrap_anyref().unwrap()).unwrap());
+            assert!(Rooted::ref_eq(&store, &before.unwrap_anyref().unwrap().unwrap_rooted(), &result[0].unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
             runtime.get_func(&mut store, "dynamic-save").unwrap().call_rooted(&mut store, &[], &mut result).unwrap();
             assert!(result[0].unwrap_anyref().is_none());
         }

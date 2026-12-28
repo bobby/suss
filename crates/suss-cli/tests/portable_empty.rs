@@ -299,7 +299,7 @@ fn empty_preserves_throw_payloads_arity_and_recovery_after_gc() {
                 .inspect(&method_payload, |store, value| wasmtime::Rooted::ref_eq(
                     &store,
                     &root,
-                    value.unwrap_anyref().unwrap()
+                    &value.unwrap_anyref().unwrap().unwrap_rooted()
                 ))
                 .unwrap()
         );
@@ -318,7 +318,7 @@ fn empty_preserves_throw_payloads_arity_and_recovery_after_gc() {
                 .inspect(&payload, |store, value| wasmtime::Rooted::ref_eq(
                     &store,
                     &root,
-                    value.unwrap_anyref().unwrap()
+                    &value.unwrap_anyref().unwrap().unwrap_rooted()
                 ))
                 .unwrap()
         );

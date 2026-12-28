@@ -103,7 +103,7 @@ fn source_number_literal_return_roots_survive_calls_fragments_and_collection() {
                 session
                     .inspect(&second, |mut store, value| {
                         let retained = reference.to_rooted(&mut store);
-                        wasmtime::Rooted::ref_eq(&store, value.unwrap_anyref().unwrap(), &retained)
+                        wasmtime::Rooted::ref_eq(&store, &value.unwrap_anyref().unwrap().unwrap_rooted(), &retained)
                     })
                     .unwrap(),
                 "{token}: one compiled literal must retain the actual object"

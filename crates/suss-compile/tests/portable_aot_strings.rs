@@ -310,7 +310,7 @@ fn indirect_string_signatures_execute_all_arguments_and_once_only_effects() {
         let args = strings.iter().map(|s| wasmtime::component::Val::String((*s).into())).collect::<Vec<_>>();
         for n in 1..=20 {
             let mut results = [wasmtime::component::Val::Bool(false)];
-            if async_flag.is_empty() { value.call_rooted(&mut store, &args, &mut results).unwrap(); }
+            if async_flag.is_empty() { value.call(&mut store, &args, &mut results).unwrap(); }
             else { complete(value.call_async(&mut store, &args, &mut results)).unwrap(); }
             assert_eq!(results[0], wasmtime::component::Val::String(strings.concat()));
             value.post_return(&mut store).unwrap();

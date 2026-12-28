@@ -166,7 +166,7 @@ fn wit_char_rejects_nonstrings_empty_multiple_and_unpaired_units() {
     for (i, expression) in expressions.iter().enumerate() {
         let (mut store, instance) = instantiate(&source, &exports);
         let bad = instance.get_func(&mut store, &format!("bad-{i}")).unwrap();
-        bad.call_rooted(&mut store, &[], &mut [Val::Char(' ')])
+        bad.call(&mut store, &[], &mut [Val::Char(' ')])
             .unwrap_err();
         // Canonical calls report an uncaught exception as a component trap;
         // its actual pending language payload distinguishes it from a cast trap.

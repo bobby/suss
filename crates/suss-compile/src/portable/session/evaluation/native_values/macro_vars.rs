@@ -84,7 +84,7 @@ impl SessionHost<'_> {
                 (None, None) => true,
                 (Some(current), Some(written)) => {
                     let written = written.to_rooted(&mut roots);
-                    wasmtime::Rooted::<AnyRef>::ref_eq(&roots, current, &written)?
+                    wasmtime::Rooted::<AnyRef>::ref_eq(&roots, &current.validate_rooted()?, &written)?
                 }
                 _ => false,
             };

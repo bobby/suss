@@ -25,7 +25,7 @@ fn native_function_capability_rejects_forged_metadata_capabilities() {
         let mut fields = object.rooted_fields(&mut roots).unwrap();
         let external = ExternRef::new(&mut roots, "not a native endpoint").unwrap();
         let allocator = StructRefPre::new(&mut roots, cap_type);
-        let cap = StructRef::new(&mut roots, &allocator, &[Val::ExternRef(Some(external))])
+        let cap = StructRef::new(&mut roots, &allocator, &[Val::from(external)])
             .unwrap()
             .to_anyref();
         fields[2] = Val::from(cap);

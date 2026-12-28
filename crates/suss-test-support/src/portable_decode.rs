@@ -187,21 +187,21 @@ impl Decoder {
         let integer = session.eval_probe("1N")?;
         self.integer_type = Some(session.inspect(&integer, |store, value| {
             non_null_ref(&value)?
-                .rooted_struct(&mut store)?
+                .as_struct(&store)?
                 .ok_or_else(|| wasmtime::Error::msg("Missing canonical BigInt"))?
                 .ty(&store)
         })?);
         let decimal = session.eval_probe("1M")?;
         self.decimal_type = Some(session.inspect(&decimal, |store, value| {
             non_null_ref(&value)?
-                .rooted_struct(&mut store)?
+                .as_struct(&store)?
                 .ok_or_else(|| wasmtime::Error::msg("Missing canonical Decimal"))?
                 .ty(&store)
         })?);
         let ratio = session.eval_probe("1/3")?;
         self.ratio_type = Some(session.inspect(&ratio, |store, value| {
             non_null_ref(&value)?
-                .rooted_struct(&mut store)?
+                .as_struct(&store)?
                 .ok_or_else(|| wasmtime::Error::msg("Missing canonical Ratio"))?
                 .ty(&store)
         })?);

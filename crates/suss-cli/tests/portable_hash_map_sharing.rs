@@ -44,7 +44,7 @@ fn checked_fields(
     }
     let descriptor_value = owner.rooted_field(&mut *store, 0)?;
     let descriptor_ref = descriptor_value.unwrap_anyref().unwrap();
-    if !Rooted::ref_eq(&*store, &class.descriptor, descriptor_ref)? {
+    if !Rooted::ref_eq(&*store, &class.descriptor, &descriptor_ref.validate_rooted()?)? {
         return Err(wasmtime::Error::msg("HAMT owner has noncanonical descriptor"));
     }
     let descriptor = descriptor_ref.rooted_struct(&mut *store)?.unwrap();

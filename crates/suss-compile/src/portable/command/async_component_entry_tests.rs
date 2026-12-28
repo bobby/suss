@@ -259,7 +259,7 @@ fn rejected_second_entry_preserves_first_context_and_source_owner() {
         .bindings
         .get_global(&mut h.store, &fixture().dependency.import_name())
         .unwrap();
-    let cell = global.get(&mut h.store).to_rooted(&mut h.store)?;
+    let cell = global.get(&mut h.store).to_rooted(&mut h.store).unwrap();
     let mut dependency = [Val::null_any_ref()];
     h.runtime
         .get_func(&mut h.store, "binding-get")

@@ -272,8 +272,8 @@ fn owned_completion_created_during_cancelled_finally_remains_owned_until_termina
     let mut maker = [Val::null_any_ref()];
     factory.get_func(&mut h.store, "make").unwrap().call_rooted(&mut h.store, &[], &mut maker).unwrap();
     let global = h.environment.resolve(Phase::Runtime, &suss_reader::Symbol::parse("owned-maker"), 0..0).unwrap().global().clone();
-    let cell = h.linker.rooted_get(&mut h.store, global.import_module(), &global.import_name()).unwrap().into_global().unwrap().get(&mut h.store).to_rooted(&mut h.store).unwrap();
-    h.linker.rooted_get(&mut h.store, "suss.runtime", "binding-set").unwrap().into_func().unwrap().call_rooted(&mut h.store, &[cell, maker[0].clone()], &mut []).unwrap();
+    let cell = h.linker.get(&mut h.store, global.import_module(), &global.import_name()).unwrap().into_global().unwrap().get(&mut h.store).to_rooted(&mut h.store).unwrap();
+    h.linker.get(&mut h.store, "suss.runtime", "binding-set").unwrap().into_func().unwrap().call_rooted(&mut h.store, &[cell, maker[0].clone()], &mut []).unwrap();
     h.enter(7);
     h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (def held (owned-maker)) (suss.async/await* cleanup-input)))))");
     h.enter(17);

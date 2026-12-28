@@ -98,13 +98,13 @@ impl Harness {
         output[0].clone()
     }
     fn nil(&mut self) -> Val {
-        self.call_rooted("nil", &[])
+        self.call("nil", &[])
     }
     fn cell(&mut self, name: &str) -> Val {
         self.cells[name].get(&mut self.store).to_rooted(&mut self.store).unwrap()
     }
     fn number(&mut self, value: i64) -> Val {
-        self.call_rooted("long-box", &[Val::I64(value)])
+        self.call("long-box", &[Val::I64(value)])
     }
     /// A long, as Clojure's integer values are.
     fn decode(&mut self, value: &Val) -> i64 {
@@ -115,7 +115,7 @@ impl Harness {
     }
     fn read(&mut self, name: &str) -> i64 {
         let cell = self.cell(name);
-        let value = self.call_rooted("binding-get", &[cell]);
+        let value = self.call("binding-get", &[cell]);
         self.decode(&value)
     }
     fn eval(&mut self, source: &str) -> i64 {
@@ -133,7 +133,7 @@ impl Harness {
     }
     fn push(&mut self, bindings: &[(&str, i64)]) -> Val { self.push_kind("dynamic-push", bindings) }
     fn push_kind(&mut self, helper: &str, bindings: &[(&str, i64)]) -> Val {
-        let entries = self.call_rooted("args-new", &[Val::I32(bindings.len() as i32 * 3)]);
+        let entries = self.call("args-new", &[Val::I32(bindings.len() as i32 * 3)]);
         let array = entries
             .unwrap_anyref()
             .unwrap()
@@ -142,7 +142,7 @@ impl Harness {
             .unwrap();
         for (index, (name, value)) in bindings.iter().enumerate() {
             let cell = self.cell(name);
-            let old = self.call_rooted("binding-get", &[cell.clone()]);
+            let old = self.call("binding-get", &[cell.clone()]);
             let current = self.number(*value);
             for (offset, item) in [cell, old, current].into_iter().enumerate() {
                 array
@@ -150,12 +150,12 @@ impl Harness {
                     .unwrap();
             }
         }
-        self.call_rooted(helper, &[entries])
+        self.call(helper, &[entries])
     }
     fn same(&self, a: &Val, b: &Val) -> bool {
         // nil is a null reference in ABI v3.
         match (a.unwrap_anyref(), b.unwrap_anyref()) {
-            (Some(a), Some(b)) => Rooted::ref_eq(&self.store, a, b).unwrap(),
+            (Some(a), Some(b)) => Rooted::ref_eq(&self.store, &a.unwrap_rooted(), &b.unwrap_rooted()).unwrap(),
             (a, b) => a.is_none() && b.is_none(),
         }
     }
@@ -197,41 +197,41 @@ impl Harness {
 #[test]
 fn dynamic_switch_retains_nested_effective_values_writes_and_source_caller_after_gc() {
     let mut h = Harness::new();
-    let nil = h.call_rooted("dynamic-save", &[]);
+    let nil = h.call("dynamic-save", &[]);
     let outer = h.push(&[("*x*", 10), ("*y*", 20)]);
     let inner = h.push(&[("*x*", 30)]);
-    let saved = h.call_rooted("dynamic-save", &[]);
+    let saved = h.call("dynamic-save", &[]);
     assert!(h.same(&saved, &inner));
-    let old = h.call_rooted("dynamic-switch", &[nil.clone()]);
+    let old = h.call("dynamic-switch", &[nil.clone()]);
     assert!(h.same(&old, &inner));
     h.store.gc(None).unwrap();
     assert_eq!((h.read("*x*"), h.read("*y*")), (1, 2));
     let other = h.push(&[("*y*", 90)]);
-    let old = h.call_rooted("dynamic-switch", &[saved.clone()]);
+    let old = h.call("dynamic-switch", &[saved.clone()]);
     assert!(h.same(&old, &other));
     h.store.gc(None).unwrap();
     // *y* must come from the ancestor, not the inner frame or inactive task.
     assert_eq!((h.eval("*x*"), h.eval("*y*")), (30, 20));
     assert_eq!(h.eval("(set! *x* 31)"), 31);
     assert_eq!(h.eval("(set! *y* 21)"), 21);
-    h.call_rooted("dynamic-switch", &[other.clone()]);
+    h.call("dynamic-switch", &[other.clone()]);
     assert_eq!((h.read("*x*"), h.read("*y*")), (1, 90));
-    h.call_rooted("dynamic-switch", &[saved.clone()]);
+    h.call("dynamic-switch", &[saved.clone()]);
     assert_eq!((h.read("*x*"), h.read("*y*")), (31, 21));
     assert_eq!(h.eval("(binding [*x* 100] (binding [*y* 200] *x*))"), 100);
-    let current = h.call_rooted("dynamic-save", &[]);
+    let current = h.call("dynamic-save", &[]);
     assert!(h.same(&current, &saved));
     assert_eq!((h.read("*x*"), h.read("*y*")), (31, 21));
     // A switch did not pop or modify the old snapshots. Ordinary scope exit is
     // still explicit and restores its original caller values.
     let pop = h.runtime.get_func(&mut h.store, "dynamic-pop").unwrap();
     pop.call_rooted(&mut h.store, &[inner], &mut []).unwrap();
-    let current = h.call_rooted("dynamic-save", &[]);
+    let current = h.call("dynamic-save", &[]);
     assert!(h.same(&current, &outer));
     assert_eq!((h.read("*x*"), h.read("*y*")), (10, 21));
     pop.call_rooted(&mut h.store, &[outer], &mut []).unwrap();
     assert_eq!((h.read("*x*"), h.read("*y*")), (1, 2));
-    let old = h.call_rooted("dynamic-switch", &[nil.clone()]);
+    let old = h.call("dynamic-switch", &[nil.clone()]);
     assert!(h.same(&old, &nil));
 }
 
@@ -241,14 +241,14 @@ fn dynamic_switch_validates_whole_chains_before_publication_or_effects() {
     let nil = h.nil();
     let valid = h.push(&[("*x*", 10)]);
     let root = h.runtime.get_global(&mut h.store, "dynamic-frame").unwrap();
-    let empty = h.call_rooted("args-new", &[Val::I32(0)]);
-    let short = h.call_rooted("args-new", &[Val::I32(1)]);
-    let false_value = h.call_rooted("false", &[]);
+    let empty = h.call("args-new", &[Val::I32(0)]);
+    let short = h.call("args-new", &[Val::I32(1)]);
+    let false_value = h.call("false", &[]);
     let bad_parent = h.forge(&valid, false_value.clone(), empty.clone());
     let bad_shape = h.forge(&valid, nil.clone(), short);
     // Reverse scanning sees the valid final triplet before the invalid earlier
     // one. A switch must reject it even when that final binding hides the error.
-    let entries = h.call_rooted("args-new", &[Val::I32(6)]);
+    let entries = h.call("args-new", &[Val::I32(6)]);
     let array = entries
         .unwrap_anyref()
         .unwrap()
@@ -303,7 +303,7 @@ fn dynamic_switch_validates_whole_chains_before_publication_or_effects() {
         root.set(&mut h.store, valid.clone()).unwrap();
         assert_eq!((h.read("*x*"), h.read("*y*")), (10, 2));
     }
-    h.call_rooted("dynamic-switch", &[nil]);
+    h.call("dynamic-switch", &[nil]);
     assert_eq!((h.eval("*x*"), h.eval("*y*")), (1, 2));
 }
 
@@ -326,9 +326,9 @@ fn dynamic_forks_clone_every_frame_and_array_with_independent_ancestor_writes_af
     let caller = h.push(&[("*x*", 30)]);
     // Snapshot the effective value after a write, not just the initializer.
     assert_eq!(h.eval("(set! *y* 21)"), 21);
-    let first = h.call_rooted("dynamic-fork", &[]);
-    let second = h.call_rooted("dynamic-fork", &[]);
-    let current = h.call_rooted("dynamic-save", &[]);
+    let first = h.call("dynamic-fork", &[]);
+    let second = h.call("dynamic-fork", &[]);
+    let current = h.call("dynamic-save", &[]);
     assert!(h.same(&current, &caller));
     assert_eq!((h.read("*x*"), h.read("*y*")), (30, 21));
     h.store.gc(None).unwrap();
@@ -380,38 +380,38 @@ fn dynamic_forks_clone_every_frame_and_array_with_independent_ancestor_writes_af
     let x = h.cell("*x*");
     let y = h.cell("*y*");
     let set = h.runtime.get_func(&mut h.store, "binding-set").unwrap();
-    h.call_rooted("dynamic-switch", &[first.clone()]);
+    h.call("dynamic-switch", &[first.clone()]);
     let value = h.number(111);
     set.call_rooted(&mut h.store, &[y.clone(), value], &mut [])
         .unwrap();
     let value = h.number(31);
     set.call_rooted(&mut h.store, &[x.clone(), value], &mut [])
         .unwrap();
-    h.call_rooted("dynamic-switch", &[second.clone()]);
+    h.call("dynamic-switch", &[second.clone()]);
     assert_eq!((h.eval("*x*"), h.eval("*y*")), (30, 21));
     let value = h.number(222);
     set.call_rooted(&mut h.store, &[y.clone(), value], &mut [])
         .unwrap();
     let value = h.number(32);
     set.call_rooted(&mut h.store, &[x, value], &mut []).unwrap();
-    h.call_rooted("dynamic-switch", &[caller.clone()]);
+    h.call("dynamic-switch", &[caller.clone()]);
     let value = h.number(23);
     set.call_rooted(&mut h.store, &[y, value], &mut []).unwrap();
     h.store.gc(None).unwrap();
     assert_eq!((h.eval("*x*"), h.eval("*y*")), (30, 23));
     for (context, expected) in [(&first, (31, 111)), (&second, (32, 222))] {
-        h.call_rooted("dynamic-switch", &[context.clone()]);
+        h.call("dynamic-switch", &[context.clone()]);
         h.store.gc(None).unwrap();
         assert_eq!((h.eval("*x*"), h.eval("*y*")), expected);
         // Observe the cloned ancestor without popping: outer shadowed *x*
         // remains 10, and the independent ancestor *y* has its task's write.
         let fields = frame_fields(&mut h, context);
-        h.call_rooted("dynamic-switch", &[fields[0].clone()]);
+        h.call("dynamic-switch", &[fields[0].clone()]);
         assert_eq!((h.read("*x*"), h.read("*y*")), (10, expected.1));
     }
-    h.call_rooted("dynamic-switch", &[caller.clone()]);
+    h.call("dynamic-switch", &[caller.clone()]);
     assert_eq!((h.eval("*x*"), h.eval("*y*")), (30, 23));
-    let current = h.call_rooted("dynamic-save", &[]);
+    let current = h.call("dynamic-save", &[]);
     assert!(h.same(&current, &caller));
     let fields = frame_fields(&mut h, &caller);
     assert!(h.same(&fields[0], &outer));
@@ -420,13 +420,13 @@ fn dynamic_forks_clone_every_frame_and_array_with_independent_ancestor_writes_af
 #[test]
 fn dynamic_fork_empty_context_returns_nil_without_publishing_a_frame() {
     let mut h = Harness::new();
-    let caller = h.call_rooted("dynamic-save", &[]);
-    let forked = h.call_rooted("dynamic-fork", &[]);
+    let caller = h.call("dynamic-save", &[]);
+    let forked = h.call("dynamic-fork", &[]);
     h.store.gc(None).unwrap();
     assert!(h.same(&forked, &caller));
     let nil = h.nil();
     assert!(h.same(&forked, &nil));
-    let current = h.call_rooted("dynamic-save", &[]);
+    let current = h.call("dynamic-save", &[]);
     assert!(h.same(&current, &caller));
     assert_eq!((h.eval("*x*"), h.eval("*y*")), (1, 2));
 }
@@ -474,23 +474,23 @@ fn root_leases_restore_roots_without_overriding_bindings_or_forking_ownership() 
     let lease = h.push_kind("root-redefs-push", &[("*x*", 3)]);
     assert_eq!(h.read("*x*"), 10, "root redefinition leaves the thread binding selected");
     assert_eq!(h.eval("(do (def ^:dynamic *x* 2) *x*)"), 10);
-    let fork = h.call_rooted("dynamic-fork", &[]);
+    let fork = h.call("dynamic-fork", &[]);
     h.store.gc(None).unwrap();
     let fields = frame_fields(&mut h, &fork);
     let nil = h.nil();
     assert!(h.same(&fields[0], &nil), "fork retains just the binding, not its caller's root lease");
-    h.call_rooted("dynamic-switch", &[fork.clone()]);
+    h.call("dynamic-switch", &[fork.clone()]);
     assert_eq!(h.read("*x*"), 10);
     let pop = h.runtime.get_func(&mut h.store, "dynamic-pop").unwrap();
     pop.call_rooted(&mut h.store, &[fork], &mut []).unwrap();
     assert_eq!(h.read("*x*"), 2, "child frame exit cannot restore the parent's root lease");
-    h.call_rooted("dynamic-switch", &[lease.clone()]);
+    h.call("dynamic-switch", &[lease.clone()]);
     pop.call_rooted(&mut h.store, &[lease], &mut []).unwrap();
     assert_eq!(h.read("*x*"), 10);
     pop.call_rooted(&mut h.store, &[thread], &mut []).unwrap();
     assert_eq!(h.read("*x*"), 1, "the owning root lease restored its original root");
     let root = h.push_kind("root-redefs-push", &[("*y*", 7)]);
-    let child = h.call_rooted("dynamic-fork", &[]);
+    let child = h.call("dynamic-fork", &[]);
     assert!(h.same(&child, &nil), "a root lease alone creates no inherited thread bindings");
     pop.call_rooted(&mut h.store, &[root], &mut []).unwrap();
     assert_eq!(h.read("*y*"), 2);

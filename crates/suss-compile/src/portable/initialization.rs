@@ -385,8 +385,8 @@ mod tests {
         assert!(
             Rooted::ref_eq(
                 &store,
-                before.unwrap_anyref().unwrap(),
-                after.unwrap_anyref().unwrap()
+                &before.unwrap_anyref().unwrap().unwrap_rooted(),
+                &after.unwrap_anyref().unwrap().unwrap_rooted()
             )
             .unwrap()
         );

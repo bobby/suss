@@ -169,7 +169,7 @@ fn compiler_data_constructor_plan_preserves_argument_buffer_and_reads_live_schem
                         let expected = expected.object().unwrap().to_rooted(&mut store);
                         wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
                             &store,
-                            value.unwrap_anyref().unwrap(),
+                            &value.unwrap_anyref().unwrap().unwrap_rooted(),
                             &expected,
                         )
                     })
@@ -185,7 +185,7 @@ fn compiler_data_constructor_plan_preserves_argument_buffer_and_reads_live_schem
                     let expected = argument.object().unwrap().to_rooted(&mut store);
                     assert!(wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
                         &store,
-                        actual.unwrap_anyref().unwrap(),
+                        &actual.unwrap_anyref().unwrap().unwrap_rooted(),
                         &expected
                     )?);
                 }
@@ -267,7 +267,7 @@ fn compiler_data_constructor_plan_keeps_padding_duplicates_and_live_schema() {
                                 let right = right.object().unwrap().to_rooted(&mut store);
                                 wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
                                     &store,
-                                    value.unwrap_anyref().unwrap(),
+                                    &value.unwrap_anyref().unwrap().unwrap_rooted(),
                                     &right,
                                 )
                             })
@@ -306,7 +306,7 @@ fn compiler_data_constructor_plan_keeps_padding_duplicates_and_live_schema() {
                             let expected = expected.object().unwrap().to_rooted(&mut store);
                             wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
                                 &store,
-                                value.unwrap_anyref().unwrap(),
+                                &value.unwrap_anyref().unwrap().unwrap_rooted(),
                                 &expected,
                             )
                         })
@@ -350,7 +350,7 @@ fn compiler_data_constructor_plan_keeps_special_constructor_dispatch() {
                         let expected = descriptor.object().unwrap().to_rooted(&mut store);
                         assert!(wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
                             &store,
-                            found.unwrap_anyref().unwrap(),
+                            &found.unwrap_anyref().unwrap().unwrap_rooted(),
                             &expected
                         )?);
                         let message = error
@@ -386,7 +386,7 @@ fn compiler_data_constructor_plan_keeps_special_constructor_dispatch() {
                             let entry = cache.rooted_get(&mut store, index)?;
                             if let Some(entry) = entry.unwrap_anyref() {
                                 if wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
-                                    &store, entry, &original,
+                                    &store, &entry.validate_rooted()?, &original,
                                 )? {
                                     let replacement = replacement.object().unwrap().to_rooted(&mut store);
                                     cache.set(
@@ -431,7 +431,7 @@ fn compiler_data_constructor_plan_keeps_special_constructor_dispatch() {
                             let entry = cache.rooted_get(&mut store, index)?;
                             if let Some(entry) = entry.unwrap_anyref() {
                                 if wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
-                                    &store, entry, &replaced,
+                                    &store, &entry.validate_rooted()?, &replaced,
                                 )? {
                                     let original = class.object().unwrap().to_rooted(&mut store);
                                     cache.set(
@@ -611,7 +611,7 @@ fn compiler_data_constructor_plan_preserves_fields_and_reduces_fuel() {
                             let expected = expected.object().unwrap().to_rooted(&mut store);
                             wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
                                 &store,
-                                value.unwrap_anyref().unwrap(),
+                                &value.unwrap_anyref().unwrap().unwrap_rooted(),
                                 &expected,
                             )
                         })

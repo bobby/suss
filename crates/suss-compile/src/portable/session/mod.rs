@@ -516,7 +516,7 @@ fn execution_error<C: AsContextMut<Data = ()>>(
                 "Unexpected foreign exception tag",
             )));
         }
-        let payload = exception.rooted_field(&mut *scope, 0)?;
+        let payload = exception.field(&*scope, 0)?;
         own(scope, payload, identity, handles)
     })();
     match payload {

@@ -151,8 +151,8 @@ fn handed_chunk_preserves_actual_backing_array_identity_after_gc() {
                     .rooted_get(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_eqref(&mut store)?
-                    .unwrap();
+                    .validate_rooted()?.as_eqref(&store)?
+                    .unwrap().to_rooted(&mut store)?;
                 let chunk = items
                     .rooted_get(&mut store, 1)?
                     .unwrap_anyref()
@@ -179,8 +179,8 @@ fn handed_chunk_preserves_actual_backing_array_identity_after_gc() {
                     .rooted_get(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_eqref(&mut store)?
-                    .unwrap();
+                    .validate_rooted()?.as_eqref(&store)?
+                    .unwrap().to_rooted(&mut store)?;
                 assert!(wasmtime::Rooted::ref_eq(&store, &backing, &handed_backing)?);
                 Ok(())
             })

@@ -40,7 +40,7 @@ impl Harness {
         // ABI v3 nil is a null eqref; two nils are the same value.
         match (left.unwrap_anyref(), right.unwrap_anyref()) {
             (None, None) => true,
-            (Some(left), Some(right)) => Rooted::ref_eq(&self.store, left, right).unwrap(),
+            (Some(left), Some(right)) => Rooted::ref_eq(&self.store, &left.unwrap_rooted(), &right.unwrap_rooted()).unwrap(),
             _ => false,
         }
     }
@@ -421,7 +421,7 @@ fn core_future_publication_is_atomic_under_fuel_exhaustion() -> wasmtime::Result
             assert_eq!(out[0].unwrap_i32(), i32::from(observed == 0));
             if terminal != 3 {
                 result.call_rooted(&mut scope, &future, &mut out)?;
-                assert!(Rooted::ref_eq(&scope, out[0].unwrap_anyref().unwrap(), payload[0].unwrap_anyref().unwrap())?);
+                assert!(Rooted::ref_eq(&scope, &out[0].unwrap_anyref().unwrap().unwrap_rooted(), &payload[0].unwrap_anyref().unwrap().unwrap_rooted())?);
             }
             if attempted.is_ok() {
                 assert_eq!(observed, terminal);

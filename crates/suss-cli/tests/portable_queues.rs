@@ -60,8 +60,8 @@ fn queue_versions_share_front_and_rear_storage_and_sole_handle_survives_gc() {
                             .rooted_field(&mut store, 0)?
                             .unwrap_anyref()
                             .unwrap()
-                            .as_eqref(&mut store)?
-                            .unwrap(),
+                            .validate_rooted()?.as_eqref(&store)?
+                            .unwrap().to_rooted(&mut store)?,
                     );
                     let fields = queue
                         .rooted_field(&mut store, 1)?
@@ -77,16 +77,16 @@ fn queue_versions_share_front_and_rear_storage_and_sole_handle_survives_gc() {
                             .rooted_get(&mut store, 2)?
                             .unwrap_anyref()
                             .unwrap()
-                            .as_eqref(&mut store)?
-                            .unwrap(),
+                            .validate_rooted()?.as_eqref(&store)?
+                            .unwrap().to_rooted(&mut store)?,
                     );
                     rears.push(
                         fields
                             .rooted_get(&mut store, 3)?
                             .unwrap_anyref()
                             .unwrap()
-                            .as_eqref(&mut store)?
-                            .unwrap(),
+                            .validate_rooted()?.as_eqref(&store)?
+                            .unwrap().to_rooted(&mut store)?,
                     );
                 }
                 for index in 1..4 {

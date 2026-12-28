@@ -553,7 +553,11 @@ fn error(message: &str) -> wasmtime::Error {
 fn reference(value: &Val) -> wasmtime::Result<&Rooted<AnyRef>> {
     value
         .anyref()
-        .flatten().and_then(|r| match r { wasmtime::MaybeRooted::Rooted(r) => Some(r), _ => None })
+        .flatten()
+        .and_then(|r| match r {
+            wasmtime::MaybeRooted::Rooted(r) => Some(r),
+            wasmtime::MaybeRooted::Unrooted(_) => None,
+        })
         .ok_or_else(|| error("Expected non-null language reference"))
 }
 fn fields(

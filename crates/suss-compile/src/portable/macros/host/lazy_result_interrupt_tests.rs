@@ -115,7 +115,7 @@ fn lazy_result_interrupt_is_synchronized_after_thunk_effects_and_recovers() {
                                 })?;
                             // Actual guest reentry observes the requested epoch interrupt.
                             // Never fabricate an Interrupted error in the host callback.
-                            invoke.call(callback.as_context_mut(), args, results)
+                            invoke.call_rooted(callback.as_context_mut(), args, results)
                         },
                     );
                     let mut replacement = [Val::null_any_ref()];

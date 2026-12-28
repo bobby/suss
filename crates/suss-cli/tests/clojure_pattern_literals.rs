@@ -280,7 +280,7 @@ fn actual_pattern_storage_and_macro_transfer_remain_rooted_and_sealed() {
                     let captured = descriptor.to_rooted(&mut store);
                     assert!(wasmtime::Rooted::ref_eq(
                         &store,
-                        fields[0].unwrap_anyref().unwrap(),
+                        &fields[0].unwrap_anyref().unwrap().unwrap_rooted(),
                         &captured
                     )?);
                     let args = fields[1]

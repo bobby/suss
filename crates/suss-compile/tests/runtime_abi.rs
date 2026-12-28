@@ -202,7 +202,7 @@ fn runtime_abi_numeric_allocation_failure_is_typed_and_not_nan_or_a_trap() {
         fields[4]
             .unwrap_anyref()
             .unwrap()
-            .as_i31(&store)
+            .unwrap_rooted().as_i31(&store)
             .unwrap()
             .unwrap()
             .get_u32(),
@@ -787,7 +787,7 @@ fn runtime_abi_closures_check_arity_and_keep_old_captures_after_rebinding() {
         fields[4]
             .unwrap_anyref()
             .unwrap()
-            .as_i31(&store)
+            .unwrap_rooted().as_i31(&store)
             .unwrap()
             .unwrap()
             .get_u32(),
@@ -1288,8 +1288,8 @@ fn runtime_abi_nominal_identity_fields_and_live_protocols_cross_fragments_after_
     );
     assert!(wasmtime::Rooted::ref_eq(
         &store,
-        retained_descriptor.unwrap_anyref().unwrap(),
-        a.unwrap_anyref().unwrap()
+        &retained_descriptor.unwrap_anyref().unwrap().unwrap_rooted(),
+        &a.unwrap_anyref().unwrap().unwrap_rooted()
     )
     .unwrap());
     let dispatcher = nominal_value(
@@ -1395,8 +1395,8 @@ fn runtime_abi_nominal_identity_fields_and_live_protocols_cross_fragments_after_
     );
     assert!(wasmtime::Rooted::ref_eq(
         &store,
-        updated.unwrap_anyref().unwrap(),
-        replacement_object.unwrap_anyref().unwrap()
+        &updated.unwrap_anyref().unwrap().unwrap_rooted(),
+        &replacement_object.unwrap_anyref().unwrap().unwrap_rooted()
     )
     .unwrap());
     let old = nominal_value(
@@ -1407,8 +1407,8 @@ fn runtime_abi_nominal_identity_fields_and_live_protocols_cross_fragments_after_
     );
     assert!(wasmtime::Rooted::ref_eq(
         &store,
-        old.unwrap_anyref().unwrap(),
-        object.unwrap_anyref().unwrap()
+        &old.unwrap_anyref().unwrap().unwrap_rooted(),
+        &object.unwrap_anyref().unwrap().unwrap_rooted()
     )
     .unwrap());
     let other = nominal_value(
@@ -1420,8 +1420,8 @@ fn runtime_abi_nominal_identity_fields_and_live_protocols_cross_fragments_after_
     let other = nominal_value(&mut store, runtime, "invoke", &[other, receiver_args]);
     assert!(wasmtime::Rooted::ref_eq(
         &store,
-        other.unwrap_anyref().unwrap(),
-        object.unwrap_anyref().unwrap()
+        &other.unwrap_anyref().unwrap().unwrap_rooted(),
+        &object.unwrap_anyref().unwrap().unwrap_rooted()
     )
     .unwrap());
     let missing = nominal_value(&mut store, consumer, "protocol-method-get", &[b, key]);
@@ -1744,8 +1744,8 @@ fn runtime_abi_nominal_callables_reject_arity_missing_methods_and_non_objects() 
     let result = nominal_value(&mut store, runtime, "invoke", &[dispatcher, receiver]);
     assert!(wasmtime::Rooted::ref_eq(
         &store,
-        result.unwrap_anyref().unwrap(),
-        number.unwrap_anyref().unwrap()
+        &result.unwrap_anyref().unwrap().unwrap_rooted(),
+        &number.unwrap_anyref().unwrap().unwrap_rooted()
     )
     .unwrap());
 }
@@ -1992,8 +1992,8 @@ fn runtime_abi_source_closure_names_survive_gc_and_reject_unset_or_invalid_owner
     let unchanged = nominal_value(&mut store, runtime, "closure-source-name", &[function]);
     assert!(wasmtime::Rooted::ref_eq(
         &store,
-        result[0].unwrap_anyref().unwrap(),
-        unchanged.unwrap_anyref().unwrap()
+        &result[0].unwrap_anyref().unwrap().unwrap_rooted(),
+        &unchanged.unwrap_anyref().unwrap().unwrap_rooted()
     )
     .unwrap());
 }
@@ -2125,8 +2125,8 @@ fn runtime_abi_calls_foreign_closures_through_their_own_code_struct() {
         .unwrap();
     assert!(wasmtime::Rooted::ref_eq(
         &store,
-        result[0].unwrap_anyref().unwrap(),
-        environment[0].unwrap_anyref().unwrap()
+        &result[0].unwrap_anyref().unwrap().unwrap_rooted(),
+        &environment[0].unwrap_anyref().unwrap().unwrap_rooted()
     )
     .unwrap());
     runtime
@@ -2155,8 +2155,8 @@ fn runtime_abi_calls_foreign_closures_through_their_own_code_struct() {
         .unwrap();
     assert!(wasmtime::Rooted::ref_eq(
         &store,
-        result[0].unwrap_anyref().unwrap(),
-        environment[0].unwrap_anyref().unwrap()
+        &result[0].unwrap_anyref().unwrap().unwrap_rooted(),
+        &environment[0].unwrap_anyref().unwrap().unwrap_rooted()
     )
     .unwrap());
 }
@@ -3204,7 +3204,7 @@ fn runtime_abi_identity_slots_keep_metadata_and_reject_corruption_without_traps(
                 .unwrap()
                 .unwrap_anyref()
                 .unwrap()
-                .as_i31(&store)
+                .unwrap_rooted().as_i31(&store)
                 .unwrap()
                 .unwrap()
                 .get_u32(),
@@ -3217,8 +3217,8 @@ fn runtime_abi_identity_slots_keep_metadata_and_reject_corruption_without_traps(
         let repeated = nominal_value(&mut store, runtime, "identity-uid", &[owner.clone()]);
         assert!(wasmtime::Rooted::ref_eq(
             &store,
-            cached.unwrap_anyref().unwrap(),
-            repeated.unwrap_anyref().unwrap()
+            &cached.unwrap_anyref().unwrap().unwrap_rooted(),
+            &repeated.unwrap_anyref().unwrap().unwrap_rooted()
         )
         .unwrap());
         for invalid in [
@@ -3277,8 +3277,8 @@ fn runtime_abi_identity_slots_keep_metadata_and_reject_corruption_without_traps(
             let restored = nominal_value(&mut store, runtime, "identity-uid", &[owner.clone()]);
             assert!(wasmtime::Rooted::ref_eq(
                 &store,
-                cached.unwrap_anyref().unwrap(),
-                restored.unwrap_anyref().unwrap()
+                &cached.unwrap_anyref().unwrap().unwrap_rooted(),
+                &restored.unwrap_anyref().unwrap().unwrap_rooted()
             )
             .unwrap());
         }
@@ -3452,8 +3452,8 @@ fn runtime_abi_uid_safe_integer_exhaustion_preserves_cached_owners() {
     let repeat = nominal_value(&mut store, runtime, "identity-uid", &[first.clone()]);
     assert!(wasmtime::Rooted::ref_eq(
         &store,
-        cached.unwrap_anyref().unwrap(),
-        repeat.unwrap_anyref().unwrap()
+        &cached.unwrap_anyref().unwrap().unwrap_rooted(),
+        &repeat.unwrap_anyref().unwrap().unwrap_rooted()
     )
     .unwrap());
     let error = runtime
@@ -3477,7 +3477,7 @@ fn runtime_abi_uid_safe_integer_exhaustion_preserves_cached_owners() {
             .unwrap()
             .unwrap_anyref()
             .unwrap()
-            .as_i31(&store)
+            .unwrap_rooted().as_i31(&store)
             .unwrap()
             .unwrap()
             .get_u32(),
@@ -3487,8 +3487,8 @@ fn runtime_abi_uid_safe_integer_exhaustion_preserves_cached_owners() {
     let restored = nominal_value(&mut store, runtime, "identity-uid", &[first]);
     assert!(wasmtime::Rooted::ref_eq(
         &store,
-        cached.unwrap_anyref().unwrap(),
-        restored.unwrap_anyref().unwrap()
+        &cached.unwrap_anyref().unwrap().unwrap_rooted(),
+        &restored.unwrap_anyref().unwrap().unwrap_rooted()
     )
     .unwrap());
 }
@@ -4096,7 +4096,7 @@ fn runtime_abi_native_name_normalization_keeps_exact_utf16_and_live_input_identi
     }
     fn same(store: &Store<()>, input: &Val, output: &Val) {
         assert!(wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
-            store, input.unwrap_anyref().unwrap(), output.unwrap_anyref().unwrap(),
+            store, &input.unwrap_anyref().unwrap().unwrap_rooted(), &output.unwrap_anyref().unwrap().unwrap_rooted(),
         ).unwrap(), "unrecognized names must retain the original string identity");
     }
     let engine = support::engine();
@@ -4112,7 +4112,7 @@ fn runtime_abi_native_name_normalization_keeps_exact_utf16_and_live_input_identi
         let input = text(&mut store, runtime, &units);
         store.gc(None).unwrap();
         normalize.call_rooted(&mut store, &[input.clone()], &mut output).unwrap();
-        assert_eq!(output[0].unwrap_anyref().unwrap().as_i31(&store).unwrap().unwrap().get_u32(), kind as u32);
+        assert_eq!(output[0].unwrap_anyref().unwrap().unwrap_rooted().as_i31(&store).unwrap().unwrap().get_u32(), kind as u32);
         for (index, unit) in units.iter().enumerate() {
             for replacement in [0, *unit ^ 0x20, *unit | 0x100, 0xd800] {
                 setter.call_rooted(&mut store, &[input.clone(), Val::I32(index as i32), Val::I32(i32::from(replacement))], &mut [Val::I32(0)]).unwrap();
@@ -4123,7 +4123,7 @@ fn runtime_abi_native_name_normalization_keeps_exact_utf16_and_live_input_identi
                 same(&store, &input, &output[0]);
                 setter.call_rooted(&mut store, &[input.clone(), Val::I32(index as i32), Val::I32(i32::from(*unit))], &mut [Val::I32(0)]).unwrap();
                 normalize.call_rooted(&mut store, &[input.clone()], &mut output).unwrap();
-                assert_eq!(output[0].unwrap_anyref().unwrap().as_i31(&store).unwrap().unwrap().get_u32(), kind as u32);
+                assert_eq!(output[0].unwrap_anyref().unwrap().unwrap_rooted().as_i31(&store).unwrap().unwrap().get_u32(), kind as u32);
             }
         }
     }
@@ -4139,7 +4139,7 @@ fn runtime_abi_native_name_normalization_keeps_exact_utf16_and_live_input_identi
         setter.call_rooted(&mut store, &[input.clone(), Val::I32(0), Val::I32(i32::from(unit))], &mut [Val::I32(0)]).unwrap();
         normalize.call_rooted(&mut store, &[input.clone()], &mut output).unwrap();
         if unit == u16::from(b'_') {
-            assert_eq!(output[0].unwrap_anyref().unwrap().as_i31(&store).unwrap().unwrap().get_u32(), 7);
+            assert_eq!(output[0].unwrap_anyref().unwrap().unwrap_rooted().as_i31(&store).unwrap().unwrap().get_u32(), 7);
         } else {
             same(&store, &input, &output[0]);
         }
@@ -4152,7 +4152,7 @@ fn runtime_abi_native_name_normalization_keeps_exact_utf16_and_live_input_identi
     }
     let input = text(&mut store, runtime, &"number".encode_utf16().collect::<Vec<_>>());
     normalize.call_rooted(&mut store, &[input], &mut output).unwrap();
-    assert_eq!(output[0].unwrap_anyref().unwrap().as_i31(&store).unwrap().unwrap().get_u32(), 2);
+    assert_eq!(output[0].unwrap_anyref().unwrap().unwrap_rooted().as_i31(&store).unwrap().unwrap().get_u32(), 2);
 }
 
 #[test]
@@ -4227,7 +4227,7 @@ fn runtime_abi_method_lookup_preserves_live_values_equal_id_keys_and_first_match
     for _ in 0..4 {
         for (key, expected) in [(&key, &a), (&other_key, &b)] {
             getter.call_rooted(&mut store, &[owner.clone(), key.clone()], &mut result).unwrap();
-            assert!(wasmtime::Rooted::ref_eq(&store, result[0].unwrap_anyref().unwrap(), expected.unwrap_anyref().unwrap()).unwrap());
+            assert!(wasmtime::Rooted::ref_eq(&store, &result[0].unwrap_anyref().unwrap().unwrap_rooted(), &expected.unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
         }
     }
     // Reorder the table without changing IDs; lookup must use the live keys.
@@ -4242,12 +4242,12 @@ fn runtime_abi_method_lookup_preserves_live_values_equal_id_keys_and_first_match
     store.gc(None).unwrap();
     for (key, expected) in [(&key, &b), (&other_key, &a)] {
         getter.call_rooted(&mut store, &[owner.clone(), key.clone()], &mut result).unwrap();
-        assert!(wasmtime::Rooted::ref_eq(&store, result[0].unwrap_anyref().unwrap(), expected.unwrap_anyref().unwrap()).unwrap());
+        assert!(wasmtime::Rooted::ref_eq(&store, &result[0].unwrap_anyref().unwrap().unwrap_rooted(), &expected.unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
     }
     // Repeated lookup must read an in-place method replacement.
     array.set(&mut store, 1, b.clone()).unwrap();
     getter.call_rooted(&mut store, &[owner.clone(), other_key.clone()], &mut result).unwrap();
-    assert!(wasmtime::Rooted::ref_eq(&store, result[0].unwrap_anyref().unwrap(), b.unwrap_anyref().unwrap()).unwrap());
+    assert!(wasmtime::Rooted::ref_eq(&store, &result[0].unwrap_anyref().unwrap().unwrap_rooted(), &b.unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
     let odd = nominal_value(&mut store, runtime, "args-new", &[Val::I32(1)]);
     descriptor.set_field(&mut store, 2, odd).unwrap();
     assert!(getter.call_rooted(&mut store, &[owner.clone(), other_key.clone()], &mut result).is_err());
@@ -4260,7 +4260,7 @@ fn runtime_abi_method_lookup_preserves_live_values_equal_id_keys_and_first_match
         array.set(&mut store, index as u32, value).unwrap();
     }
     getter.call_rooted(&mut store, &[owner.clone(), key.clone()], &mut result).unwrap();
-    assert!(wasmtime::Rooted::ref_eq(&store, result[0].unwrap_anyref().unwrap(), a.unwrap_anyref().unwrap()).unwrap());
+    assert!(wasmtime::Rooted::ref_eq(&store, &result[0].unwrap_anyref().unwrap().unwrap_rooted(), &a.unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
     // Exercise the first fallback pair (slot 32) and a later duplicate at 34.
     let long = nominal_value(&mut store, runtime, "args-new", &[Val::I32(36)]);
     let long_array = long.unwrap_anyref().unwrap().rooted_array(&mut store).unwrap().unwrap();
@@ -4276,16 +4276,16 @@ fn runtime_abi_method_lookup_preserves_live_values_equal_id_keys_and_first_match
     descriptor.set_field(&mut store, 2, long).unwrap();
     store.gc(None).unwrap();
     getter.call_rooted(&mut store, &[owner.clone(), key.clone()], &mut result).unwrap();
-    assert!(wasmtime::Rooted::ref_eq(&store, result[0].unwrap_anyref().unwrap(), a.unwrap_anyref().unwrap()).unwrap());
+    assert!(wasmtime::Rooted::ref_eq(&store, &result[0].unwrap_anyref().unwrap().unwrap_rooted(), &a.unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
     long_array.set(&mut store, 33, b.clone()).unwrap();
     getter.call_rooted(&mut store, &[owner.clone(), key.clone()], &mut result).unwrap();
-    assert!(wasmtime::Rooted::ref_eq(&store, result[0].unwrap_anyref().unwrap(), b.unwrap_anyref().unwrap()).unwrap());
+    assert!(wasmtime::Rooted::ref_eq(&store, &result[0].unwrap_anyref().unwrap().unwrap_rooted(), &b.unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
     // A duplicate at the final unrolled pair wins over both fallback matches.
     long_array.set(&mut store, 30, key.clone()).unwrap();
     long_array.set(&mut store, 31, a.clone()).unwrap();
     store.gc(None).unwrap();
     getter.call_rooted(&mut store, &[owner.clone(), key], &mut result).unwrap();
-    assert!(wasmtime::Rooted::ref_eq(&store, result[0].unwrap_anyref().unwrap(), a.unwrap_anyref().unwrap()).unwrap());
+    assert!(wasmtime::Rooted::ref_eq(&store, &result[0].unwrap_anyref().unwrap().unwrap_rooted(), &a.unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
     getter.call_rooted(&mut store, &[owner, other_key], &mut result).unwrap();
     assert_eq!(sentinel_of(&mut store, &result[0]), 0);
 }
@@ -4367,8 +4367,8 @@ fn runtime_abi_nominal_constructor_duplicate_fields_follow_live_utf16_schema() {
             assert!(
                 wasmtime::Rooted::ref_eq(
                     &*store,
-                    value.unwrap_anyref().unwrap(),
-                    values[source].unwrap_anyref().unwrap()
+                    &value.unwrap_anyref().unwrap().unwrap_rooted(),
+                    &values[source].unwrap_anyref().unwrap().unwrap_rooted()
                 )
                 .unwrap()
             );
@@ -4384,8 +4384,8 @@ fn runtime_abi_nominal_constructor_duplicate_fields_follow_live_utf16_schema() {
             assert!(
                 wasmtime::Rooted::ref_eq(
                     &*store,
-                    actual.unwrap_anyref().unwrap(),
-                    expected.unwrap_anyref().unwrap()
+                    &actual.unwrap_anyref().unwrap().unwrap_rooted(),
+                    &expected.unwrap_anyref().unwrap().unwrap_rooted()
                 )
                 .unwrap(),
                 "duplicate normalization must not overwrite constructor arguments"
@@ -4596,8 +4596,8 @@ fn runtime_abi_protocol_lookup_preserves_order_live_tables_and_group_boundaries(
             assert!(
                 wasmtime::Rooted::ref_eq(
                     &*store,
-                    value.unwrap_anyref().unwrap(),
-                    expected.unwrap_anyref().unwrap()
+                    &value.unwrap_anyref().unwrap().unwrap_rooted(),
+                    &expected.unwrap_anyref().unwrap().unwrap_rooted()
                 )
                 .unwrap()
             );
@@ -4779,7 +4779,7 @@ fn private_deferred_binding_reports_on_read_survives_gc_and_preserves_ordinary_c
     for get in [getter, reader] {
         store.gc(None).unwrap();
         let saved = nominal_value(&mut store, runtime, "binding-snapshot", &[cell]);
-        assert!(wasmtime::Rooted::ref_eq(&store, snapshot.unwrap_anyref().unwrap(), saved.unwrap_anyref().unwrap()).unwrap());
+        assert!(wasmtime::Rooted::ref_eq(&store, &snapshot.unwrap_anyref().unwrap().unwrap_rooted(), &saved.unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
         let error = get.call_rooted(&mut store, &[cell], &mut output).unwrap_err();
         assert!(error.is::<wasmtime::ThrownException>());
         let exception = store.take_pending_exception().unwrap();
@@ -4794,7 +4794,7 @@ fn private_deferred_binding_reports_on_read_survives_gc_and_preserves_ordinary_c
     let inner = output[0];
     binding.call_rooted(&mut store, &[inner], &mut output).unwrap();
     getter.call_rooted(&mut store, &[output[0]], &mut output).unwrap();
-    assert!(wasmtime::Rooted::ref_eq(&store, inner.unwrap_anyref().unwrap(), output[0].unwrap_anyref().unwrap()).unwrap());
+    assert!(wasmtime::Rooted::ref_eq(&store, &inner.unwrap_anyref().unwrap().unwrap_rooted(), &output[0].unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
 }
 
 

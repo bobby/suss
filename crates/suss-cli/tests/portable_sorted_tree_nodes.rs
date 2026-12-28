@@ -37,26 +37,26 @@ fn tree_nodes_match_jvm_clojure_and_keep_their_pinned_suss_values_in_both_phases
 // source field offsets. Call only inside inspect so every reference is rooted.
 macro_rules! source_field {
     ($store:ident, $value:expr, $names:expr, $wanted:expr) => {{
-        let owner = $value.unwrap_anyref().unwrap().as_struct(&$store)?.unwrap();
+        let owner = $value.unwrap_anyref().unwrap().rooted_struct(&mut $store)?.unwrap();
         assert_eq!(owner.fields(&mut $store)?.count(), 4);
         let descriptor = owner
             .field(&mut $store, 0)?
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&$store)?
+            .rooted_struct(&mut $store)?
             .unwrap();
         assert_eq!(descriptor.fields(&mut $store)?.count(), 6);
         let schema = descriptor
             .field(&mut $store, 1)?
             .unwrap_anyref()
             .unwrap()
-            .as_array(&$store)?
+            .rooted_array(&mut $store)?
             .unwrap();
         let slots = owner
             .field(&mut $store, 1)?
             .unwrap_anyref()
             .unwrap()
-            .as_array(&$store)?
+            .rooted_array(&mut $store)?
             .unwrap();
         assert_eq!(schema.len(&$store)?, $names.len() as u32);
         assert_eq!(slots.len(&$store)?, schema.len(&$store)?);
@@ -66,7 +66,7 @@ macro_rules! source_field {
                 .get(&mut $store, i)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&$store)?
+                .rooted_array(&mut $store)?
                 .unwrap();
             let units = text
                 .elems(&mut $store)?
@@ -82,7 +82,7 @@ macro_rules! source_field {
                 .as_slice(),
             $names
         );
-        slots.get(
+        slots.rooted_get(
             &mut $store,
             names.iter().position(|n| n == $wanted).unwrap() as u32,
         )?
@@ -190,13 +190,13 @@ fn nodes_preserve_canonical_classes_child_sharing_and_cache_boundaries_after_gc(
                     } else {
                         &black_descriptor
                     },
-                    descriptor.unwrap_anyref().unwrap()
+                    &descriptor.unwrap_anyref().unwrap().unwrap_rooted()
                 )?);
                 assert_eq!(
                     wasmtime::Rooted::ref_eq(
                         &store,
                         &original_root,
-                        value.unwrap_anyref().unwrap()
+                        &value.unwrap_anyref().unwrap().unwrap_rooted()
                     )?,
                     same
                 );
@@ -205,7 +205,7 @@ fn nodes_preserve_canonical_classes_child_sharing_and_cache_boundaries_after_gc(
                     assert!(wasmtime::Rooted::ref_eq(
                         &store,
                         root,
-                        child.unwrap_anyref().unwrap()
+                        &child.unwrap_anyref().unwrap().unwrap_rooted()
                     )?);
                 }
                 for (name, expected) in [("key", 6_i64), ("val", 66)] {
@@ -281,7 +281,7 @@ fn nodes_preserve_canonical_classes_child_sharing_and_cache_boundaries_after_gc(
                 assert!(wasmtime::Rooted::ref_eq(
                     &store,
                     root,
-                    shared.unwrap_anyref().unwrap()
+                    &shared.unwrap_anyref().unwrap().unwrap_rooted()
                 )?);
             }
             Ok(())
@@ -325,7 +325,7 @@ fn tree_reduction_preserves_wrapper_identity_original_throw_and_effect_order() {
             assert!(wasmtime::Rooted::ref_eq(
                 &store,
                 &stop_root,
-                value.unwrap_anyref().unwrap()
+                &value.unwrap_anyref().unwrap().unwrap_rooted()
             )?);
             let inner = source_field!(store, value, &["val"], "val");
             assert_eq!(

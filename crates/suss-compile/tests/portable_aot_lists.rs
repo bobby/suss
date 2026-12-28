@@ -454,7 +454,7 @@ fn malformed_list_shapes_and_elements_raise_decoded_language_errors() {
         let bad = instance.get_func(&mut store, "bad").unwrap();
         let mut result = [wasmtime::component::Val::Bool(false)];
         assert!(
-            bad.call_rooted(&mut store, &[], &mut result).is_err(),
+            bad.call(&mut store, &[], &mut result).is_err(),
             "accepted {payload}"
         );
         let exception = store

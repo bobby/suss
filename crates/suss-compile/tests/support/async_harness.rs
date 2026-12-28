@@ -104,7 +104,7 @@ impl Harness {
             .get_func(&mut self.store, name)
             .or_else(|| {
                 self.linker
-                    .rooted_get(&mut self.store, "suss.runtime", name)
+                    .get(&mut self.store, "suss.runtime", name)
                     .ok()?
                     .into_func()
             })

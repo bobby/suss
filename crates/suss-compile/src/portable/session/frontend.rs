@@ -346,7 +346,7 @@ mod tests {
                     .unwrap_anyref().unwrap().rooted_array(&mut *store)
             };
             let outcome = fields(&mut store, ready)?.unwrap().rooted_get(&mut store, 0)?;
-            fields(&mut store, *value.unwrap_anyref().unwrap())?.unwrap().set(&mut store, 0, outcome)
+            fields(&mut store, value.unwrap_anyref().unwrap().validate_rooted()?)?.unwrap().set(&mut store, 0, outcome)
         }).unwrap();
     }
 

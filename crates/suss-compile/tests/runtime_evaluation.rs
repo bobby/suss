@@ -67,7 +67,7 @@ fn evaluation_capability_is_explicit_and_its_gc_payload_stays_in_one_store() {
     evaluate
         .call_rooted(&mut store, &[Val::from(input)], &mut result)
         .unwrap();
-    assert!(Rooted::ref_eq(&store, &input, result[0].unwrap_anyref().unwrap()).unwrap());
+    assert!(Rooted::ref_eq(&store, &input, &result[0].unwrap_anyref().unwrap().unwrap_rooted()).unwrap());
     assert!(
         matches!(runtime_number(&mut store, &result[0]).unwrap(), Some(RuntimeNumber::Double(value)) if value.to_bits()==0.5_f64.to_bits())
     );

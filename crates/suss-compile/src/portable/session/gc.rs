@@ -52,17 +52,23 @@ pub trait RootedFields {
     fn rooted_fields(&self, store: impl AsContextMut) -> Result<Vec<Val>>;
 }
 
-impl RootedFields for StructRef {
-    fn rooted_field(&self, mut store: impl AsContextMut, index: usize) -> Result<Val> {
-        self.field(&store, index)?.to_rooted(&mut store)
-    }
+macro_rules! rooted_fields {
+    ($ty:ty) => {
+        impl RootedFields for $ty {
+            fn rooted_field(&self, mut store: impl AsContextMut, index: usize) -> Result<Val> {
+                self.field(&store, index)?.to_rooted(&mut store)
+            }
 
-    fn rooted_fields(&self, mut store: impl AsContextMut) -> Result<Vec<Val>> {
-        let mut fields: Vec<_> = self.fields(store.as_context())?.collect();
-        Val::ensure_all_rooted(store, &mut fields)?;
-        Ok(fields)
-    }
+            fn rooted_fields(&self, mut store: impl AsContextMut) -> Result<Vec<Val>> {
+                let mut fields: Vec<_> = self.fields(store.as_context())?.collect();
+                Val::ensure_all_rooted(store, &mut fields)?;
+                Ok(fields)
+            }
+        }
+    };
 }
+rooted_fields!(StructRef);
+rooted_fields!(wasmtime::ExnRef);
 
 pub trait RootedElements {
     fn rooted_get(&self, store: impl AsContextMut, index: u32) -> Result<Val>;
