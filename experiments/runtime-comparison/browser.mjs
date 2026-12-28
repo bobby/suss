@@ -16,6 +16,9 @@ const report = data => console.log(JSON.stringify(data));
 const fixture = "examples/browser";
 const reference = "experiments/runtime-comparison";
 const repeats = 5;
+const treeShake = process.env.SUSS_TREE_SHAKE;
+assert.ok([undefined, "0", "1"].includes(treeShake));
+const selection = treeShake === undefined ? [] : [treeShake === "1" ? "--tree-shake" : "--no-tree-shake"];
 const compareLinks = process.env.SUSS_COMPARE_LINK === "1";
 const levels = (process.env.SUSS_OPT_LEVELS ?? "Os,O3").split(",");
 assert.ok(levels.every(level => ["Os","O2","O3"].includes(level)));
@@ -63,7 +66,7 @@ async function build(dir) {
       }
       const args = cljs
         ? ["-J-Xmx1536m", "-M", "-m", "cljs.main", "-O", "advanced", "-o", "site/bundle.js", "-c", "relay.browser"]
-        : ["--build-dir", join(cwd, "target"), "compile",
+        : ["--build-dir", join(cwd, "target"), "compile", ...selection,
           ...(counter ? ["--target", "browser", "-n", "counter", "-o", "site/app"] : ["--world", ":app"]),
           ...(variant === "default" ? [] : ["--opt-level", variant.split("-")[0]]), ...(linked ? ["--merge-sources"] : [])];
       const times = [];
@@ -84,7 +87,7 @@ async function build(dir) {
         if (!cljs) {
           const {compilerSource, component, wasmTools} = JSON.parse(
             await readFile(join(cwd, "site/app/suss-package.json"), "utf8"));
-          Object.assign(identity, { compilerSource, component, wasmTools });
+          Object.assign(identity, { selection, compilerSource, component, wasmTools });
           if (variant !== "default") {
             identity.binaryen = run(process.env.SUSS_WASM_OPT || "wasm-opt", ["--version"]).trim();
           }
