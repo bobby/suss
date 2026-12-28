@@ -157,7 +157,9 @@ roots and source directories of a Git library must stay in its checkout.
 
 Two transitive revisions of a library must belong to the same repository
 and ancestry chain. The descendant wins and Suss recomputes the reachable
-graph. Choose a direct pin or an override for divergent revisions.
+graph. Choose a direct pin or an override for divergent revisions. Suss keeps
+a dependency while any selected path requests it without an exclusion, even
+in override graphs where tools.deps drops it.
 
 Use `-Spath` for ordered paths, `-Stree` for dependencies, `-Strace` for
 selection decisions and `-Sdescribe` for the basis. `suss deps list` prints

@@ -428,52 +428,53 @@ impl Graph {
                         }
                     }
                 }
-                let (Selection { root, checkout }, reason) = if let Some(winner) = &edge.kept {
-                    (winner.clone(), "newer-version")
-                } else {
-                    let candidate = resolver
-                        .acquire(&lib, base, coord, parent)
-                        .map_err(context)?;
-                    let requested = candidate.clone();
-                    let pass = resolver.pass;
-                    let requests = resolver
-                        .requests
-                        .entry((lib.clone(), requested.root.clone()))
-                        .or_insert((pass, vec![]));
-                    if requests.0 != pass {
-                        *requests = (pass, vec![]);
-                    }
-                    requests.1.push((edge.ancestors.clone(), excluded.clone()));
-                    let winner = resolver.select(&lib, candidate).map_err(context)?;
-                    if winner.root != requested.root {
-                        record("older-version", requested.checkout.as_ref());
-                        if resolver
-                            .kept
-                            .get(&lib)
-                            .is_some_and(|k| k.root == winner.root)
-                        {
-                            let request = (lib.clone(), winner.root.clone());
-                            superseded.entry(lib.clone()).or_insert_with(|| {
-                                let requests = resolver.requests.get(&request);
-                                requests
-                                    .into_iter()
-                                    .flat_map(|(_, requests)| requests)
-                                    .map(|(ancestors, excluded)| Edge {
-                                        ancestors: ancestors.clone(),
-                                        base: edge.base.clone(),
-                                        key: edge.key.clone(),
-                                        coord: edge.coord.clone(),
-                                        excluded: excluded.clone(),
-                                        checkout: None,
-                                        kept: Some(winner.clone()),
-                                    })
-                                    .collect()
-                            });
+                let (Selection { root, checkout }, reason, declared) =
+                    if let Some(winner) = &edge.kept {
+                        (winner.clone(), "newer-version", winner.checkout.clone())
+                    } else {
+                        let candidate = resolver
+                            .acquire(&lib, base, coord, parent)
+                            .map_err(context)?;
+                        let requested = candidate.clone();
+                        let pass = resolver.pass;
+                        let requests = resolver
+                            .requests
+                            .entry((lib.clone(), requested.root.clone()))
+                            .or_insert((pass, vec![]));
+                        if requests.0 != pass {
+                            *requests = (pass, vec![]);
                         }
-                        return Ok(());
-                    }
-                    (winner, reason)
-                };
+                        requests.1.push((edge.ancestors.clone(), excluded.clone()));
+                        let winner = resolver.select(&lib, candidate).map_err(context)?;
+                        if winner.root != requested.root {
+                            record("older-version", requested.checkout.as_ref());
+                            if resolver
+                                .kept
+                                .get(&lib)
+                                .is_some_and(|k| k.root == winner.root)
+                            {
+                                let request = (lib.clone(), winner.root.clone());
+                                superseded.entry(lib.clone()).or_insert_with(|| {
+                                    let requests = resolver.requests.get(&request);
+                                    requests
+                                        .into_iter()
+                                        .flat_map(|(_, requests)| requests)
+                                        .map(|(ancestors, excluded)| Edge {
+                                            ancestors: ancestors.clone(),
+                                            base: edge.base.clone(),
+                                            key: edge.key.clone(),
+                                            coord: edge.coord.clone(),
+                                            excluded: excluded.clone(),
+                                            checkout: None,
+                                            kept: Some(winner.clone()),
+                                        })
+                                        .collect()
+                                });
+                            }
+                            return Ok(());
+                        }
+                        (winner, reason, requested.checkout)
+                    };
                 if let Some(prev) = graph.libraries.get(&lib) {
                     if prev.root != root {
                         return Err(context(format!(
@@ -486,12 +487,12 @@ impl Graph {
                     // Keep actual incoming paths. Intersecting exclusions can
                     // admit a grandchild that no individual path permits.
                     if prior.iter().any(|seen| seen.is_subset(&excluded)) {
-                        record("same-version", checkout.as_ref());
+                        record("same-version", declared.as_ref());
                         return Ok(());
                     }
                     prior.retain(|seen| !excluded.is_subset(seen));
                     prior.push(excluded.clone());
-                    record("newly-included", checkout.as_ref());
+                    record("newly-included", declared.as_ref());
                 } else {
                     let path = root.join("deps.edn");
                     let source = fs::read_to_string(&path)
@@ -556,7 +557,7 @@ impl Graph {
                     graph.roots.extend(project.roots);
                     graph.inputs.insert(path, source);
                     expanded.insert(lib.clone(), (vec![excluded.clone()], children));
-                    record(reason, checkout.as_ref());
+                    record(reason, declared.as_ref());
                 }
                 for (key, value) in &expanded[&lib].1 {
                     queue.push_back(Edge {

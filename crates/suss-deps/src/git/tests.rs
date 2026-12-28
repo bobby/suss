@@ -480,6 +480,15 @@ fn equivalent_urls_moved_tags_and_explicit_bare_repositories() {
     assert_eq!(lib.tag.as_deref(), Some("v1"));
     assert_eq!(lib.deps_root.as_deref(), Some(Path::new("sub")));
     assert!(basis.render(None, false).unwrap().contains("file://"));
+    // The trace keeps the URL that each request declared.
+    let urls = basis.graph.trace.iter().filter(|d| d.library == "x/l");
+    assert_eq!(
+        urls.map(|d| d.url.clone().unwrap()).collect::<Vec<_>>(),
+        [
+            format!("file://{}", repo.display()),
+            repo.display().to_string()
+        ]
+    );
 
     let next = commit(&repo, r#"{:paths ["next"]}"#);
     exec(&repo, &["tag", "--force", "-am", "r", "v1"]);
