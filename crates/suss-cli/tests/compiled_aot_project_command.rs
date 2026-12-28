@@ -893,6 +893,14 @@ fn tree_shaking_named_builds_isolate_alias_roots_and_allow_explicit_override() {
         f.post_return(&mut store).unwrap();
         value
     };
+    // The builds supply :output, so commands that write nothing accept :api.
+    for args in [&["basis"][..], &["-e", "1"], &["analyze", "-n", "state"]] {
+        success(&compile(args));
+    }
+    let unnamed = compile(&["compile", "--world", ":api"]);
+    assert!(!unnamed.status.success());
+    let message = String::from_utf8_lossy(&unnamed.stderr);
+    assert!(message.contains("missing :output for :api"), "{message}");
     success(&compile(&["-A:debug", "compile"]));
     assert_eq!(run("small.wasm"), 42);
     assert_eq!(run("full.wasm"), 41);
