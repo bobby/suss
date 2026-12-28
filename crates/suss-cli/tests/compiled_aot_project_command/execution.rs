@@ -197,6 +197,55 @@ fn project_tests_report_shared_cljc_assertions_and_exit_codes() {
     let xml = fs::read_to_string(root.join("report.xml")).unwrap();
     assert_eq!(xml.matches("<failure>").count(), 3);
     assert_eq!(xml.matches("<error>").count(), 2);
+    // Problems outside a test keep every other result and the XML report.
+    fs::create_dir(root.join("test/outside")).unwrap();
+    for (name, body) in [
+        (
+            "asserts",
+            "(use-fixtures :once (fn [run] (is (= 1 1)) (run)))
+             (deftest inner (is true))
+             (deftest outer->inner (inner) (is (= 1 2)))",
+        ),
+        (
+            "throws",
+            "(use-fixtures :once (fn [run] (throw (ex-info \"fixture boom\" {}))))
+             (deftest unreached (is true))",
+        ),
+        ("broken", "(deftest unresolved (is (missing-function)))"),
+    ] {
+        fs::write(
+            root.join("test/outside").join(name).with_extension("cljc"),
+            format!(
+                "(ns outside.{name} (:require [clojure.test :refer [deftest is use-fixtures]]))\n{body}"
+            ),
+        )
+        .unwrap();
+    }
+    let nested = run(&["-n", "outside.asserts", "--var", "outside.asserts/outer->inner"], 1);
+    for expected in [
+        "Testing outside.asserts/(fixtures)",
+        "FAIL in outside.asserts/outer->inner:",
+        "Ran 2 tests containing 3 assertions.\n1 failures, 0 errors.",
+    ] {
+        assert!(nested.contains(expected), "{nested}");
+    }
+    let mixed = run(
+        &["-n", "outside.broken", "-n", "outside.throws", "-n", "dependency.checks"],
+        1,
+    );
+    for expected in [
+        "ERROR in outside.broken/(namespace):",
+        "missing-function",
+        "ERROR in outside.throws/(fixtures):",
+        "fixture boom",
+        "Ran 1 tests containing 4 assertions.\n0 failures, 2 errors.",
+    ] {
+        assert!(mixed.contains(expected), "{mixed}");
+    }
+    let xml = fs::read_to_string(root.join("report.xml")).unwrap();
+    assert!(xml.contains("tests=\"1\"") && xml.contains("name=\"doubles\""), "{xml}");
+    assert_eq!(xml.matches("<error>").count(), 2);
+    fs::remove_dir_all(root.join("test/outside")).unwrap();
     fs::remove_file(root.join("test/fixture_test.cljc")).unwrap();
     assert!(run(&[], 2).contains("Ran 0 tests"));
 }
