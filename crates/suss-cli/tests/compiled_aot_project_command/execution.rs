@@ -298,6 +298,7 @@ fn isolated_build_tasks_require_authority_and_preserve_release_on_failure() {
                            (compile-app m)
                            (b/package {:from "target/app.wasm" :to "target/release.wasm"})))
         (defn broken [m] (b/plan (b/compile-app {:build :missing}) (b/delete {:path "target/release.wasm"})))
+        (defn invalid [m] (b/package {:from "target/bad.wasm" :to "target/release.wasm"}))
         (defn remove-file [m] (b/delete m))"#).unwrap();
     let config = r#"{:deps/prep-lib {:alias :build :fn compile-app :ensure "target/app.wasm"}
         :aliases {:build {:extra-deps {suss/build {:local/root LIB}} :ns-default build :suss/build-task true}
@@ -333,6 +334,27 @@ fn isolated_build_tasks_require_authority_and_preserve_release_on_failure() {
             .status
             .success()
     );
+    // A failed compilation or package keeps both earlier outputs.
+    let denied = cli(&["--locked", "--allow-build", "-T:build", "release"]);
+    assert!(!denied.status.success());
+    assert!(String::from_utf8_lossy(&denied.stderr).contains("build tasks do not apply --locked"));
+    let application = fs::read(root.join("target/app.wasm")).unwrap();
+    fs::write(root.join("target/bad.wasm"), "invalid").unwrap();
+    let source = fs::read(root.join("src/app.cljc")).unwrap();
+    fs::write(root.join("src/app.cljc"), "(ns app) (defn answer [] absent)").unwrap();
+    for task in ["compile-app", "invalid"] {
+        let failed = cli(&["--allow-build", "-T:build", task]);
+        assert!(!failed.status.success(), "{task}");
+        assert_eq!(fs::read(root.join("target/app.wasm")).unwrap(), application);
+        assert_eq!(fs::read(root.join("target/release.wasm")).unwrap(), released);
+    }
+    fs::write(root.join("src/app.cljc"), source).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |name| fs::metadata(root.join(name)).unwrap().permissions().mode();
+        assert_eq!(mode("target/release.wasm"), mode("target/app.wasm"));
+    }
     success(&cli(&[
         "--allow-build",
         "-X:x",
