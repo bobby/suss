@@ -321,3 +321,185 @@ fn only_winning_pin_supplies_child_paths() {
         assert_eq!(path.path[0], if a == &new { "demo/a" } else { "demo/b" });
     }
 }
+
+#[test]
+fn winner_reached_through_its_superseded_version_is_kept() {
+    // Clojure CLI 1.12.6.1673 resolves both graphs. L1 -> M, overridden to M2,
+    // M2 -> L2. With L2 -> M it keeps M2, otherwise M2 is an orphan.
+    use crate::{Basis, Layers};
+    for cyclic in [true, false] {
+        let tmp = tempdir().unwrap();
+        let root = tmp.path();
+        let (l, m) = (root.join("l"), root.join("m"));
+        for dir in [&l, &m, &root.join("a")] {
+            fs::create_dir(dir).unwrap();
+        }
+        exec(&l, &["init", "--quiet"]);
+        exec(&m, &["init", "--quiet"]);
+        for dir in [&l, &m] {
+            commit(dir, "{:paths []}");
+        }
+        // Nested file repositories are rejected, so seed inferred remotes.
+        let cache = Cache {
+            directory: root.join("cache"),
+            offline: true,
+        };
+        let remote = |name: &str| format!("https://example.invalid/{name}.git");
+        for (dir, name) in [(&l, "l"), (&m, "m")] {
+            let base = cache
+                .directory
+                .join(format!("{:x}", Sha256::digest(remote(name).as_bytes())));
+            fs::create_dir_all(&base).unwrap();
+            exec(
+                &base,
+                &[
+                    "clone",
+                    "--quiet",
+                    "--bare",
+                    dir.to_str().unwrap(),
+                    "repo.git",
+                ],
+            );
+        }
+        let cached = |name: &str| {
+            cache
+                .directory
+                .join(format!("{:x}", Sha256::digest(remote(name).as_bytes())))
+                .join("repo.git")
+        };
+        let pin =
+            |name: &str, sha: &str| format!(r#"{{:git/url "{}" :git/sha "{sha}"}}"#, remote(name));
+        let publish = |dir: &Path, name: &str, contents: &str| {
+            let sha = commit(dir, contents);
+            exec(
+                dir,
+                &[
+                    "push",
+                    "--quiet",
+                    "--force",
+                    cached(name).to_str().unwrap(),
+                    "HEAD:refs/heads/pins",
+                ],
+            );
+            sha
+        };
+        let m1 = publish(&m, "m", "{}");
+        let old = publish(&l, "l", &format!("{{:deps {{x/m {}}}}}", pin("m", &m1)));
+        let new = publish(
+            &l,
+            "l",
+            &if cyclic {
+                format!(r#"{{:paths ["src2"] :deps {{x/m {}}}}}"#, pin("m", &m1))
+            } else {
+                r#"{:paths ["src2"]}"#.into()
+            },
+        );
+        let m2 = publish(&m, "m", &format!("{{:deps {{x/l {}}}}}", pin("l", &new)));
+        fs::write(
+            root.join("a/deps.edn"),
+            format!("{{:deps {{x/l {}}}}}", pin("l", &old)),
+        )
+        .unwrap();
+        let project = parse(&format!(
+            r#"{{:deps {{d/a {{:local/root "a"}}}} :aliases {{:up {{:override-deps {{x/m {}}}}}}}}}"#,
+            pin("m", &m2)
+        ))
+        .unwrap();
+        let basis = Basis::from_layers_with_cache(
+            root,
+            None,
+            Layers {
+                project,
+                ..Default::default()
+            },
+            &[Value::keyword("up")],
+            Some(&cache),
+        )
+        .unwrap()
+        .0;
+        let libs = &basis.graph.libraries;
+        assert_eq!(libs["x/l"].revision.as_ref(), Some(&new));
+        assert_eq!(libs["x/l"].url, Some(remote("l")));
+        assert_eq!(
+            libs.get("x/m").and_then(|l| l.revision.as_ref()),
+            cyclic.then_some(&m2)
+        );
+        let reasons = |reason: &str| {
+            basis
+                .graph
+                .trace
+                .iter()
+                .filter(|d| d.reason == reason && d.library == "x/l")
+                .count()
+        };
+        assert_eq!((reasons("older-version"), reasons("newer-version")), (1, 1));
+    }
+}
+
+#[test]
+fn equivalent_urls_moved_tags_and_explicit_bare_repositories() {
+    use crate::{Basis, Layers};
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    let repo = root.join("repo");
+    fs::create_dir_all(repo.join("sub")).unwrap();
+    exec(&repo, &["init", "--quiet"]);
+    fs::write(repo.join("sub/deps.edn"), "{}").unwrap();
+    let first = commit(&repo, "{}");
+    exec(&repo, &["tag", "-am", "r", "v1"]);
+    let mut cache = Cache {
+        directory: root.join("cache"),
+        offline: false,
+    };
+    for (dir, url, sub) in [("a", "file://", "sub"), ("b", "", "sub")] {
+        fs::create_dir(root.join(dir)).unwrap();
+        fs::write(
+            root.join(dir).join("deps.edn"),
+            format!(
+                r#"{{:deps {{x/l {{:git/url "{url}{}" :git/tag "v1" :git/sha "{}" :deps/root "{sub}"}}}}}}"#,
+                repo.display(),
+                &first[..8]
+            ),
+        )
+        .unwrap();
+    }
+    let basis = Basis::from_layers_with_cache(
+        root,
+        None,
+        Layers {
+            project: parse(r#"{:deps {d/a {:local/root "a"} d/b {:local/root "b"}}}"#).unwrap(),
+            ..Default::default()
+        },
+        &[],
+        Some(&cache),
+    )
+    .unwrap()
+    .0;
+    let lib = &basis.graph.libraries["x/l"];
+    assert_eq!(lib.url, Some(format!("file://{}", repo.display())));
+    assert_eq!(lib.tag.as_deref(), Some("v1"));
+    assert_eq!(lib.deps_root.as_deref(), Some(Path::new("sub")));
+    assert!(basis.render(None, false).unwrap().contains("file://"));
+
+    let next = commit(&repo, r#"{:paths ["next"]}"#);
+    exec(&repo, &["tag", "--force", "-am", "r", "v1"]);
+    let pin = Pin {
+        url: format!("file://{}", repo.display()),
+        sha: next[..8].into(),
+        tag: Some("v1".into()),
+    };
+    cache.offline = true;
+    assert!(cache.acquire(&pin).unwrap_err().contains("offline: cached"));
+    cache.offline = false;
+    assert_eq!(cache.acquire(&pin).unwrap().revision, next);
+    // Hardened Git configurations refuse to discover a bare repository.
+    let repository = cache.acquire(&pin).unwrap().repository;
+    let hardened = super::bare(&repository)
+        .env("GIT_CONFIG_COUNT", "1")
+        .env("GIT_CONFIG_KEY_0", "safe.bareRepository")
+        .env("GIT_CONFIG_VALUE_0", "explicit")
+        .args(["rev-parse", "--verify", &next])
+        .output()
+        .unwrap();
+    assert!(hardened.status.success());
+}

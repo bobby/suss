@@ -264,14 +264,26 @@ fn inspect(
     let graph = &basis.graph;
     let summary = |lib: &str| {
         let entry = &graph.libraries[lib];
-        format!(
-            "{} {}",
-            lib,
+        let mut line = format!(
+            "{lib} {}",
             entry
                 .revision
                 .clone()
                 .unwrap_or_else(|| entry.root.display().to_string())
-        )
+        );
+        for (label, value) in [
+            ("", entry.url.clone()),
+            (":git/tag ", entry.tag.clone()),
+            (
+                ":deps/root ",
+                entry.deps_root.as_ref().map(|p| p.display().to_string()),
+            ),
+        ] {
+            if let Some(value) = value {
+                line.push_str(&format!(" {label}{value}"));
+            }
+        }
+        line
     };
     match action {
         Prefetch => (),

@@ -183,7 +183,9 @@ dependencies include all files in their declared roots except Git metadata.
 Keep build outputs outside these roots. Locking rejects a local root that
 contains the consuming project lockfile. Narrow the library’s `:paths` to
 exclude it. `-Strace` includes the requested commit for resolved Git edges,
-including superseded pins. Missing roots, nested symlinks and
+including superseded pins, with its URL and tag. `deps list`,
+`deps why` and `-Stree` also print the URL, tag and `:deps/root` of each
+selected Git library. Missing roots, nested symlinks and
 special files prevent locking. Application sources can change independently.
 
 `deps lock` creates the file or verifies an existing one. After reviewing

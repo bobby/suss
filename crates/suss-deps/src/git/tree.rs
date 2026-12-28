@@ -1,6 +1,6 @@
 //! Read raw blobs without working-tree conversions. Verify the complete file
 //! set on reuse, including additional files that could change namespace lookup.
-use super::{git, git_error, io_error, run};
+use super::{bare, git_error, io_error, run};
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeSet,
@@ -64,8 +64,7 @@ pub(super) fn materialize(repo: &Path, sha: &str, dest: &Path) -> Result<String,
         }
         _ => return Err("invalid Git cache directory".into()),
     };
-    let mut child = git()
-        .current_dir(repo)
+    let mut child = bare(repo)
         .args(["cat-file", "--batch"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
