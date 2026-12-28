@@ -277,7 +277,18 @@ pub fn load_config(
     let project = Project::discover(Path::new("."), Some(path))?;
     let (basis, config, selected) = resolve(project, flags, build, world.is_none())?;
     let config = config.ok_or("missing project configuration")?;
-    let resolution = format!("{}:{selected:?}", resolution_key(&basis)?);
+    // A registry tag can select new WIT without changing deps.edn. Its path
+    // names the verified content, so include it in the build identity.
+    let contracts = config
+        .worlds
+        .keys()
+        .map(|world| config.wit_path(world).map(|path| (world, path)))
+        .collect::<Result<std::collections::BTreeMap<_, _>, _>>()
+        .map_err(|e| e.to_string())?;
+    let resolution = format!(
+        "{}:{selected:?}:{contracts:?}",
+        resolution_key(&basis)?
+    );
     if let Some(name) = &selected {
         for world in config.worlds.keys() {
             let output = config.output_path(world).map_err(|e| e.to_string())?;
@@ -386,13 +397,26 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         inspect(&basis, action, flags.offline)?;
         return Ok(Default::default());
     }
-    let (mut basis, config, _) = resolve(project, flags, None, false)?;
+    let exec = matches!(cmd, Command::ExecMode(_));
+    // Identify a build task before checking a lock that cannot describe it.
+    let unlocked = GlobalFlags {
+        locked: flags.locked && !exec,
+        ..flags.clone()
+    };
+    let (mut basis, config, _) = resolve(project, &unlocked, None, false)?;
     if let Command::ExecMode(args) = cmd {
         let source = suss_deps::exec::invocation(&basis.args, args)?;
         if basis.args.get(&Value::keyword("suss/build-task")) == Some(&Value::Bool(true)) {
+            // One lock describes one alias selection. The steps select others.
+            if flags.locked {
+                return Err("build tasks do not apply --locked to their steps, run suss --locked -P for the project first and start the task without --locked".into());
+            }
             crate::build_tasks::run(&basis, &source, flags.allow_build)?;
             *cmd = Command::Deps(crate::args::DependencyAction::Prefetch);
             return Ok(Default::default());
+        }
+        if flags.locked {
+            basis.verify_lock()?;
         }
         *cmd = Command::Invoke(source);
     }
@@ -489,14 +513,26 @@ fn inspect(
             return format!("{lib} platform-provided (requested {})",
                 requested.into_iter().collect::<Vec<_>>().join(", "));
         };
-        format!(
-            "{} {}",
-            lib,
+        let mut line = format!(
+            "{lib} {}",
             entry
                 .revision
                 .clone()
                 .unwrap_or_else(|| entry.root.display().to_string())
-        )
+        );
+        for (label, value) in [
+            ("", entry.url.clone()),
+            (":git/tag ", entry.tag.clone()),
+            (
+                ":deps/root ",
+                entry.deps_root.as_ref().map(|p| p.display().to_string()),
+            ),
+        ] {
+            if let Some(value) = value {
+                line.push_str(&format!(" {label}{value}"));
+            }
+        }
+        line
     };
     match action {
         Wit(request) => request.run(basis)?,
