@@ -396,6 +396,24 @@ separately from assertion outcomes. A session failure before results leaves
 both stages unknown. An empty selection, a failed stage or failing tests
 produce a nonzero exit.
 
+When analysis fails, `problem` identifies the failing source. It gives the
+library, revision, path, line, column, form and a suggested alternative. Its
+`kind` is one of these.
+
+| Kind | Cause |
+| --- | --- |
+| `java-interop`, `java-import` | An active form uses a Java class |
+| `javascript-api`, `npm-module` | An active form uses a JavaScript global or module |
+| `jvm-only-macro`, `jvm-only-namespace` | The namespace exists only as a `.clj` file, given in `jvmSource` |
+| `missing-namespace` | No source root contains the namespace |
+| `unresolved-name` | A name has no definition for `:suss` or `:default` |
+| `unsupported-form` | Any other analysis error |
+
+The kind only selects the suggestion. A lowercase or default-package Java
+class is reported as `unresolved-name`. A method call such as `(.getTime x)`
+has no static receiver, so analysis accepts it and running the tests finds
+the missing method.
+
 ### Named project builds
 
 Use `suss check --build app` to compile and validate without publishing,

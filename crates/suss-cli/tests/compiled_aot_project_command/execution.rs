@@ -274,4 +274,82 @@ fn compatibility_tracks_selected_sources_and_keeps_unused_diagnostics() {
     assert_eq!(failed["analysis"], "failed");
     assert_eq!(failed["execution"], "not-run");
     assert!(failed["diagnostic"].as_str().unwrap().contains("js"));
+    assert_eq!(failed["problem"]["kind"], "javascript-api");
+    assert_eq!(failed["problem"]["source"]["form"], "js/alert");
+}
+
+#[test]
+fn compatibility_names_the_library_revision_and_form_of_host_only_code() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let git = |args: &[&str]| {
+        let output = Command::new("git")
+            .current_dir(root.join("lib"))
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(["-c", "commit.gpgSign=false"])
+            .args(args)
+            .output()
+            .unwrap();
+        success(&output);
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    };
+    fs::create_dir_all(root.join("lib/src/jvm")).unwrap();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("lib/deps.edn"), "{}").unwrap();
+    fs::write(
+        root.join("lib/src/jvm/only.clj"),
+        "(ns jvm.only) (defmacro m [x] (System/getenv x))",
+    )
+    .unwrap();
+    // The failing form starts line 2 of the library, not of the application.
+    let cases = [
+        ("java", "(ns java-lib)\n(defn f [] (java.util.Date.))", "java-interop", "java.util.Date."),
+        ("static", "(ns static-lib)\n(defn f [] (System/nanoTime))", "java-interop", "System/nanoTime"),
+        ("script", "(ns script-lib)\n(defn f [] (js/alert 1))", "javascript-api", "js/alert"),
+        ("import", "(ns import-lib\n(:import java.util.Date))", "java-import", ":import"),
+        ("npm", "(ns npm-lib (:require\n[\"react\" :as r]))", "npm-module", "\"react\""),
+        (
+            "macro",
+            "(ns macro-lib (:require-macros\n[jvm.only :refer [m]]))\n(defn f [] (m 1))",
+            "jvm-only-macro",
+            "jvm.only",
+        ),
+        ("absent", "(ns absent-lib)\n(defn f [] (portable-only 1))", "unresolved-name", "portable-only"),
+    ];
+    for (name, source, ..) in &cases {
+        fs::write(root.join(format!("lib/src/{name}_lib.cljc")), source).unwrap();
+        let app = format!("(ns {name}-app (:require [{name}-lib :as lib]))");
+        fs::write(root.join(format!("src/{name}_app.cljc")), app).unwrap();
+    }
+    git(&["init", "--quiet"]);
+    git(&["add", "."]);
+    git(&["commit", "--quiet", "-m", "fixture"]);
+    let revision = git(&["rev-parse", "HEAD"]);
+    fs::write(
+        root.join("deps.edn"),
+        format!(
+            r#"{{:paths ["src"] :deps {{demo/hosted {{:git/url "{}" :git/sha "{revision}"}}}}}}"#,
+            root.join("lib").display()
+        ),
+    )
+    .unwrap();
+    for (name, _, kind, form) in cases {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .env("SUSS_GIT_DIR", root.join("cache"))
+            .args(["-Srepro", "compatibility", "-n", &format!("{name}-app")])
+            .output()
+            .unwrap();
+        assert!(!output.status.success(), "{name}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let problem = &report["problem"];
+        assert_eq!(report["analysis"], "failed", "{report}");
+        assert_eq!(problem["kind"], kind, "{problem}");
+        assert_eq!(problem["source"]["form"], form, "{problem}");
+        assert_eq!(problem["source"]["line"], 2, "{problem}");
+        assert_eq!(problem["origin"]["root"]["library"], "demo/hosted");
+        assert_eq!(problem["revision"], revision, "{problem}");
+        assert!(!problem["advice"].as_str().unwrap().is_empty());
+        assert_eq!(problem["jvmSource"].is_null(), kind != "jvm-only-macro");
+    }
 }
