@@ -18,9 +18,8 @@ impl Harness {
             .rooted_struct(&mut self.store)
             .unwrap()
             .unwrap()
-            .fields(&mut self.store)
+            .rooted_fields(&mut self.store)
             .unwrap()
-            .collect()
     }
     fn forge(&mut self, exemplar: &Val, fields: &[Val]) -> Val {
         let ty = exemplar

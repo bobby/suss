@@ -186,9 +186,8 @@ impl Session {
             .rooted_struct(&mut self.store)
             .unwrap()
             .unwrap()
-            .fields(&mut self.store)
-            .unwrap()
-            .collect::<Vec<_>>();
+            .rooted_fields(&mut self.store)
+            .unwrap();
         assert_eq!(fields.len(), 5);
         let kind = fields[0]
             .unwrap_anyref()

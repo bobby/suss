@@ -775,13 +775,12 @@ fn runtime_abi_closures_check_arity_and_keep_old_captures_after_rebinding() {
     let Val::AnyRef(Some(reference)) = &exception[0] else {
         panic!("expected arity exception")
     };
-    let fields: Vec<_> = reference
+    let fields = reference
         .rooted_struct(&mut store)
         .unwrap()
         .unwrap()
-        .fields(&mut store)
-        .unwrap()
-        .collect();
+        .rooted_fields(&mut store)
+        .unwrap();
     assert_eq!(fields.len(), 5);
     assert_eq!(
         fields[4]

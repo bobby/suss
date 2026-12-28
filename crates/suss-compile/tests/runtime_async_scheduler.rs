@@ -522,9 +522,8 @@ impl Harness {
             .rooted_array(&mut self.store)
             .unwrap()
             .unwrap()
-            .elems(&mut self.store)
-            .unwrap()
-            .collect();
+            .rooted_elements(&mut self.store)
+            .unwrap();
         values.iter().map(|value| self.decode(value)).collect()
     }
     fn rejected(&mut self, name: &str, args: &[Val]) {
@@ -837,18 +836,16 @@ fn snapshot_validation_and_nominal_identity_fail_before_commit() {
         .rooted_array(&mut h.store)
         .unwrap()
         .unwrap()
-        .elems(&mut h.store)
-        .unwrap()
-        .collect();
+        .rooted_elements(&mut h.store)
+        .unwrap();
     let b: Vec<_> = current
         .unwrap_anyref()
         .unwrap()
         .rooted_array(&mut h.store)
         .unwrap()
         .unwrap()
-        .elems(&mut h.store)
-        .unwrap()
-        .collect();
+        .rooted_elements(&mut h.store)
+        .unwrap();
     for (a, b) in a.iter().zip(&b) {
         assert!(h.same(a, b));
     }

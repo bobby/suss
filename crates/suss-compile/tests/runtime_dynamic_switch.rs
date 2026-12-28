@@ -314,9 +314,8 @@ fn frame_fields(h: &mut Harness, value: &Val) -> Vec<Val> {
         .rooted_struct(&mut h.store)
         .unwrap()
         .unwrap()
-        .fields(&mut h.store)
+        .rooted_fields(&mut h.store)
         .unwrap()
-        .collect()
 }
 
 #[test]
@@ -355,9 +354,8 @@ fn dynamic_forks_clone_every_frame_and_array_with_independent_ancestor_writes_af
                 .rooted_array(&mut h.store)
                 .unwrap()
                 .unwrap()
-                .elems(&mut h.store)
+                .rooted_elements(&mut h.store)
                 .unwrap()
-                .collect()
         };
         let se = elements(&mut h, &sf[1]);
         let ae = elements(&mut h, &af[1]);

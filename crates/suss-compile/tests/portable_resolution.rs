@@ -649,9 +649,8 @@ fn namespace_uninitialized_reads_are_undefined_and_internal_cells_still_raise() 
         .rooted_struct(&mut store)
         .unwrap()
         .unwrap()
-        .fields(&mut store)
-        .unwrap()
-        .collect::<Vec<_>>();
+        .rooted_fields(&mut store)
+        .unwrap();
     assert_eq!(fields.len(), 5);
     let descriptor = fields[0]
         .unwrap_anyref()

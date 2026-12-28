@@ -155,9 +155,8 @@ fn exception<T>(store: &mut Store<T>, value: &Val, descriptor: i64, expected: &s
         .rooted_struct(&mut *store)
         .unwrap()
         .unwrap()
-        .fields(&mut *store)
-        .unwrap()
-        .collect::<Vec<_>>();
+        .rooted_fields(&mut *store)
+        .unwrap();
     assert_eq!(fields.len(), 5);
     let kind = fields[0]
         .unwrap_anyref()
