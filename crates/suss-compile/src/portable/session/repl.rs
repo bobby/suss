@@ -162,22 +162,7 @@ pub fn error_display(session: &mut SessionHost<'_>, error: &SessionError) -> Str
             Ok(value) => format!("Uncaught language exception: {value}"),
             Err(_) => error.to_string(),
         },
-        SessionError::Module(error) => module_error(error),
         _ => error.to_string(),
-    }
-}
-/// Name the file and line of a library's error, so an editor or terminal can
-/// open it. The file was read moments ago to produce the diagnostic.
-fn module_error(error: &crate::portable::modules::ModuleDiagnostic) -> String {
-    let Some(path) = &error.source_path else {
-        return format!("{}: {}", error.namespace, error.message);
-    };
-    let position = crate::portable::memory::read_source(path)
-        .ok()
-        .and_then(|text| crate::portable::SourceOrigin::new(text, None).position(error.span.start));
-    match position {
-        Some(at) => format!("{}:{}:{}: {} ({})", path.display(), at.line, at.column, error.message, error.namespace),
-        None => format!("{}: {} ({})", path.display(), error.message, error.namespace),
     }
 }
 /// A thrown error's message, as Clojure's REPL reports one, or else the thrown
