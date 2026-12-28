@@ -161,14 +161,14 @@ pub(crate) fn compile_project_typed(
     config: &SussConfig,
     selected: Option<&str>,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
-    compile_project_typed_with_compile_fuel(config, selected, None, None, None)
+    compile_project_typed_with_compile_fuel(config, selected, None, None, None, &Default::default())
 }
 
 /// Apply the explicit compilation limit to the existing compilation session for each selected world.
 pub fn compile_project_with_compile_fuel(
     config: &SussConfig, selected: Option<&str>, compile_fuel: Option<u64>,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, None, None)
+    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, None, None, &Default::default())
         .map_err(|error| error.to_string())
 }
 
@@ -206,7 +206,18 @@ pub fn compile_project_with_core_policy(
     optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
     prune_core: Option<bool>,
 ) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, optimize_override, prune_core)
+    compile_project_with_link_options(config, selected, compile_fuel, optimize_override, prune_core, &Default::default())
+}
+
+pub fn compile_project_with_link_options(
+    config: &SussConfig,
+    selected: Option<&str>,
+    compile_fuel: Option<u64>,
+    optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
+    prune_core: Option<bool>,
+    link: &crate::portable::aot::LinkOptions,
+) -> Result<BTreeMap<String, Vec<u8>>, String> {
+    compile_project_typed_with_compile_fuel(config, selected, compile_fuel, optimize_override, prune_core, link)
         .map_err(|error| error.to_string())
 }
 
@@ -216,6 +227,7 @@ fn compile_project_typed_with_compile_fuel(
     compile_fuel: Option<u64>,
     optimize_override: Option<Option<crate::portable::aot::optimize::OptimizeConfig>>,
     prune_core: Option<bool>,
+    link: &crate::portable::aot::LinkOptions,
 ) -> CompileResult<BTreeMap<String, Vec<u8>>> {
     let _memory = crate::portable::memory::operation().map_err(|e| CompileError::Config(e.message))?;
     if !config.deps.is_empty() {
@@ -257,27 +269,30 @@ fn compile_project_typed_with_compile_fuel(
     }
     let mut result = BTreeMap::new();
     for (name, world) in worlds {
-        let inputs = if let Some(namespace) = &world.namespace {
+        let target_name = world.source_world.as_ref().unwrap_or(&name);
+        let explicit;
+        let inputs: &[SourceInput] = if let Some(namespace) = &world.namespace {
             let path = resolve::locate_source(namespace, &config.src_paths, 0..0)
                 .map_err(|error| CompileError::Semantic(error.to_string()))?;
             let (input, target) = source(path.clone())?;
             modules::validate_namespace_source(namespace, &input.forms, Phase::Runtime)
                 .map_err(|error| CompileError::Semantic(format!("{}: {error}", path.display())))?;
-            if target.as_ref().is_some_and(|target| target != &name) {
+            if target.as_ref().is_some_and(|target| target != target_name) {
                 return Err(CompileError::Config(format!(
-                    "Namespace {namespace} targets {}, not selected project world {name}",
+                    "Namespace {namespace} targets {}, not selected project world {target_name}",
                     target.unwrap()
                 )));
             }
-            vec![input]
+            explicit = [input];
+            &explicit
         } else {
-            discovered.remove(&name).ok_or_else(|| {
+            discovered.get(target_name).ok_or_else(|| {
                 CompileError::Config(format!(
-                    "No source files found with (gen-world {name}) for world '{name}'"
+                    "No source files found with (gen-world {target_name}) for world '{name}'"
                 ))
             })?
         };
-        for input in &inputs {
+        for input in inputs {
             let namespace = input
                 .namespace
                 .as_deref()
@@ -298,8 +313,12 @@ fn compile_project_typed_with_compile_fuel(
                 None => config.optimize,
             },
         };
+        let mut selection = world.link.with_overrides(link);
+        if let Some(report) = &mut selection.report {
+            report.build = Some(name.clone());
+        }
         let bytes = portable_aot::compile_inputs_with_options(
-            &inputs,
+            inputs,
             &config.wit_path(&name)?,
             world.wit_world.as_deref(),
             &config.src_paths,
@@ -312,6 +331,7 @@ fn compile_project_typed_with_compile_fuel(
                 optimize_config: world_opt,
                 browser: world.browser,
                 prune_core,
+                link: selection,
                 ..Default::default()
             },
             world.wasi_imports,

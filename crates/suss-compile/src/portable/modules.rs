@@ -114,6 +114,7 @@ pub struct PreparedModule {
     /// Exact immutable text used to discover and compile this module.
     pub source: String,
     pub dependencies: Vec<ModuleIdentity>,
+    pub(crate) pending: Option<super::aot::link::Unit>,
     pub wasm: Vec<u8>,
 }
 #[derive(Debug)]
@@ -610,7 +611,7 @@ pub fn prepare_modules_with_expander<P: AsRef<Path>>(
         discovery.visit(identity.clone(), None, 0..0)?;
         discovery.snapshots
     };
-    let (modules, mut snapshot) =
+    let (mut modules, mut snapshot) =
         compile_snapshots_with_expander(snapshots, environment, phase, expander)?;
     snapshot
         .enter_namespace(phase, &identity.namespace)
@@ -620,11 +621,28 @@ pub fn prepare_modules_with_expander<P: AsRef<Path>>(
         .into_iter()
         .filter(|cell| cell.phase() == phase)
         .collect();
+    share_link_fuel(&request, &mut modules, None);
     Ok(ModulePlan {
         modules,
         environment: snapshot,
         cells,
     })
+}
+
+// Settle after the last guest macro has run, before the outer request
+// releases the Store. All siblings draw from this same remaining balance.
+fn share_link_fuel(
+    request: &super::ExpansionRequest<'_>,
+    modules: &mut [PreparedModule],
+    root: Option<&mut super::aot::link::Unit>,
+) {
+    let mut units = modules.iter_mut().filter_map(|m| m.pending.as_mut()).chain(root).peekable();
+    if units.peek().is_some() {
+        let remaining = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(request.link_fuel()));
+        for unit in units {
+            unit.remaining = remaining.clone();
+        }
+    }
 }
 
 fn compile_snapshots_with_expander(
@@ -671,7 +689,7 @@ fn compile_snapshot_declarations(
         );
         let finished = expander.end_source_module();
         let PreparedFragment {
-            wasm, environment, ..
+            wasm, pending, environment, ..
         } = prepared.and_then(|prepared| finished.map(|_| prepared))
         .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
         snapshot = environment;
@@ -683,6 +701,7 @@ fn compile_snapshot_declarations(
             source_path: unit.path,
             source: unit.source,
             dependencies: unit.dependencies,
+            pending,
             wasm,
         });
     }
@@ -853,7 +872,7 @@ pub fn prepare_input_forms_with_origin<P: AsRef<Path>>(
         ordinary.clear_native_macro_status();
         &ordinary
     } else { environment };
-    let (modules, mut snapshot) =
+    let (mut modules, mut snapshot) =
         compile_snapshots_with_expander(snapshots, dependency_environment, phase, expander)
             .map_err(InputDiagnostic::Dependency)?;
     snapshot.native_evaluation_namespace = environment.native_evaluation_namespace;
@@ -863,10 +882,11 @@ pub fn prepare_input_forms_with_origin<P: AsRef<Path>>(
     snapshot
         .enter_namespace(phase, environment.current_namespace(phase))
         .map_err(InputDiagnostic::Compile)?;
-    let fragment = super::prepare_selected_fragment_with_origin(
+    let mut fragment = super::prepare_selected_fragment_with_origin(
         forms, span, &snapshot, phase, expander, origin,
     )
     .map_err(InputDiagnostic::Compile)?;
+    share_link_fuel(&request, &mut modules, fragment.pending.as_mut());
     Ok(PreparedInput { modules, fragment })
 }
 
