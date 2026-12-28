@@ -635,7 +635,8 @@ fn editor_index_records_protocols_types_and_var_targets() {
         entries
             .map(|e| {
                 let text = |key: &str| e[key].as_str().unwrap().to_owned();
-                let line = e["span"]["line"].as_u64().unwrap();
+                // Generated expressions have no span.
+                let line = e["span"]["line"].as_u64().unwrap_or(0);
                 format!("{} {}/{} {line}", text("op"), text("namespace"), text("name"))
             })
             .collect::<Vec<_>>()
