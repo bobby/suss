@@ -116,16 +116,32 @@ Use qualified names. The commands do not inspect dynamically created vars.
 :complete demo.math/an
 :doc demo.math/answer
 :source demo.math/answer
-:apropos demo.math/swe
+:apropos swe
+(doc m/answer)
+(source m/answer)
+(apropos "swe")
 ```
 
 Namespace completion lists source file candidates. Variable lookup uses
 the active reader branches. Source prints the original definition, path,
-line and revision. Use `:reload demo.math` after editing a local library.
-Use `:reload-all demo.math` to revisit dependencies, then reload callers
-that need new macro expansions. Existing captured functions keep their
-old code. See [namespace sessions](namespace-session.md) for failure and
-state semantics.
+line and revision. The parenthesized forms also accept aliases, referred
+names and a `clojure.repl` prefix, and a Var you define with the same name
+takes precedence. They cover clojure.core and the bundled libraries, but
+not definitions typed at the prompt. There is no `clojure.repl` namespace
+to require.
+
+After editing a library, reload it with `(require 'demo.math :reload)` or
+`:reload demo.math`. A changed macro needs its callers compiled again, so
+use `:reload-all` on the namespace that calls it. That reads every
+dependency again, including macro namespaces. Vars get new values, so an
+atom held by `def` starts over and one held by `defonce` survives. Captured
+functions keep their old code. If a source fails to compile, the previous
+code stays in use. See [namespace sessions](namespace-session.md) for
+failures during initialization.
+
+A library that does not compile is reported as `path:line:column`, including
+files in a Git checkout. An exception thrown while code runs has no source
+position. Use `source` to find the function that threw it.
 
 To add a source library for the current process, enter a single EDN map
 on one line, then require the namespace normally.
@@ -136,7 +152,8 @@ on one line, then require the namespace normally.
 ```
 
 This uses the launch cache policy, including `--offline`. Only additions
-that preserve existing libraries and append source paths are accepted.
+that preserve existing libraries are accepted. Their source paths follow the
+existing ones until a restart computes the ordinary order.
 Failed resolution leaves the session unchanged. The command never edits
 deps.edn or the lock. Restart after updating the manifest for version or
 order changes, provider and capability changes, or a locked session.
@@ -176,7 +193,9 @@ ns-list, ns-vars and suss/source. Names resolve through the aliases and
 referred names of the request's ns. lookup and info return the file, line,
 arguments and docstring, including for Git libraries. A generated WIT
 import points to its declaration. These operations read the project files
-on disk and do not cover names built into clojure.core. Macroexpand runs in the compiled session. Use suss/test
+on disk. Names from clojure.core and the bundled libraries have
+documentation but no file to open. `(doc name)`, `(source name)` and
+`(apropos "text")` work as evaluated forms. Macroexpand runs in the compiled session. Use suss/test
 with an explicit test namespace for a fresh, fuel-limited test run.
 It reports case details, passed assertions and problems. Client-specific
 middleware such as debugging and JVM inspection is unavailable.
@@ -187,7 +206,7 @@ above:
 | Client | Working | Unavailable |
 | --- | --- | --- |
 | CIDER 2.0.1 | connect, load buffer, eval, output, errors, completion, `cider-find-var`, interrupt | eldoc, test runner, debugger and inspector, which need cider-nrepl |
-| Conjure (f01c944, Neovim 0.13.0) | connect, eval buffer and form, completion, go to definition, interrupt | `K` evaluates `clojure.repl/doc`, which Suss does not provide |
+| Conjure (f01c944, Neovim 0.13.0) | connect, eval buffer and form, completion, `K` documentation, go to definition, interrupt | operations provided by cider-nrepl, such as its test runner and debugger |
 | Calva 2.0.598 (Generic connect sequence) | connect, load file, eval, output, errors, hover, completion, go to definition | interrupt, which first evaluates in the busy session and also hangs on nREPL 1.3.1 |
 
 ## Live component imports

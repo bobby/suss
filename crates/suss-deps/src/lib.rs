@@ -269,11 +269,18 @@ impl Basis {
         };
         candidate.graph = Graph::resolve(&candidate, candidate.artifact_cache.as_ref())?;
         candidate.append_libraries();
-        if !candidate.roots.starts_with(&self.roots)
+        // Existing sources keep their precedence. New roots follow them until
+        // a restart computes the ordinary order.
+        let (kept, added): (Vec<_>, Vec<_>) = std::mem::take(&mut candidate.roots)
+            .into_iter()
+            .partition(|root| self.roots.contains(root));
+        let unchanged = kept.len() == self.roots.len();
+        candidate.roots = self.roots.iter().cloned().chain(added).collect();
+        if !unchanged
             || self.graph.libraries.iter().any(|(k,v)| candidate.graph.libraries.get(k) != Some(v))
             || self.graph.inputs.iter().any(|(k,v)| candidate.graph.inputs.get(k) != Some(v))
         {
-            return Err("restart to change existing libraries or source order".into());
+            return Err("restart to change existing libraries".into());
         }
         if candidate.roots[self.roots.len()..].iter().any(|r| !r.path.is_dir()) {
             return Err("added library has a missing source root".into());
@@ -486,4 +493,11 @@ fn library_additions_preserve_the_original_basis_on_failure() {
     assert_eq!(next.paths().len(), paths.len()+1);
     assert!(next.paths().starts_with(&paths));
     assert!(next.add_libraries(addition).is_err());
+    // A name that sorts before the existing libraries still follows them.
+    fs::create_dir_all(root.join("early/src")).unwrap();
+    fs::write(root.join("early/deps.edn"), "{}").unwrap();
+    let early = parse(r#"{a/early {:local/root "early"}}"#).unwrap();
+    let last = next.add_libraries(early).unwrap();
+    assert!(last.paths().starts_with(&next.paths()));
+    assert!(last.paths().last().unwrap().ends_with("early/src"));
 }

@@ -631,7 +631,15 @@ impl<Out: Write, Err: Write> FrontendHost for NativeReplHost<Out, Err> {
                 }));
             }
             Ok(forms) if forms.is_empty() => return Ok(Submission::Empty),
-            Ok(_) => {}
+            Ok(forms) => {
+                if let Some(text) = self.repl_form(&forms).map_err(|message| {
+                    SessionError::Compile(suss_compile::portable::Diagnostic { span: 0..source.len(), message })
+                })? {
+                    writeln!(self.output, "{text}").map_err(host_io)?;
+                    let value = self.nil()?;
+                    return self.complete_submission(value);
+                }
+            }
         }
         let result =
             portable_repl::evaluate_compiled_value(&mut self.session, &mut self.macros, source);

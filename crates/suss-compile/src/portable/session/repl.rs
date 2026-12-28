@@ -319,7 +319,8 @@ pub fn evaluate_compiled_value(
     with_input_budget(macros.repl_expansion_fuel, || {
         let _memory = crate::portable::memory::operation().map_err(SessionError::Compile)?;
         runtime.attach_expander(macros);
-        let forms = read_script_forms(source)?;
+        let mut forms = read_script_forms(source)?;
+        reload_required(runtime, macros, &mut forms)?;
         let origin = crate::portable::SourceOrigin::new(source, None);
         evaluate_forms_compiled(runtime, macros, forms, source.len(), &origin)
     })
@@ -340,6 +341,21 @@ pub fn namespace_command(
         ":in-ns" => runtime.enter_namespace(namespace),
         _ => Err(wasmtime::Error::msg(format!("Unknown namespace command {command}")).into()),
     })
+}
+
+/// `(require 'lib :reload)` reads the library again, then adds its aliases as
+/// an ordinary require does.
+fn reload_required(
+    runtime: &mut Session,
+    macros: &mut crate::portable_macros::CompiledMacros,
+    forms: &mut [suss_reader::forms::Form],
+) -> Result<(), SessionError> {
+    if let Some((names, all)) = runtime.take_reload(forms)? {
+        for name in names {
+            runtime.reload_namespace_with_macros(&name, all, macros)?;
+        }
+    }
+    Ok(())
 }
 
 fn with_input_budget<T>(limit: Option<u64>, evaluate: impl FnOnce() -> T) -> T {
@@ -370,7 +386,8 @@ pub fn evaluate_script_with_display(
 ) -> Result<String, SessionError> {
     let _memory = crate::portable::memory::operation().map_err(SessionError::Compile)?;
     runtime.attach_expander(macros);
-    let forms = read_script_forms(source)?;
+    let mut forms = read_script_forms(source)?;
+    reload_required(runtime, macros, &mut forms)?;
     let origin = crate::portable::SourceOrigin::new(source, path);
     let ((prepared, completed, catalog), preparation) = runtime.prepare_source_input(macros, |snapshot, expander| {
         let (prepared, completed) = prepare_script_module(snapshot.clone(), expander, forms, source.len(), &origin)?;

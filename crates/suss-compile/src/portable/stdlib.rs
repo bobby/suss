@@ -25,6 +25,17 @@ pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]>
     }
 }
 
+/// A namespace whose source ships with Suss: its display path and text.
+pub fn bundled(namespace: &str) -> Option<(&'static str, &'static str)> {
+    let namespace = super::resolve::canonical(namespace);
+    if namespace == "suss.core" {
+        return Some(("<suss-stdlib>/suss/core.sus", super::bootstrap::SOURCE));
+    }
+    let environment = super::resolve::Environment::default();
+    source(namespace, Phase::Runtime, &environment)
+        .or_else(|| source(namespace, Phase::Macro, &environment))
+}
+
 pub(super) fn source(
     namespace: &str,
     phase: Phase,
