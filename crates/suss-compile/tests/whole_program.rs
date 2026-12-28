@@ -96,7 +96,7 @@ fn linked_dependency_keeps_live_calls_and_discards_dead_closures() {
         assert!(
             manifests
                 .iter()
-                .any(|m| m.source_path.as_deref() == library.to_str())
+                .any(|m| m.source_path.as_deref() == library.canonicalize().unwrap().to_str())
         );
         let mut cells = std::collections::BTreeSet::new();
         for payload in wasmparser::Parser::new(0).parse_all(&bytes) {

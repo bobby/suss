@@ -904,6 +904,20 @@ fn tree_shaking_named_builds_isolate_alias_roots_and_allow_explicit_override() {
     let message = String::from_utf8_lossy(&invalid.stderr);
     assert!(message.contains("hooks/only-macro"), "{message}");
     assert_eq!(std::fs::read(dir.join("small.wasm")).unwrap(), small);
+    write(root.path(), "src/macros.sus", "(ns macros) (defmacro m [] 0)");
+    write(root.path(), "src/twice.sus", "(ns twice) (def n 1)");
+    write(root.path(), "src/twice.cljc", "(ns twice) (def n 2)");
+    for (build, args, expected) in [
+        (":full", vec!["--tree-shake", "--keep-ns", "macros"], "Macro-only"),
+        (":full", vec!["--keep-ns", "twice"], "twice"),
+        (":full", vec!["--keep-ns", "absent"], "absent"),
+        (":full", vec!["--link-report"], "--tree-shake"),
+    ] {
+        let rejected = compile(&[&["compile", "--build", build][..], &args].concat());
+        let message = String::from_utf8_lossy(&rejected.stderr);
+        assert!(!rejected.status.success() && message.contains(expected), "{message}");
+        assert_eq!(std::fs::read(dir.join("full.wasm")).unwrap(), full);
+    }
     success(&compile(&["compile", "--build", ":small", "--no-tree-shake"]));
     assert_eq!(run("small.wasm"), 41);
     assert_eq!(std::fs::read(dir.join("full.wasm")).unwrap(), full);

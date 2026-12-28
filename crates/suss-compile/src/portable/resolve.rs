@@ -1266,15 +1266,6 @@ impl Environment {
     pub fn set_direct_linking(&mut self, enabled: bool) {
         self.direct_linking = enabled;
     }
-    // Slot names survive later redefinitions, even after direct calls stop.
-    pub(super) fn slot_names_since(&self, prior: Option<&Self>) -> BTreeMap<usize, String> {
-        let start = prior.map_or(0, |env| env.direct_link_count);
-        self.direct_slots.iter()
-            .filter(|(_, slot)| **slot > start)
-            .map(|(global, &slot)| (slot, global.import_name()))
-            .collect()
-    }
-
     /// A fresh link identity for a new direct-linked definition of `global`,
     /// which becomes its current one. The identity names the defining
     /// fragment's exports and the module callers import them from.

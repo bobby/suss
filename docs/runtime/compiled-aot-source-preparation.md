@@ -213,6 +213,9 @@ called by other dead functions can disappear along with its imports. The
 ordered loader discards initializer results, so a trailing definition is not
 implicitly exported. Calls, possible exceptions, namespace publication and
 mutations through unknown receivers are retained in their original order.
+Unused definitions initialized with collection literals, `extend-type` on a
+named type, multimethods with their `defmethod` bodies and native protocol
+markers are currently retained too.
 Surviving code receives a new artifact digest with its original source and
 macro provenance.
 
@@ -224,8 +227,8 @@ may still contribute namespace metadata when their implementations disappear.
 
 Use `--link-report` to emit a JSON object on stderr after a successful build.
 Use repeated `--why-kept ns/name` to restrict the report to specific Vars.
-Queries do not load libraries or keep definitions. Either flag enables linking,
-conflicts with `--no-tree-shake` and bypasses the build cache so the compiler
+Queries do not load libraries or keep definitions. Either flag enables linking
+by default, conflicts with `--no-tree-shake` or `:tree-shake false` and bypasses the build cache so the compiler
 can trace the actual graph.
 
 Each entry in `links` reports pre-optimization bootstrap and source fragment

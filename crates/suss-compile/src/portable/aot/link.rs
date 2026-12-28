@@ -194,7 +194,12 @@ impl LinkOptions {
             return flags.clone();
         }
         let mut result = self.clone();
-        if flags.enabled() {
+        // Diagnostics alone never change a build configured not to link.
+        // Validation reports that conflict before producing output.
+        if flags.tree_shake == Some(true)
+            || !flags.keep_vars.is_empty()
+            || !flags.keep_namespaces.is_empty()
+        {
             result.tree_shake = Some(true);
         }
         if flags.report.is_some() {
@@ -220,7 +225,7 @@ impl LinkOptions {
             return Err("--no-tree-shake conflicts with --keep-var and --keep-ns".into());
         }
         if self.tree_shake == Some(false) && self.report.is_some() {
-            return Err("--no-tree-shake conflicts with --link-report and --why-kept".into());
+            return Err("Disabled tree shaking conflicts with --link-report and --why-kept, use --tree-shake to link this build".into());
         }
         for namespace in &self.keep_namespaces {
             resolve::valid_namespace(namespace)
@@ -248,6 +253,13 @@ impl LinkOptions {
         Ok(())
     }
 
+    pub(crate) fn kept_namespaces(&self) -> BTreeSet<&str> {
+        self.keep_namespaces
+            .iter()
+            .map(|ns| canonical(ns))
+            .collect()
+    }
+
     pub(crate) fn requested_namespaces(&self) -> BTreeSet<&str> {
         self.keep_namespaces
             .iter()
@@ -269,11 +281,7 @@ impl LinkOptions {
         if self.keep_vars.is_empty() && self.keep_namespaces.is_empty() {
             return Ok(());
         }
-        let namespaces: BTreeSet<_> = self
-            .keep_namespaces
-            .iter()
-            .map(|ns| canonical(ns))
-            .collect();
+        let namespaces = self.kept_namespaces();
         let mut missing: BTreeSet<_> = self
             .keep_vars
             .iter()

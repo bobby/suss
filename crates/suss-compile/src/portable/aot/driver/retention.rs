@@ -1,7 +1,7 @@
 //! Extra retention roots use ordinary Runtime namespace discovery, under
 //! the same macro session and compilation budget as the selected inputs.
 use super::*;
-use crate::portable::{aot::LinkOptions, modules::prepare_modules_with_expander};
+use crate::portable::{Diagnostic, aot::LinkOptions, modules::prepare_modules_with_expander};
 
 pub(super) fn load(
     options: &LinkOptions,
@@ -45,6 +45,20 @@ pub(super) fn load(
                 namespace_directive: None,
                 definition: None,
             });
+        }
+    }
+    for ns in options.kept_namespaces() {
+        let defined = fragments
+            .iter()
+            .flat_map(|fragment| &fragment.cells)
+            .any(|cell| cell.phase() == Phase::Runtime && cell.namespace() == ns);
+        if !defined && snapshot.environment.declares_macros(Phase::Runtime, ns) {
+            return Err(SessionError::Compile(Diagnostic {
+                span: 0..0,
+                message: format!(
+                    "--keep-ns {ns} selects a Macro-only namespace, expected Runtime definitions"
+                ),
+            }));
         }
     }
     Ok(())

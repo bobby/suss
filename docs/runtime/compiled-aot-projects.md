@@ -230,6 +230,7 @@ selection, such as `:small` or `:full`. A selected alias may supply `:suss/build
 replace the corresponding fields of the same named project build before CLI
 overrides are applied. The per-build root collections accept sets or vectors of
 symbols. Explicit CLI keep flags add to these roots and enable linking.
+A retained namespace that defines only macros is an error.
 `--tree-shake` enables linking with the configured roots, and
 `--no-tree-shake` disables it and clears inherited roots. Combining a disabled
 policy with keep roots at the same level is an error. An explicit selection
