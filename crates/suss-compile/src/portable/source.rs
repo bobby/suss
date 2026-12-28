@@ -357,10 +357,60 @@ fn interactive_require<'a>(
         {
             requirements.push(requirement(value, "require")?);
         } else {
-            return Err(error(spec, "Interactive require expects a quoted namespace or libspec"));
+            let message = if reload_flag(spec).is_some() {
+                "Use :reload or :reload-all in a require submitted as its own input"
+            } else {
+                "Interactive require expects a quoted namespace or libspec"
+            };
+            return Err(error(spec, message));
         }
     }
     Ok(Some(requirements))
+}
+
+fn reload_flag(form: &Form) -> Option<bool> {
+    match &form.kind {
+        Kind::Keyword(flag) if flag.namespace.is_none() => match flag.name.as_str() {
+            "reload" => Some(false),
+            "reload-all" => Some(true),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Remove the reload flags from a lone interactive require. Returns the
+/// namespaces to read again and whether their dependencies are included.
+pub(crate) fn take_reload(
+    forms: &mut [Form], env: &Environment, phase: Phase,
+) -> Result<Option<(Vec<String>, bool)>, Diagnostic> {
+    let [form] = forms else { return Ok(None) };
+    if input_call(form).is_none_or(|(name, args)| {
+        !env.resolves_bootstrap_name(phase, name, "require")
+            || env.resolve_source_macro(phase, name).is_some()
+            || !args.iter().any(|arg| reload_flag(arg).is_some())
+    }) {
+        return Ok(None);
+    }
+    let Kind::List(items) = &mut form.kind else { return Ok(None) };
+    let mut all = false;
+    items.retain(|item| match reload_flag(item) {
+        Some(dependencies) => {
+            all |= dependencies;
+            false
+        }
+        None => true,
+    });
+    let names = interactive_require(form, env, phase)?
+        .into_iter()
+        .flatten()
+        .map(|spec| {
+            let name = symbol(spec.namespace)?;
+            located(super::resolve::valid_namespace(name), spec.namespace)?;
+            Ok(name.to_owned())
+        })
+        .collect::<Result<_, Diagnostic>>()?;
+    Ok(Some((names, all)))
 }
 
 pub(crate) fn input_dependencies(

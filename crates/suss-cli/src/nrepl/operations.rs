@@ -1,6 +1,7 @@
 use super::{Arc, Basis, Mutex, Reply, Running, Value, json, locate};
-use crate::repl_sources::lookup;
+use crate::repl_sources::{answer, lookup};
 use suss_compile::{
+    portable::memory,
     portable_macros::CompiledMacros,
     portable_repl,
     portable_session::{Session as Runtime, SessionOptions},
@@ -105,6 +106,15 @@ impl Session {
                         .enter_namespace(ns)
                         .map_err(|e| e.to_string())?;
                 }
+                if op == "eval" {
+                    let forms = memory::read_forms(text("code")?, None).unwrap_or_default();
+                    if let Some(found) = answer(basis, &self.runtime, &forms)? {
+                        let output = format!("{found}\n");
+                        return Ok(
+                            json!({"out":output,"value":"nil","ns":self.runtime.current_namespace()}),
+                        );
+                    }
+                }
                 let result = match op {
                     "load-file" => portable_repl::evaluate_script_compiled(
                         &mut self.runtime,
@@ -167,13 +177,14 @@ impl Session {
                 }
                 let (cases, output) =
                     crate::test_runner::probe(&basis.paths(), ns, Some(1_000_000_000), None)?;
-                if cases.is_empty() {
-                    return Err("empty test selection".into());
-                }
+                let tests = crate::test_runner::count(&cases);
                 let passed: u64 = cases.iter().map(|(_, n, _)| n).sum();
                 let failed: usize = cases.iter().map(|(_, _, p)| p.len()).sum();
+                if tests == 0 && failed == 0 {
+                    return Err("empty test selection".into());
+                }
                 Ok(
-                    json!({"summary":{"test":cases.len(),"pass":passed,"problems":failed},"cases":cases,"out":output}),
+                    json!({"summary":{"test":tests,"pass":passed,"problems":failed},"cases":cases,"out":output}),
                 )
             }
             _ => Err("unknown op".into()),

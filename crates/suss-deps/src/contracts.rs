@@ -242,17 +242,26 @@ impl Identities {
 }
 
 impl Basis {
+    /// The observed manifest. A POM cannot declare Suss contracts.
+    fn library_manifest(&self, lib: &Library) -> Result<Manifest, String> {
+        let text = self
+            .graph
+            .inputs
+            .get(&lib.manifest)
+            .ok_or("missing library manifest")?;
+        let text = text.trim_start_matches('\u{feff}').trim_start();
+        if text.starts_with('<') {
+            return Ok(Manifest::new());
+        }
+        parse(text)
+    }
+
     // Resolve declaration precedence before acquiring anything. Project
     // overrides may replace an unavailable dependency contract.
     fn wit_coordinates(&self) -> Result<BTreeMap<Value, (Option<&Library>, Value)>, String> {
         let mut coordinates = BTreeMap::new();
         for (name, lib) in &self.graph.libraries {
-            let data = parse(
-                self.graph
-                    .inputs
-                    .get(&lib.manifest)
-                    .ok_or_else(|| format!("{name}: missing library manifest"))?,
-            )?;
+            let data = self.library_manifest(lib).map_err(|e| format!("{name}: {e}"))?;
             for (key, value) in declarations(&data, "suss/wit")? {
                 if let Some((Some(other), _)) = coordinates.insert(key.clone(), (Some(lib), value))
                 {

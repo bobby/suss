@@ -519,6 +519,9 @@ impl ExpansionHost for CompiledMacros {
     fn source_paths(&mut self, paths: &[std::path::PathBuf]) {
         self.with_host_mut(|host| host.source_paths(paths));
     }
+    fn refresh_macros(&mut self, active: bool) {
+        self.with_host_mut(|host| host.refresh_macros(active));
+    }
     fn load_macro_namespace(
         &mut self,
         namespace: &str,
