@@ -1,0 +1,23 @@
+{:paths ["src"]
+ :deps {io.github.lambdaisland/ansi
+        {:git/sha "76a239f820e8f85790cf5b578ad0f08c8e24cf75"
+         :exclusions [org.clojure/clojure]}}
+ :aliases {:test {:extra-paths ["test"]}
+           :wrong {:suss/components {demo/c {:local/root "target/wrong.wasm"
+                                               :wit demo/api :wit-world "provider"}}}
+           :inverse {:suss/components {demo/suss {:local/root "target/suss.wasm"
+                                                   :wit demo/api :wit-world "provider"}}
+                     :suss/builds {:inverse {:world :app :providers {"step" {:component demo/suss}}}}}}
+ :suss/wit {demo/api {:local/root "api.wit"}}
+ :suss/components {demo/c {:local/root "target/c.wasm" :wit demo/api :wit-world "provider"}
+                   demo/rust {:local/root "target/rust.wasm" :wit demo/api :wit-world "provider"}}
+ :suss/worlds {:app {:namespace demo.app :wit demo/api :wit-world "application"
+                     :bindings demo.host :exports {"run" demo.app/run}
+                     :output "target/app.wasm"}
+               :provider {:namespace demo.math :wit "api.wit" :wit-world "provider"
+                          :exports {"step" demo.math/step}
+                          :output "target/suss.wasm"}}
+ :suss/builds {:app {:world :app}
+               :provider {:world :provider}
+               :c {:world :app :providers {"step" {:component demo/c}} :output "target/c-app.wasm"}
+               :rust {:world :app :providers {"step" {:component demo/rust}} :output "target/rust-app.wasm"}}}
