@@ -291,3 +291,231 @@ fn dependency_update_resolves_artifacts_before_world_bindings() {
         success(&output);
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn moved_registry_tag_stays_pinned_until_update_and_then_rebuilds() {
+    use sha2::{Digest, Sha256};
+    use std::{fs, os::unix::fs::PermissionsExt, path::Path};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    for dir in ["bin", "registry", "src"] {
+        fs::create_dir(root.join(dir)).unwrap();
+    }
+    // Serve recorded references. Failures print a credential on both streams.
+    let oras = root.join("bin/oras");
+    fs::write(
+        &oras,
+        format!(
+            r#"#!/bin/sh
+for arg; do ref=$arg; done
+file="{}/$(printf %s "$ref" | tr '/:@' '___')"
+if [ -f "$file" ]; then exec cat "$file"; fi
+echo SECRET; echo SECRET >&2; exit 1
+"#,
+            root.join("registry").display()
+        ),
+    )
+    .unwrap();
+    fs::set_permissions(&oras, fs::Permissions::from_mode(0o755)).unwrap();
+    let hash = |data: &[u8]| format!("sha256:{:x}", Sha256::digest(data));
+    let store = |reference: String, data: &[u8]| {
+        let name = reference.replace(['/', ':', '@'], "_");
+        fs::write(root.join("registry").join(name), data).unwrap();
+    };
+    let repo = "reg.example/demo/api";
+    let publish = |tag: &str, wit: &str, served: &str| {
+        let blob = hash(wit.as_bytes());
+        let manifest = serde_json::to_vec(&serde_json::json!({
+            "schemaVersion": 2,
+            "layers": [{"mediaType": "application/wit", "digest": blob, "size": wit.len()}]
+        }))
+        .unwrap();
+        store(format!("{repo}:{tag}"), &manifest);
+        store(format!("{repo}@{}", hash(&manifest)), &manifest);
+        store(format!("{repo}@{blob}"), served.as_bytes());
+    };
+    let path = format!(
+        "{}:{}",
+        root.join("bin").display(),
+        std::env::var("PATH").unwrap()
+    );
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .env("PATH", &path)
+            .env("SUSS_GIT_DIR", root.join("cache"))
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let failure = |args: &[&str], expected: &str| {
+        let output = cli(args);
+        let text = format!("{output:?}");
+        assert!(!output.status.success() && text.contains(expected), "{text}");
+        assert!(!text.contains("SECRET"), "{text}");
+    };
+    let project = |tag: &str| {
+        fs::write(
+            root.join("deps.edn"),
+            format!(
+                r#"{{:suss/wit {{demo/api {{:oci/repo "{repo}" :oci/version "{tag}"}}}}
+                    :suss/worlds {{:app {{:namespace app :wit demo/api :exports {{"answer" app/answer}} :output "app.wasm"}}}}}}"#
+            ),
+        )
+        .unwrap();
+    };
+    fs::write(root.join("src/app.cljc"), "(ns app) (defn answer [] 42)").unwrap();
+    let contract = |ty: &str| format!("package demo:api; world app {{ export answer: func() -> {ty}; }}");
+    project("missing");
+    failure(&["-P"], "fetch failed");
+    let evil = contract("s8");
+    publish("evil", &evil, "substituted");
+    project("evil");
+    failure(&["-P"], "digest mismatch");
+
+    let (first, second) = (contract("u32"), contract("u64"));
+    publish("1", &first, &first);
+    project("1");
+    success(&cli(&["deps", "lock"]));
+    let compile = || {
+        success(&cli(&["--locked", "compile"]));
+        fs::read(root.join("app.wasm")).unwrap()
+    };
+    let result = |bytes: &[u8]| {
+        let mut resolved = match wit_component::decode(bytes).unwrap() {
+            wit_component::DecodedWasm::Component(resolve, world) => {
+                resolve.worlds[world].exports.clone().into_iter()
+            }
+            _ => panic!("expected a component"),
+        };
+        match resolved.next().unwrap().1 {
+            wit_parser::WorldItem::Function(function) => format!("{:?}", function.result),
+            _ => panic!("expected a function"),
+        }
+    };
+    let old = compile();
+    assert!(result(&old).contains("U32"));
+    publish("1", &second, &second);
+    assert_eq!(compile(), old);
+    success(&cli(&["deps", "update"]));
+    assert!(result(&compile()).contains("U64"));
+
+    // Replay without the registry, its client or a writable cache.
+    fs::remove_dir_all(root.join("registry")).unwrap();
+    fs::remove_file(&oras).unwrap();
+    let oci = root.join("cache/oci");
+    for entry in fs::read_dir(&oci).unwrap() {
+        let entry = entry.unwrap().path();
+        if entry.extension().is_some_and(|e| e == "lock") {
+            fs::remove_file(entry).unwrap();
+        }
+    }
+    let mode = |path: &Path, mode| {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap()
+    };
+    mode(&oci, 0o555);
+    let replay = cli(&["--offline", "--locked", "deps", "verify"]);
+    mode(&oci, 0o755);
+    success(&replay);
+}
+
+#[test]
+fn interchange_example_links_typed_providers_and_rejects_bad_ones() {
+    use std::fs;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let example =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/interchange");
+    for dir in ["src/demo", "target", "ansi/src/lambdaisland"] {
+        fs::create_dir_all(root.join(dir)).unwrap();
+    }
+    for file in ["api.wit", "src/demo/app.cljc", "src/demo/math.cljc"] {
+        fs::copy(example.join(file), root.join(file)).unwrap();
+    }
+    // Replace the network dependency with a local one. Keep every other setting.
+    let manifest = fs::read_to_string(example.join("deps.edn")).unwrap();
+    let pin = r#":git/sha "76a239f820e8f85790cf5b578ad0f08c8e24cf75""#;
+    assert!(manifest.contains(pin));
+    fs::write(
+        root.join("deps.edn"),
+        manifest.replace(pin, r#":local/root "ansi""#),
+    )
+    .unwrap();
+    fs::write(root.join("ansi/deps.edn"), "{}").unwrap();
+    fs::write(
+        root.join("ansi/src/lambdaisland/ansi.cljc"),
+        "(ns lambdaisland.ansi) (defn color-24-bit [[_ x _]] [:rgb 0 x 0])",
+    )
+    .unwrap();
+    // Both foreign fixtures use the scalar ABI, so one shape covers each type.
+    let provider = |wit: &str, core: &str| {
+        wat::parse_str(format!(
+            r#"(component
+              (core module $m (func (export "step") (param $x {core}) (result {core})
+                local.get $x {core}.const 1 {core}.add))
+              (core instance $i (instantiate $m))
+              (func (export "step") (param "x" {wit}) (result {wit})
+                (canon lift (core func $i "step"))))"#
+        ))
+        .unwrap()
+    };
+    for name in ["c", "rust"] {
+        fs::write(root.join(format!("target/{name}.wasm")), provider("u32", "i32")).unwrap();
+    }
+    fs::write(root.join("target/wrong.wasm"), provider("u64", "i64")).unwrap();
+    let client = r#"(component
+      (import "step" (func $step (param "x" u32) (result u32)))
+      (core func $lower (canon lower (func $step)))
+      (core module $m
+        (import "i" "f" (func $f (param i32) (result i32)))
+        (func (export "run") (param i32) (result i32) local.get 0 call $f))
+      (core instance $i (instantiate $m (with "i" (instance (export "f" (func $lower))))))
+      (func (export "run") (param "x" u32) (result u32) (canon lift (core func $i "run"))))"#;
+    fs::write(root.join("target/client.wasm"), wat::parse_str(client).unwrap()).unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(["-Srepro", "--offline"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let cli = |args: &[&str]| {
+        let output = run(args);
+        success(&output);
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    };
+    let fuel = ["--compile-fuel", "1000000000"];
+    cli(&["deps", "check"]);
+    cli(&[&["compile", "--build", "app"], &fuel[..]].concat());
+    for name in ["c", "rust"] {
+        let output = format!("target/{name}-app.wasm");
+        cli(&["compose", "target/app.wasm", "--build", name, "-o", &output]);
+        for (input, expected) in [("41", "42"), ("4294967295", "0")] {
+            let linked = ["run", "--build", name, "target/app.wasm", "--invoke", "run", input];
+            assert_eq!(cli(&linked), expected, "{name}");
+            assert_eq!(cli(&["run", &output, "--invoke", "run", input]), expected, "{name}");
+        }
+    }
+    cli(&[&["compile", "--build", "provider"], &fuel[..]].concat());
+    let inverse = "target/inverse.wasm";
+    cli(&["-A:inverse", "compose", "target/client.wasm", "--build", "inverse", "-o", inverse]);
+    assert_eq!(cli(&["run", inverse, "--invoke", "run", "41"]), "42");
+
+    let delegating = r#"{:suss/components {demo/delegating {:local/root "target/client.wasm"}}
+        :suss/builds {:denied {:world :app :providers {"step" {:component demo/delegating :export "run"}}}}}"#;
+    for (args, expected) in [
+        (&["-A:wrong", "basis"][..], "u64"),
+        (
+            &["-Sdeps", delegating, "compose", "target/client.wasm", "--build", "denied", "--plan"],
+            "step",
+        ),
+    ] {
+        let output = run(args);
+        let error = String::from_utf8_lossy(&output.stderr).to_lowercase();
+        assert!(!output.status.success(), "{args:?}");
+        assert!(error.contains(expected), "{error}");
+    }
+}
