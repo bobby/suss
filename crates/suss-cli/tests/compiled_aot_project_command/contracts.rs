@@ -279,3 +279,149 @@ fn migrate_and_select_named_native_and_browser_targets() {
     cli(&["-A:dev", "compile"]);
     assert!(root.join("dist/index.js").is_file());
 }
+
+#[test]
+fn dependency_update_resolves_artifacts_before_world_bindings() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    std::fs::write(root.join("suss.lock.edn"), "{corrupt").unwrap();
+    std::fs::write(root.join("deps.edn"), r#"
+        {:suss/worlds {:app {:wit "unbuilt.wit" :bindings demo.host}}}"#).unwrap();
+    for args in [&["deps","update"][..], &["deps","verify"], &["--locked","-P"]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(["-Srepro","--offline"])
+            .args(args)
+            .output().unwrap();
+        success(&output);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn moved_registry_tag_stays_pinned_until_update_and_then_rebuilds() {
+    use sha2::{Digest, Sha256};
+    use std::{fs, os::unix::fs::PermissionsExt, path::Path};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    for dir in ["bin", "registry", "src"] {
+        fs::create_dir(root.join(dir)).unwrap();
+    }
+    // Serve recorded references. Failures print a credential on both streams.
+    let oras = root.join("bin/oras");
+    fs::write(
+        &oras,
+        format!(
+            r#"#!/bin/sh
+for arg; do ref=$arg; done
+file="{}/$(printf %s "$ref" | tr '/:@' '___')"
+if [ -f "$file" ]; then exec cat "$file"; fi
+echo SECRET; echo SECRET >&2; exit 1
+"#,
+            root.join("registry").display()
+        ),
+    )
+    .unwrap();
+    fs::set_permissions(&oras, fs::Permissions::from_mode(0o755)).unwrap();
+    let hash = |data: &[u8]| format!("sha256:{:x}", Sha256::digest(data));
+    let store = |reference: String, data: &[u8]| {
+        let name = reference.replace(['/', ':', '@'], "_");
+        fs::write(root.join("registry").join(name), data).unwrap();
+    };
+    let repo = "reg.example/demo/api";
+    let publish = |tag: &str, wit: &str, served: &str| {
+        let blob = hash(wit.as_bytes());
+        let manifest = serde_json::to_vec(&serde_json::json!({
+            "schemaVersion": 2,
+            "layers": [{"mediaType": "application/wit", "digest": blob, "size": wit.len()}]
+        }))
+        .unwrap();
+        store(format!("{repo}:{tag}"), &manifest);
+        store(format!("{repo}@{}", hash(&manifest)), &manifest);
+        store(format!("{repo}@{blob}"), served.as_bytes());
+    };
+    let path = format!(
+        "{}:{}",
+        root.join("bin").display(),
+        std::env::var("PATH").unwrap()
+    );
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .env("PATH", &path)
+            .env("SUSS_GIT_DIR", root.join("cache"))
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let failure = |args: &[&str], expected: &str| {
+        let output = cli(args);
+        let text = format!("{output:?}");
+        assert!(!output.status.success() && text.contains(expected), "{text}");
+        assert!(!text.contains("SECRET"), "{text}");
+    };
+    let project = |tag: &str| {
+        fs::write(
+            root.join("deps.edn"),
+            format!(
+                r#"{{:suss/wit {{demo/api {{:oci/repo "{repo}" :oci/version "{tag}"}}}}
+                    :suss/worlds {{:app {{:namespace app :wit demo/api :exports {{"answer" app/answer}} :output "app.wasm"}}}}}}"#
+            ),
+        )
+        .unwrap();
+    };
+    fs::write(root.join("src/app.cljc"), "(ns app) (defn answer [] 42)").unwrap();
+    let contract = |ty: &str| format!("package demo:api; world app {{ export answer: func() -> {ty}; }}");
+    project("missing");
+    failure(&["-P"], "fetch failed");
+    let evil = contract("s8");
+    publish("evil", &evil, "substituted");
+    project("evil");
+    failure(&["-P"], "digest mismatch");
+
+    let (first, second) = (contract("u32"), contract("u64"));
+    publish("1", &first, &first);
+    project("1");
+    success(&cli(&["deps", "lock"]));
+    let compile = || {
+        success(&cli(&["--locked", "compile"]));
+        fs::read(root.join("app.wasm")).unwrap()
+    };
+    let result = |bytes: &[u8]| {
+        let mut resolved = match wit_component::decode(bytes).unwrap() {
+            wit_component::DecodedWasm::Component(resolve, world) => {
+                resolve.worlds[world].exports.clone().into_iter()
+            }
+            _ => panic!("expected a component"),
+        };
+        match resolved.next().unwrap().1 {
+            wit_parser::WorldItem::Function(function) => format!("{:?}", function.result),
+            _ => panic!("expected a function"),
+        }
+    };
+    let old = compile();
+    assert!(result(&old).contains("U32"));
+    publish("1", &second, &second);
+    assert_eq!(compile(), old);
+    success(&cli(&["deps", "update"]));
+    assert!(result(&compile()).contains("U64"));
+
+    // Replay without the registry, its client or a writable cache.
+    fs::remove_dir_all(root.join("registry")).unwrap();
+    fs::remove_file(&oras).unwrap();
+    let oci = root.join("cache/oci");
+    for entry in fs::read_dir(&oci).unwrap() {
+        let entry = entry.unwrap().path();
+        if entry.extension().is_some_and(|e| e == "lock") {
+            fs::remove_file(entry).unwrap();
+        }
+    }
+    let mode = |path: &Path, mode| {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap()
+    };
+    mode(&oci, 0o555);
+    let replay = cli(&["--offline", "--locked", "deps", "verify"]);
+    mode(&oci, 0o755);
+    success(&replay);
+}

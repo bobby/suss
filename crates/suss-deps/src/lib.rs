@@ -99,6 +99,7 @@ pub struct Source {
 
 #[derive(Debug)]
 pub struct Basis {
+    artifact_cache: Option<git::Cache>,
     pub project_root: PathBuf,
     pub manifest: Option<PathBuf>,
     pub data: Manifest,
@@ -174,6 +175,7 @@ impl Basis {
         }
         let paths = project_paths(base, &data)?;
         let mut basis = Self::project(base, path, paths)?;
+        basis.artifact_cache = cache.cloned();
         basis.data = data;
         basis.args = args;
         basis.selected = selected.to_vec();
@@ -188,6 +190,7 @@ impl Basis {
         paths: Vec<PathBuf>,
     ) -> Result<Self, String> {
         let mut result = Self {
+            artifact_cache: None,
             project_root: base.into(),
             manifest: manifest.map(Path::to_owned),
             data: Manifest::new(),

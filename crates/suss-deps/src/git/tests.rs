@@ -323,6 +323,56 @@ fn only_winning_pin_supplies_child_paths() {
 }
 
 #[test]
+fn git_artifacts_have_separate_verified_paths_and_need_no_project_code() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    let repo = root.join("provider");
+    fs::create_dir_all(repo.join("wit")).unwrap();
+    exec(&repo, &["init", "-q"]);
+    fs::write(
+        repo.join("wit/pkg.wit"),
+        "package demo:math@1.0.0; world api { export answer: func() -> u32; }",
+    )
+    .unwrap();
+    let sha = commit(&repo, "this would not parse as a project");
+    let edn = format!(
+        r#"{{:suss/wit {{demo/api {{:git/url "file://{}" :git/sha "{sha}" :deps/root "wit"}}}}}}"#,
+        repo.display()
+    );
+    let manifest = root.join("deps.edn");
+    fs::write(&manifest, &edn).unwrap();
+    let load = |text: &str, offline| {
+        crate::Basis::from_layers_with_cache(
+            root,
+            Some(&manifest),
+            crate::Layers {
+                project: parse(text).unwrap(),
+                ..Default::default()
+            },
+            &[],
+            Some(&Cache {
+                directory: root.join("cache"),
+                offline,
+            }),
+        )
+        .unwrap()
+        .0
+    };
+    load(&edn, false).write_lock(false).unwrap();
+    let basis = load(&edn, true);
+    basis.verify_lock().unwrap();
+    assert_eq!(
+        basis.contracts(true).unwrap().packages["demo/api"].identity,
+        "demo:math@1.0.0"
+    );
+    assert!(
+        load(&edn.replace("\"wit\"", "\"../wit\""), true)
+            .prefetch_artifacts()
+            .is_err()
+    );
+}
+
+#[test]
 fn winner_reached_through_its_superseded_version_is_kept() {
     // Clojure CLI 1.12.6.1673 resolves both graphs. L1 -> M, overridden to M2,
     // M2 -> L2. With L2 -> M it keeps M2, otherwise M2 is an orphan.

@@ -1,9 +1,10 @@
 //! Resolve WIT and component types as data. No runtime or foreign build tools.
 use super::*;
+mod artifacts;
 pub mod bindings;
 mod builds;
-mod outputs;
 pub mod composition;
+mod outputs;
 use sha2::{Digest, Sha256};
 use wit_parser::{PackageId, Resolve, WorldId};
 
@@ -241,41 +242,60 @@ impl Identities {
 }
 
 impl Basis {
-    fn package_paths(&self, selected: Option<&str>) -> Result<BTreeMap<Value, PathBuf>, String> {
-        let mut packages = BTreeMap::new();
+    // Resolve declaration precedence before acquiring anything. Project
+    // overrides may replace an unavailable dependency contract.
+    fn wit_coordinates(&self) -> Result<BTreeMap<Value, (Option<&Library>, Value)>, String> {
+        let mut coordinates = BTreeMap::new();
         for (name, lib) in &self.graph.libraries {
-            let data = parse(&self.graph.inputs[&lib.manifest])?;
+            let data = parse(
+                self.graph
+                    .inputs
+                    .get(&lib.manifest)
+                    .ok_or_else(|| format!("{name}: missing library manifest"))?,
+            )?;
             for (key, value) in declarations(&data, "suss/wit")? {
-                if selected.is_some_and(|target| symbol(&key, name).as_deref() != Ok(target)) {
-                    continue;
-                }
-                let path = local(&lib.root, map(&value, name)?, name)?;
-                if lib.revision.is_some() && !path.starts_with(&lib.root) {
-                    return Err(format!(
-                        "{name}: WIT path escapes Git library {}",
-                        lib.root.display()
-                    ));
-                }
-                if let Some(other) = packages.insert(key.clone(), path.clone()) {
+                if let Some((Some(other), _)) = coordinates.insert(key.clone(), (Some(lib), value))
+                {
                     return Err(format!(
                         "duplicate WIT declaration {} at {} and {}",
                         symbol(&key, name)?,
-                        other.display(),
-                        path.display()
+                        other.root.display(),
+                        lib.root.display()
                     ));
                 }
             }
         }
-        let mut entries = declarations(&self.data, "suss/wit")?;
-        entries.extend(declarations(&self.args, "suss/wit")?);
-        for (key, value) in entries {
-            if selected.is_some_and(|target| symbol(&key, ":suss/wit").as_deref() != Ok(target)) {
+        for source in [&self.data, &self.args] {
+            for (key, value) in declarations(source, "suss/wit")? {
+                coordinates.insert(key, (None, value));
+            }
+        }
+        Ok(coordinates)
+    }
+
+    fn package_paths(&self, selected: Option<&str>) -> Result<BTreeMap<Value, PathBuf>, String> {
+        let mut packages = BTreeMap::new();
+        for (key, (library, value)) in self.wit_coordinates()? {
+            let name = symbol(&key, ":suss/wit")?;
+            if selected.is_some_and(|target| target != name) {
                 continue;
             }
-            packages.insert(
-                key,
-                local(&self.project_root, map(&value, ":suss/wit")?, ":suss/wit")?,
-            );
+            let coord = map(&value, &name)?;
+            let path =
+                if let Some((path, _)) = self.remote_contract(&name, coord, library, false)? {
+                    path
+                } else {
+                    let base = library.map_or(&self.project_root, |l| &l.root);
+                    let path = local(base, coord, &name)?;
+                    if library.is_some_and(|l| l.revision.is_some()) && !path.starts_with(base) {
+                        return Err(format!(
+                            "{name}: WIT path escapes Git library {}",
+                            base.display()
+                        ));
+                    }
+                    path
+                };
+            packages.insert(key, path);
         }
         Ok(packages)
     }
@@ -303,7 +323,7 @@ impl Basis {
             for (key, value) in effective("suss/components")? {
                 let name = symbol(&key, ":suss/components")?;
                 let coord = map(&value, &name)?;
-                let path = local(&self.project_root, coord, &name)?;
+                let path = self.artifact_path(&name, coord, false)?;
                 let context = format!("{name} at {}", path.display());
                 let bytes = fs::read(&path).map_err(|e| format!("{context}: {e}"))?;
                 if !wasmparser::Parser::is_component(&bytes) {

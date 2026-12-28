@@ -93,7 +93,7 @@ impl Basis {
         Ok(self.project_root.join("suss.lock.edn"))
     }
 
-    fn snapshot(&self) -> Result<Manifest, String> {
+    fn snapshot(&self, update: bool) -> Result<Manifest, String> {
         let mut libraries = Manifest::new();
         for (name, lib) in &self.graph.libraries {
             let entry = Entry {
@@ -115,7 +115,7 @@ impl Basis {
             Value::Map(self.args.clone()),
         ]);
         let hash = digest(edn::print(&inputs).map_err(|e| e.to_string())?.as_bytes());
-        Ok(Manifest::from([
+        let mut record = Manifest::from([
             (
                 Value::keyword("version"),
                 edn::to_value(&1).map_err(|e| e.to_string())?,
@@ -127,12 +127,21 @@ impl Basis {
             (Value::keyword("basis-sha256"), Value::String(hash)),
             (Value::keyword("libraries"), Value::Map(libraries)),
             (Value::keyword("edges"), edges(&self.graph.trace)?),
-        ]))
+        ]);
+        let artifacts = self.artifact_records(update)?;
+        if !artifacts.is_empty() {
+            record.insert(Value::keyword("artifacts"), Value::Map(artifacts));
+        }
+        Ok(record)
+    }
+
+    pub fn prefetch_artifacts(&self) -> Result<(), String> {
+        self.artifact_records(false).map(|_| ())
     }
 
     pub fn write_lock(&self, update: bool) -> Result<(), String> {
         let path = self.lock_path()?;
-        let source = edn::print(&Value::Map(self.snapshot()?)).map_err(|e| e.to_string())?;
+        let source = edn::print(&Value::Map(self.snapshot(update)?)).map_err(|e| e.to_string())?;
         let error = |e: io::Error| format!("{}: {e}", path.display());
         let mut tmp = tempfile::NamedTempFile::new_in(&self.project_root).map_err(error)?;
         writeln!(tmp, "{source}").map_err(error)?;
@@ -167,7 +176,10 @@ impl Basis {
         let source = fs::read_to_string(&path)
             .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
         let actual = parse(&source).map_err(|e| format!("corrupt {}: {e}", path.display()))?;
-        let expected = self.snapshot()?;
+        let expected = self.snapshot(false)?;
+        if expected.get(&Value::keyword("artifacts")) != actual.get(&Value::keyword("artifacts")) {
+            return Err("locked WIT or runtime artifacts changed".into());
+        }
         for key in ["version", "aliases", "basis-sha256", "libraries", "edges"] {
             let field = Value::keyword(key);
             let Some(value) = actual.get(&field) else {

@@ -152,7 +152,7 @@ impl Linker<'_> {
                         .ok_or_else(|| format!("unknown provider {provider}"))?,
                     &provider,
                 )?;
-                let path = local(&self.basis.project_root, options, &provider)?;
+                let path = self.basis.artifact_path(&provider, options, false)?;
                 let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
                 if let Some(previous) = self.plan.digests.get(&provider) {
                     if *previous != format!("{:x}", Sha256::digest(&bytes)) {

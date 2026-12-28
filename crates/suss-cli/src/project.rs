@@ -283,7 +283,18 @@ pub fn load_config(
     let project = Project::discover(Path::new("."), Some(path))?;
     let (basis, config, selected) = resolve(project, flags, build, world.is_none())?;
     let config = config.ok_or("missing project configuration")?;
-    let resolution = format!("{}:{selected:?}", resolution_key(&basis)?);
+    // A registry tag can select new WIT without changing deps.edn. Its path
+    // names the verified content, so include it in the build identity.
+    let contracts = config
+        .worlds
+        .keys()
+        .map(|world| config.wit_path(world).map(|path| (world, path)))
+        .collect::<Result<std::collections::BTreeMap<_, _>, _>>()
+        .map_err(|e| e.to_string())?;
+    let resolution = format!(
+        "{}:{selected:?}:{contracts:?}",
+        resolution_key(&basis)?
+    );
     // Without --world, a deps.edn project's outputs are its named builds.
     let mut builds = Vec::new();
     if world.is_none() {
@@ -374,7 +385,11 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         Project::Edn(path),
         Command::Deps(
             action @ (crate::args::DependencyAction::Wit(_)
-            | crate::args::DependencyAction::Compose(_)),
+            | crate::args::DependencyAction::Compose(_)
+            | crate::args::DependencyAction::Lock
+            | crate::args::DependencyAction::Update
+            | crate::args::DependencyAction::Verify
+            | crate::args::DependencyAction::Prefetch),
         ),
     ) = (&project, &*cmd)
     {
@@ -523,7 +538,7 @@ fn inspect(
         Wit(request) => request.run(basis)?,
         Compose(request) => request.run(basis)?,
         Prep => return Err("preparation requires explicit launch".into()),
-        Prefetch => (),
+        Prefetch => basis.prefetch_artifacts()?,
         Lock => basis.write_lock(false)?,
         Update => basis.write_lock(true)?,
         Verify => basis.verify_lock()?,
