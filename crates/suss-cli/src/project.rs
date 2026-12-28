@@ -151,10 +151,11 @@ pub(super) fn record_local_libraries(root: &Path, manifest: &Path, flags: &Globa
         let mut found = Vec::new();
         data.values().for_each(|value| collect(value, &base, &mut found));
         for library in found {
+            // Two links to one directory can be retargeted separately.
+            inputs::probe(&library);
             if !visited.insert(identity(&library)) {
                 continue;
             }
-            inputs::probe(&library);
             if library.is_file() {
                 inputs::tree(&library);
                 continue;
