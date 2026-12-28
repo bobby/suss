@@ -17,7 +17,9 @@ Global options come **before** the subcommand:
 | `--locked` | Require a matching `suss.lock.edn` |
 | `--offline` | Use only downloaded dependencies |
 | `-Sdeps EDN` | Add project data from a map or a file |
-| `-Srepro` | Ignore user configuration |
+| `-Srepro` | Ignore user configuration (`~/.suss/deps.edn`) |
+| `--clojure-user` | Also read `~/.clojure/deps.edn` |
+| `--allow-build` | Let `suss deps prep` and build tasks run project code |
 | `-Spath`, `-Stree`, `-Strace`, `-Sdescribe` | Show source paths, the dependency graph, how versions were chosen, or the whole configuration |
 | `--config FILE` | Select a project manifest |
 | `-h`, `--help` | Show CLI help |
@@ -48,7 +50,7 @@ suss -e '(count (reduce conj [] (range 10000)))' --fuel 100000000000
 
 ```sh
 # Project mode (reads deps.edn)
-suss compile [--build NAME | --world NAME] [--tree-shake] [--optimize]
+suss compile [--build NAME | --world :NAME] [--tree-shake] [--optimize] [--compile-fuel N]
 
 # Single-file WIT component
 suss compile app.sus -w api.wit --wit-world api -o app.wasm [--optimize]
@@ -75,13 +77,16 @@ Every mode except a project build also works without a manifest.
 | `--why-kept NS/VAR` | Print why a definition was kept, as JSON (repeatable) |
 | `--link-report` | Print the size and origin of everything kept, as JSON |
 
-Tree-shaking does not need Binaryen. See [Ship Less Code](projects.md#ship-less-code).
+The last three rows turn tree-shaking on. The reports go to standard error and cannot
+be combined with `--no-tree-shake`. Tree-shaking does not need Binaryen. See [Ship Less Code](projects.md#ship-less-code).
 
 ### Projects and Dependencies
 
 ```sh
 suss new TEMPLATE GROUP/NAME                     # app, lib, portable, component or browser
-suss deps list | check | outdated                # Inspect or validate dependencies
+suss deps list | check                           # Inspect or validate dependencies
+suss deps outdated                               # Compare Git libraries with their default branch
+suss --allow-build deps prep                     # Run the build steps libraries declare
 suss deps why LIB                                # Show what requires a library
 suss deps find NS                                # Show which library provides a namespace
 suss deps lock | update | verify                 # Manage suss.lock.edn
@@ -112,10 +117,15 @@ suss lint --tool clj-kondo|clojure-lsp|cljfmt FILE
 ```sh
 suss wit inspect PATH [--world WORLD]            # Show a world's functions and types
 suss wit bind PATH [--world WORLD] [--namespace NS] [-o FILE]
-suss compose APP.wasm --build NAME (--plan | -o OUTPUT.wasm)
-suss run --build NAME APP.wasm --invoke FUNCTION # Link the providers in memory and run
+suss wit complete --world NAME [PREFIX]          # List names for editor completion
+suss compose UNLINKED.wasm --build NAME (--plan | -o OUTPUT.wasm)
+suss run --build NAME UNLINKED.wasm --invoke FUNCTION
 suss repl --build NAME                           # Call the providers live (macOS and Linux)
 ```
+
+`suss compile --build NAME` already embeds the providers, so use plain `suss run` for
+its output. `compose` and `run --build` take a component that is not linked yet: one
+from another tool, or from a build of the same world without `:providers`.
 
 See [Use Components in Other Languages](projects.md#use-components-in-other-languages).
 
@@ -156,10 +166,13 @@ optimizes top-level core modules individually, leaves nested components
 intact and caches the result separately. It leaves the input file unchanged.
 This mode does not support `--http` or `--closed-world`.
 
+Browser packages with imports or async exports are optimized one module at a time.
+Add `--merge-sources` to combine the application's modules first.
+
 ### Project Validation, Diagnostics, Cache & Analysis
 
 ```sh
-suss check [--build NAME | --world NAME]         # Compile and validate without writing outputs
+suss check [--build NAME | --world :NAME]        # Compile and validate without writing outputs
 suss doctor                                      # Verify WASI 0.3.1 worlds & Binaryen availability
 suss cache info                                  # Show build cache path and size
 suss cache clean                                 # Clear the persistent build cache

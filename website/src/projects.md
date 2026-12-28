@@ -30,7 +30,9 @@ Each one has a shared `.cljc` source file and a `clojure.test` suite.
 
 Aliases work as they do in the Clojure CLI. Select them with `-A`, run
 `:main-opts` with `-M`, call a function with `-X`, or run a tool with `-T`.
-Use `-Srepro` to ignore user configuration.
+Use `-Srepro` to ignore user configuration, which Suss reads from
+`~/.suss/deps.edn`. Add `--clojure-user` to include `~/.clojure/deps.edn`.
+Tools installed by name with the Clojure CLI are not available.
 
 ```sh
 suss -A:test test --watch                    # Rerun affected tests after an edit
@@ -57,6 +59,9 @@ suss -Srepro deps lock                       # Write suss.lock.edn
 suss -Srepro -Stree                          # Show the graph
 suss -Srepro --offline --locked compile      # Build from the verified copies
 ```
+
+A lockfile records the selected aliases. To use `--locked` with `-A:test`, create
+the lock with `-A:test` too.
 
 **A library must have portable source.** Suss reads `.cljc`, `.cljs` and `.sus`
 files, picks `:suss` or `:default` reader branches, and never runs Java class
@@ -88,7 +93,7 @@ suss compile --build native
 suss compile                                 # Every named build
 ```
 
-Set `:suss/build` in the project or an alias to choose a default. For a
+Use `--build` in a project with named builds. Set `:suss/build` in the project or an alias to choose a default. For a
 browser build, continue with [Browser Packages](browser.md).
 
 ## Ship Less Code
@@ -102,10 +107,10 @@ suss compile --build native --tree-shake --why-kept demo.answer/answer
 ```
 
 The `component` template shrinks from 5.1 MB to 2.3 MB. Tree-shaking is opt-in for
-components while [the remaining work](https://github.com/bobby/suss/milestone/23)
-continues. Set `:tree-shake true` on a build to make it permanent. Use
+components. Asking `--why-kept` also turns it on. Set `:tree-shake true` on a build to make it permanent. Use
 `:keep-vars` and `:keep-namespaces` for code that is only looked up by name at
-run time. It works without Binaryen. To combine the two, add `--optimize`.
+run time. It works without Binaryen.
+Add `--optimize` to use both, except in components with WIT imports, resources or `-main`.
 
 ## Use Components in Other Languages
 
@@ -149,7 +154,7 @@ the same provider live. See the
 [C and Rust example](https://github.com/bobby/suss/tree/main/examples/interchange).
 
 Native builds with **async** imports or exports
-[cannot be linked to providers yet](https://github.com/bobby/suss/issues/921).
+[cannot use `:providers`, `:host-imports` or `:required-imports`](https://github.com/bobby/suss/issues/921).
 
 ## Edit with a Live Session
 
@@ -159,11 +164,23 @@ suss watch --build native --repl             # Rebuild on save
 suss nrepl                                   # Connect an editor
 ```
 
+`suss watch` updates the output file. In its REPL, require the namespace first, then
+reload it to see an edit: `(require 'demo.answer :reload)`.
+
 `suss nrepl` listens on the local machine only and writes `.nrepl-port`.
 Anyone who can reach that port can run code, so do not forward it. It has been
 tested with CIDER, Conjure and Calva. Features that need `cider-nrepl`, such as the
 debugger, are unavailable. See
 [client support](https://github.com/bobby/suss/blob/main/docs/runtime/compiled-repl.md#local-nrepl).
+
+## If a Build Runs Out of Fuel
+
+Compilation has a computation limit, so that a macro cannot run forever. Large
+projects can reach it and report `all fuel consumed`. Raise it for that command:
+
+```sh
+suss compile --build native --compile-fuel 100000000
+```
 
 ## Move from `deps.sus`
 

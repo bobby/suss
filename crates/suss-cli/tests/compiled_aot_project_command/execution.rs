@@ -295,7 +295,7 @@ fn compatibility_tracks_selected_sources_and_keeps_unused_diagnostics() {
         #?@(:clj [(:require-macros [jvm.macros])] :default [(:require-macros [tools :refer [twice]])]))
         #?(:cljs (js/alert "inactive"))
         (defn host-only [] #?(:clj 10 :cljs 11))
-        (defn unused [] 9)
+        (defn unused [] ::kind)
         (use-fixtures :once (fn [run] (is true) (run)))
         (deftest result (is (= 42 (twice #?(:default i/value :suss 0)))))"#;
     let run = |valid: bool| {

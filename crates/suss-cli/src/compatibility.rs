@@ -4,7 +4,7 @@ use serde_json::json;
 use std::collections::BTreeSet;
 use suss_compile::{
     build_cache::inputs,
-    portable_analyze::{Emit, analyze, analyze_located},
+    portable_analyze::{Emit, analyze_located},
 };
 use suss_deps::Basis;
 use suss_reader::edn::{self, Value};
@@ -95,13 +95,11 @@ impl Request {
             report["source"] = json!(source);
             report[stage] = json!("passed");
             stage = "reading";
-            analyze(
-                None,
-                Some(&self.name),
-                &paths,
-                Emit::Forms,
-                self.compile_fuel.or(self.fuel),
-            )?;
+            // Only read here. Turning forms into data rejects `::name`, whose
+            // namespace is unknown until analysis.
+            let text = suss_compile::portable::memory::read_source(&selected_path)
+                .map_err(|e| e.to_string())?;
+            suss_compile::portable::memory::read_forms(&text, None).map_err(|e| e.to_string())?;
             report[stage] = json!("passed");
             stage = "analysis";
             let (doc, observations) = inputs::record(|| {
@@ -116,8 +114,6 @@ impl Request {
             });
             let mut namespaces = BTreeSet::from([self.name.clone()]);
             let mut files = vec![];
-            let text = suss_compile::portable::memory::read_source(&selected_path)
-                .map_err(|e| e.to_string())?;
             let mut warnings = missing_bodies(&text, &source)?;
             for (path, digest) in observations.files {
                 if !matches!(

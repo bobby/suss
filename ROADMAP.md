@@ -95,8 +95,8 @@ canonical manifest, resolved natively with tools.deps semantics, and `deps.sus`
 builds keep working. WIT packages are contracts and WebAssembly components are
 runtime dependencies in any language. Editors, tests and watching use the same
 resolved project. M21 then ships only the code a selected program needs, across
-application, library, core and generated binding code. It consumes the inputs
-M20 resolves and can proceed alongside it. M18–M21 don't wait for the launch in
+application, library, core and generated binding code. It builds on the inputs
+M20 resolves. M18–M21 don't wait for the launch in
 M17.
 
 ## Work packages

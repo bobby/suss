@@ -238,7 +238,7 @@ fn compile_project_typed_with_compile_fuel(
             let mut names = config.worlds.keys().cloned().collect::<Vec<_>>();
             names.sort();
             CompileError::Config(format!(
-                "World '{name}' not found in deps.sus. Available: {names:?}"
+                "World '{name}' not found in the project. Available: {names:?}"
             ))
         })?;
         BTreeMap::from([(name.to_owned(), world)])

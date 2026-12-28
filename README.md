@@ -115,7 +115,7 @@ For a deeper multi-component walkthrough (persistent REPL + Rust-hosted WIT pric
 Live milestone and issue state is tracked on [GitHub Milestones](https://github.com/bobby/suss/milestones):
 
 - **Available today:** the WasmGC compiler and runtime, persistent compiled REPL, Clojure 1.12 numbers and portable core, WIT interop (sync and async, verified with Rust and Wasmtime), WASI 0.3.1 components, browser packages, [channels and go blocks](docs/runtime/csp.md), and `deps.edn` projects with dependencies, tests and editor support.
-- **Opt-in:** `--tree-shake` removes unused code from components, and `--optimize` runs Binaryen. Making tree-shaking the default is [still in progress](https://github.com/bobby/suss/milestone/23).
+- **Opt-in:** `--tree-shake` removes unused code from components, and `--optimize` runs Binaryen.
 - **Not available:** Java and JavaScript interop. Libraries need portable source. See the [known limitations](website/src/compatibility.md#current-limitations).
 
 ## Community

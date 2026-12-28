@@ -13,8 +13,8 @@ suss dev --build app
 
 Open the printed address and call the exports, for example `(answer)`. Saving a
 source file rebuilds the package and swaps the running instance. For deployment,
-run `suss compile` and serve `index.html` with the whole `dist` directory over
-HTTPS. The page uses the generated module:
+delete `dist`, run `suss compile`, and serve `index.html` with the whole `dist`
+directory over HTTPS. Rebuilding leaves old files in `dist`. The page uses the generated module:
 
 ```js
 import { initialize } from "./dist/index.js";
@@ -31,9 +31,10 @@ JavaScript `BigInt`, and an async WIT function returns a Promise.
 
 A package has no access to the page by default. Its WIT world lists what it
 imports, and your JavaScript passes those functions to `initialize`. Suss
-includes typed interfaces for DOM elements, events, fetch requests, timers and
-the console. See the
-[host capabilities](https://github.com/bobby/suss/blob/main/docs/runtime/browser.md#browser-host-capabilities).
+provides a host for DOM text, events, GET requests, timers and the console. To
+use it, copy [`browser.wit`](https://github.com/bobby/suss/blob/main/runtime/browser/browser.wit)
+into your `wit/deps` directory and follow the
+[host capabilities guide](https://github.com/bobby/suss/blob/main/docs/runtime/browser.md#browser-host-capabilities).
 
 A named build can list its expected imports with `:host-imports`. The compiler
 then rejects any others. Browser builds cannot embed `:providers`.
