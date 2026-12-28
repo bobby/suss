@@ -125,10 +125,13 @@ impl Selection {
         };
         let numeric = |jar: &crate::maven::Source| {
             let version = jar.version.as_ref()?;
-            version
-                .split('.')
-                .map(|part| part.parse::<u64>().ok())
-                .collect::<Option<Vec<_>>>()
+            let parts = version.split('.').map(|part| part.parse::<u64>().ok());
+            let mut parts = parts.collect::<Option<Vec<_>>>()?;
+            // Maven orders 1.0 and 1.0.0 as the same release.
+            while parts.last() == Some(&0) {
+                parts.pop();
+            }
+            Some(parts)
         };
         match (numeric(a), numeric(b)) {
             (Some(a), Some(b)) => Ok(Some(a > b)),

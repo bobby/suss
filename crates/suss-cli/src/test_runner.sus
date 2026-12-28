@@ -14,19 +14,35 @@
                  (let [id (test-name v)]
                    (if seed [(hash [seed id]) id] [0 id])))
         cases (atom [])
+        ;; Indexes of running tests, innermost last. A test can call another.
+        active (atom [])
+        current (atom nil)
+        open-case (fn [id]
+                    (swap! cases conj [id 0 []])
+                    (swap! active conj (dec (count @cases))))
+        ;; Assertions outside every test, such as those in a :once fixture.
+        case-index (fn []
+                     (when (empty? @active)
+                       (open-case (str @current "/(fixtures)")))
+                     (peek @active))
+        problem (fn [kind event]
+                  (let [details (try (pr-str (select-keys event [:message :expected :actual]))
+                                     (catch :default _ "Unprintable assertion"))]
+                    (swap! cases update-in [(case-index) 2] conj [kind details])))
         record-report (fn [event]
                         (let [kind (:type event)]
                           (cond
-                            (= kind :begin-test-var)
-                            (swap! cases conj [(test-name (:var event)) 0 []])
-                            (= kind :pass)
-                            (swap! cases update-in [(dec (count @cases)) 1] inc)
-                            (or (= kind :fail) (= kind :error))
-                            (let [details (try (pr-str (select-keys event [:message :expected :actual]))
-                                               (catch :default _ "Unprintable assertion"))]
-                              (swap! cases update-in [(dec (count @cases)) 2] conj [(name kind) details])))))]
+                            (= kind :begin-test-var) (open-case (test-name (:var event)))
+                            (= kind :end-test-var) (swap! active pop)
+                            (= kind :pass) (swap! cases update-in [(case-index) 1] inc)
+                            (or (= kind :fail) (= kind :error)) (problem (name kind) event))))]
     (let [output (with-out-str
                    (binding [t/report record-report]
                      (doseq [n namespaces]
-                       (t/test-vars (sort-by key-fn (filter selected? (vals (ns-interns n))))))))]
+                       (reset! active [])
+                       (reset! current n)
+                       (try
+                         (t/test-vars (sort-by key-fn (filter selected? (vals (ns-interns n)))))
+                         (catch :default e
+                           (problem "error" {:message "Uncaught exception outside a test" :actual e}))))))]
       [@cases output])))

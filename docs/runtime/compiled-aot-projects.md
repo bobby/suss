@@ -136,7 +136,10 @@ The order is lexical by namespace and qualified Var unless a seed selects
 a repeatable order within each namespace. The compiled `clojure.test/test-vars`
 runs fixtures and assertions. The runner bypasses custom `test-ns-hook`
 dispatch. Status 0 means all selected tests passed, 1 signals failures or
-errors and 2 indicates an empty selection. JUnit counts affected test
+errors and 2 indicates an empty selection. A namespace that cannot load is
+reported as `NAMESPACE/(namespace)`, and an assertion or exception in a
+`:once` fixture as `NAMESPACE/(fixtures)`. The remaining namespaces still
+run and appear in the reports. JUnit counts affected test
 cases. The console counts individual failed assertions and errors.
 Fixture and test output appears on the console and in JUnit `system-out`.
 
@@ -182,44 +185,6 @@ suss basis --resource templates/index.html
 Resource inspection returns the first matching file under the ordered
 roots and conveys no guest filesystem grant. Directory libraries using
 `:deps/manifest :deps` are supported. Library preparation is explicit.
-
-### Source-bearing JARs
-
-```clojure
-{:deps {org.clojure/math.combinatorics {:mvn/version "0.3.0"}
-        lambdaisland/ansi {:mvn/version "0.2.37"}}}
-```
-
-The resolver reads release POMs and JARs from Central and Clojars.
-Add an HTTPS repository with `:mvn/repos {"company" {:url "https://repo.example/releases"}}`.
-A `file://` URL can supply a local repository. Set `SUSS_MVN_NETRC` to
-a private netrc file for curl credentials. Keep credentials out of EDN.
-Artifacts require a SHA-256 or SHA-1 sidecar. Commit the SHA-256 lock
-after reviewing a first download. Use `-P` to populate the cache and
-`--offline --locked` to reproduce the selection. Keep the project lock
-and cache separate from the JVM's local repository.
-
-Direct dependencies win. For transitive conflicts the resolver compares
-numeric release segments. Pin an override for competing qualifiers.
-The supported POM subset includes parent coordinates, property references,
-managed versions, compile and runtime scopes and explicit exclusions.
-Optional, test and provided dependencies do not enter the graph. Dependency
-profiles, imported BOMs, version ranges, snapshots and classifiers are
-unsupported. No plugin or lifecycle runs.
-
-A local JAR uses `:local/root "vendor/lib.jar"` and can have a sibling
-`lib.pom`. A local directory with `:deps/manifest :pom` uses its
-`pom.xml` source and resource paths. Only Suss, CLJS and CLJC source can
-compile. Archives without portable source are rejected. Class files are
-excluded. To distribute a library, include source namespaces and resources
-at the archive root, include its license and publish the POM and release
-artifact using the [Clojars publication instructions](https://github.com/clojars/clojars-web/wiki/Pushing).
-
-`-Strace` records Maven requests for `org.clojure/clojure` and
-`org.clojure/clojurescript` as `platform-provided`. The requested versions
-are informational. They cannot replace the bootstrap, enable a host branch,
-install a JVM or grant access to JavaScript. Check application compatibility
-with `suss compatibility -n NAMESPACE`.
 
 ### Pinned Git source libraries
 
@@ -283,25 +248,37 @@ No JVM is used and class files are never read or executed.
  :mvn/repos {"internal" {:url "https://maven.example.com/releases"}}}
 ```
 
+Repositories need HTTPS or a `file://` URL. Suss asks Central and Clojars
+first, then the others by name, so an added repository cannot replace a
+public artifact. Redefine `"central"` or `"clojars"` to use a mirror. Each
+artifact needs a SHA-256 or SHA-1 sidecar. For a private repository, set
+`SUSS_MVN_NETRC` to a netrc file and keep credentials out of EDN.
+
 A JAR must contain `.cljc`, `.cljs` or `.sus` sources. These files and other
 resources are extracted under `SUSS_GIT_DIR`, or `~/.suss/git`, and verified on
-reuse. The lock, `--offline` and `--locked` rules match Git libraries. For a
-private repository, set `SUSS_MVN_NETRC` to a netrc file. Local JARs work through
-`:local/root`, and `:deps/manifest :pom` reads a local `pom.xml`.
+reuse. The lock, `--offline` and `--locked` rules match Git libraries. Local
+JARs work through `:local/root` and can have a sibling `lib.pom`. A local
+directory with `:deps/manifest :pom` uses the source and resource directories
+of its `pom.xml`, plus `src/main/clojure`.
 
-Suss follows compile and runtime dependencies, parents, properties, managed
-versions and exclusions. The highest numeric release wins and top-level
-coordinates take precedence, as in tools.deps. Test, provided and optional
-dependencies are skipped. These fail with an error:
+Suss follows compile and runtime dependencies, parents, properties and managed
+versions, scopes and exclusions. A child POM's declarations and properties
+replace those of its parent. Top-level coordinates take precedence, then the
+highest numeric release. Test, provided and optional dependencies are skipped.
+These fail with an error:
 
 - snapshots, `RELEASE`, `LATEST` and version ranges
 - classifiers and dependency types other than `jar`
-- dependency profiles, wildcard exclusions and filtered resources
+- dependency profiles, imported BOMs, wildcard exclusions and, in a local
+  `pom.xml`, filtered resources
 - conflicts between versions with qualifiers, such as `1.0-beta1`. Add an
   `:override-deps` entry.
+- a dependency JAR without portable source, even if only JVM code needs it.
+  Exclude it with `:exclusions`.
 
-Requests for `org.clojure/clojure` and `org.clojure/clojurescript` are
-`platform-provided`. They never replace the bootstrap.
+Requests for `org.clojure/clojure` and `org.clojure/clojurescript` appear in
+`-Strace` as `platform-provided`. They never replace the bootstrap, enable a
+host branch or install a JVM.
 
 Resolving a library does not make it portable. Many libraries supply only
 `:clj` and `:cljs` branches, so their functions have no Suss implementation.
@@ -689,8 +666,10 @@ whose implementation must compile independently on Suss.
 
 For a browser entry, define the WIT world and explicit exports in the
 adjacent `:suss/worlds` first. Pass its name with `--world` to import a
-single namespace entry and output directory. Review the output path
-before compilation. JavaScript files, npm packages, Closure options and
+single namespace entry and output directory. A shadow-cljs build needs one
+module with an `:init-fn` or a single entry in `:entries`. Suss does not
+call the `:init-fn`, so export it and call it from the page. Review the
+output path before compilation. JavaScript files, npm packages, Closure options and
 foreign scripts have no implied WebAssembly equivalents. See the
 [ClojureScript compiler options](https://clojurescript.org/reference/compiler-options)
 and [foreign dependency format](https://clojurescript.org/reference/packaging-foreign-deps).
