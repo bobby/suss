@@ -75,15 +75,23 @@ fn cached(
         hash
     };
     let target = root.join(format!("{}.{extension}", checked(&expected)?));
-    let lock = fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(target.with_extension(format!("{extension}.lock")))
-        .map_err(io)?;
-    lock.lock().map_err(io)?;
+    let at = |e: std::io::Error| format!("OCI cache {}: {e}", target.display());
+    // Entries are published by an atomic rename. Read one without the lock so
+    // a read-only cache works offline.
+    let lock = if target.is_file() {
+        None
+    } else {
+        let lock = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(target.with_extension(format!("{extension}.lock")))
+            .map_err(at)?;
+        lock.lock().map_err(at)?;
+        Some(lock)
+    };
     let data = match target.symlink_metadata() {
-        Ok(meta) if meta.is_file() => fs::read(&target).map_err(io)?,
+        Ok(meta) if meta.is_file() => fs::read(&target).map_err(at)?,
         Ok(_) => return Err("unexpected OCI cache entry type".into()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             if cache.offline {
@@ -101,10 +109,14 @@ fn cached(
             tmp.persist_noclobber(&target).map_err(|e| io(e.error))?;
             data
         }
-        Err(e) => return Err(io(e)),
+        Err(e) => return Err(at(e)),
     };
+    drop(lock);
     if digest(&data) != expected {
-        return Err(format!("corrupt OCI {kind} cache entry {expected}"));
+        return Err(format!(
+            "corrupt OCI {kind} cache entry {expected}, delete {} to fetch it again",
+            target.display()
+        ));
     }
     Ok((target, expected, data))
 }
@@ -210,7 +222,11 @@ impl Basis {
                 && field(coord, "oci/digest")?.is_none()
                 && lock.try_exists().map_err(io)?
             {
-                let data = parse(&fs::read_to_string(lock).map_err(io)?)?;
+                let at = |e: String| format!("{}: {e}", lock.display());
+                let data = fs::read_to_string(&lock)
+                    .map_err(io)
+                    .and_then(|text| parse(&text))
+                    .map_err(at)?;
                 let entry = data
                     .get(&kw("artifacts"))
                     .and_then(|v| map(v, "artifacts").ok())

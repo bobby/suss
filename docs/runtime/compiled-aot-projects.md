@@ -225,7 +225,8 @@ with `suss compatibility -n NAMESPACE`.
 
 Use system Git and a full 40-digit commit ID. A tag may accompany an
 abbreviated SHA (at least four digits). Suss checks the tag's commit against
-the SHA. The legacy keys `:sha` and `:tag` are accepted.
+the SHA. If a tag moves and a project adopts it, the shared cache follows the
+new tag, so other projects pinned to the old one need a full SHA. The legacy keys `:sha` and `:tag` are accepted.
 
 ```clojure
 {:paths ["src"]
@@ -260,7 +261,9 @@ roots and source directories of a Git library must stay in its checkout.
 
 Two transitive revisions of a library must belong to the same repository
 and ancestry chain. The descendant wins and Suss recomputes the reachable
-graph. Choose a direct pin or an override for divergent revisions.
+graph. Choose a direct pin or an override for divergent revisions. Suss keeps
+a dependency while any selected path requests it without an exclusion, even
+in override graphs where tools.deps drops it.
 
 Use `-Spath` for ordered paths, `-Stree` for dependencies, `-Strace` for
 selection decisions and `-Sdescribe` for the basis. `suss deps list` prints
@@ -287,7 +290,9 @@ dependencies include all files in their declared roots except Git metadata.
 Keep build outputs outside these roots. Locking rejects a local root that
 contains the consuming project lockfile. Narrow the library’s `:paths` to
 exclude it. `-Strace` includes the requested commit for resolved Git edges,
-including superseded pins. Missing roots, nested symlinks and
+including superseded pins, with its URL and tag. `deps list`,
+`deps why` and `-Stree` also print the URL, tag and `:deps/root` of each
+selected Git library. Missing roots, nested symlinks and
 special files prevent locking. Application sources can change independently.
 
 `deps lock` creates the file or verifies an existing one. After reviewing
@@ -473,6 +478,25 @@ Runtime initializers. A completed suite reports compilation and execution
 separately from assertion outcomes. A session failure before results leaves
 both stages unknown. An empty selection, a failed stage or failing tests
 produce a nonzero exit.
+
+When analysis fails, `problem` identifies the failing source. It gives the
+library, revision, path, line, column, form and a suggested alternative. Its
+`kind` is one of these.
+
+| Kind | Cause |
+| --- | --- |
+| `java-interop`, `java-import` | An active form uses a Java class |
+| `javascript-api`, `npm-module` | An active form uses a JavaScript global or module |
+| `jvm-only-macro`, `jvm-only-namespace` | The namespace exists only as a `.clj` file, given in `jvmSource` |
+| `missing-namespace` | No source root contains the namespace |
+| `unresolved-name` | A name has no definition for `:suss` or `:default` |
+| `unsupported-form` | Any other analysis error |
+
+The kind is inferred from the name and only selects the suggestion. An
+undefined portable type with a capitalized name is also reported as
+`java-interop`. A method call such as `(.getTime x)`
+has no static receiver, so analysis accepts it and running the tests finds
+the missing method.
 
 ### Named project builds
 
