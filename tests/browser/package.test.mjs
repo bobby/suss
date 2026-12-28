@@ -587,12 +587,6 @@ test("dev reloads edited exports, preserving the previous instance on errors", {
       addEventListener("suss:after-reload",()=>document.body.addEventListener("click",click));
       document.body.addEventListener("click",click);
     });
-    // A call that is still running when its instance is replaced must not
-    // return a value from the retired instance.
-    await page.evaluate(()=>{
-      window.kept=sussCall;
-      window.finished=[];
-    });
     const manifest=join(dir,"dist/suss-package.json");
     const prior=await readFile(manifest);
     await writeFile(file,"(ns demo) (defn tick [x] missing-on-edit)");

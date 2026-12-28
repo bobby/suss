@@ -288,9 +288,17 @@ Use `suss -Srepro watch --build app` with a named `:suss/builds` entry in
 `deps.edn`. Add `--repl` for a persistent terminal session. The watcher polls
 the selected compiler's observed files and lookup probes, project layers,
 contract and provider inputs every 750 ms. It retains the compiled component
-in memory. A provider edit can relink it without compiling the application.
-Source, macro, WIT and entrypoint changes can require recompilation. Errors
-leave the previous successful build available. Keep output and cache
+in memory. Each rebuild reports whether it compiled, reused or linked the
+application:
+
+| Edit | Result |
+| --- | --- |
+| provider component | reuse the compiled application, link again |
+| source, macro, WIT, entry function or export | compile and link |
+| another build's source, the output or an unrelated file | nothing |
+
+A build that fails to compile or link, or whose input is removed, leaves the
+previous output in place. The watcher waits for the missing file too. Keep output and cache
 directories separate from input trees. Restart to select another build,
 change CLI options or pick up new environment variables. Terminal sessions
 keep their own definitions. Explicitly reload code there, and restart the
