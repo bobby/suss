@@ -212,3 +212,40 @@ above:
 | CIDER 2.0.1 | connect, load buffer, eval, output, errors, completion, `cider-find-var`, interrupt | eldoc, test runner, debugger and inspector, which need cider-nrepl |
 | Conjure (f01c944, Neovim 0.13.0) | connect, eval buffer and form, completion, `K` documentation, go to definition, interrupt | operations provided by cider-nrepl, such as its test runner and debugger |
 | Calva 2.0.598 (Generic connect sequence) | connect, load file, eval, output, errors, hover, completion, go to definition | interrupt, which first evaluates in the busy session and also hangs on nREPL 1.3.1 |
+
+## Live component imports
+
+On Unix, `suss repl --build c` selects the named provider graph.
+`suss nrepl --build c` does the same for every editor session. For a
+test invocation select `suss -A:test test --build c`. The build must name
+a WIT world, a generated bindings namespace and explicit providers. In
+the interchange example, require demo.host and call
+`(demo.host/step 41)`. Component installation is confined to Runtime.
+Resolution and inspection never instantiate providers.
+
+Imports share the instances specified by the composition plan. The first
+call creates the graph. Reloading a namespace retains the instance.
+Reset creates a new Runtime identity and the next call creates fresh
+provider state. Tests get their own graph. Restart to pick up provider
+file, wiring or WIT changes. Live test mode rejects watch. Providers can
+pass resources to each other. Reset discards them without running their
+destructors.
+
+An error names the binding, provider, export and component digest.
+Arguments of the wrong type or range throw before the call and can be
+caught, as in a packaged component. A provider trap ends the evaluation
+and cannot be caught. After a trap, exhausted fuel or an interrupt the
+graph stays stopped until reset. In nREPL, clone a new session instead. If the graph fails to start, the next
+call tries again.
+Ctrl-C and an nREPL interrupt end a provider call in progress.
+
+The live adapter supports synchronous top-level functions of up to
+16 s32, u32 or s64 parameters with one such result. Each call and
+instantiation has a separate Wasmtime fuel ceiling (10 million unless
+overridden with --fuel). One memory can hold 64 MiB, and all memories and
+tables of the graph 256 MiB together. It grants no
+host imports. Use the packaged component path for interfaces, resources,
+async operations or explicit host grants. For example, a provider that
+declares `:host-imports ["wasi:cli/environment@0.2.6"]` sees no variables
+under `suss run --build app` until `--env NAME` grants one. Browser targets
+reject live sessions and `:providers`. Pass those imports to `initialize`.

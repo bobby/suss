@@ -26,7 +26,7 @@ fn run_grants_must_be_explicit_and_precede_guest_arguments() {
 
 fn budgets(args: &[&str]) -> (Option<u64>, Option<u64>) {
     match parse_command(lexopt::Parser::from_args(args.iter().copied())).unwrap() {
-        Command::Repl { fuel, compile_fuel } => (fuel, compile_fuel),
+        Command::Repl { fuel, compile_fuel, .. } => (fuel, compile_fuel),
         command => panic!("expected REPL, got {command:?}"),
     }
 }

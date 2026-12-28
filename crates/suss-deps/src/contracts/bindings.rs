@@ -315,7 +315,7 @@ impl Basis {
         Ok(found.into_values().collect())
     }
 
-    fn world_declarations(
+    pub(super) fn world_declarations(
         &self,
         opts: &Manifest,
         namespace: &str,

@@ -4,6 +4,7 @@ mod bencode;
 mod locate;
 mod operations;
 
+use crate::live::Graph;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, VecDeque},
@@ -50,7 +51,17 @@ fn shutdown_signals() -> io::Result<()> {
     Ok(())
 }
 
-pub fn serve(basis: Basis, port: u16) -> io::Result<()> {
+/// The selected project and its optional live provider graph.
+struct Project {
+    basis: Basis,
+    graph: Option<Arc<Graph>>,
+}
+
+pub fn serve(basis: Basis, port: u16, build: Option<String>) -> io::Result<()> {
+    let graph = build
+        .map(|name| Graph::resolve(&basis, &name).map(Arc::new))
+        .transpose()
+        .map_err(io::Error::other)?;
     let listener = TcpListener::bind(("127.0.0.1", port))?;
     listener.set_nonblocking(true)?;
     let address = listener.local_addr()?;
@@ -68,7 +79,7 @@ pub fn serve(basis: Basis, port: u16) -> io::Result<()> {
     let marker = PortFile(path, address.port().to_string());
     file.write_all(marker.1.as_bytes())?;
     drop(file);
-    let basis = Arc::new(basis);
+    let project = Arc::new(Project { basis, graph });
     println!(
         "nREPL server started on port {} on host 127.0.0.1 - nrepl://{address}",
         address.port()
@@ -81,9 +92,9 @@ pub fn serve(basis: Basis, port: u16) -> io::Result<()> {
                 if connections.len() >= 8 {
                     continue;
                 }
-                let basis = basis.clone();
+                let project = project.clone();
                 connections.push(thread::spawn(move || {
-                    let _ = connection(socket, basis);
+                    let _ = connection(socket, project);
                 }));
             }
             Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
@@ -222,7 +233,7 @@ impl Worker {
         sent
     }
 
-    fn start(basis: Arc<Basis>) -> Self {
+    fn start(project: Arc<Project>) -> Self {
         // Editors queue several requests while a new session starts.
         let (tx, rx) = mpsc::sync_channel::<(u64, Reply, Value)>(64);
         let worker = Self {
@@ -239,7 +250,7 @@ impl Worker {
                     break;
                 }
                 if session.is_none() {
-                    match operations::Session::new(&basis) {
+                    match operations::Session::new(&project) {
                         Ok(new) => session = Some(new),
                         Err(error) => {
                             let _ = reply.done(json!({"err":error,"status":["error","done"]}));
@@ -270,7 +281,7 @@ impl Worker {
                     guard.waiting.pop_front();
                     guard.running = Some(session.running(reply.id.clone()));
                 }
-                let result = session.apply(&basis, &reply, &msg, &active);
+                let result = session.apply(&project, &reply, &msg, &active);
                 let running = active.lock().unwrap().running.take().unwrap();
                 running.handles.iter().for_each(InterruptHandle::clear);
                 let data = if running.interrupted {
@@ -287,7 +298,7 @@ impl Worker {
     }
 }
 
-fn connection(socket: TcpStream, basis: Arc<Basis>) -> io::Result<()> {
+fn connection(socket: TcpStream, project: Arc<Project>) -> io::Result<()> {
     // BSD and macOS sockets inherit the listener's nonblocking mode.
     socket.set_nonblocking(false)?;
     socket.set_write_timeout(Some(Duration::from_secs(10)))?;
@@ -316,7 +327,7 @@ fn connection(socket: TcpStream, basis: Arc<Basis>) -> io::Result<()> {
                 // Conjure derives a display name from a UUID session id.
                 let next = NEXT.fetch_add(1, Ordering::Relaxed);
                 let id = format!("{:08x}-0000-4000-8000-{next:012x}", std::process::id());
-                sessions.insert(id.clone(), Worker::start(basis.clone()));
+                sessions.insert(id.clone(), Worker::start(project.clone()));
                 json!({"new-session":id})
             }
             "clone" => json!({"status":["error","session-limit","done"]}),
@@ -333,7 +344,7 @@ fn connection(socket: TcpStream, basis: Arc<Basis>) -> io::Result<()> {
             op if operations::OPS.contains(&op) => {
                 let worker = sessions
                     .entry(name)
-                    .or_insert_with(|| Worker::start(basis.clone()));
+                    .or_insert_with(|| Worker::start(project.clone()));
                 if worker.send(reply.clone(), msg) {
                     continue;
                 }
@@ -387,7 +398,7 @@ mod tests {
                 }
             };
             // The first request must not need to be waiting already.
-            connection(socket, Arc::new(basis))
+            connection(socket, Arc::new(Project { basis, graph: None }))
         });
         thread::sleep(Duration::from_millis(200));
         let mut input = BufReader::new(socket.try_clone().unwrap());
@@ -520,6 +531,7 @@ mod tests {
                 &[dir.path().into()],
                 "endless",
                 Some(u64::MAX / 4),
+                None,
                 None,
                 Some(&|handles| {
                     let ready = worker.active.lock().unwrap().attach(handles);

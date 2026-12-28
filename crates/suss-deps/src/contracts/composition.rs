@@ -253,6 +253,17 @@ impl Basis {
                 ));
             }
         }
+        self.link(&name, opts, application, requirements)
+    }
+
+    fn link(
+        &self,
+        name: &str,
+        opts: &Manifest,
+        application: Vec<u8>,
+        requirements: Requirements,
+    ) -> Result<(Plan, Vec<u8>), String> {
+        let public = requirements.exports.clone();
         let mut components = declarations(&self.data, "suss/components")?;
         components.extend(declarations(&self.args, "suss/components")?);
         let mut linker = Linker {
@@ -292,6 +303,8 @@ impl Basis {
     }
 }
 
+mod session;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -310,7 +323,7 @@ mod tests {
         ))
         .unwrap()
     }
-    fn provider(value: u32) -> Vec<u8> {
+    pub(super) fn provider(value: u32) -> Vec<u8> {
         wat::parse_str(format!(
             r#"(component
           (core module $m (func (export "f") (result i32) i32.const {value}))

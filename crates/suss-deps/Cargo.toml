@@ -11,6 +11,7 @@ serde_json = "1"
 wit-parser.workspace = true
 wit-component.workspace = true
 wasmparser.workspace = true
+wasm-encoder.workspace = true
 wasm-compose = "=0.258.0"
 
 sha2 = "=0.10.9"

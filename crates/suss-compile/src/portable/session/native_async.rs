@@ -12,6 +12,37 @@ pub struct NativeRequestId {
     pub session_identity: u64,
     pub generation: u64,
 }
+/// Arguments that are not longs arrive as `None`.
+type ScalarCallback = Arc<dyn Fn(u64, &[Option<i64>]) -> wasmtime::Result<i64> + Send + Sync>;
+
+/// A scalar import refused its arguments before the call. Suss code can catch
+/// it, as it can the packaged component's boundary error.
+#[derive(Debug, thiserror::Error)]
+#[error("{0}")]
+pub struct InvalidArguments(pub String);
+
+fn throw_message(
+    caller: &mut Caller<'_, ()>,
+    runtime: Instance,
+    message: &str,
+) -> wasmtime::Result<()> {
+    let units: Vec<_> = message.encode_utf16().collect();
+    let mut value = [Val::null_any_ref()];
+    let new = runtime.get_func(&mut *caller, "string-new").unwrap();
+    new.call(&mut *caller, &[Val::I32(i32::try_from(units.len())?)], &mut value)?;
+    let array = value[0].unwrap_anyref().unwrap().as_array(&*caller)?.unwrap();
+    for (index, unit) in units.into_iter().enumerate() {
+        array.set(&mut *caller, index as u32, Val::I32(i32::from(unit)))?;
+    }
+    let new = runtime.get_func(&mut *caller, "language-error-new").unwrap();
+    let mut error = [Val::null_any_ref()];
+    new.call(&mut *caller, &value, &mut error)?;
+    let tag = runtime.get_tag(&mut *caller, "language-exception").unwrap();
+    let ty = wasmtime::ExnType::new(caller.engine(), tag.ty(&*caller).ty().params())?;
+    let allocator = wasmtime::ExnRefPre::new(&mut *caller, ty);
+    let exception = wasmtime::ExnRef::new(&mut *caller, &allocator, &tag, &error)?;
+    caller.as_context_mut().throw(exception)
+}
 struct Cancellation {
     requested: AtomicBool,
     hook: Mutex<Option<Box<dyn FnOnce() + Send + 'static>>>,
@@ -114,6 +145,7 @@ pub(super) struct FactoryProfile {
     symbol: suss_reader::Symbol,
     arity: usize,
     queue: NativeRequestQueue,
+    scalar: Option<ScalarCallback>,
 }
 fn host_value(
     caller: &mut Caller<'_, ()>,
@@ -147,12 +179,24 @@ impl SessionHost<'_> {
         let profile = FactoryProfile {
             symbol,
             arity,
+            scalar: None,
             queue: NativeRequestQueue::new(),
         };
         let queue = profile.queue.clone();
         self.install_native_profile(profile)?;
         Ok(queue)
     }
+    /// Synchronous Runtime-only ABI. The generation identity separates
+    /// provider instances across Store replacements. An interrupt trap from
+    /// the callback ends the operation as an interrupt.
+    pub fn install_scalar_import(&mut self, symbol:suss_reader::Symbol, arity:usize,
+        call: impl Fn(u64, &[Option<i64>]) -> wasmtime::Result<i64> + Send + Sync + 'static
+    ) -> Result<(),SessionError> {
+        self.install_native_profile(FactoryProfile {
+            symbol, arity, queue:NativeRequestQueue::new(), scalar:Some(Arc::new(call)),
+        })
+    }
+
     pub(super) fn install_native_profile(
         &mut self,
         profile: FactoryProfile,
@@ -230,6 +274,8 @@ impl SessionHost<'_> {
         let identity = self.identity;
         let handles = self.handles.clone();
         let arity = profile.arity;
+        let scalar = profile.scalar.clone();
+        let runtime = self.runtime;
         let factory = Func::try_new(
             &mut self.store,
             invoke_type.clone(),
@@ -243,6 +289,32 @@ impl SessionHost<'_> {
                     })?;
                 if array.len(&caller)? as usize != arity {
                     return Err(wasmtime::Error::msg("Native factory arity mismatch"));
+                }
+                if let Some(call) = &scalar {
+                    let test = runtime.get_func(&mut caller, "long-test").unwrap();
+                    let unbox = runtime.get_func(&mut caller, "long-unbox").unwrap();
+                    let mut args = Vec::with_capacity(arity);
+                    for i in 0..arity {
+                        let value = array.get(&mut caller, i as u32)?;
+                        let mut long = [Val::I32(0)];
+                        test.call(&mut caller, &[value.clone()], &mut long)?;
+                        if long[0].unwrap_i32() == 0 {
+                            args.push(None);
+                            continue;
+                        }
+                        let mut raw = [Val::I64(0)];
+                        unbox.call(&mut caller, &[value], &mut raw)?;
+                        args.push(Some(raw[0].unwrap_i64()));
+                    }
+                    let result = match call(identity, &args) {
+                        Ok(result) => result,
+                        Err(error) => match error.downcast_ref::<InvalidArguments>() {
+                            Some(invalid) => return throw_message(&mut caller, runtime, &invalid.0),
+                            None => return Err(error),
+                        },
+                    };
+                    return runtime.get_func(&mut caller, "long-box").unwrap()
+                        .call(&mut caller, &[Val::I64(result)], results);
                 }
                 // Reserve both publication containers before any Wasm call. Store
                 // execution serializes producers; controllers only remove requests.

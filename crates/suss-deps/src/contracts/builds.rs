@@ -122,6 +122,16 @@ impl Basis {
         if opts.get(&kw("target")) == Some(&kw("wasi")) {
             opts.insert(kw("target"), kw("component"));
         }
+        if opts.get(&kw("target")) == Some(&kw("browser")) {
+            let bound = declarations(&opts, "providers")?;
+            if !bound.is_empty() {
+                let imports = bound.keys().map(edn::print).collect::<Result<Vec<_>, _>>();
+                return Err(format!(
+                    ":{name}: browser targets cannot link :providers for {}. Remove them and pass these imports to initialize, or use a native target",
+                    imports.map_err(|e| e.to_string())?.join(", ")
+                ));
+            }
+        }
         for field in ["providers", "host-imports", "required-imports"] {
             opts.remove(&kw(field));
         }
