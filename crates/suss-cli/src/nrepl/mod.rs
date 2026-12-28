@@ -1,6 +1,7 @@
 //! Each cloned session owns a compiled Runtime/Macro pair on one worker.
 //! The socket reader remains available to interrupt the current operation.
 mod bencode;
+mod locate;
 mod operations;
 
 use serde_json::{Value, json};
@@ -149,7 +150,8 @@ impl Worker {
     }
 
     fn start(basis: Arc<Basis>) -> Self {
-        let (tx, rx) = mpsc::sync_channel::<(Reply, Value)>(8);
+        // Editors queue several requests while a new session starts.
+        let (tx, rx) = mpsc::sync_channel::<(Reply, Value)>(64);
         let worker = Self {
             tx,
             active: Arc::default(),
@@ -199,6 +201,8 @@ impl Worker {
 }
 
 fn connection(socket: TcpStream, basis: Arc<Basis>) -> io::Result<()> {
+    // BSD and macOS sockets inherit the listener's nonblocking mode.
+    socket.set_nonblocking(false)?;
     socket.set_write_timeout(Some(Duration::from_secs(10)))?;
     let mut reader = BufReader::new(socket.try_clone()?);
     let output = Arc::new(Mutex::new(socket));
@@ -222,7 +226,9 @@ fn connection(socket: TcpStream, basis: Arc<Basis>) -> io::Result<()> {
                 json!({"sessions":sessions.keys().filter(|s|!s.is_empty()).collect::<Vec<_>>()})
             }
             "clone" if sessions.len() < 8 => {
-                let id = format!("suss-{}", NEXT.fetch_add(1, Ordering::Relaxed));
+                // Conjure derives a display name from a UUID session id.
+                let next = NEXT.fetch_add(1, Ordering::Relaxed);
+                let id = format!("{:08x}-0000-4000-8000-{next:012x}", std::process::id());
                 sessions.insert(id.clone(), Worker::start(basis.clone()));
                 json!({"new-session":id})
             }
@@ -263,17 +269,40 @@ mod tests {
         fs::create_dir(root.path().join("src")).unwrap();
         fs::write(
             root.path().join("src/demo.cljc"),
-            "(ns demo) (defn answer \"The result\" [] 42)",
+            "(ns demo)\n(defn answer \"The result\" [] 42)",
         )
         .unwrap();
-        let basis = Basis::from_edn(&root.path().join("deps.edn"), "{}").unwrap();
+        fs::write(
+            root.path().join("src/user.cljc"),
+            "(ns user (:require [demo :as d :refer [answer]] [demo.host :as host]))\n(def local 1)",
+        )
+        .unwrap();
+        fs::write(
+            root.path().join("api.wit"),
+            "package demo:api;\nworld app {\n  // step: old\n  import step: func(x: u32) -> u32;\n}",
+        )
+        .unwrap();
+        let config = r#"{:suss/builds {:app {:wit "api.wit" :bindings demo.host}}}"#;
+        let basis = Basis::from_edn(&root.path().join("deps.edn"), config).unwrap();
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        // As in serve. macOS passes this mode to accepted sockets.
+        listener.set_nonblocking(true).unwrap();
         let socket = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
         socket
             .set_read_timeout(Some(Duration::from_secs(300)))
             .unwrap();
-        let server =
-            thread::spawn(move || connection(listener.accept().unwrap().0, Arc::new(basis)));
+        let server = thread::spawn(move || {
+            let socket = loop {
+                match listener.accept() {
+                    Ok((socket, _)) => break socket,
+                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => thread::yield_now(),
+                    Err(e) => panic!("{e}"),
+                }
+            };
+            // The first request must not need to be waiting already.
+            connection(socket, Arc::new(basis))
+        });
+        thread::sleep(Duration::from_millis(200));
         let mut input = BufReader::new(socket.try_clone().unwrap());
         let send = |request: Value| bencode::write(&mut &socket, &request).unwrap();
         let mut read = || bencode::read(&mut input).unwrap();
@@ -284,6 +313,14 @@ mod tests {
         send(json!({"op":"clone","session":a}));
         let b = read()["new-session"].clone();
         assert_ne!(a, b);
+        assert_eq!(
+            a.as_str()
+                .unwrap()
+                .split('-')
+                .map(str::len)
+                .collect::<Vec<_>>(),
+            [8, 4, 4, 4, 12]
+        );
         send(json!({"op":"eval","session":a,"id":"first","code":"(def saved 40)"}));
         assert_eq!(read()["status"], json!(["done"]));
         send(
@@ -310,6 +347,28 @@ mod tests {
         assert_eq!(read()["ns"], "demo");
         send(json!({"op":"info","session":b,"sym":"answer","ns":"demo"}));
         assert!(read()["doc"].as_str().unwrap().contains("The result"));
+        for (symbol, file, line, arguments) in [
+            ("d/answer", "src/demo.cljc", 2, "[]"),
+            ("answer", "src/demo.cljc", 2, "[]"),
+            ("host/step", "api.wit", 4, "[x]"),
+        ] {
+            send(json!({"op":"lookup","session":b,"sym":symbol,"ns":"user"}));
+            let info = read()["info"].clone();
+            assert!(info["file"].as_str().unwrap().ends_with(file), "{info}");
+            assert_eq!(info["line"], line);
+            assert_eq!(info["arglists-str"], arguments);
+        }
+        send(json!({"op":"lookup","session":b,"sym":"absent","ns":"user"}));
+        assert_eq!(read()["status"][0], "lookup-error");
+        for (prefix, expected) in [
+            ("d/an", "d/answer"),
+            ("host/s", "host/step"),
+            ("lo", "local"),
+            ("ans", "answer"),
+        ] {
+            send(json!({"op":"completions","session":b,"prefix":prefix,"ns":"user"}));
+            assert_eq!(read()["completions"][0]["candidate"], expected);
+        }
         send(json!({"op":"close","session":a}));
         assert_eq!(read()["status"][0], "session-closed");
         send(json!({"op":"eval","session":a,"code":"1"}));

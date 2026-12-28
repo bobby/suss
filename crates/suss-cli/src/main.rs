@@ -112,8 +112,13 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
     if !matches!(cmd, args::Command::CompileProject { .. }) {
         configure_cache(&flags, None, std::path::Path::new("."));
     }
+    // These commands also report analysis and tool failures from preparation.
+    let context = match cmd {
+        args::Command::Lint { .. } | args::Command::Analyze { .. } => "Error",
+        _ => "Error loading config",
+    };
     let (paths, resolution, repl_basis) = project::prepare(&flags, &mut cmd).unwrap_or_else(|e| {
-        eprintln!("Error loading config: {e}");
+        eprintln!("{context}: {e}");
         std::process::exit(1)
     });
     match cmd {

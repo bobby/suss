@@ -126,12 +126,18 @@ fn local_archives_and_poms_are_data_only() {
         b"not a jar".to_vec(),
         archive(&[("app.class", "bytecode")]),
         archive(&[("../escape.cljc", "traversal")]),
+        archive(&[("CLOJURE/core.cljc", "reserved")]),
+        archive(&[("app.cljc", "1"), ("APP.cljc", "2")]),
     ] {
         fs::write(&jar, bad).unwrap();
         assert!(ctx.local(&jar).is_err());
     }
     assert!(!dir.path().join("escape.cljc").exists());
-    fs::write(&jar, archive(&[("demo/app.sus", "(ns demo.app)")])).unwrap();
+    fs::write(&jar, archive(&[
+            ("META-INF/LICENSE", "text"),
+            ("META-INF/license/other", "text"),
+            ("demo/app.sus", "(ns demo.app)"),
+        ])).unwrap();
     assert!(
         ctx.local(&jar)
             .unwrap()
@@ -170,6 +176,56 @@ fn local_pom_observations_contain_the_exact_input() {
         None,
     ).unwrap().0;
     assert_eq!(basis.graph.inputs[&path], xml);
+}
+
+#[test]
+fn local_pom_paths_follow_tools_deps() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let data = Manifest::new();
+    let ctx = Context { cache: None, data: &data };
+    let paths = |build: &str| {
+        let xml = format!("<project><groupId>demo</groupId><artifactId>app</artifactId><version>1</version>{build}</project>");
+        fs::write(root.join("pom.xml"), xml).unwrap();
+        let manifest = ctx.pom(root.into())?.pom.unwrap().manifest;
+        let Some(Value::Vector(paths)) = parse(&manifest)?.remove(&kw("paths")) else {
+            unreachable!()
+        };
+        Ok::<_, String>(paths.iter().map(|p| edn::print(p).unwrap().replace('"', "")).collect::<Vec<_>>().join(" "))
+    };
+    fs::create_dir_all(root.join("src/main/clojure")).unwrap();
+    // Absent conventional directories are not reported as missing roots.
+    assert_eq!(paths("").unwrap(), "src/main/clojure");
+    fs::create_dir_all(root.join("src/main/resources")).unwrap();
+    let java = "<sourceDirectory>java</sourceDirectory>";
+    assert_eq!(
+        paths(&format!("<build>{java}</build>")).unwrap(),
+        "java src/main/clojure src/main/resources"
+    );
+    let resources = "<resources><resource><directory>res</directory></resource></resources>";
+    assert_eq!(
+        paths(&format!("<build>{java}{resources}</build>")).unwrap(),
+        "java src/main/clojure res"
+    );
+    assert!(paths("<build><sourceDirectory>../x</sourceDirectory></build>").is_err());
+}
+
+#[test]
+fn public_repositories_precede_added_ones() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    for id in ["acme", "central", "clojars"] {
+        let repo = root.join(id);
+        publish(&repo, id, "1", "");
+        publish(&repo, "shared", "1", &format!("<description>{id}</description>"));
+    }
+    let url = |id: &str| format!(r#""{id}" {{:url "file://{}"}} "#, root.join(id).display());
+    let data = parse(&format!("{{:mvn/repos {{{}{}{}}}}}", url("acme"), url("clojars"), url("central"))).unwrap();
+    let cache = git::Cache { directory: root.join("cache"), offline: false };
+    let ctx = Context { cache: Some(&cache), data: &data };
+    let pom = ctx.download("org.demo/shared", "1", "pom").unwrap();
+    assert!(String::from_utf8(pom).unwrap().contains("central"));
+    assert!(ctx.download("org.demo/acme", "1", "pom").is_ok());
 }
 
 #[test]
@@ -243,6 +299,39 @@ fn graphs_match_the_pinned_cli() {
     publish(&repo, "mid", "1.0", "");
     publish(&repo, "mid", "2.0", &deps(&[dependency("alt", &v("2.0"))]));
     publish(&repo, "top", "1.0", &deps(&[dependency("alt", &v("1.0"))]));
+    // A child replaces what it inherits before any property expands.
+    publish(
+        &repo,
+        "base",
+        "1.0",
+        &format!(
+            "<packaging>pom</packaging><properties><leaf.version>1.0</leaf.version></properties><dependencyManagement>{}</dependencyManagement>{}",
+            deps(&[
+                dependency("leaf", &v("${leaf.version}")),
+                dependency("other", &v("${project.version}")),
+                dependency("test-only", "<version>1.0</version><scope>test</scope>"),
+                dependency("low", "<version>1.0</version><exclusions><exclusion><groupId>org.demo</groupId><artifactId>leaf</artifactId></exclusion></exclusions>"),
+            ]),
+            deps(&[dependency("leaf", ""), dependency("mid", &v("1.0"))])
+        ),
+    );
+    publish(&repo, "other", "2.0", "");
+    let parent = "<parent><groupId>org.demo</groupId><artifactId>base</artifactId><version>1.0</version></parent>";
+    for (name, model) in [
+        ("property", "<properties><leaf.version><!-- newer -->1.2</leaf.version></properties>".into()),
+        ("remanaged", format!("<dependencyManagement>{}</dependencyManagement>", deps(&[dependency("leaf", &v("1.10"))]))),
+        ("rescoped", deps(&[
+            dependency("leaf", "<scope>test</scope>"),
+            dependency("mid", "<version>1.0</version><optional>true</optional>"),
+        ])),
+        ("versioned", deps(&[dependency("other", ""), dependency("test-only", ""), dependency("low", "")])),
+    ] {
+        publish(&repo, name, "2.0", &format!("{parent}{model}"));
+    }
+    publish(&repo, "short", "1", "");
+    publish(&repo, "short", "1.0", "");
+    publish(&repo, "asks-short", "1.0", &deps(&[dependency("short", &v("1"))]));
+    publish(&repo, "asks-long", "1.0", &deps(&[dependency("short", &v("1.0"))]));
     let cache = git::Cache {
         directory: root.join("cache"),
         offline: false,
@@ -275,6 +364,11 @@ fn graphs_match_the_pinned_cli() {
         ("high@1.0 leaf@1.0", "", "high@1.0 leaf@1.0"),
         ("high@1.0", "leaf@1.2", "high@1.0 leaf@1.2"),
         ("top@1.0", "mid@2.0", "alt@2.0 top@1.0"),
+        ("property@2.0", "", "leaf@1.2 mid@1.0 property@2.0"),
+        ("remanaged@2.0", "", "leaf@1.10 mid@1.0 remanaged@2.0"),
+        ("rescoped@2.0", "", "rescoped@2.0"),
+        ("versioned@2.0", "", "leaf@1.0 low@1.0 mid@1.0 other@2.0 versioned@2.0"),
+        ("asks-short@1.0 asks-long@1.0", "", "asks-long@1.0 asks-short@1.0 short@1.0"),
     ] {
         let project = parse(&format!(
             r#"{{:mvn/repos {{"demo" {{:url "file://{}"}}}} :deps {{{}}}

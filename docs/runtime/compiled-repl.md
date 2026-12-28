@@ -172,9 +172,11 @@ effects persist. Disconnect discards queued work and interrupts active
 evaluation. A returned value is the final form's printed result.
 
 For source queries use complete or completions, lookup or info,
-ns-list, ns-vars and suss/source. Supply a qualified symbol and optional
-world for generated WIT imports. The source operations read the project
-files on disk. Macroexpand runs in the compiled session. Use suss/test
+ns-list, ns-vars and suss/source. Names resolve through the aliases and
+referred names of the request's ns. lookup and info return the file, line,
+arguments and docstring, including for Git libraries. A generated WIT
+import points to its declaration. These operations read the project files
+on disk and do not cover names built into clojure.core. Macroexpand runs in the compiled session. Use suss/test
 with an explicit test namespace for a fresh, fuel-limited test run.
 It reports case details, passed assertions and problems. Client-specific
 middleware such as debugging and JVM inspection is unavailable.
@@ -192,13 +194,20 @@ Imports share the instances specified by the composition plan. The first
 call creates the graph. Reloading a namespace retains the instance.
 Reset creates a new Runtime identity and the next call creates fresh
 provider state. Tests get their own graph. Restart to pick up provider
-file, wiring or WIT changes. Live test mode rejects watch. A provider
-trap may poison the instance, in which case reset the session.
+file, wiring or WIT changes. Live test mode rejects watch. Providers can
+pass resources to each other. Reset discards them without running their
+destructors.
+
+An error names the binding, provider, export and component digest. After
+a trap, exhausted fuel or an interrupt the graph stays stopped until reset.
+Ctrl-C and an nREPL interrupt end a provider call in progress.
 
 The live adapter supports synchronous top-level functions of up to
 16 s32, u32 or s64 parameters with one such result. Each call and
 instantiation has a separate Wasmtime fuel ceiling (10 million unless
 overridden with --fuel) and a 64 MiB per-memory limit. It grants no
 host imports. Use the packaged component path for interfaces, resources,
-async operations or explicit host grants. Browser targets reject live
-sessions.
+async operations or explicit host grants. For example, a provider that
+declares `:host-imports ["wasi:cli/environment@0.2.6"]` sees no variables
+under `suss run --build app` until `--env NAME` grants one. Browser targets
+reject live sessions and `:providers`. Pass those imports to `initialize`.
