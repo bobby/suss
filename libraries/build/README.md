@@ -47,7 +47,8 @@ suss -Srepro --offline --allow-build -T:build release
 ```
 
 A lock describes one alias selection, while the steps select the project,
-its tests and the tool separately. A build task therefore rejects `--locked`.
+its tests and the tool separately. A build task therefore rejects `--locked`. `deps prep` checks the lock of
+the current selection only, not that of the prep tool.
 Pin Git dependencies to full commits, use a clean checkout, and rely on the
 task's exit status. Any failing step makes the command fail.
 
