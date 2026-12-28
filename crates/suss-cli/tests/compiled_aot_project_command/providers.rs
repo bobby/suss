@@ -231,7 +231,7 @@ fn browser_builds_leave_declared_host_imports_to_initialize() {
     configure(&format!(r#"{all} :required-imports ["absent"]"#));
     fails(&["check", "--build", "web"], "omitted mandatory import absent");
     configure(r#":host-imports ["drops"]"#);
-    fails(&["compile"], "explicit :host-imports declaration");
+    fails(&["compile"], "browser import granted is missing from :host-imports");
     configure(&format!(r#"{all} :required-imports ["step"]"#));
     success(&cli(root, &["check", "--build", "web"]).output().unwrap());
     // The policy also applies when every named build is compiled.
@@ -239,6 +239,25 @@ fn browser_builds_leave_declared_host_imports_to_initialize() {
     let package = fs::read(root.join("web.out/suss-package.json")).unwrap();
     let package: serde_json::Value = serde_json::from_slice(&package).unwrap();
     assert!(package["imports"].to_string().contains("step"), "{package}");
+    // An interface with async functions, with the target from the command line.
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/browser/package/async");
+    for file in ["app.sus", "api.wit"] {
+        fs::copy(fixture.join(file), root.join(file)).unwrap();
+    }
+    fs::write(
+        root.join("deps.edn"),
+        r#"{:paths ["."] :suss/builds {:async
+          {:wit "api.wit" :wit-world "app" :namespace app :output "async.out"
+           :imports {"suss:browser-fixture/host@1.0.0#increment" host/increment
+                     "suss:browser-fixture/host@1.0.0#echo" host/echo
+                     "suss:browser-fixture/host@1.0.0#check" host/check}
+           :exports {"run" app/run "roundtrip" app/roundtrip "probe" app/probe}
+           :host-imports ["suss:browser-fixture/host@1.0.0"]}}}"#,
+    )
+    .unwrap();
+    let args = ["compile", "--build", "async", "--target", "browser"];
+    success(&cli(root, &args).output().unwrap());
+    assert!(root.join("async.out/index.js").is_file());
 }
 
 #[cfg(unix)]
