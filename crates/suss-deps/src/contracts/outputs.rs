@@ -69,7 +69,7 @@ impl Basis {
         // Providers can select a contract contributed by a source library.
         // Check paths without resolving or parsing unselected WIT packages.
         for lib in self.graph.libraries.values() {
-            let data = parse(&self.graph.inputs[&lib.manifest])?;
+            let data = self.library_manifest(lib)?;
             for value in declarations(&data, "suss/wit")?.values() {
                 if let Value::Map(coord) = value {
                     if let Some(Value::String(path)) = coord.get(&Value::keyword("local/root")) {

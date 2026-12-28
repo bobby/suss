@@ -407,3 +407,24 @@ fn graphs_match_the_pinned_cli() {
         assert_eq!(selected, expected, "{requests}");
     }
 }
+
+#[test]
+fn pom_libraries_can_be_checked_and_locked() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir_all(root.join("lib/src/main/clojure")).unwrap();
+    fs::write(root.join("lib/src/main/clojure/q.cljc"), "(ns q)").unwrap();
+    let pom = "<project><groupId>x</groupId><artifactId>lib</artifactId><version>1</version></project>";
+    fs::write(root.join("lib/pom.xml"), pom).unwrap();
+    let app = r#"{:paths [] :deps {x/lib {:local/root "lib" :deps/manifest :pom}}}"#;
+    fs::write(root.join("deps.edn"), app).unwrap();
+    let basis = || Basis::load(&root.join("deps.edn")).unwrap();
+    basis().contracts(true).unwrap();
+    basis().check_dependencies().unwrap();
+    basis().write_lock(false).unwrap();
+    basis().verify_lock().unwrap();
+    // A conventional directory that appears later changes the selected paths.
+    fs::create_dir_all(root.join("lib/src/main/resources")).unwrap();
+    fs::write(root.join("lib/src/main/resources/r.cljc"), "(ns r)").unwrap();
+    assert!(basis().verify_lock().unwrap_err().contains("stale"));
+}
