@@ -1985,6 +1985,7 @@ dependencies = [
  "wat",
  "wit-component 0.258.0",
  "wit-parser 0.258.0",
+ "zip",
 ]
 
 [[package]]
