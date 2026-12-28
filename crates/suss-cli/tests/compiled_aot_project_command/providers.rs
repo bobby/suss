@@ -26,9 +26,14 @@ const STEP: &str = r#"(component
     (import "s" "open" (func $o (result i32)))
     (import "s" "closed" (func $c (result i32)))
     (import "s" "drop" (func $d (param i32)))
-    (table $t 1 funcref) (global $n (mut i32) (i32.const 0))
+    (table $t 1 funcref) (table $capped 1 2 funcref) (global $n (mut i32) (i32.const 0))
     (func (export "step") (param i32) (result i32)
       local.get 0 i32.const 2 i32.eq if
+        ;; Refused by its own maximum, so this must not use up the total.
+        (loop $refused ref.null func i32.const 4000000 table.grow $capped drop
+          global.get $n i32.const 1 i32.add global.set $n
+          global.get $n i32.const 5 i32.lt_u br_if $refused)
+        i32.const 0 global.set $n
         (loop $more ref.null func i32.const 4000000 table.grow $t i32.const -1 i32.ne
           if global.get $n i32.const 1 i32.add global.set $n br $more end)
         global.get $n return
