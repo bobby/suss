@@ -172,9 +172,11 @@ effects persist. Disconnect discards queued work and interrupts active
 evaluation. A returned value is the final form's printed result.
 
 For source queries use complete or completions, lookup or info,
-ns-list, ns-vars and suss/source. Supply a qualified symbol and optional
-world for generated WIT imports. The source operations read the project
-files on disk. Macroexpand runs in the compiled session. Use suss/test
+ns-list, ns-vars and suss/source. Names resolve through the aliases and
+referred names of the request's ns. lookup and info return the file, line,
+arguments and docstring, including for Git libraries. A generated WIT
+import points to its declaration. These operations read the project files
+on disk and do not cover names built into clojure.core. Macroexpand runs in the compiled session. Use suss/test
 with an explicit test namespace for a fresh, fuel-limited test run.
 It reports case details, passed assertions and problems. Client-specific
 middleware such as debugging and JVM inspection is unavailable.

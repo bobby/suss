@@ -2,6 +2,7 @@
 use super::*;
 use sha2::{Digest, Sha256};
 use std::{
+    collections::BTreeSet,
     io::{Read, Write},
     process::Command,
 };
@@ -121,7 +122,10 @@ impl Context<'_> {
                 repos.insert(name.clone(), url.clone());
             }
         }
-        Ok(repos.into_values().collect())
+        // Ask the public repositories first, as tools.deps does, so an added
+        // repository cannot replace the artifacts they publish.
+        let public = ["central", "clojars"].map(|id| repos.remove(id));
+        Ok(public.into_iter().flatten().chain(repos.into_values()).collect())
     }
 
     fn download(&self, id: &str, version: &str, ext: &str) -> Result<Vec<u8>, String> {
@@ -195,7 +199,7 @@ impl Context<'_> {
             return Err(format!("POM identity mismatch for {id}"));
         }
         let data = self.download(id, version, "jar")?;
-        let mut source = self.extract(data, model.manifest(false)?)?;
+        let mut source = self.extract(data, model.manifest(None)?)?;
         source.version = Some(version.into());
         Ok(source)
     }
@@ -203,7 +207,7 @@ impl Context<'_> {
         let bytes = fs::read(path).map_err(err)?;
         let pom = path.with_extension("pom");
         let manifest = if pom.try_exists().map_err(err)? {
-            pom::Model::read(self, &fs::read_to_string(pom).map_err(err)?, 0)?.manifest(false)?
+            pom::Model::read(self, &fs::read_to_string(pom).map_err(err)?, 0)?.manifest(None)?
         } else {
             "{:paths [\"src\"]}".into()
         };
@@ -212,21 +216,12 @@ impl Context<'_> {
     pub fn pom(&self, root: PathBuf) -> Result<Source, String> {
         let input = fs::read_to_string(root.join("pom.xml")).map_err(err)?;
         let model = pom::Model::read(self, &input, 0)?;
-        if model.paths.iter().any(|p| {
-            Path::new(p).components().any(|c| {
-                !matches!(
-                    c,
-                    std::path::Component::Normal(_) | std::path::Component::CurDir
-                )
-            })
-        }) {
-            return Err("POM path escapes project".into());
-        }
+        let manifest = model.manifest(Some(&root))?;
         Ok(Source {
             root,
             pom: Some(LocalPom {
                 xml: input,
-                manifest: model.manifest(true)?,
+                manifest,
             }),
             digest: None,
             version: None,
@@ -246,6 +241,8 @@ impl Context<'_> {
         let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data)).map_err(err)?;
         let mut remaining = 128 * 1024 * 1024u64;
         let mut portable = false;
+        // File systems may ignore case, so compare names without it.
+        let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
         if archive.len() > 50000 {
             return Err("too many JAR entries".into());
         }
@@ -275,12 +272,27 @@ impl Context<'_> {
             if name.ends_with(".class") {
                 continue;
             }
+            let folded = name.to_ascii_lowercase();
             if matches!(
-                Path::new(name.as_ref()).with_extension("").to_str(),
+                Path::new(&folded).with_extension("").to_str(),
                 Some("clojure/core" | "cljs/core" | "suss/core")
             ) {
                 return Err("JAR attempts to supply a reserved bootstrap namespace".into());
             }
+            let parents: Vec<_> = folded.match_indices('/').map(|(i, _)| &folded[..i]).collect();
+            if files.contains(&folded)
+                || folders.contains(&folded)
+                || parents.iter().any(|dir| files.contains(*dir))
+            {
+                // Merged archives often hold both META-INF/LICENSE and
+                // META-INF/license/. Neither affects compilation.
+                if folded.starts_with("meta-inf/") {
+                    continue;
+                }
+                return Err(format!("JAR entry {name:?} collides with an earlier entry"));
+            }
+            folders.extend(parents.into_iter().map(String::from));
+            files.insert(folded);
             let dest = src.join(name.as_ref());
             portable |= matches!(
                 dest.extension().and_then(|v| v.to_str()),
@@ -290,7 +302,8 @@ impl Context<'_> {
                 .checked_sub(file.size())
                 .ok_or("JAR expansion limit exceeded")?;
             fs::create_dir_all(dest.parent().unwrap()).map_err(err)?;
-            let mut output = fs::File::create_new(&dest).map_err(err)?;
+            let mut output =
+                fs::File::create_new(&dest).map_err(|e| format!("JAR entry {name:?}: {e}"))?;
             let expected = file.size();
             let count =
                 std::io::copy(&mut file.by_ref().take(expected + 1), &mut output).map_err(err)?;

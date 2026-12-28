@@ -1,4 +1,4 @@
-use super::{Arc, Basis, Mutex, Reply, Running, Value, json};
+use super::{Arc, Basis, Mutex, Reply, Running, Value, json, locate};
 use crate::repl_sources::lookup;
 use suss_compile::{
     portable_macros::CompiledMacros,
@@ -96,11 +96,7 @@ impl Session {
                 .as_str()
                 .or_else(|| msg["symbol"].as_str())
                 .ok_or("missing sym")?;
-            Ok::<String, String>(if sym.contains('/') {
-                sym.into()
-            } else {
-                format!("{ns}/{sym}")
-            })
+            Ok::<String, String>(locate::qualify(basis, ns, sym))
         };
         match op {
             "eval" | "macroexpand" | "load-file" => {
@@ -155,64 +151,16 @@ impl Session {
                     .as_str()
                     .or_else(|| msg["symbol"].as_str())
                     .unwrap_or("");
-                let mut candidates = Vec::new();
-                if let Ok(names) = lookup(basis, ":complete", prefix) {
-                    for name in names.lines() {
-                        candidates.push(json!({"candidate":name,"type":if name.contains('/'){"var"}else{"namespace"}}));
-                    }
-                }
-                if !prefix.contains('/') {
-                    if let Ok(vars) = lookup(basis, ":complete", &format!("{ns}/{prefix}")) {
-                        for name in vars
-                            .lines()
-                            .filter_map(|s| s.split_once('/').map(|(_, v)| v))
-                        {
-                            candidates.push(json!({"candidate":name,"ns":ns,"type":"var"}));
-                        }
-                    }
-                }
-                if let Some(world) = msg["world"].as_str() {
-                    for d in basis.completions(world, prefix)?.imports.values() {
-                        candidates
-                            .push(json!({"candidate":d.var,"type":"function","doc":d.declaration}));
-                    }
-                }
-                Ok(json!({"completions":candidates}))
+                Ok(json!({"completions":locate::completions(basis, ns, prefix)?}))
             }
-            "info" | "lookup" | "suss/source" => {
-                let qualified = symbol()?;
-                let (namespace, name) = qualified
-                    .split_once('/')
-                    .ok_or("expected qualified symbol")?;
-                let doc = if let Some(world) = msg["world"].as_str() {
-                    let view = basis.completions(world, &qualified)?;
-                    let d = view
-                        .imports
-                        .values()
-                        .find(|v| v.var == qualified)
-                        .ok_or("missing WIT import")?;
-                    format!("{} {}\n{}", view.package, view.world, d.declaration)
-                } else {
-                    lookup(
-                        basis,
-                        if op == "suss/source" {
-                            ":source"
-                        } else {
-                            ":doc"
-                        },
-                        &qualified,
-                    )?
-                };
-                if op == "suss/source" {
-                    return Ok(json!({"source":doc}));
-                }
-                let info = json!({"ns":namespace,"name":name,"doc":doc});
-                Ok(if op == "lookup" {
-                    json!({"info":info})
-                } else {
-                    info
-                })
-            }
+            "suss/source" => Ok(json!({"source":lookup(basis, ":source", &symbol()?)?})),
+            // Editors probe arbitrary text, so a miss is a status, not an error.
+            "info" => Ok(locate::info(basis, &symbol()?)
+                .unwrap_or_else(|_| json!({"status":["no-info","done"]}))),
+            "lookup" => Ok(locate::info(basis, &symbol()?).map_or_else(
+                |_| json!({"status":["lookup-error","done"]}),
+                |info| json!({"info":info}),
+            )),
             "suss/test" => {
                 if !crate::test_runner::simple(ns) {
                     return Err("invalid test namespace".into());
