@@ -506,10 +506,8 @@ impl Graph {
                     .resolve(&[])
                     .map_err(context)?
                     .data;
-                    if data.contains_key(&Value::keyword("deps/prep-lib")) {
-                        return Err(context(
-                            "unsupported :deps/prep-lib, prepare explicitly".into(),
-                        ));
+                    if let Some(prep) = super::prep::Preparation::read(&data).map_err(context)? {
+                        prep.verify(&root).map_err(context)?;
                     }
                     let paths = super::project_paths(&root, &data).map_err(context)?;
                     if let Some(tree) = &checkout {

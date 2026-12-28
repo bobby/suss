@@ -161,6 +161,7 @@ pub enum AnalyzeEmit {
 pub enum DependencyAction {
     Compose(compose::Request),
     Wit(wit::Request),
+    Prep,
     Prefetch,
     Lock,
     Update,
@@ -178,8 +179,9 @@ pub enum DependencyAction {
 
 /// Global options, accepted before the command: they select the persistent
 /// build directory for every command (#272).
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GlobalFlags {
+    pub allow_build: bool,
     pub locked: bool,
     pub offline: bool,
     pub prefetch: bool,
@@ -213,6 +215,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
     let command = loop {
         match parser.next()? {
             Some(Short('P')) => flags.prefetch = true,
+            Some(Long("allow-build")) => flags.allow_build = true,
             Some(Long("locked")) => flags.locked = true,
             Some(Long("offline")) => flags.offline = true,
             Some(Short('S')) => match parser.value()?.string()?.as_str() {
@@ -302,6 +305,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                     "wit" => Command::Deps(DependencyAction::Wit(wit::parse(&mut parser)?)),
                     "deps" => {
                         let action = match parser.value()?.string()?.as_str() {
+                            "prep" => DependencyAction::Prep,
                             "lock" => DependencyAction::Lock,
                             "update" => DependencyAction::Update,
                             "verify" => DependencyAction::Verify,
@@ -310,7 +314,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                             "list" => DependencyAction::List,
                             "why" => DependencyAction::Why(parser.value()?.string()?),
                             "find" => DependencyAction::Find(parser.value()?.string()?),
-                            _ => return Err("expected deps lock, update, verify, check, outdated, list, why <lib> or find <ns>".into()),
+                            _ => return Err("expected deps prep, lock, update, verify, check, outdated, list, why <lib> or find <ns>".into()),
                         };
                         if let Some(arg) = parser.next()? { return Err(arg.unexpected()); }
                         Command::Deps(action)
@@ -892,6 +896,7 @@ COMMANDS:
     compile         Compile Suss source to WASM components
     run             Run a compiled WASM component
     check           Validate project components without writing them (project compile options)
+    --allow-build   Authorize suss.build plans or explicit deps prep
     config import FILE [--world NAME]    Preview foreign settings without writing files
     compatibility -n NS [--test]   Report portable analysis and optional test evidence as JSON
     doctor          Check the pinned WASI worlds against the native host

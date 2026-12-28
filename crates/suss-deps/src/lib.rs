@@ -7,6 +7,7 @@ mod lock;
 pub mod migration;
 pub mod importer;
 pub mod readers;
+pub mod prep;
 pub use graph::{Decision, Graph, Library};
 mod layers;
 pub use layers::{Effective, Layers};

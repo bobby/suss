@@ -3,6 +3,7 @@
 //! Uses WASM compilation + wasmtime for all expression evaluation.
 
 mod args;
+mod build_tasks;
 mod test_runner;
 mod compatibility;
 mod project;

@@ -389,9 +389,28 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         inspect(&basis, action, flags.offline)?;
         return Ok(Default::default());
     }
-    let (mut basis, config, _) = resolve(project, flags, None, false)?;
+    let exec = matches!(cmd, Command::ExecMode(_));
+    // Identify a build task before checking a lock that cannot describe it.
+    let unlocked = GlobalFlags {
+        locked: flags.locked && !exec,
+        ..flags.clone()
+    };
+    let (mut basis, config, _) = resolve(project, &unlocked, None, false)?;
     if let Command::ExecMode(args) = cmd {
-        *cmd = Command::Invoke(suss_deps::exec::invocation(&basis.args, args)?);
+        let source = suss_deps::exec::invocation(&basis.args, args)?;
+        if basis.args.get(&Value::keyword("suss/build-task")) == Some(&Value::Bool(true)) {
+            // One lock describes one alias selection. The steps select others.
+            if flags.locked {
+                return Err("build tasks do not apply --locked to their steps, run suss --locked -P for the project first and start the task without --locked".into());
+            }
+            crate::build_tasks::run(&basis, &source, flags.allow_build)?;
+            *cmd = Command::Deps(crate::args::DependencyAction::Prefetch);
+            return Ok(Default::default());
+        }
+        if flags.locked {
+            basis.verify_lock()?;
+        }
+        *cmd = Command::Invoke(source);
     }
     if let Command::MainMode(args) = cmd {
         *cmd = main_mode(&basis, args)?;
@@ -436,6 +455,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
                 .map(|r| r.path.clone())
                 .collect();
         }
+        Command::Deps(crate::args::DependencyAction::Prep) => crate::build_tasks::prep(&basis, flags.allow_build)?,
         Command::Deps(action) => inspect(&basis, action, flags.offline)?,
         Command::Basis {
             contracts_only,
@@ -502,6 +522,7 @@ fn inspect(
     match action {
         Wit(request) => request.run(basis)?,
         Compose(request) => request.run(basis)?,
+        Prep => return Err("preparation requires explicit launch".into()),
         Prefetch => (),
         Lock => basis.write_lock(false)?,
         Update => basis.write_lock(true)?,

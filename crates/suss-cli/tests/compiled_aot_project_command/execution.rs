@@ -426,3 +426,121 @@ fn compatibility_names_the_library_revision_and_form_of_host_only_code() {
         assert_eq!(problem["jvmSource"].is_null(), kind != "jvm-only-macro");
     }
 }
+
+#[test]
+fn isolated_build_tasks_require_authority_and_preserve_release_on_failure() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let tools = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../libraries/build");
+    fs::create_dir(root.join("src")).unwrap();
+    fs::create_dir(root.join("test")).unwrap();
+    fs::create_dir(root.join("target")).unwrap();
+    fs::write(root.join("src/app.cljc"), "(ns app) (defn answer [] 42)").unwrap();
+    fs::write(root.join("test/app_test.cljc"),"(ns app-test (:require [clojure.test :refer [is deftest]] [app :as a])) (deftest result (is (= 42 (a/answer))))").unwrap();
+    fs::write(
+        root.join("api.wit"),
+        "package demo:api; world api { export answer: func() -> u32; }",
+    )
+    .unwrap();
+    fs::write(root.join("build.cljc"),r#"(ns build (:require [suss.build :as b]))
+        (defn clean [m] (b/delete {:path "target/app.wasm"}))
+        (defn compile-app [m] (b/compile-app {:build :app}))
+        (defn release [m] (b/plan (b/create-basis {}) (b/test {:alias :test})
+                           (compile-app m)
+                           (b/package {:from "target/app.wasm" :to "target/release.wasm"})))
+        (defn broken [m] (b/plan (b/compile-app {:build :missing}) (b/delete {:path "target/release.wasm"})))
+        (defn invalid [m] (b/package {:from "target/bad.wasm" :to "target/release.wasm"}))
+        (defn remove-file [m] (b/delete m))"#).unwrap();
+    let config = r#"{:deps/prep-lib {:alias :build :fn compile-app :ensure "target/app.wasm"}
+        :aliases {:build {:extra-deps {suss/build {:local/root LIB}} :ns-default build :suss/build-task true}
+                  :x {:extra-paths ["."] :extra-deps {suss/build {:local/root LIB}} :suss/build-task true
+                      :exec-fn build/remove-file :exec-args {:path "target/release.wasm"}}
+                  :test {:extra-paths ["test"]}}
+        :suss/builds {:app {:namespace app :wit "api.wit" :exports {"answer" app/answer} :output "target/app.wasm"}}}"#;
+    fs::write(
+        root.join("deps.edn"),
+        config.replace("LIB", &format!("{tools:?}")),
+    )
+    .unwrap();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(["-Srepro", "--offline"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    success(&cli(&["-P", "-T:build", "release"]));
+    assert!(!cli(&["-T:build", "release"]).status.success());
+    assert!(!cli(&["deps", "prep"]).status.success());
+    assert!(!root.join("target/app.wasm").exists());
+    success(&cli(&["--allow-build", "deps", "prep"]));
+    assert!(root.join("target/app.wasm").exists());
+    success(&cli(&["--allow-build", "-T:build", "clean"]));
+    assert!(!root.join("target/app.wasm").exists());
+    success(&cli(&["--allow-build", "-T:build", "release"]));
+    let released = fs::read(root.join("target/release.wasm")).unwrap();
+    assert!(
+        !cli(&["--allow-build", "-T:build", "broken"])
+            .status
+            .success()
+    );
+    // A failed compilation or package keeps both earlier outputs.
+    let denied = cli(&["--locked", "--allow-build", "-T:build", "release"]);
+    assert!(!denied.status.success());
+    assert!(String::from_utf8_lossy(&denied.stderr).contains("build tasks do not apply --locked"));
+    let application = fs::read(root.join("target/app.wasm")).unwrap();
+    fs::write(root.join("target/bad.wasm"), "invalid").unwrap();
+    let source = fs::read(root.join("src/app.cljc")).unwrap();
+    fs::write(root.join("src/app.cljc"), "(ns app) (defn answer [] absent)").unwrap();
+    for task in ["compile-app", "invalid"] {
+        let failed = cli(&["--allow-build", "-T:build", task]);
+        assert!(!failed.status.success(), "{task}");
+        assert_eq!(fs::read(root.join("target/app.wasm")).unwrap(), application);
+        assert_eq!(fs::read(root.join("target/release.wasm")).unwrap(), released);
+    }
+    fs::write(root.join("src/app.cljc"), source).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |name| fs::metadata(root.join(name)).unwrap().permissions().mode();
+        assert_eq!(mode("target/release.wasm"), mode("target/app.wasm"));
+    }
+    success(&cli(&[
+        "--allow-build",
+        "-X:x",
+        ":path",
+        "\"target/app.wasm\"",
+    ]));
+    assert!(!root.join("target/app.wasm").exists());
+    assert_eq!(
+        fs::read(root.join("target/release.wasm")).unwrap(),
+        released
+    );
+    let result = cli(&["run", "target/release.wasm", "--invoke", "answer"]);
+    success(&result);
+    assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), "42");
+}
+
+#[test]
+fn prep_cannot_delegate_to_an_ancestor_manifest() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    for dir in [root.to_owned(), root.join("sub")] {
+        fs::create_dir_all(dir.join("target")).unwrap();
+        fs::write(dir.join("target/sentinel"), "keep").unwrap();
+        fs::write(dir.join("build.sus"), r#"(ns build)
+            (defn prepare [m] [{:op :delete :path "target/sentinel"}])"#).unwrap();
+    }
+    let config = r#"{:deps/prep-lib {:alias :build :fn prepare :ensure "target"}
+        :aliases {:build {:ns-default build :suss/build-task true}}}"#;
+    fs::write(root.join("deps.edn"), config).unwrap();
+    fs::write(root.join("sub/custom.edn"), config).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(root)
+        .args(["-Srepro","--offline","--config","sub/custom.edn","--allow-build","deps","prep"])
+        .output().unwrap();
+    assert_eq!(fs::read_to_string(root.join("target/sentinel")).unwrap(), "keep");
+    success(&output);
+    assert!(!root.join("sub/target/sentinel").exists());
+}
