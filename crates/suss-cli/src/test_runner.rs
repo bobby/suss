@@ -47,7 +47,11 @@ pub fn parse(parser: &mut lexopt::Parser) -> Result<Request, lexopt::Error> {
             Short('v') | Long("var") => {
                 let v = parser.value()?.string()?;
                 let (ns, name) = v.split_once('/').ok_or("--var requires namespace/name")?;
-                if !simple(ns) || !simple(name) {
+                // The runner compares names as data, so any Var name is safe.
+                if !simple(ns)
+                    || name.is_empty()
+                    || name.contains(|c: char| c.is_whitespace() || "()[]{}\"`~@^;,\\".contains(c))
+                {
                     return Err("invalid test Var".into());
                 }
                 req.namespaces.insert(ns.into());
@@ -233,7 +237,8 @@ fn report((cases, output): &Suite, junit: Option<&Path>) -> Result<i32, String> 
         print!("{output}");
         xml.push_str(&format!("<system-out>{}</system-out>\n", escape(output)));
     }
-    let tests = cases.len();
+    // `(fixtures)` and `(namespace)` rows report problems outside tests.
+    let tests = cases.iter().filter(|(id, _, _)| !id.contains("/(")).count();
     println!(
         "Ran {tests} tests containing {} assertions.\n{failures} failures, {errors} errors.",
         passed + failures + errors
@@ -244,12 +249,12 @@ fn report((cases, output): &Suite, junit: Option<&Path>) -> Result<i32, String> 
         );
         fs::write(path, result).map_err(|e| format!("{}: {e}", path.display()))?;
     }
-    Ok(if tests == 0 {
-        2
-    } else if failures + errors == 0 {
-        0
-    } else {
+    Ok(if failures + errors > 0 {
         1
+    } else if tests == 0 {
+        2
+    } else {
+        0
     })
 }
 
@@ -268,6 +273,35 @@ fn execute(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Result
         true,
     )?;
     edn::from_str(&result).map_err(|e| format!("invalid test results: {e}"))
+}
+
+fn failed(name: &str, error: String) -> Suite {
+    let row = (
+        format!("{name}/(namespace)"),
+        0,
+        vec![("error".into(), error)],
+    );
+    (vec![row], String::new())
+}
+
+/// Run every namespace in one session. If one cannot load, or exhausts its
+/// fuel, run them separately so the others still report their results.
+fn execute_all(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Suite {
+    let error = match execute(req, paths, names) {
+        Ok(suite) => return suite,
+        Err(error) => error,
+    };
+    if let Some(only) = names.first().filter(|_| names.len() == 1) {
+        return failed(only, error);
+    }
+    let mut suite = Suite::default();
+    for name in names {
+        let (rows, output) = execute(req, paths, &BTreeSet::from([name.clone()]))
+            .unwrap_or_else(|error| failed(name, error));
+        suite.0.extend(rows);
+        suite.1.push_str(&output);
+    }
+    suite
 }
 
 fn selection(req: &Request) -> Result<BTreeSet<String>, String> {
@@ -310,10 +344,13 @@ impl Watch {
 
 pub fn run(req: Request, paths: Vec<PathBuf>) -> Result<i32, String> {
     if !req.watch {
-        return report(
-            &execute(&req, &paths, &selection(&req)?)?,
-            req.junit.as_deref(),
-        );
+        let suite = execute_all(&req, &paths, &selection(&req)?);
+        for name in &req.focus {
+            if !suite.0.iter().any(|(id, _, _)| id == name) {
+                eprintln!("Warning: --var {name} did not run");
+            }
+        }
+        return report(&suite, req.junit.as_deref());
     }
     // Record the actual resolution probes and reads from each compiled test
     // namespace. This includes macro inputs and missing source candidates.
@@ -327,17 +364,12 @@ pub fn run(req: Request, paths: Vec<PathBuf>) -> Result<i32, String> {
         if changed {
             let mut suite = Suite::default();
             for (name, (_, result)) in &watch.runs {
-                match result {
-                    Ok((rows, output)) => {
-                        suite.0.extend_from_slice(rows);
-                        suite.1.push_str(output);
-                    }
-                    Err(e) => {
-                        suite
-                            .0
-                            .push((format!("{name}/load"), 0, vec![("error".into(), e.clone())]))
-                    }
-                }
+                let (rows, output) = match result {
+                    Ok(suite) => suite.clone(),
+                    Err(error) => failed(name, error.clone()),
+                };
+                suite.0.extend(rows);
+                suite.1.push_str(&output);
             }
             report(&suite, req.junit.as_deref())?;
             eprintln!("Watching source roots for changes");
