@@ -248,7 +248,9 @@ clj-kondo accepts an
 explicit .sus path with the cljc language fallback. clojure-lsp skipped
 the .sus diagnostic fixture, so the CLI rejects this combination. It
 also rejects a project-relative path with a comma, colon or space, which
-clojure-lsp would split into several files. Both linters cache results
+clojure-lsp would split into several files, and a file outside the
+selected source paths, which it would skip. Add the alias that selects
+the file, such as -A:test. Both linters cache results
 in the project, in .clj-kondo/.cache and .lsp/.cache. For
 CLJC diagnostics the CLI passes the basis roots to clojure-lsp and
 disables automatic project command discovery for this invocation.
