@@ -245,7 +245,7 @@ impl Analyzer<'_> {
             effects.push(definition(self.form(&intern)?));
         } else if changed {
             effects.push(definition(call(self, &scope_form, list(full))?));
-        } else if core || self.environment.ordered_namespace_initialization {
+        } else if core || self.environment.aot_load.is_some() {
             // Core's bootstrap always publishes core first, so a later core
             // fragment only adds to it. Its full lists would otherwise be
             // copied into every core macro and definition compiled from
@@ -306,7 +306,7 @@ impl Analyzer<'_> {
             effects.push(body);
             return Ok(Hir { source: None, span, metadata: vec![], ty: Type::Value, kind: std::sync::Arc::new(Expression::Do(effects)) });
         }
-        if self.environment.ordered_namespace_initialization {
+        if self.environment.aot_load.is_some() {
             // The AOT loader owns one binding for the complete ordered load.
             // Every fragment selects its namespace after publishing its scope.
             effects.push(Hir {

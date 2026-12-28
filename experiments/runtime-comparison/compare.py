@@ -83,15 +83,179 @@ def decode(output):
     return times
 
 
+# These fixtures deliberately use one world and a known module layout. Check
+# the layout before assigning names. A merged module has no byte attribution
+# to individual source libraries.
+def component_bytes(data, layout):
+    if data[:8] != b"\0asm\x0d\0\x01\0":
+        raise ValueError("Expected a WebAssembly component")
+    pos, modules = 8, []
+    while pos < len(data):
+        section = data[pos]
+        pos += 1
+        size = 0
+        for shift in range(0, 35, 7):
+            byte = data[pos]
+            pos += 1
+            size |= (byte & 127) << shift
+            if byte < 128:
+                break
+        else:
+            raise ValueError("Invalid section length")
+        if pos + size > len(data):
+            raise ValueError("Truncated component section")
+        if section == 1:
+            if data[pos:pos + 8] != b"\0asm\x01\0\0\0":
+                raise ValueError("Expected an embedded core module")
+            modules.append(size)
+        pos += size
+    if len(modules) != len(layout):
+        raise ValueError(f"Unexpected layout for {layout}: {modules}")
+    sizes = dict(zip(layout, modules, strict=True))
+    sizes["component_overhead"] = len(data) - sum(modules)
+    if sum(sizes.values()) != len(data):
+        raise ValueError("Incomplete component attribution")
+    return sizes
+
+
+def artifacts(root, output, modes, fixtures):
+    """Measure native CLI cold compilation and process start through first result."""
+    import gzip
+    import sys
+    import time
+    import zlib
+
+    executable = shutil.which("suss")
+    if not executable:
+        raise FileNotFoundError("Put the Suss CLI under test on PATH")
+    cli = Path(executable).resolve()
+    if "--tree-shake" not in run(root, cli, "--help"):
+        raise ValueError("Use a Suss CLI that supports explicit tree shaking for all measurements")
+    receipt = {"suss": run(root, cli, "--version"), "executable_sha256": sha256(cli.read_bytes()).hexdigest(),
+               "platform": platform.platform(), "python": sys.version, "zlib": zlib.ZLIB_RUNTIME_VERSION,
+               "driver_sha256": sha256(Path(__file__).read_bytes()).hexdigest(), "results": []}
+    if "size" in modes:
+        receipt["binaryen"] = run(root, os.environ.get("SUSS_WASM_OPT", "wasm-opt"), "--version")
+    # Name, implementation, WIT signature, expected output, optional library.
+    cases = [
+        ("noop", "nil", "func()", "", None),
+        ("arithmetic", "(+ 40 2)", "func() -> s64", "42", None),
+        ("string", '(str "answer" 42)', "func() -> string", "answer42", None),
+        ("map", "(get {:a 42} :a)", "func() -> s64", "42", None),
+        ("empty", "nil", "func()", "", "(ns stuff)"),
+        ("unused", "nil", "func()", "", "(ns stuff) (defn unused [xs] (map inc (reverse xs)))"),
+        ("called", "(s/twice 21)", "func() -> s64", "42", "(ns stuff) (defn twice [x] (+ x x))"),
+        ("stdlib", "nil", "func()", "", "clojure.string"),
+        ("async", "(+ 40 2)", "async func() -> s64", "42", None),
+        ("command", "(println 42)", None, "42", None),
+    ]
+    unknown = set(fixtures).difference(row[0] for row in cases)
+    if unknown:
+        raise ValueError(f"Unknown fixture(s) {sorted(unknown)}")
+    for name, body, signature, expected_output, dep in cases:
+        if fixtures and name not in fixtures:
+            continue
+        req = ""
+        if dep:
+            ns = "clojure.string" if name == "stdlib" else "stuff"
+            req = " (:require [" + ns + " :as s])"
+            if name != "stdlib":
+                (root / "stuff.sus").write_text(dep)
+        entry = "^:export ping []" if signature else "-main [& args]"
+        source = f"(ns tiny{req})\n(defn {entry} {body})\n"
+        (root / "tiny.sus").write_text(source)
+        if signature:
+            (root / "tiny.wit").write_text(f"package demo:tiny; world api {{ export ping: {signature}; }}")
+        for mode in modes:
+            row = {"case": name, "mode": mode, "target": "component" if signature else "command"}
+            receipt["results"].append(row)
+            if not signature and mode in ("core", "size"):
+                row["unsupported"] = "Command mode has no separate core-only or Binaryen policy"
+                continue
+            flags = {"full": ["--no-tree-shake"], "core": [], "linked": ["--tree-shake"],
+                     "size": ["--tree-shake", "--opt-level", "Os"]}[mode]
+            args = ["-w", "tiny.wit", "--wit-world", "api"] if signature else ["--main", "tiny"]
+            cmd = [cli, "--no-cache", "compile", "tiny.sus", *args, "--src", ".", *flags, "-o", "out.wasm"]
+            env = dict(os.environ, SUSS_AOT_CORE="pruned" if mode == "core" else "full")
+            start = time.perf_counter()
+            subprocess.run(cmd, cwd=root, check=True, env=env, stdout=subprocess.PIPE)
+            row["compile_seconds"] = time.perf_counter() - start
+            start = time.perf_counter()
+            answer = run(root, cli, "--no-cache", "run", "out.wasm", *(["--invoke", "ping"] if signature else []))
+            row["start_to_result_seconds"] = time.perf_counter() - start
+            if answer != expected_output:
+                raise ValueError(f"{name} {mode}: expected {expected_output!r}, got {answer!r}")
+            data = (root / "out.wasm").read_bytes()
+            layout = ["runtime"] + ([] if signature else ["memory"]) + ["bindings", "bootstrap"]
+            if dep:
+                layout.append(ns)
+            layout.extend(["namespace", "definition"])
+            if not signature:
+                layout.append("command_entry")
+            layout.extend(["load", "adapter"])
+            if mode == "size":
+                layout = ["merged"]
+            if not signature:
+                layout.extend(["exit", "stdout"])
+            if name == "string":
+                layout.append("allocator")
+            if name == "async":
+                if mode == "size":
+                    layout.append("async_bridge")
+                else:
+                    layout.insert(1, "memory")
+                    layout[-1:] = ["context", "driver", "codec", "schema", "group", "wake"]
+            row.update(sha256=sha256(data).hexdigest(), raw=len(data), gzip=len(gzip.compress(data, compresslevel=9, mtime=0)),
+                       modules=component_bytes(data, layout), flags=flags, result=answer)
+            print(json.dumps(row), flush=True)
+            (output / "artifacts.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    (output / "artifacts.json").write_text(json.dumps(receipt, indent=2) + "\n")
+
+
+BUDGET_CASES = {"noop", "empty", "unused"}
+
+
+def check_budgets(rows):
+    linked = {row["case"]: row for row in rows if row["mode"] == "linked"}
+    if missing := BUDGET_CASES.difference(linked):
+        raise ValueError(f"Missing linked fixtures {sorted(missing)}")
+    for metric, limit in (("raw", 2_320_000), ("gzip", 545_000)):
+        actual = linked["noop"][metric]
+        if actual > limit:
+            raise ValueError(f"Linked noop {metric} is {actual} bytes, budget {limit}")
+    empty, unused = linked["empty"], linked["unused"]
+    if unused["raw"] > empty["raw"]:
+        raise ValueError(f"Unused function added {unused['raw'] - empty['raw']} bytes")
+    for name in ("runtime", "bindings", "bootstrap", "stuff"):
+        if unused["modules"][name] != empty["modules"][name]:
+            raise ValueError(f"Unused function changed {name} size")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--artifacts", choices=["full", "core", "linked", "size"], nargs="+",
+                        help="measure Suss artifact size, build and startup instead of host throughput")
+    parser.add_argument("--fixtures", nargs="+", default=[],
+                        help="limit artifact measurements to named fixtures")
+    parser.add_argument("--check-budgets", action="store_true",
+                        help="enforce linked no-op and unused-function size limits")
     args = parser.parse_args()
+    if args.check_budgets and ("linked" not in (args.artifacts or []) or
+                               (args.fixtures and not BUDGET_CASES.issubset(args.fixtures))):
+        parser.error("--check-budgets requires --artifacts linked with noop, empty and unused")
+    if args.fixtures and not args.artifacts:
+        parser.error("--fixtures requires --artifacts")
     if args.output.exists():
         parser.error("choose a fresh output directory")
     args.output.mkdir(parents=True)
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
+        if args.artifacts:
+            artifacts(root, args.output, args.artifacts, args.fixtures)
+            if args.check_budgets:
+                check_budgets(json.loads((args.output / "artifacts.json").read_text())["results"])
+            return
         commands = build(root)
         receipt = {
             "workloads_sha256": sha256(WORK.encode()).hexdigest(),

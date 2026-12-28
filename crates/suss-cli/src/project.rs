@@ -134,8 +134,7 @@ fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
     Ok(cmd)
 }
 
-fn edn_config(basis: &Basis, build: Option<&str>, path: &Path) -> Result<SussConfig, String> {
-    let mut options = basis.project_options(build)?;
+fn edn_config(basis: &Basis, mut options: Manifest, path: &Path) -> Result<SussConfig, String> {
     if let Some(Value::Map(worlds)) = options.get_mut(&Value::keyword("worlds")) {
         for value in worlds.values_mut() {
             if let Value::Map(world) = value {
@@ -179,14 +178,12 @@ fn resolve(
             } else {
                 None
             };
-            let config = edn_config(&basis, selected.as_deref(), &path)?;
-            if use_default
-                && selected.is_none()
-                && config.worlds.is_empty()
-                && basis.data.contains_key(&Value::keyword("suss/builds"))
-            {
-                return Err("select a named build with --build NAME or :suss/build".into());
-            }
+            let options = match &selected {
+                Some(name) => basis.project_options(Some(name))?,
+                None if use_default => basis.default_options()?,
+                None => basis.project_options(None)?,
+            };
+            let config = edn_config(&basis, options, &path)?;
             Ok((basis, Some(config), selected))
         }
         Project::Legacy(path) => {
@@ -230,7 +227,8 @@ fn resolution_key(basis: &Basis) -> Result<String, String> {
 
 pub struct Composition {
     basis: Basis,
-    name: String,
+    /// Builds whose output must be linked to providers.
+    builds: Vec<String>,
 }
 
 pub fn runtime_graph(flags: &GlobalFlags, name: &str) -> Result<Composition, String> {
@@ -243,16 +241,22 @@ pub fn runtime_graph(flags: &GlobalFlags, name: &str) -> Result<Composition, Str
     super::configure_cache(flags, config.build_dir, &basis.project_root);
     Ok(Composition {
         basis,
-        name: selected.ok_or("missing runtime build")?,
+        builds: vec![selected.ok_or("missing runtime build")?],
     })
 }
 
 impl Composition {
+    /// Link the single build selected for a run.
     pub fn link(&self, application: Vec<u8>) -> Result<Vec<u8>, String> {
+        let name = self.builds.first().ok_or("missing runtime build")?;
+        self.link_build(name, application)
+    }
+
+    fn link_build(&self, name: &str, application: Vec<u8>) -> Result<Vec<u8>, String> {
         self.basis
-            .compose(&self.name, application)
+            .compose(name, application)
             .map(|(_, bytes)| bytes)
-            .map_err(|e| format!("build {}: {e}", self.name))
+            .map_err(|e| format!("build {name}: {e}"))
     }
 }
 
@@ -261,8 +265,10 @@ pub fn compose_outputs(
     mut outputs: std::collections::BTreeMap<String, Vec<u8>>,
 ) -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
     if let Some(c) = composition {
-        for bytes in outputs.values_mut() {
-            *bytes = c.link(std::mem::take(bytes))?;
+        for name in &c.builds {
+            if let Some(bytes) = outputs.get_mut(&format!(":{name}")) {
+                *bytes = c.link_build(name, std::mem::take(bytes))?;
+            }
         }
     }
     Ok(outputs)
@@ -289,16 +295,22 @@ pub fn load_config(
         "{}:{selected:?}:{contracts:?}",
         resolution_key(&basis)?
     );
-    if let Some(name) = &selected {
-        for world in config.worlds.keys() {
-            let output = config.output_path(world).map_err(|e| e.to_string())?;
-            basis.guard_output(name, &output, &[])?;
+    // Without --world, a deps.edn project's outputs are its named builds.
+    let mut builds = Vec::new();
+    if world.is_none() {
+        for output in config.worlds.keys() {
+            let name = output.trim_start_matches(':');
+            if !basis.has_build(name)? {
+                continue;
+            }
+            let path = config.output_path(output).map_err(|e| e.to_string())?;
+            basis.guard_output(name, &path, &[])?;
+            if basis.needs_composition(name)? {
+                builds.push(name.to_owned());
+            }
         }
     }
-    let composition = match selected {
-        Some(name) if basis.needs_composition(&name)? => Some(Composition { basis, name }),
-        _ => None,
-    };
+    let composition = (!builds.is_empty()).then_some(Composition { basis, builds });
     Ok((config, resolution, composition))
 }
 
@@ -653,4 +665,45 @@ fn final_link_identity_separates_retention_from_resolution() {
     policy.tree_shake = false;
     assert_ne!(request(&policy), original);
     assert_eq!(resolution_key(&basis).unwrap(), units);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tree_shaking_is_local_to_the_selected_build() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deps.edn");
+        std::fs::write(
+            &path,
+            r#"{:paths ["src"]
+            :aliases {:debug {:suss/builds {:small {:keep-vars [debug/inspect]}}}}
+            :suss/worlds {:api {:namespace app :wit "app.wit"}}
+            :suss/builds {:small {:world :api :output "small.wasm" :tree-shake true
+                                  :keep-vars [hooks/f hooks/f] :keep-namespaces #{plugins}}
+                          :full {:world :api :output "full.wasm" :tree-shake false}}}"#,
+        )
+        .unwrap();
+        let mut flags = GlobalFlags::default();
+        flags.repro = true;
+        let (config, _, _) = load_config(&path, &flags, None, None).unwrap();
+        let small = &config.worlds[":small"].link;
+        let full = &config.worlds[":full"].link;
+        assert_eq!(small.keep_vars.len(), 1);
+        assert!(small.keep_vars.contains("hooks/f"));
+        assert!(small.keep_namespaces.contains("plugins"));
+        assert!(small.enabled());
+        assert!(!full.enabled());
+        assert!(full.keep_vars.is_empty());
+        assert!(full.with_overrides(small).enabled());
+        assert!(small.with_overrides(full).keep_vars.is_empty());
+        flags.aliases.push("debug".into());
+        let (debug, _, _) = load_config(&path, &flags, None, None).unwrap();
+        let active = &debug.worlds[":small"].link;
+        assert!(active.keep_vars.contains("debug/inspect"));
+        assert!(!active.keep_vars.contains("hooks/f"));
+        assert!(active.keep_namespaces.contains("plugins"));
+        assert!(!debug.worlds[":full"].link.enabled());
+    }
 }
