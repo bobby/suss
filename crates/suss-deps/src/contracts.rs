@@ -282,6 +282,11 @@ impl Basis {
         Ok(coordinates)
     }
 
+    /// Selected WIT packages, including those contributed by libraries.
+    pub fn wit_paths(&self) -> Result<Vec<PathBuf>, String> {
+        Ok(self.package_paths(None)?.into_values().collect())
+    }
+
     fn package_paths(&self, selected: Option<&str>) -> Result<BTreeMap<Value, PathBuf>, String> {
         let mut packages = BTreeMap::new();
         for (key, (library, value)) in self.wit_coordinates()? {

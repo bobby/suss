@@ -45,6 +45,7 @@ pub enum Command {
     Basis { contracts_only: bool, json: bool, namespace: Option<String>, resource: Option<String> },
     Main { namespace: String, args: Vec<String> },
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
+    Watch(crate::watch::Request),
     Nrepl { port: u16, build: Option<String> },
     Repl { build: Option<String>, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Evaluate an expression and print the result
@@ -283,6 +284,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
             Some(Value(val)) => {
                 let val_str = val.string()?;
                 break match val_str.as_str() {
+                    "dev" | "watch" => Command::Watch(crate::watch::parse(&mut parser, val_str == "dev")?),
                     "nrepl" => {
                         let (mut port, mut build) = (None, None);
                         while let Some(arg) = parser.next()? {
@@ -963,6 +965,8 @@ COMMANDS:
     compatibility -n NS [--test]   Report portable analysis and optional test evidence as JSON
     doctor          Check the pinned WASI worlds against the native host
     cache [info|clean]  Show the build directory and its size, or remove its cached state
+    watch --build NAME [--repl]    Rebuild a selected target on input changes
+    dev --build NAME [--port N]    Serve a watched browser target locally
     nrepl [--port N] [--build NAME]
                        Start a local compiled nREPL server (loopback only)
     lint --tool clj-kondo|clojure-lsp|cljfmt FILE    Run an installed diagnostic tool

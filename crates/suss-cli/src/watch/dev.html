@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Suss dev</title>
+<style>
+body{margin:4rem auto;max-width:46rem;padding:0 1rem;font:16px/1.55 system-ui;color:#163032;background:#fafaf4}
+pre,input,button{font:16px/1.6 monospace;padding:.7rem;white-space:pre-wrap;overflow-wrap:anywhere}
+#error:empty{display:none} #error{background:#ffe4dc;color:#781703;border-left:4px solid}
+form{display:flex} input{flex:1;min-width:0} button{background:#164b45;color:white;border:none}
+</style>
+<h1>Suss dev</h1>
+<p id="state">Waiting for the first successful build…</p>
+<pre id="error" role="alert"></pre>
+<form><input aria-label="Export call" placeholder="(answer)" autocomplete="off"><button>Call</button></form>
+<pre id="results" aria-live="polite"></pre>
+<script type="module">
+const state=document.querySelector("#state"), error=document.querySelector("#error");
+const results=document.querySelector("#results"), input=document.querySelector("input");
+let active, leaving=false, buildError, loadError, runtimeError, server, attempted;
+function report() { error.textContent=[buildError || loadError, runtimeError].filter(Boolean).join("\n"); }
+function stop(){
+  if(!active)return;
+  window.dispatchEvent(new CustomEvent("suss:before-reload",{detail:active.generation}));
+  active.app._util.stop();
+  active=undefined;
+}
+addEventListener("pagehide",()=>{leaving=true;stop()},{once:true});
+addEventListener("pageshow",event=>{if(event.persisted) location.reload()});
+async function refresh(){
+  try{
+    const {run,generation,error}=await (await fetch("/status")).json();
+    // Another server process counts its builds from one again.
+    if(server!==undefined && server!==run){location.reload();return}
+    server=run;
+    buildError=error;
+    if(generation && generation!==attempted && !leaving){
+      const root="/"+generation+"/";
+      const [loader,api,locations,abi]=await Promise.all([
+        import(root+"index.js"),import(root+"calls.js"),
+        fetch(root+"locations.json").then(r=>r.json()),
+        fetch(root+"bindings.d.ts").then(r=>r.text())
+      ]);
+      if(active && active.abi!==abi){location.reload();return}
+      // Do not run a failing initializer again until the next build.
+      attempted=generation;
+      let app;
+      try{app=await loader.initialize()}
+      catch(e){loadError="Build "+generation+" · "+e.message;report();setTimeout(refresh,750);return}
+      if(leaving){app._util.stop();return}
+      stop();
+      const calls=api.wrap(app);
+      for(const key of Object.keys(app)){
+        if(typeof app[key]==="function" && !calls[key])calls[key]=app[key];
+      }
+      active={app,calls,locations,generation,abi};
+      runtimeError=loadError="";
+      state.textContent="Build "+generation+" · "+Object.keys(calls).join(", ");
+      window.dispatchEvent(new CustomEvent("suss:after-reload",{detail:generation}));
+    }
+  }catch(e){buildError=String(e)}
+  report();
+  if(!leaving)setTimeout(refresh,750);
+}
+window.sussCall=async(name,...args)=>{
+  const current=active;
+  try{
+    if(!current || !Object.hasOwn(current.calls,name))throw Error("Unknown export "+name);
+    const result=await current.calls[name](...args);
+    if(current!==active)throw Error("Instance retired");
+    runtimeError="";report();
+    return result;
+  }catch(e){
+    if(current===active){
+      runtimeError=(current?.locations[name] || name)+" · "+(current?.app._util.message(e) ?? e);
+      if(e instanceof WebAssembly.Exception || e instanceof WebAssembly.RuntimeError || e instanceof RangeError || e?.name==="InternalError"){
+        runtimeError+="\nThe instance stopped. Reload the page or change the source to start another.";
+      }
+      report();
+    }
+    throw e;
+  }
+};
+document.querySelector("form").onsubmit=async event=>{
+  event.preventDefault();
+  const match=input.value.trim().match(/^\(([^\s()]+)(?:\s+(.+))?\)$/);
+  if(!match){runtimeError="Use (export arg1, arg2) with JSON arguments";report();return}
+  try{
+    const args=JSON.parse("["+(match[2]||"")+"]");
+    const value=await window.sussCall(match[1],...args);
+    results.textContent=input.value+" → "+String(value)+"\n"+results.textContent;
+  }catch(e){if(e instanceof SyntaxError){runtimeError=String(e);report()}}
+};
+refresh();
+</script>
