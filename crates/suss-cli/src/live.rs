@@ -20,15 +20,23 @@ pub struct Graph {
 
 /// Bounds one memory and the graph's memories and tables together.
 #[derive(Default)]
-struct Limits(usize);
+struct Limits {
+    total: usize,
+    /// The growth just allowed. Wasmtime can still fail to perform it.
+    last: usize,
+}
 impl Limits {
     fn grow(&mut self, bytes: usize) -> bool {
-        let total = self.0.saturating_add(bytes);
+        let total = self.total.saturating_add(bytes);
         let fits = total <= 256 << 20;
+        self.last = 0;
         if fits {
-            self.0 = total;
+            (self.total, self.last) = (total, bytes);
         }
         fits
+    }
+    fn undo(&mut self) {
+        self.total -= std::mem::take(&mut self.last);
     }
 }
 impl ResourceLimiter for Limits {
@@ -36,18 +44,29 @@ impl ResourceLimiter for Limits {
         &mut self,
         current: usize,
         desired: usize,
-        _: Option<usize>,
+        maximum: Option<usize>,
     ) -> wasmtime::Result<bool> {
-        Ok(desired <= 64 << 20 && self.grow(desired - current))
+        let limit = maximum.unwrap_or(usize::MAX).min(64 << 20);
+        self.last = 0;
+        Ok(desired <= limit && self.grow(desired - current))
+    }
+    fn memory_grow_failed(&mut self, _: Error) -> wasmtime::Result<()> {
+        self.undo();
+        Ok(())
     }
     fn table_growing(
         &mut self,
         current: usize,
         desired: usize,
-        _: Option<usize>,
+        maximum: Option<usize>,
     ) -> wasmtime::Result<bool> {
-        // No element representation is larger than this.
-        Ok(self.grow((desired - current).saturating_mul(16)))
+        self.last = 0;
+        // No element representation is larger than 16 bytes.
+        Ok(desired <= maximum.unwrap_or(usize::MAX) && self.grow((desired - current).saturating_mul(16)))
+    }
+    fn table_grow_failed(&mut self, _: Error) -> wasmtime::Result<()> {
+        self.undo();
+        Ok(())
     }
     fn instances(&self) -> usize {
         512
@@ -94,7 +113,7 @@ impl Owner {
     fn call(&mut self, export: &str, params: &[Val], fuel: u64) -> wasmtime::Result<i64> {
         if self.stopped {
             return Err(Error::msg(
-                "provider stopped after an earlier failure. Reset the session to start it again",
+                "provider stopped after an earlier failure. Reset the session to start it again, or clone a new nREPL session",
             ));
         }
         self.store.set_fuel(fuel)?;
