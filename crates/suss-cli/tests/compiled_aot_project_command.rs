@@ -266,9 +266,15 @@ fn project_compilation_defers_original_runtime_exception_to_each_fresh_store() {
         "deps.sus",
         "{:worlds {:bundle {:wit \"api.wit\" :output \"app.wasm\"}}}",
     );
-    success(&command(root.path(), &[]));
+    for flags in [&[][..], &["--no-tree-shake"], &["--tree-shake"]] {
+        success(&command(root.path(), flags));
+        check_first_exception(root.path());
+    }
+}
+
+fn check_first_exception(root: &Path) {
     let engine = engine();
-    let component = Component::from_file(&engine, root.path().join("project/app.wasm")).unwrap();
+    let component = Component::from_file(&engine, root.join("project/app.wasm")).unwrap();
     for _ in 0..2 {
         let mut store = Store::new(&engine, ());
         store.set_fuel(40_000_000).unwrap();
@@ -836,4 +842,83 @@ fn project_basis_local_transitive_source_resource_macro_and_cache() {
             expected
         );
     }
+}
+
+#[test]
+fn tree_shaking_named_builds_isolate_alias_roots_and_allow_explicit_override() {
+    let root = fixture();
+    let dir = root.path().join("project");
+    write(root.path(), "src/state.sus", "(ns state) (def n (atom 41))");
+    write(
+        root.path(),
+        "src/app/core.sus",
+        "(ns app.core (:require [state :as s]) (gen-world :api)) (defn run [] @s/n)",
+    );
+    write(
+        root.path(),
+        "src/hooks.sus",
+        "(ns hooks (:require [state :as s]))
+         (def effect (swap! s/n inc))
+         (defn ^:export notify [] 0)
+         (defmacro only-macro [] 0)",
+    );
+    write(root.path(), "app.wit", "package test:build; world api { export run: func() -> s64; }");
+    write(
+        root.path(),
+        "deps.edn",
+        r#"{:paths ["src"]
+            :aliases {:debug {:suss/builds {:small {:keep-vars [hooks/notify]}}}}
+            :suss/worlds {:api {:wit "app.wit" :exports {"run" app.core/run}}}
+            :suss/builds {:small {:world :api :output "small.wasm" :tree-shake true
+                                  :keep-vars [hooks/only-macro]}
+                          :full {:world :api :output "full.wasm" :tree-shake false}}}"#,
+    );
+    let compile = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(&dir)
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let run = |name: &str| {
+        let engine = engine();
+        let component = Component::from_file(&engine, dir.join(name)).unwrap();
+        assert!(component.get_export_index(None, "notify").is_none());
+        let mut store = Store::new(&engine, ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = Linker::new(&engine).instantiate(&mut store, &component).unwrap();
+        let f = instance.get_typed_func::<(), (i64,)>(&mut store, "run").unwrap();
+        let value = f.call(&mut store, ()).unwrap().0;
+        f.post_return(&mut store).unwrap();
+        value
+    };
+    success(&compile(&["-A:debug", "compile"]));
+    assert_eq!(run("small.wasm"), 42);
+    assert_eq!(run("full.wasm"), 41);
+    let small = std::fs::read(dir.join("small.wasm")).unwrap();
+    let full = std::fs::read(dir.join("full.wasm")).unwrap();
+    assert!(small.len() < full.len());
+    let invalid = compile(&["compile", "--build", ":small"]);
+    assert!(!invalid.status.success());
+    let message = String::from_utf8_lossy(&invalid.stderr);
+    assert!(message.contains("hooks/only-macro"), "{message}");
+    assert_eq!(std::fs::read(dir.join("small.wasm")).unwrap(), small);
+    write(root.path(), "src/macros.sus", "(ns macros) (defmacro m [] 0)");
+    write(root.path(), "src/twice.sus", "(ns twice) (def n 1)");
+    write(root.path(), "src/twice.cljc", "(ns twice) (def n 2)");
+    for (build, args, expected) in [
+        (":full", vec!["--tree-shake", "--keep-ns", "macros"], "Macro-only"),
+        (":full", vec!["--keep-ns", "twice"], "twice"),
+        (":full", vec!["--keep-ns", "absent"], "absent"),
+        (":full", vec!["--link-report"], "--tree-shake"),
+    ] {
+        let rejected = compile(&[&["compile", "--build", build][..], &args].concat());
+        let message = String::from_utf8_lossy(&rejected.stderr);
+        assert!(!rejected.status.success() && message.contains(expected), "{message}");
+        assert_eq!(std::fs::read(dir.join("full.wasm")).unwrap(), full);
+    }
+    success(&compile(&["compile", "--build", ":small", "--no-tree-shake"]));
+    assert_eq!(run("small.wasm"), 41);
+    assert_eq!(std::fs::read(dir.join("full.wasm")).unwrap(), full);
 }

@@ -86,7 +86,7 @@ pub(super) fn fragment(
     }
     let forms = PENDING.with(|p| p.borrow_mut().take()).unwrap_or_default();
     let mut environment = environment.clone();
-    environment.ordered_namespace_initialization = false;
+    environment.aot_load = None;
     environment.native_evaluation_namespace = false;
     environment.clear_native_macro_status();
     let fragment = RecordedFragment {
