@@ -247,7 +247,7 @@ fn migrate_and_select_named_native_and_browser_targets() {
         preview.trim().strip_suffix('}').unwrap()
     );
     fs::write(root.join("deps.edn"), &named).unwrap();
-    let foreign = r#"{:source-paths ["app"] :builds {:web {:entries [demo] :target :browser :output-dir "dist"}}}"#;
+    let foreign = r#"{:source-paths ["app"] :builds {:web {:modules {:main {:entries [demo]}} :target :browser :output-dir "dist"}}}"#;
     fs::write(root.join("shadow-cljs.edn"), foreign).unwrap();
     let import = [
         "config",

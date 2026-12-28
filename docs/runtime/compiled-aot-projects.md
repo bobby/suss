@@ -561,8 +561,10 @@ whose implementation must compile independently on Suss.
 
 For a browser entry, define the WIT world and explicit exports in the
 adjacent `:suss/worlds` first. Pass its name with `--world` to import a
-single namespace entry and output directory. Review the output path
-before compilation. JavaScript files, npm packages, Closure options and
+single namespace entry and output directory. A shadow-cljs build needs one
+module with an `:init-fn` or a single entry in `:entries`. Suss does not
+call the `:init-fn`, so export it and call it from the page. Review the
+output path before compilation. JavaScript files, npm packages, Closure options and
 foreign scripts have no implied WebAssembly equivalents. See the
 [ClojureScript compiler options](https://clojurescript.org/reference/compiler-options)
 and [foreign dependency format](https://clojurescript.org/reference/packaging-foreign-deps).
