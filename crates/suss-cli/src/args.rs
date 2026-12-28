@@ -888,7 +888,7 @@ COMMANDS:
         --pretty             Print on several lines
         --compile-fuel <N>   Set compilation and macro-expansion fuel
 
-    compile - Project mode (reads deps.sus):
+    compile - Project mode (reads deps.edn or deps.sus):
         --build <NAME>       Select a named :suss/builds entry in deps.edn
         --world <NAME>       Compile specific world (e.g., :my-app/v1)
         -c, --config <FILE>  Config file path (default: nearest deps.edn or deps.sus)
@@ -948,7 +948,7 @@ EXAMPLES:
     suss                           Start the REPL
     suss -e '(+ 1 2)'              Evaluate an expression
     suss script.sus                Run a file
-    suss compile                   Compile all worlds from deps.sus
+    suss compile                   Compile every named build, or every world
     suss compile --world :app/v1   Compile specific world from deps.sus
     suss compile src.sus -w world.wit --export add=app/add -o out.wasm
     suss compile -n myapp.core -w world.wit --export add=myapp.core/add
