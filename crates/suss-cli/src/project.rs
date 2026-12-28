@@ -615,7 +615,7 @@ fn inspect(
 }
 
 // Link-only inputs never belong to source acquisition or compiled unit keys.
-// The existing emitter supplies an empty keep set until explicit roots land.
+// Explicit keep roots are part of the separate `link` request field.
 #[derive(Default)]
 pub struct Retention<'a> {
     pub tree_shake: bool,
