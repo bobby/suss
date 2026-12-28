@@ -34,7 +34,7 @@ fn main() {
     }
 }
 
-use suss_compile::build_cache;
+use suss_compile::{build_cache, portable::aot::LinkOptions};
 
 /// Select the build directory by the documented precedence. Project
 /// compilation calls this again once deps.sus supplies `:build-dir`.
@@ -100,7 +100,16 @@ fn cache_command(action: args::CacheAction) {
     }
 }
 
-fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
+fn run_command(mut flags: args::GlobalFlags, mut cmd: args::Command) {
+    let report = match &cmd {
+        args::Command::CompileFile { link, .. }
+        | args::Command::CompileNamespace { link, .. }
+        | args::Command::CompileProject { link, .. }
+        | args::Command::CompileMain { link, .. } => link.report.clone(),
+        _ => None,
+    };
+    // A cached final artifact does not contain a linker trace.
+    flags.no_cache |= report.is_some();
     if !matches!(cmd, args::Command::CompileProject { .. }) {
         configure_cache(&flags, None, std::path::Path::new("."));
     }
@@ -132,14 +141,15 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         args::Command::RunFile { path, argv, fuel, compile_fuel } => {
             run_file(paths, &path, argv.as_deref(), fuel, compile_fuel);
         }
-        args::Command::CompileFile { browser, source, world_wit, wit_world, src_paths: _, exports, imports, output, optimize, compile_fuel } => {
-            compile_source(&resolution, browser, Some(&source), None, &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
+        args::Command::CompileFile { link, browser, source, world_wit, wit_world, src_paths: _, exports, imports, output, optimize, compile_fuel } => {
+            compile_source(&link, &resolution, browser, Some(&source), None, &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
         }
         args::Command::Main { namespace, args } => {
-            let wasm = build_main(&resolution, None, &namespace, &paths, None);
+            let wasm = build_main(&resolution, None, &namespace, &paths, None, &LinkOptions::default());
             component::run_main(&namespace, &wasm, &args);
         }
         args::Command::CompileMain {
+            link,
             source,
             namespace,
             src_paths: _,
@@ -151,7 +161,7 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
                 eprintln!("Compilation error: --optimize doesn't support --main command components yet");
                 std::process::exit(1);
             }
-            let wasm = build_main(&resolution, source.as_deref(), &namespace, &paths, compile_fuel);
+            let wasm = build_main(&resolution, source.as_deref(), &namespace, &paths, compile_fuel, &link);
             if let Err(e) = build_cache::write_output(std::path::Path::new(&output), &wasm) {
                 eprintln!("Error writing output file '{output}': {e}");
                 std::process::exit(1);
@@ -159,11 +169,11 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
             println!("Compiled {} -> {output} ({} bytes)", source.as_ref().unwrap_or(&namespace), wasm.len());
             println!("Run with: suss run {output}");
         }
-        args::Command::CompileNamespace { browser, namespace, src_paths: _, world_wit, wit_world, exports, imports, output, optimize, compile_fuel } => {
-            compile_source(&resolution, browser, None, Some(&namespace), &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
+        args::Command::CompileNamespace { link, browser, namespace, src_paths: _, world_wit, wit_world, exports, imports, output, optimize, compile_fuel } => {
+            compile_source(&link, &resolution, browser, None, Some(&namespace), &world_wit, wit_world.as_deref(), &paths, &exports, &imports, &output, optimize, compile_fuel);
         }
-        args::Command::CompileProject { build, browser, world, config_path, optimize, compile_fuel, check } => {
-            compile_project(browser, &flags, build.as_deref(), world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
+        args::Command::CompileProject { link, build, browser, world, config_path, optimize, compile_fuel, check } => {
+            compile_project(&link, browser, &flags, build.as_deref(), world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
         }
         args::Command::Cache { action } => cache_command(action),
         args::Command::Analyze { imports, world: _, file, namespace, src_paths: _, emit, pretty, compile_fuel } => {
@@ -178,6 +188,9 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
         }
         args::Command::Help => args::print_help(),
         args::Command::Version => println!("suss {}", env!("CARGO_PKG_VERSION")),
+    }
+    if let Some(report) = report {
+        eprintln!("{}", serde_json::json!({"links": report.take()}));
     }
 }
 
@@ -280,6 +293,7 @@ fn run_file(paths: Vec<PathBuf>, path: &str, argv: Option<&[String]>, fuel: Opti
 
 /// Compile native file or namespace input through the shared portable pipeline.
 fn compile_source(
+    link: &LinkOptions,
     resolution: &str,
     browser: bool,
     source_path: Option<&str>,
@@ -338,6 +352,7 @@ fn compile_source(
             ("optimize", opt_key),
             ("browser", browser.to_string()),
             ("prune-core", format!("{prune_core:?}")),
+            ("link", format!("{link:?}")),
         ]);
         let options = suss_cli::portable_aot::AotOptions {
             exports: mappings,
@@ -347,6 +362,7 @@ fn compile_source(
             optimize: optimize.is_some(),
             optimize_config: optimize,
             prune_core,
+            link: link.clone(),
             browser,
             ..Default::default()
         };
@@ -420,6 +436,7 @@ fn build_main(
     namespace: &str,
     paths: &[PathBuf],
     compile_fuel: Option<u64>,
+    link: &LinkOptions,
 ) -> Vec<u8> {
     #[cfg(not(target_family = "wasm"))]
     let result = (|| -> Result<Vec<u8>, String> {
@@ -433,14 +450,15 @@ fn build_main(
             ("mode", "main".into()),
             ("resolution", resolution.into()),
             ("retention", project::Retention::default().key()),
+            ("link", format!("{link:?}")),
             ("source", format!("{path:?}")),
             ("namespace", namespace.into()),
             ("src", format!("{paths:?}")),
             ("compile-fuel", format!("{compile_fuel:?}")),
         ]);
         let (mut outputs, _) = build_cache::builds::reuse_or_build(&request, || {
-            suss_cli::portable_aot::compile_main_with_compile_fuel(
-                &path, namespace, paths, compile_fuel,
+            suss_cli::portable_aot::compile_main_with_link_options(
+                &path, namespace, paths, compile_fuel, link,
             )
             .map(|wasm| std::collections::BTreeMap::from([("component".to_owned(), wasm)]))
         })?;
@@ -459,6 +477,7 @@ fn build_main(
 
 /// Compile a project from deps.sus configuration
 fn compile_project(
+    link: &LinkOptions,
     browser: bool,
     flags: &args::GlobalFlags,
     build: Option<&str>,
@@ -498,8 +517,8 @@ fn compile_project(
     #[cfg(not(target_family = "wasm"))]
     if check {
         let validation = (|| -> Result<(), String> {
-            let worlds = suss_cli::portable_project::compile_project_with_core_policy(
-                &config, world, compile_fuel, optimize, prune_core,
+            let worlds = suss_cli::portable_project::compile_project_with_link_options(
+                &config, world, compile_fuel, optimize, prune_core, link,
             )?;
             let worlds = project::compose_outputs(composition.as_ref(), worlds)?;
             if worlds.is_empty() {
@@ -563,6 +582,7 @@ fn compile_project(
             ("optimize", opt_key),
             ("browser", browser.to_string()),
             ("prune-core", format!("{prune_core:?}")),
+            ("link", format!("{link:?}")),
         ]);
         build_cache::builds::reuse_or_build(&request, || {
             // Reload under recording, so the manifest holds exactly the
@@ -574,7 +594,7 @@ fn compile_project(
             }
             config = fresh;
             composition = wiring;
-            suss_cli::portable_project::compile_project_with_core_policy(&config, world, compile_fuel, optimize, prune_core)
+            suss_cli::portable_project::compile_project_with_link_options(&config, world, compile_fuel, optimize, prune_core, link)
         })
         .and_then(|(outputs, _)| project::compose_outputs(composition.as_ref(), outputs))
     })();

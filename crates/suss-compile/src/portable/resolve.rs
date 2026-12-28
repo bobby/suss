@@ -374,7 +374,7 @@ pub struct Environment {
     /// Sessions leave this off: preparation does not imply execution there.
     /// This policy is transient; published catalogs clear it and AOT artifacts
     /// carry their own sealed load-scope requirement.
-    pub(crate) ordered_namespace_initialization: bool,
+    pub(crate) aot_load: Option<super::aot::link::Emission>,
     /// Generated schemas and independently loaded helper libraries.
     pub(crate) wit: imports::WitBindings,
     /// Only the root native eval form inherits its caller's dynamic namespace
@@ -552,7 +552,7 @@ impl Environment {
             protocols: BTreeMap::new(),
             core_protocols: BTreeSet::new(),
             direct_linking: false,
-            ordered_namespace_initialization: false,
+            aot_load: None,
             wit: Default::default(),
             native_evaluation_namespace: false,
             native_compilation_owner: None,
@@ -1195,7 +1195,7 @@ impl Environment {
     }
     /// One nominal Var per actual persistent source binding, phase-local and
     /// unresolvable by user source. The getter closes over the original cell.
-    fn var_identity(target: &Global) -> Global {
+    pub(super) fn var_identity(target: &Global) -> Global {
         let identity = format!("{}/{}", target.namespace(), target.name());
         let name = identity.as_bytes().iter().map(|byte| format!("{byte:02x}")).collect::<String>();
         Global { phase: target.phase, namespace: "suss.internal.vars".into(), name: format!("var-{name}").into() }
