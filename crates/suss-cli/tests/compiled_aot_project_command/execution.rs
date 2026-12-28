@@ -290,12 +290,13 @@ fn compatibility_tracks_selected_sources_and_keeps_unused_diagnostics() {
     fs::write(root.join("lib/src/input.cljc"), "(ns input) (def value 21)").unwrap();
     let source = r#"(ns sample
         #?(:clj (:import java.util.Date))
-        (:require [clojure.test :refer [deftest is]]
+        (:require [clojure.test :refer [deftest is use-fixtures]]
                   #?@(:cljs [["npm-only"]] :suss [[input :as i]]))
         #?@(:clj [(:require-macros [jvm.macros])] :default [(:require-macros [tools :refer [twice]])]))
         #?(:cljs (js/alert "inactive"))
         (defn host-only [] #?(:clj 10 :cljs 11))
         (defn unused [] 9)
+        (use-fixtures :once (fn [run] (is true) (run)))
         (deftest result (is (= 42 (twice #?(:default i/value :suss 0)))))"#;
     let run = |valid: bool| {
         let out = Command::new(env!("CARGO_BIN_EXE_suss"))
@@ -318,7 +319,9 @@ fn compatibility_tracks_selected_sources_and_keeps_unused_diagnostics() {
     fs::write(&target, source).unwrap();
     let report = run(true);
     assert_eq!(report["source"]["root"]["library"], "demo/portable");
-    assert_eq!(report["tests"]["assertions"], 1);
+    // The fixture asserts too, but is not a test.
+    assert_eq!(report["tests"]["count"], 1);
+    assert_eq!(report["tests"]["assertions"], 2);
     assert_eq!(report["warnings"].as_array().unwrap().len(), 1);
     assert_eq!(report["warnings"][0]["definition"], "host-only");
     assert!(report["emittedRuntimeDefinitions"].is_null());
@@ -560,7 +563,9 @@ fn new_projects_run_in_clean_directories() {
 #[test]
 fn editor_index_selects_suss_and_missing_tools_leave_settings_alone() {
     let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path();
+    // clojure-lsp would split an absolute path here at the comma.
+    let root = &tmp.path().join("a,b");
+    fs::create_dir(root).unwrap();
     for directory in ["src", ".lsp", ".clj-kondo"] {
         fs::create_dir(root.join(directory)).unwrap();
     }
@@ -587,9 +592,65 @@ fn editor_index_selects_suss_and_missing_tools_leave_settings_alone() {
         assert!(!result.status.success());
         assert!(String::from_utf8_lossy(&result.stderr).contains(&format!("Install {tool}")));
     }
+    fs::write(root.join("src/x,y.cljc"), "(ns x)").unwrap();
+    let result = cli(&["lint", "--tool", "clojure-lsp", "src/x,y.cljc"]);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("contains a comma"));
     for file in [".lsp/config.edn", ".clj-kondo/config.edn"] {
         assert_eq!(fs::read_to_string(root.join(file)).unwrap(), "{}");
     }
+}
+
+#[test]
+fn editor_index_records_protocols_types_and_var_targets() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("deps.edn"), "{}").unwrap();
+    fs::write(
+        root.join("src/lib.cljc"),
+        "(ns lib)
+(defprotocol P (pm [this]))
+(deftype T [a] P (pm [_] a))
+(defrecord R [b])
+(def ^:dynamic *d* 1)",
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/app.cljc"),
+        "(ns app (:require [lib :as l :refer [*d*]]))
+(def own #'l/pm)
+(defn f [] (binding [*d* 2 l/*d* 3] [#'own #'map]))",
+    )
+    .unwrap();
+    let index = |ns: &str| {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(["-Srepro", "analyze", "-n", ns, "--index", "json"])
+            .output()
+            .unwrap();
+        success(&output);
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let entries = report["entries"].as_array().unwrap().iter();
+        entries
+            .map(|e| {
+                let text = |key: &str| e[key].as_str().unwrap().to_owned();
+                let line = e["span"]["line"].as_u64().unwrap();
+                format!("{} {}/{} {line}", text("op"), text("namespace"), text("name"))
+            })
+            .collect::<Vec<_>>()
+    };
+    let library = index("lib");
+    for definition in ["P 2", "pm 2", "T 3", "->T 3", "R 4", "->R 4", "*d* 5"] {
+        let entry = format!(":def lib/{definition}");
+        assert!(library.contains(&entry), "{entry}: {library:#?}");
+    }
+    let caller = index("app");
+    for target in ["lib/pm 2", "app/own 3", "suss.core/map 3"] {
+        let entry = format!(":var {target}");
+        assert!(caller.contains(&entry), "{entry}: {caller:#?}");
+    }
+    assert_eq!(caller.iter().filter(|e| *e == ":var lib/*d* 3").count(), 2);
 }
 
 #[test]
