@@ -45,7 +45,7 @@ pub enum Command {
     Main { namespace: String, args: Vec<String> },
     /// Start the REPL; legacy `fuel` sets both budgets, then `compile_fuel` overrides compilation/Macro.
     Watch(crate::watch::Request),
-    Nrepl { port: u16 },
+    Nrepl { port: u16, build: Option<String> },
     Repl { build: Option<String>, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Evaluate an expression and print the result
     Eval { expr: String, fuel: Option<u64>, compile_fuel: Option<u64> },
@@ -281,14 +281,15 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                 break match val_str.as_str() {
                     "dev" | "watch" => Command::Watch(crate::watch::parse(&mut parser, val_str == "dev")?),
                     "nrepl" => {
-                        let mut port = None;
+                        let (mut port, mut build) = (None, None);
                         while let Some(arg) = parser.next()? {
                             match arg {
+                                Long("build") if build.is_none() => build = Some(parser.value()?.string()?),
                                 Long("port") if port.is_none() => port = Some(parser.value()?.parse()?),
                                 other => return Err(other.unexpected()),
                             }
                         }
-                        Command::Nrepl { port: port.unwrap_or(0) }
+                        Command::Nrepl { port: port.unwrap_or(0), build }
                     }
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
                     "new" => {
@@ -944,7 +945,8 @@ COMMANDS:
     cache [info|clean]  Show the build directory and its size, or remove its cached state
     watch --build NAME [--repl]    Rebuild a selected target on input changes
     dev --build NAME [--port N]    Serve a watched browser target locally
-    nrepl [--port N]   Start a local compiled nREPL server (loopback only)
+    nrepl [--port N] [--build NAME]
+                       Start a local compiled nREPL server (loopback only)
     lint --tool clj-kondo|clojure-lsp|cljfmt FILE    Run an installed diagnostic tool
     analyze         Print a file's forms or analysis as EDN (unstable shape)
 

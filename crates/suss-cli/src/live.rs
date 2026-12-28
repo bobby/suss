@@ -1,13 +1,13 @@
 //! Session-owned, fuel-metered provider graph. Only Runtime scalar calls
 //! cross this bridge. Components never borrow the caller's GC references.
 use std::sync::{Arc, Mutex};
-use suss_compile::portable_session::{InterruptHandle, Session};
+use suss_compile::portable_session::{InterruptHandle, InvalidArguments, Session};
 use suss_deps::{
     Basis,
     contracts::{bindings::Bindings, composition::Plan},
 };
 use wasmtime::{
-    Error, Store, StoreLimits, StoreLimitsBuilder, Trap,
+    Error, ResourceLimiter, Store, Trap,
     component::{Component, Instance, Linker, Val},
 };
 
@@ -18,9 +18,45 @@ pub struct Graph {
     bytes: Vec<u8>,
 }
 
+/// Bounds one memory and the graph's memories and tables together.
+#[derive(Default)]
+struct Limits(usize);
+impl Limits {
+    fn grow(&mut self, bytes: usize) -> bool {
+        let total = self.0.saturating_add(bytes);
+        let fits = total <= 256 << 20;
+        if fits {
+            self.0 = total;
+        }
+        fits
+    }
+}
+impl ResourceLimiter for Limits {
+    fn memory_growing(
+        &mut self,
+        current: usize,
+        desired: usize,
+        _: Option<usize>,
+    ) -> wasmtime::Result<bool> {
+        Ok(desired <= 64 << 20 && self.grow(desired - current))
+    }
+    fn table_growing(
+        &mut self,
+        current: usize,
+        desired: usize,
+        _: Option<usize>,
+    ) -> wasmtime::Result<bool> {
+        // No element representation is larger than this.
+        Ok(self.grow((desired - current).saturating_mul(16)))
+    }
+    fn instances(&self) -> usize {
+        512
+    }
+}
+
 struct Owner {
     identity: u64,
-    store: Store<StoreLimits>,
+    store: Store<Limits>,
     instance: Instance,
     stopped: bool,
 }
@@ -41,11 +77,7 @@ impl Owner {
         fuel: u64,
     ) -> wasmtime::Result<Self> {
         let engine = component.engine();
-        let limits = StoreLimitsBuilder::new()
-            .memory_size(64 * 1024 * 1024)
-            .instances(512)
-            .build();
-        let mut store = interrupt.guest_store(limits);
+        let mut store = interrupt.guest_store(Limits::default());
         store.limiter(|state| state);
         store.set_fuel(fuel)?;
         let instance = Linker::new(engine)
@@ -131,18 +163,16 @@ impl Graph {
                             .iter()
                             .zip(&parameters)
                             .map(|(n, (label, ty))| {
-                                let invalid =
-                                    || Error::msg(format!("{context}: {label} is outside {ty}"));
                                 match ty.as_str() {
-                                    "s32" => {
-                                        Ok(Val::S32(i32::try_from(*n).map_err(|_| invalid())?))
-                                    }
-                                    "s64" => Ok(Val::S64(*n)),
-                                    "u32" => {
-                                        Ok(Val::U32(u32::try_from(*n).map_err(|_| invalid())?))
-                                    }
-                                    _ => Err(invalid()),
+                                    "s32" => n.and_then(|n| i32::try_from(n).ok()).map(Val::S32),
+                                    "s64" => n.map(Val::S64),
+                                    "u32" => n.and_then(|n| u32::try_from(n).ok()).map(Val::U32),
+                                    _ => None,
                                 }
+                                .ok_or_else(|| {
+                                    let message = format!("{context}: {label} is not a valid {ty}");
+                                    Error::new(InvalidArguments(message))
+                                })
                             })
                             .collect::<wasmtime::Result<Vec<_>>>()?;
                         let mut slot = shared

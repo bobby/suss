@@ -8,7 +8,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// `step` traps on 0 and never returns on 1. `drops` opens a resource owned by
+/// `step` traps on 0, never returns on 1 and grows a table until refused on 2,
+/// returning how often it grew. `drops` opens a resource owned by
 /// another provider, drops it and returns how many that provider has closed.
 const STEP: &str = r#"(component
   (import "store" (instance $s
@@ -25,7 +26,13 @@ const STEP: &str = r#"(component
     (import "s" "open" (func $o (result i32)))
     (import "s" "closed" (func $c (result i32)))
     (import "s" "drop" (func $d (param i32)))
+    (table $t 1 funcref) (global $n (mut i32) (i32.const 0))
     (func (export "step") (param i32) (result i32)
+      local.get 0 i32.const 2 i32.eq if
+        (loop $more ref.null func i32.const 4000000 table.grow $t i32.const -1 i32.ne
+          if global.get $n i32.const 1 i32.add global.set $n br $more end)
+        global.get $n return
+      end
       local.get 0 i32.eqz if unreachable end
       local.get 0 i32.const 1 i32.eq if (loop br 0) end
       local.get 0 i32.const 1 i32.add)
@@ -235,8 +242,22 @@ fn live_providers_drop_resources_report_traps_and_stop_on_interrupt() {
     evaluate(load, ":loaded", None);
     evaluate("[:drops (demo.host/drops)]", "[:drops 1]", None);
     evaluate("[:drops (demo.host/drops)]", "[:drops 2]", None);
-    evaluate("(demo.host/step -1)", "x is outside u32", None);
+    evaluate("(demo.host/step -1)", "x is not a valid u32", None);
     evaluate("[:step (demo.host/step 5)]", "[:step 6]", None);
+    // As in a packaged component, refused arguments can be caught.
+    for argument in ["4294967296", "\"x\"", "nil", "5N", "1.5"] {
+        let call = format!(
+            "(try (demo.host/step {argument}) (catch :default e [:caught (ex-message e)]))"
+        );
+        let error = evaluate(&call, ":caught", None);
+        assert!(
+            error.contains("demo.host/step -> demo/step.step (")
+                && error.contains("x is not a valid u32"),
+            "{error}"
+        );
+    }
+    // 256 MiB covers four growths of 4 million 16-byte elements.
+    evaluate("[:grown (demo.host/step 2)]", "[:grown 4]", None);
     let trap = evaluate("(demo.host/step 0)", "unreachable", None);
     assert!(
         trap.contains("demo.host/step -> demo/step.step ("),
@@ -254,4 +275,45 @@ fn live_providers_drop_resources_report_traps_and_stop_on_interrupt() {
     drop(evaluate);
     drop(input);
     assert!(child.wait().unwrap().success());
+}
+
+#[cfg(unix)]
+#[test]
+fn nrepl_sessions_call_live_providers() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    project(root);
+    let mut server = cli(root, &["nrepl", "--build", "live"])
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(300);
+    let port = loop {
+        match fs::read_to_string(root.join(".nrepl-port")) {
+            Ok(port) if !port.is_empty() => break port,
+            _ if Instant::now() > deadline => panic!("no server"),
+            _ => std::thread::sleep(Duration::from_millis(100)),
+        }
+    };
+    let mut socket = std::net::TcpStream::connect(format!("127.0.0.1:{port}")).unwrap();
+    socket
+        .set_read_timeout(Some(Duration::from_secs(300)))
+        .unwrap();
+    for (code, expected) in [
+        ("(require 'demo.host)", "5:value3:nil"),
+        ("[(demo.host/step 5) (demo.host/drops)]", "5:value5:[6 1]"),
+        ("(demo.host/step -1)", "x is not a valid u32"),
+    ] {
+        write!(socket, "d4:code{}:{code}2:op4:evale", code.len()).unwrap();
+        let mut reply = String::new();
+        while !reply.contains("6:status") {
+            let mut bytes = [0; 4096];
+            let count = std::io::Read::read(&mut socket, &mut bytes).unwrap();
+            assert_ne!(count, 0, "{reply}");
+            reply += &String::from_utf8_lossy(&bytes[..count]);
+        }
+        assert!(reply.contains(expected), "{code}: {reply}");
+    }
+    unsafe { nix::libc::kill(server.id() as i32, nix::libc::SIGTERM) };
+    assert!(server.wait().unwrap().success());
 }

@@ -149,8 +149,8 @@ fn run_command(flags: args::GlobalFlags, mut cmd: args::Command) {
                 std::process::exit(1);
             }
         }
-        args::Command::Nrepl { port } => {
-            if let Err(error) = nrepl::serve(repl_basis.expect("resolved nREPL basis"), port) {
+        args::Command::Nrepl { port, build } => {
+            if let Err(error) = nrepl::serve(repl_basis.expect("resolved nREPL basis"), port, build) {
                 eprintln!("nREPL: {error}");
                 std::process::exit(1);
             }
@@ -278,10 +278,13 @@ fn run_eval_compiled(
     print_result: bool,
     argv: Option<&[String]>,
 ) -> Result<(), String> {
-    let result = evaluate_source(paths, source, path, fuel, compile_fuel, argv, print_result, None)?;
+    let result = evaluate_source(paths, source, path, fuel, compile_fuel, argv, print_result, None, None)?;
     if print_result { println!("{result}"); }
     Ok(())
 }
+
+/// Receives the handles that interrupt a new session, before it runs code.
+type Started<'a> = &'a dyn Fn(Vec<suss_cli::portable_session::InterruptHandle>);
 
 fn evaluate_source(
     paths: Vec<PathBuf>,
@@ -292,12 +295,16 @@ fn evaluate_source(
     argv: Option<&[String]>,
     print_result: bool,
     graph: Option<&live::Graph>,
+    started: Option<Started<'_>>,
 ) -> Result<String, String> {
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
     let mut runtime = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).map_err(|error| error.to_string())?;
     runtime.inherit_stdout().map_err(|error| error.to_string())?;
     if let Some(graph) = graph { graph.install(&mut runtime, fuel)?; }
     let mut macros = CompiledMacros::new().map_err(|error| error.to_string())?;
+    if let Some(started) = started {
+        started(vec![runtime.interrupt_handle(), macros.interrupt_handle()]);
+    }
     if let Some(limit) = fuel {
         runtime.set_operation_fuel(limit);
     }

@@ -521,7 +521,12 @@ fn project_repl_reloads_macros_and_explains_library_sources() {
     fs::write(root.join("deps.edn"), r#"{:deps {demo/lib {:local/root "lib"}}}"#).unwrap();
     fs::write(root.join("lib/deps.edn"), "{}").unwrap();
     fs::write(root.join("extra/deps.edn"), "{}").unwrap();
-    fs::write(root.join("extra/src/a/extra.cljc"), "(ns a.extra) (defn hi [] :extra)").unwrap();
+    fs::write(root.join("extra/src/a/extra.cljc"), r#"(ns a.extra)
+(defn hi {:doc "Attribute doc."} [] :extra)
+(defn ^{:doc "Metadata doc."} lo [] 1)
+(defmulti area "Multi doc." :shape)
+(deftype Point [x])
+(defprotocol Shape (edge [this] "Method doc."))"#).unwrap();
     let mac = |body: &str| fs::write(root.join("lib/src/lib/mac.cljc"),
         format!("(ns lib.mac)\n\n(defmacro add [x] {body})")).unwrap();
     let core = |tail: &str| fs::write(root.join("lib/src/lib/core.cljc"),
@@ -596,6 +601,20 @@ fn project_repl_reloads_macros_and_explains_library_sources() {
     say(r#":add-libs {a/extra {:local/root "extra"}}"#);
     say("(require 'a.extra)");
     assert_eq!(say("[(a.extra/hi) (l/value)]"), "[:extra 310]");
+    for (name, text) in [
+        ("a.extra/hi", "Attribute doc."),
+        ("a.extra/lo", "Metadata doc."),
+        ("a.extra/area", "Multi doc."),
+        ("a.extra/edge", "[this]\nMethod doc."),
+        ("clojure.test/deftest", "macros.sus"),
+    ] {
+        let doc = say(&format!("(doc {name})"));
+        assert!(doc.contains(text), "{name}: {doc}");
+    }
+    assert!(say("(source a.extra/Point)").contains("(deftype Point [x])"));
+    assert!(say(r#"(apropos "blank?")"#).contains("clojure.string/blank?"));
+    say("(doc when)");
+    assert!(error().contains("built into the compiler"));
     say("(defn doc [x] :mine)");
     assert_eq!(say("(doc 1)"), ":mine");
     say("(+ 40 2)");

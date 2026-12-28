@@ -23,6 +23,18 @@ pub struct Declaration {
     pub asynchronous: bool,
     pub docs: Option<String>,
     pub template: Option<String>,
+    /// The declaration's WIT file, line and column. A compiled package has none.
+    #[serde(skip)]
+    pub location: Option<(PathBuf, usize, usize)>,
+}
+
+fn location(graph: &Resolve, f: &Function) -> Option<(PathBuf, usize, usize)> {
+    graph.source_map.resolve_span(f.span)?;
+    let text = graph.render_location(f.span);
+    let mut parts = text.rsplitn(3, ':');
+    let column = parts.next()?.parse().ok()?;
+    let line = parts.next()?.parse().ok()?;
+    Some((parts.next()?.into(), line, column))
 }
 
 fn type_name(graph: &Resolve, ty: &Type) -> Result<String, String> {
@@ -101,6 +113,7 @@ fn declaration(
         asynchronous: f.kind.is_async(),
         docs: f.docs.contents.clone(),
         template,
+        location: location(graph, f),
     })
 }
 
@@ -288,14 +301,14 @@ impl Basis {
 
     /// Generated imports of every world or build that names a :bindings
     /// namespace, each with the WIT file or package directory declaring it.
-    pub fn generated_imports(&self) -> Result<Vec<(PathBuf, Declaration)>, String> {
+    pub fn generated_imports(&self) -> Result<Vec<Declaration>, String> {
         let mut found = BTreeMap::new();
         for (name, opts) in self.effective_worlds()?.into_iter().chain(self.named_builds()?) {
             let opts = map(&opts, &edn::print(&name).map_err(|e| e.to_string())?)?.clone();
             if let Some(ns) = opts.get(&Value::keyword("bindings")) {
-                let (path, view) = self.world_declarations(&opts, &symbol(ns, ":bindings")?)?;
+                let (_, view) = self.world_declarations(&opts, &symbol(ns, ":bindings")?)?;
                 for d in view.imports.into_values() {
-                    found.entry(d.var.clone()).or_insert((path.clone(), d));
+                    found.entry(d.var.clone()).or_insert(d);
                 }
             }
         }
