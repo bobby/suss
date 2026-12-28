@@ -390,14 +390,9 @@ fn configure_grants(
 }
 
 pub(super) fn engine() -> Result<wasmtime::Engine, String> {
-    configured_engine(false)
-}
-
-pub(super) fn configured_engine(metered: bool) -> Result<wasmtime::Engine, String> {
     use wasmtime::{Config, Engine};
     // Enable component model and GC
     let mut config = Config::new();
-    config.consume_fuel(metered);
     suss_compile::portable_session::configure_collector(&mut config)?;
     config.wasm_component_model(true);
     config.wasm_component_model_implements(true);

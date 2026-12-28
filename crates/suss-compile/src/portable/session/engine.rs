@@ -55,6 +55,7 @@ pub(super) fn engine() -> Result<Engine, SessionError> {
                 .wasm_function_references(true)
                 .wasm_tail_call(true)
                 .wasm_exceptions(true)
+                .wasm_component_model_implements(true)
                 .consume_fuel(true)
                 .epoch_interruption(true);
             Engine::new(&config).map_err(|error| error.to_string())

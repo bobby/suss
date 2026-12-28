@@ -12,7 +12,7 @@ pub struct NativeRequestId {
     pub session_identity: u64,
     pub generation: u64,
 }
-type ScalarCallback = Arc<dyn Fn(u64, &[i64]) -> Result<i64,String> + Send + Sync>;
+type ScalarCallback = Arc<dyn Fn(u64, &[i64]) -> wasmtime::Result<i64> + Send + Sync>;
 struct Cancellation {
     requested: AtomicBool,
     hook: Mutex<Option<Box<dyn FnOnce() + Send + 'static>>>,
@@ -157,9 +157,10 @@ impl SessionHost<'_> {
         Ok(queue)
     }
     /// Synchronous Runtime-only ABI. The generation identity separates
-    /// provider instances across Store replacements.
+    /// provider instances across Store replacements. An interrupt trap from
+    /// the callback ends the operation as an interrupt.
     pub fn install_scalar_import(&mut self, symbol:suss_reader::Symbol, arity:usize,
-        call: impl Fn(u64, &[i64]) -> Result<i64,String> + Send + Sync + 'static
+        call: impl Fn(u64, &[i64]) -> wasmtime::Result<i64> + Send + Sync + 'static
     ) -> Result<(),SessionError> {
         self.install_native_profile(FactoryProfile {
             symbol, arity, queue:NativeRequestQueue::new(), scalar:Some(Arc::new(call)),
@@ -268,7 +269,7 @@ impl SessionHost<'_> {
                         unbox.call(&mut caller, &[value], &mut raw)?;
                         args.push(raw[0].unwrap_i64());
                     }
-                    let result = call(identity, &args).map_err(wasmtime::Error::msg)?;
+                    let result = call(identity, &args)?;
                     return runtime.get_func(&mut caller, "long-box").unwrap()
                         .call(&mut caller, &[Val::I64(result)], results);
                 }
