@@ -414,8 +414,9 @@ library, revision, path, line, column, form and a suggested alternative. Its
 | `unresolved-name` | A name has no definition for `:suss` or `:default` |
 | `unsupported-form` | Any other analysis error |
 
-The kind only selects the suggestion. A lowercase or default-package Java
-class is reported as `unresolved-name`. A method call such as `(.getTime x)`
+The kind is inferred from the name and only selects the suggestion. An
+undefined portable type with a capitalized name is also reported as
+`java-interop`. A method call such as `(.getTime x)`
 has no static receiver, so analysis accepts it and running the tests finds
 the missing method.
 
