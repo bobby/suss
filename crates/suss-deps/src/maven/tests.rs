@@ -171,3 +171,145 @@ fn local_pom_observations_contain_the_exact_input() {
     ).unwrap().0;
     assert_eq!(basis.graph.inputs[&path], xml);
 }
+
+#[test]
+fn graphs_match_the_pinned_cli() {
+    // Libraries selected by Clojure CLI 1.12.6.1673 with -A:up -Spath from an
+    // equivalent local repository.
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let repo = root.join("releases");
+    let deps = |items: &[String]| format!("<dependencies>{}</dependencies>", items.concat());
+    let v = |version: &str| format!("<version>{version}</version>");
+    for version in ["1.0", "1.2", "1.10"] {
+        publish(&repo, "leaf", version, "");
+    }
+    publish(&repo, "other", "1.0", "");
+    publish(&repo, "test-only", "1.0", "");
+    publish(
+        &repo,
+        "parent",
+        "1.0",
+        &format!(
+            "<packaging>pom</packaging><properties><other.version>1.0</other.version></properties><dependencyManagement>{}</dependencyManagement>",
+            deps(&[dependency("leaf", &v("1.2"))])
+        ),
+    );
+    publish(
+        &repo,
+        "managed",
+        "1.0",
+        &format!(
+            "<parent><groupId>org.demo</groupId><artifactId>parent</artifactId><version>1.0</version></parent>{}",
+            deps(&[
+                dependency("leaf", ""),
+                dependency("other", &v("${other.version}"))
+            ])
+        ),
+    );
+    publish(&repo, "low", "1.0", &deps(&[dependency("leaf", &v("1.0"))]));
+    publish(&repo, "high", "1.0", &deps(&[dependency("leaf", &v("1.10"))]));
+    publish(
+        &repo,
+        "scoped",
+        "1.0",
+        &deps(&[
+            dependency("test-only", "<version>1.0</version><scope>test</scope>"),
+            dependency("other", "<version>1.0</version><scope>runtime</scope>"),
+            dependency("leaf", "<version>1.0</version><optional>true</optional>"),
+        ]),
+    );
+    publish(
+        &repo,
+        "excluding",
+        "1.0",
+        &deps(&[dependency(
+            "low",
+            "<version>1.0</version><exclusions><exclusion><groupId>org.demo</groupId><artifactId>leaf</artifactId></exclusion></exclusions>",
+        )]),
+    );
+    publish(
+        &repo,
+        "providing",
+        "1.0",
+        &deps(&[
+            dependency("leaf", "<version>1.2</version><scope>provided</scope>"),
+            dependency("other", &v("1.0")),
+        ]),
+    );
+    // The overridden middle version is the only path to the newer alt.
+    publish(&repo, "alt", "1.0", &deps(&[dependency("mid", &v("1.0"))]));
+    publish(&repo, "alt", "2.0", "");
+    publish(&repo, "mid", "1.0", "");
+    publish(&repo, "mid", "2.0", &deps(&[dependency("alt", &v("2.0"))]));
+    publish(&repo, "top", "1.0", &deps(&[dependency("alt", &v("1.0"))]));
+    let cache = git::Cache {
+        directory: root.join("cache"),
+        offline: false,
+    };
+    let map = |requests: &str| {
+        requests
+            .split_whitespace()
+            .map(|request| {
+                let (request, excluded) = request.split_once('!').unwrap_or((request, ""));
+                let (name, version) = request.split_once('@').unwrap();
+                let excluded = if excluded.is_empty() {
+                    String::new()
+                } else {
+                    format!("org.demo/{excluded}")
+                };
+                format!(
+                    r#"org.demo/{name} {{:mvn/version "{version}" :exclusions [{excluded}]}} "#
+                )
+            })
+            .collect::<String>()
+    };
+    for (requests, overrides, expected) in [
+        ("low@1.0 high@1.0", "", "high@1.0 leaf@1.10 low@1.0"),
+        ("managed@1.0", "", "leaf@1.2 managed@1.0 other@1.0"),
+        ("scoped@1.0", "", "other@1.0 scoped@1.0"),
+        ("excluding@1.0", "", "excluding@1.0 low@1.0"),
+        ("providing@1.0", "", "other@1.0 providing@1.0"),
+        ("low@1.0!leaf", "", "low@1.0"),
+        ("low@1.0!leaf high@1.0", "", "high@1.0 leaf@1.10 low@1.0"),
+        ("high@1.0 leaf@1.0", "", "high@1.0 leaf@1.0"),
+        ("high@1.0", "leaf@1.2", "high@1.0 leaf@1.2"),
+        ("top@1.0", "mid@2.0", "alt@2.0 top@1.0"),
+    ] {
+        let project = parse(&format!(
+            r#"{{:mvn/repos {{"demo" {{:url "file://{}"}}}} :deps {{{}}}
+                :aliases {{:up {{:override-deps {{{}}}}}}}}}"#,
+            repo.display(),
+            map(requests),
+            map(overrides)
+        ))
+        .unwrap();
+        // Only the demo repository, so the test never uses the network.
+        let mut project = project;
+        let Some(Value::Map(repos)) = project.get_mut(&kw("mvn/repos")) else {
+            unreachable!()
+        };
+        for id in ["central", "clojars"] {
+            let demo = repos[&Value::String("demo".into())].clone();
+            repos.insert(Value::String(id.into()), demo);
+        }
+        let layers = Layers {
+            project,
+            ..Default::default()
+        };
+        let basis = Basis::from_layers_with_cache(root, None, layers, &[kw("up")], Some(&cache))
+            .unwrap_or_else(|e| panic!("{requests}: {e}"))
+            .0;
+        let selected = basis
+            .graph
+            .libraries
+            .iter()
+            .map(|(lib, entry)| {
+                let name = lib.strip_prefix("org.demo/").unwrap();
+                format!("{name}@{}", entry.revision.as_ref().unwrap())
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert_eq!(selected, expected, "{requests}");
+    }
+}
