@@ -131,6 +131,13 @@ project world retains its own compilation session. This is not a whole-build
 aggregate budget or a bound on native file/WIT parsing, JIT time or process memory.
 It does not change the generated component's Runtime execution limits.
 
+Deferred builds charge the original graph verification and cache-key work
+during source preparation, even on a cache hit. When linking rewrites a unit,
+additional lowering, verification and cache-key work draw from the allowance
+remaining after the request finishes preparing its sources. The entry and
+its dependencies share that balance. An explicit unpruned build reuses the
+original key.
+
 Library callers can set `AotOptions::compile_fuel` for file/namespace compilation,
 or use `compile_main_with_compile_fuel` and `compile_project_with_compile_fuel`.
 Existing default wrappers preserve their prior behavior. Exhaustive `AotOptions`
@@ -171,3 +178,99 @@ body digest. No application-specific state enters the shipped catalog.
 This conservatively retains some entire families, including those reachable
 only from protocol implementations. The shared low-level runtime, scheduler
 and user-defined functions are outside the scope of this pass.
+
+### Whole-program source linking
+
+Use `--tree-shake` on `suss compile` to link source definitions together
+before pruning core. This works independently of Binaryen. It applies to
+file, namespace, command and project compilation. Without an explicit
+selection, the existing browser and component core policies still apply.
+
+```sh
+suss compile -n app.core -w api.wit --tree-shake -o app.wasm
+suss compile --main app.core --keep-var handlers/on-event --keep-ns plugins -o app.wasm
+```
+
+* Repeat `--keep-var ns/name` to retain named Runtime Vars and their
+  dependencies. Use canonical names, not aliases local to the caller.
+* Repeat `--keep-ns ns` to retain all Runtime definitions in a namespace,
+  including private helpers. Additional namespaces load after the selected
+  sources, in sorted root order with dependencies first. The ordinary Runtime
+  loader resolves them using the project's source paths. Keeping a Var does
+  not expose it as a WIT export.
+* Either retention option implies tree-shaking. `--no-tree-shake` disables
+  both source and core pruning and conflicts with manual retention. Explicit
+  choices override the default browser policy and `SUSS_AOT_CORE`.
+* Rust callers use `portable::aot::LinkOptions` through `AotOptions.link`,
+  `compile_main_with_link_options` or `compile_project_with_link_options`.
+  Exhaustive `AotOptions` literals need the new field.
+
+The compiler analyzes all active source forms and verifies the lowered
+Runtime code before linking. It follows references from the selected world,
+ordered initialization and opaque adapter schemas through binding cells,
+direct-link slots, closure bodies and continuations. A function that is only
+called by other dead functions can disappear along with its imports. The
+ordered loader discards initializer results, so a trailing definition is not
+implicitly exported. Calls, possible exceptions, namespace publication and
+mutations through unknown receivers are retained in their original order.
+Unused definitions initialized with collection literals, `extend-type` on a
+named type, multimethods with their `defmethod` bodies and native protocol
+markers are currently retained too.
+Surviving code receives a new artifact digest with its original source and
+macro provenance.
+
+Closed synchronous WIT worlds can omit scheduler initialization and unused
+intrinsic bindings. Imports, async exports, resource plans and surviving
+scheduler requests keep the full scheduler. Incremental sessions, Macro
+execution and the shared bootstrap image stay unchanged. Source declarations
+may still contribute namespace metadata when their implementations disappear.
+
+Use `--link-report` to emit a JSON object on stderr after a successful build.
+Use repeated `--why-kept ns/name` to restrict the report to specific Vars.
+Queries do not load libraries or keep definitions. Either flag enables linking
+by default, conflicts with `--no-tree-shake` or `:tree-shake false` and bypasses the build cache so the compiler
+can trace the actual graph.
+
+Each entry in `links` reports pre-optimization bootstrap and source fragment
+bytes, mapped roots and publication decisions. Direct links and Var cells can
+have different decisions for the same name. A retained publication has one
+path from a root, with source byte ranges and the original unit and value
+indices. A removed publication has reason `removed`. A query without a matching
+publication has no definition entry. Bootstrap paths stop at the importing
+module boundary. Initializer roots include operations whose effects are unknown.
+
+The report's `source_registrations` counts retained and removed initializer
+instructions for dispatchers, protocol and Object methods, and markers.
+These are static counts for source units. A branch may skip an installation
+at runtime, and a closure can install additional methods when called.
+
+Native extensions attach to the protocol's original method wrapper. A
+reachable wrapper keeps every matching extension in source order, including
+replacements and fallback methods. The linker can discard a native method
+on an unreachable wrapper when the compiler has proved the dispatch table
+was initialized unconditionally. It preserves protocol membership markers,
+uncertain mutations and ordinary registration calls such as `defmethod`.
+Passing an implementation to such a call keeps the implementation alive.
+
+For standalone Runtime modules, the linker follows the assembled modules'
+Runtime imports, component aliases, global function references, direct calls,
+tail calls and function references. It renumbers surviving Runtime functions
+and validates the component again. The recursive types, globals, exception
+tag, memory and numeric data stay shared. Profiling builds with
+`SUSS_FUNCTION_NAMES=1` retain the full Runtime so names remain accurate.
+Merged builds use Binaryen for low-level function elimination.
+
+The report's `component` object describes the final Wasm before browser
+packaging. It lists outer imports and exports, including interface names,
+and reports the byte count for each top-level core module in order. The
+remaining bytes are counted once in `other_bytes`. A fixed contract can
+require an import even if no live Suss call uses it. Retention flags do
+not select providers, change host grants or authorize calls.
+
+An explicit `--no-tree-shake` build prepares the same ordered Runtime units
+and emits all of them before adapter assembly, without the reachability pass.
+Omitting the option and all roots preserves the previous immediate emission
+path. Macro expansion and analysis still run before fragment cache lookup.
+Only verified emission is reusable, keyed by the selected forms, origin,
+compiler and ABI, phase, dependencies and resulting IR. A changed keep set
+invalidates the final build and can still reuse unaffected fragments.

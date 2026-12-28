@@ -1,6 +1,5 @@
-//! Link-time specialization of the verified Runtime bootstrap. The rest of
-//! the world, including generated WIT schemas, is opaque executable code.
-//! Retain every import it could call, even from a dormant callback.
+//! Link ordered sources first. Opaque modules (including adapter schemas)
+//! retain every import. Only surviving imports root the verified bootstrap.
 use super::{Diagnostic, Phase, PreparedFragment, error};
 use crate::portable::{bootstrap, ir::world, resolve::Global};
 use wasmparser::{Parser, Payload};
@@ -32,20 +31,63 @@ pub(crate) fn specialize<'a>(
     fragments: &mut [PreparedFragment],
     schemas: &mut [PreparedFragment],
     mapped: impl Iterator<Item = &'a Global>,
+    link: &super::LinkOptions,
 ) -> Result<(), Diagnostic> {
+    let mut roots = world::Roots::default();
+    link.add_roots(fragments, &mut roots)?;
+    let exports = mapped
+        .map(Global::import_name)
+        .collect::<std::collections::BTreeSet<_>>();
+    let mut trace = link.report.as_ref().map(|_| world::Trace {
+        paths: fragments
+            .iter()
+            .skip(1)
+            .map(|f| {
+                f.pending
+                    .as_ref()?
+                    .origin
+                    .as_ref()?
+                    .path()
+                    .map(|p| p.display().to_string())
+            })
+            .collect(),
+        explicit: roots.cells.clone(),
+        exports: exports.clone(),
+        slots: fragments
+            .iter()
+            .filter_map(|f| f.pending.as_ref())
+            .flat_map(|unit| unit.slots.iter().map(|(&slot, name)| (slot, name.clone())))
+            .collect(),
+        ..Default::default()
+    });
     let (core, sources) = fragments
         .split_first_mut()
         .ok_or_else(|| error("No Runtime image"))?;
     if core.wasm != bootstrap::shipped(Phase::Runtime)?.wasm {
         return Err(error("Expected the verified Runtime image"));
     }
-    let mut roots = world::Roots::default();
-    roots.cells.extend(mapped.map(Global::import_name));
-    for fragment in sources.iter().chain(schemas.iter()) {
+    roots.cells.extend(exports);
+    for fragment in sources
+        .iter()
+        .chain(schemas.iter())
+        .filter(|f| f.pending.is_none())
+    {
         imports(&fragment.wasm, &mut roots)?;
     }
+    if sources.iter().any(|fragment| fragment.pending.is_some()) {
+        super::link::emit_sources(sources, &roots, trace.as_mut())?;
+        for fragment in sources.iter() {
+            imports(&fragment.wasm, &mut roots)?;
+        }
+    }
     let mut ir = bootstrap::runtime_ir()?;
-    world::retain(&mut ir, &roots)?;
+    let mut bootstrap_trace = trace.as_ref().map(|source| world::Trace {
+        paths: vec![Some("suss.core".into())],
+        explicit: source.explicit.clone(),
+        slots: core.environment.slot_names_since(None),
+        ..Default::default()
+    });
+    world::retain(&mut ir, &roots, bootstrap_trace.as_mut())?;
     let raw = crate::portable::compile_ir(&ir)?;
     // Direct calls within the image still need their functions and slots,
     // but only consumers in other modules need exports for them.
@@ -68,6 +110,10 @@ pub(crate) fn specialize<'a>(
         fragment
             .cells
             .retain(|cell| roots.cells.contains(&cell.import_name()));
+    }
+    if let (Some(report), Some(mut source), Some(core)) = (&link.report, trace, bootstrap_trace) {
+        source.definitions.extend(core.definitions);
+        report.record(source, fragments);
     }
     Ok(())
 }
