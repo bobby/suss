@@ -167,3 +167,48 @@ History stays in memory unless you set `SUSS_REPL_HISTORY` to a private
 file you own. Interactive sessions append individual lines, including
 commands, and read up to the last MiB on startup. Prefix a sensitive line
 with a space to keep it off disk. Piped input bypasses history.
+
+## Local nREPL
+
+Run `suss -Srepro -A:dev nrepl --port 0` in a trusted project. Supply an
+existing alias or omit `-A:dev`. Port zero selects an ephemeral port.
+Connect to 127.0.0.1 using the printed port or the project .nrepl-port
+file. The server refuses to replace an existing file. On Unix, SIGINT,
+SIGTERM and closing the terminal remove the marker. After a crash check that the
+old server is gone before removing a stale file.
+
+**Anyone who can reach this port can execute code in your project.**
+The transport is unauthenticated. Do not forward it, expose it through
+a proxy, or use it on a machine with untrusted local users. The listener
+accepts only IPv4 loopback connections.
+
+Use `describe` to inspect the operation set. The server uses UTF-8
+bencode dictionaries up to 4 MiB. Each connection owns its sessions.
+Clone starts a fresh compiled Runtime and Macro pair with the launch
+basis. Variables and pending work stay local to the original session.
+Use the same connection for eval, load-file, interrupt and close.
+An interrupt targets a running or waiting request by interrupt-id,
+including a test run. Prior effects persist. Loading a file does not
+change the current namespace. Up to eight clients can connect at once. Disconnect discards queued work and interrupts active
+evaluation. A returned value is the final form's printed result.
+
+For source queries use complete or completions, lookup or info,
+ns-list, ns-vars and suss/source. Names resolve through the aliases and
+referred names of the request's ns. lookup and info return the file, line,
+arguments and docstring, including for Git libraries. A generated WIT
+import points to its declaration. These operations read the project files
+on disk. Names from clojure.core and the bundled libraries have
+documentation but no file to open. `(doc name)`, `(source name)` and
+`(apropos "text")` work as evaluated forms. Macroexpand runs in the compiled session. Use suss/test
+with an explicit test namespace for a fresh, fuel-limited test run.
+It reports case details, passed assertions and problems. Client-specific
+middleware such as debugging and JVM inspection is unavailable.
+
+These client operations were checked against a Git library and the server
+above:
+
+| Client | Working | Unavailable |
+| --- | --- | --- |
+| CIDER 2.0.1 | connect, load buffer, eval, output, errors, completion, `cider-find-var`, interrupt | eldoc, test runner, debugger and inspector, which need cider-nrepl |
+| Conjure (f01c944, Neovim 0.13.0) | connect, eval buffer and form, completion, `K` documentation, go to definition, interrupt | operations provided by cider-nrepl, such as its test runner and debugger |
+| Calva 2.0.598 (Generic connect sequence) | connect, load file, eval, output, errors, hover, completion, go to definition | interrupt, which first evaluates in the busy session and also hangs on nREPL 1.3.1 |

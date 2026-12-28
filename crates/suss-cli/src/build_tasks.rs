@@ -142,7 +142,7 @@ pub fn run(basis: &Basis, source: &str, allowed: bool) -> Result<(), String> {
         .manifest
         .as_deref()
         .ok_or("build tasks require a project manifest")?;
-    let output = crate::evaluate_source(basis.paths(), source, None, None, None, None, true)?;
+    let output = crate::evaluate_source(basis.paths(), source, None, None, None, None, true, None)?;
     let Value::Vector(steps) =
         edn::read_one(&output, &edn::Options::default()).map_err(|e| e.to_string())?
     else {
