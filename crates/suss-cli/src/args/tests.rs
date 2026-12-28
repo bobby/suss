@@ -228,3 +228,36 @@ fn optimize_flags_work_on_compile_and_run_and_reject_invalid_levels() {
     assert!(parse(&["run", "--closed-world", "app.wasm"]).is_err());
     assert!(parse(&["run", "app.wasm", "--optimize"]).is_err());
 }
+
+#[test]
+fn tree_shaking_applies_to_all_compilation_modes_and_normalizes_roots() {
+    let parse = |args: &[&str]| parse_command(lexopt::Parser::from_args(args.iter().copied()));
+    for mode in [
+        &["app.sus", "-w", "api.wit"][..],
+        &["-n", "app", "-w", "api.wit"],
+        &["--main", "app"],
+        &[],
+    ] {
+        let mut args = vec!["compile", "--keep-var", "lib/f", "--keep-ns", "other"];
+        args.extend_from_slice(mode);
+        args.extend(["--keep-var", "lib/f", "--tree-shake"]);
+        let link = match parse(&args).unwrap() {
+            Command::CompileFile { link, .. }
+            | Command::CompileNamespace { link, .. }
+            | Command::CompileMain { link, .. }
+            | Command::CompileProject { link, .. } => link,
+            _ => unreachable!(),
+        };
+        assert!(link.enabled());
+        assert_eq!(link.keep_vars.len(), 1);
+        assert!(link.keep_namespaces.contains("other"));
+    }
+    for invalid in [
+        &["compile", "--no-tree-shake", "--tree-shake"][..],
+        &["compile", "--keep-var", "lib/f", "--no-tree-shake"],
+        &["compile", "--keep-var", "unqualified"],
+        &["compile", "--keep-ns", "bad/ns"],
+    ] {
+        assert!(parse(invalid).is_err(), "{invalid:?}");
+    }
+}

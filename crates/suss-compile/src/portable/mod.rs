@@ -272,6 +272,7 @@ pub(crate) fn compile_verified_ir(function: &ir::Function) -> Result<Vec<u8>, Di
 /// requirement is sealed into the Wasm, not retained in the reusable catalog.
 #[derive(Clone)]
 pub struct PreparedFragment {
+    pub(crate) pending: Option<aot::link::Unit>,
     pub wasm: Vec<u8>,
     pub environment: resolve::Environment,
     pub cells: Vec<resolve::Global>,
@@ -385,18 +386,31 @@ pub(crate) fn prepare_selected_fragment_with_origin(
     let function = ir::lower_metered(&analyzed.hir, &mut |work| {
         request.charge_expansion_work(work, analyzed.hir.span.clone())
     })?;
-    let wasm = request.emit_fragment(&function, phase, &forms, origin)?;
-    let wasm = if analyzed.environment.ordered_namespace_initialization {
-        initialization::mark(wasm)
-    } else { wasm };
-    let dependencies = request.artifact_dependencies();
-    let wasm = artifact_identity::annotate_source(&wasm, phase, origin, dependencies.as_deref())
-        .map_err(|message| Diagnostic { span: function.span.clone(), message })?;
-    memory::charge(memory::Stage::Artifacts, wasm.len(), function.span.clone())?;
+    let load = analyzed.environment.aot_load;
+    let (wasm, pending) = if phase == resolve::Phase::Runtime && load == Some(aot::link::Emission::Deferred) {
+        let dependencies = request.artifact_dependencies();
+        let key = artifact_cache::ArtifactCache::prepare_key(
+            &function, phase, &forms, origin, dependencies.as_deref(),
+            &mut |work| request.host.charge_expansion_work(work, function.span.clone()),
+        )?;
+        (Vec::new(), Some(aot::link::Unit {
+            forms, hir: analyzed.hir.clone(), function, origin: origin.cloned(), dependencies,
+            key, remaining: std::sync::Arc::new(request.link_fuel().into()),
+            slots: analyzed.environment.slot_names_since(Some(environment)),
+        }))
+    } else {
+        let wasm = request.emit_fragment(&function, phase, &forms, origin)?;
+        let wasm = if load.is_some() { initialization::mark(wasm) } else { wasm };
+        let dependencies = request.artifact_dependencies();
+        let wasm = artifact_identity::annotate_source(&wasm, phase, origin, dependencies.as_deref())
+            .map_err(|message| Diagnostic { span: function.span.clone(), message })?;
+        memory::charge(memory::Stage::Artifacts, wasm.len(), function.span.clone())?;
+        (wasm, None)
+    };
     let mut environment = analyzed.environment;
     environment.native_evaluation_namespace = false;
     environment.clear_native_macro_status();
-    Ok(PreparedFragment { wasm, environment,
+    Ok(PreparedFragment { wasm, pending, environment,
         cells: analyzed.cells, namespace_directive: analyzed.namespace_directive,
         definition: hir::result_definition(&analyzed.hir) })
 }
@@ -413,6 +427,10 @@ pub(crate) struct ExpansionRequest<'a> {
     remaining: u64,
 }
 impl<'a> ExpansionRequest<'a> {
+    fn link_fuel(&self) -> u64 {
+        self.remaining.min(self.host.expansion_work_fuel())
+    }
+
     pub(crate) fn new(host: &'a mut dyn ExpansionHost, span: Range<usize>) -> Result<Self, Diagnostic> {
         let _memory = memory::operation()?;
         host.begin_expansion_request(span)?;
