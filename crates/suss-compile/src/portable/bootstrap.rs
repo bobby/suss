@@ -249,6 +249,7 @@ fn restore_checked(phase: Phase, wasm: &[u8], edn: &[u8]) -> Result<(PreparedFra
         .map_err(|failure| error(format!("Invalid bootstrap Wasm: {failure}")))?;
     Ok((PreparedFragment {
         wasm: wasm.to_vec(),
+        pending: None,
         environment: analyzed.environment,
         cells: analyzed.cells,
         namespace_directive: analyzed.namespace_directive,

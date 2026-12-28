@@ -78,3 +78,5 @@ mod wit_interop_malformed_responses;
 mod wit_interop_rust_guest;
 #[cfg(not(target_family = "wasm"))]
 mod wit_interop_rust_resources;
+#[cfg(not(target_family = "wasm"))]
+mod whole_program;
