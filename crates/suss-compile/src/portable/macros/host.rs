@@ -673,7 +673,7 @@ impl MacroHost<'_> {
                 if let Some(done) = &catalog(&self.catalog).refreshed {
                     snapshot.provided.retain(|identity| {
                         let name = identity.namespace();
-                        done.contains(name) || crate::portable::stdlib::bundled(name).is_some()
+                        done.contains(name) || crate::portable::stdlib::bundled(name).first().is_some()
                     });
                 }
             }

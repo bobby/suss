@@ -126,8 +126,11 @@ Namespace completion lists source file candidates. Variable lookup uses
 the active reader branches. Source prints the original definition, path,
 line and revision. The parenthesized forms also accept aliases, referred
 names and a `clojure.repl` prefix, and a Var you define with the same name
-takes precedence. They cover clojure.core and the bundled libraries, but
-not definitions typed at the prompt. There is no `clojure.repl` namespace
+takes precedence. `(apropos "text")` takes part of a name, not a regular
+expression. They cover functions in clojure.core, bundled libraries and
+protocol methods. Core macros such as `when` are built into the compiler
+and have no source or docstring here. Definitions typed at the prompt are
+not covered. There is no `clojure.repl` namespace
 to require.
 
 After editing a library, reload it with `(require 'demo.math :reload)` or
