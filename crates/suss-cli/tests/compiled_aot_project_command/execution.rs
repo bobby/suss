@@ -128,9 +128,24 @@ fn project_tests_report_shared_cljc_assertions_and_exit_codes() {
     fs::write(
         root.join("deps.edn"),
         format!(
-            r#"{{:aliases {{:test {{:extra-paths ["test" {:?}]}}}}}}"#,
+            r#"{{:deps {{demo/dependency {{:local/root "dependency"}}}}
+                :aliases {{:test {{:extra-paths ["test" {:?}]}}}}}}"#,
             samples
         ),
+    )
+    .unwrap();
+    // A library can publish a test namespace alongside the code it covers.
+    fs::create_dir_all(root.join("dependency/src/dependency")).unwrap();
+    fs::write(root.join("dependency/deps.edn"), "{}").unwrap();
+    fs::write(
+        root.join("dependency/src/dependency/core.cljc"),
+        "(ns dependency.core) (defn twice [x] (* 2 x))",
+    )
+    .unwrap();
+    fs::write(
+        root.join("dependency/src/dependency/checks.cljc"),
+        "(ns dependency.checks (:require [clojure.test :refer [deftest is]] [dependency.core :as core]))
+         (deftest doubles (is (= 42 (core/twice 21))) (is (= 0 (core/twice 0))))",
     )
     .unwrap();
     let run = |args: &[&str], code: i32| {
@@ -170,6 +185,12 @@ fn project_tests_report_shared_cljc_assertions_and_exit_codes() {
     assert!(
         passed.contains("Ran 1 tests containing 6 assertions"),
         "{passed}"
+    );
+    let dependency = run(&["-n", "dependency.checks"], 0);
+    assert!(
+        dependency.contains("Testing dependency.checks/doubles")
+            && dependency.contains("Ran 1 tests containing 2 assertions"),
+        "{dependency}"
     );
     let failed = run(&["-n", "sample.failing"], 1);
     assert!(failed.contains("3 failures, 2 errors"), "{failed}");
