@@ -71,7 +71,10 @@ suss -M -m app.core argument
 Use `-A` to select aliases for inspection, analysis or builds. Use `-M`
 to prepend the winning `:main-opts` to a REPL, script, `-m` or `-e`
 invocation. Remaining arguments after the main namespace belong to the
-application. Missing aliases and selected JVM options produce warnings.
+application. With `-M script.cljc`, everything after the script name becomes
+`*command-line-args*` and the launcher suppresses the script return value.
+Direct `suss script.cljc` still accepts budget flags and prints the result.
+Missing aliases and selected JVM options produce warnings.
 Inactive alias options have no effect.
 
 An alias defined in multiple layers combines fields with later values
@@ -82,6 +85,35 @@ project layer. Extra dependencies override direct coordinates. The basis
 reports the effective configuration and the alias argument map separately
 in `config-edn` and `argmap-edn`. The argument map retains function execution
 options, defaults and overrides for inspection. Local coordinates use defaults and overrides during graph expansion.
+
+### Invoking a function or tool
+
+```clojure
+{:aliases {:task {:extra-paths ["tools"]
+                  :ns-default demo.task
+                  :ns-aliases {t demo.task}
+                  :exec-fn run
+                  :exec-args {:count 1 :output {:pretty true}}}}}
+```
+
+```sh
+suss -X:task :count 2 '[:output :format]' :edn
+suss -T:task t/run '{:count 3}'
+suss -P -T:task
+```
+
+The function takes one map. A leading symbol replaces `:exec-fn`. Simple
+names use `:ns-default` and qualified names honor `:ns-aliases`. Arguments
+are EDN data. Key/value pairs update defaults in order, vector keys traverse
+nested maps and a final map overrides top-level keys. The launcher preserves
+output from the function and discards its return value. Tool mode keeps
+project aliases and starts from `["."]` without project dependencies.
+User layers and `-Sdeps` still apply. Use `-Srepro` to omit user layers.
+Tool mode changes the source basis and provides no security sandbox.
+Prefix either mode with `-P` to resolve only.
+
+For application arguments after `-m`, see the portable
+[clojure.tools.cli subset](../../libraries/tools.cli/README.md).
 
 ### Local projects
 

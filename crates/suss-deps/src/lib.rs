@@ -1,5 +1,6 @@
 //! Native project discovery and source identity. No compiler or runtime dependency.
 pub mod contracts;
+pub mod exec;
 pub mod git;
 mod graph;
 mod lock;

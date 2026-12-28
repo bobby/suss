@@ -31,7 +31,7 @@ fn user_paths(flags: &GlobalFlags) -> Vec<PathBuf> {
 
 pub fn cache_key(flags: &GlobalFlags) -> String {
     use sha2::{Digest, Sha256};
-    let key = format!("{:?}", (&flags.aliases, &flags.extra, user_paths(flags)));
+    let key = format!("{:?}", (&flags.aliases, &flags.extra, user_paths(flags), flags.tool));
     format!("{:x}", Sha256::digest(key.as_bytes()))
 }
 
@@ -48,6 +48,10 @@ fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags) -> Result<
     }
     if let Some(path) = manifest {
         layers.project = read_layer(path)?;
+    }
+    if flags.tool {
+        layers.project.retain(|key, _| key == &Value::keyword("aliases"));
+        layers.project.insert(Value::keyword("paths"), Value::Vector(vec![Value::String(".".into())]));
     }
     if let Some(extra) = &flags.extra {
         layers.extra = if extra.trim_start().starts_with('{') {
@@ -94,6 +98,18 @@ fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
         }
     }
     args.extend_from_slice(tail);
+    // -M establishes the launcher boundary. A script owns every remaining
+    // argument, even when it spells a Suss command or budget flag.
+    if let Some((path, argv)) = args.split_first() {
+        if !path.starts_with('-') {
+            return Ok(Command::RunFile {
+                path: path.clone(),
+                argv: Some(argv.to_vec()),
+                fuel: None,
+                compile_fuel: None,
+            });
+        }
+    }
     let (flags, cmd) = crate::args::parse_invocation(lexopt::Parser::from_args(args))
         .map_err(|e| e.to_string())?;
     if flags != GlobalFlags::default()
@@ -166,7 +182,7 @@ fn resolve(
             if build.is_some() {
                 return Err("--build requires deps.edn".into());
             }
-            if !flags.aliases.is_empty() || flags.extra.is_some() || flags.clojure_user {
+            if flags.tool || !flags.aliases.is_empty() || flags.extra.is_some() || flags.clojure_user {
                 return Err("Clojure configuration layers require deps.edn instead of a legacy deps.sus project".into());
             }
             let config = SussConfig::load(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -348,6 +364,9 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         return Ok(Default::default());
     }
     let (mut basis, config, _) = resolve(project, flags, None, false)?;
+    if let Command::ExecMode(args) = cmd {
+        *cmd = Command::Invoke(suss_deps::exec::invocation(&basis.args, args)?);
+    }
     if let Command::MainMode(args) = cmd {
         *cmd = main_mode(&basis, args)?;
     }

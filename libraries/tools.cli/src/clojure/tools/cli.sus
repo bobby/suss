@@ -1,0 +1,76 @@
+;; Original Suss implementation of a subset of the clojure.tools.cli API.
+;; Behavioral reference: clojure/tools.cli d9f36ca7b542bd9b49e5ee80bccf57a6242c83b5
+;; (EPL-1.0). No upstream implementation code is included.
+(ns clojure.tools.cli (:require [clojure.string :as string]))
+
+(defn- option [spec]
+  (let [[short long description & pairs] spec
+        settings (apply hash-map pairs)
+        space (string/index-of long " ")
+        label (if space (subs long 0 space) long)]
+    (assoc settings :short short :long label :description description
+           :id (or (:id settings) (keyword (subs label 2)))
+           :parameter (when space (subs long (inc space)))
+           :display (str (if short (str short ", ") "    ") long)
+           :shown (str (get settings :default-desc (:default settings))))))
+
+(defn- pad [text width]
+  (str text (apply str (repeat (- width (count text)) " "))))
+
+(defn- help-text [specs]
+  (let [width (reduce max 0 (map #(count (:display %)) specs))
+        values (reduce max 0 (map #(count (:shown %)) specs))]
+    (string/join "\n"
+      (map #(str "  " (pad (:display %) width)
+                 (when (pos? values) (str "  " (pad (:shown %) values)))
+                 "  " (:description %)) specs))))
+
+(defn- record-value [state spec label raw]
+  (let [opts (:options state)
+        id (:id spec)
+        value (if-let [parse (:parse-fn spec)] (parse raw) raw)
+        [valid message] (:validate spec)
+        modify (:update-fn spec)]
+    (if (and valid (not (valid value)))
+      (update state :errors conj
+              (str "Failed to validate " (pr-str (str label " " raw)) ": " message))
+      (assoc state :options
+             (cond
+               (:assoc-fn spec) ((:assoc-fn spec) opts id value)
+               (and modify (:multi spec)) (update opts id modify value)
+               modify (update opts id modify)
+               :else (assoc opts id value))))))
+
+(defn- consume [state lookup token more]
+  (let [long? (string/starts-with? token "--")
+        equal (when long? (string/index-of token "="))
+        label (if long? (if equal (subs token 0 equal) token) (subs token 0 2))
+        spec (get lookup label)
+        attached (if long? (when equal (subs token (inc equal)))
+                           (when (> (count token) 2) (subs token 2)))
+        remaining (if (and attached (not long?)) (cons (str "-" attached) more) more)]
+    (cond
+      (nil? spec) [(update state :errors conj (str "Unknown option: " (pr-str label))) remaining]
+      (:parameter spec)
+      (if-let [arg (or attached (first more))]
+        [(record-value state spec label arg) (if attached more (next more))]
+        [(update state :errors conj
+                 (str "Missing required argument for " (pr-str (str label " " (:parameter spec))))) more])
+      equal [(update state :errors conj (str "Unexpected argument for " (pr-str label))) more]
+      :else [(record-value state spec label true) remaining])))
+
+(defn parse-opts [args option-specs]
+  (let [specs (mapv option option-specs)
+        lookup (reduce (fn [m spec] (assoc m (:short spec) spec (:long spec) spec)) {} specs)
+        defaults (reduce (fn [m spec] (if (contains? spec :default)
+                                        (assoc m (:id spec) (:default spec)) m)) {} specs)]
+    (loop [state {:options defaults :arguments [] :errors [] :summary (help-text specs)}
+           tokens (seq args)]
+      (let [token (first tokens) more (next tokens)]
+        (cond
+          (or (nil? token) (= "--" token))
+          (update (update state :arguments into more) :errors not-empty)
+          (and (> (count token) 1) (string/starts-with? token "-"))
+          (let [[result remaining] (consume state lookup token more)]
+            (recur result remaining))
+          :else (recur (update state :arguments conj token) more))))))
