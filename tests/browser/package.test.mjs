@@ -580,6 +580,18 @@ test("dev reloads edited exports, preserving the previous instance on errors", {
       for(const name of ["before-reload","after-reload"]){
         addEventListener("suss:"+name,e=>hooks.push([name,e.detail]));
       }
+      // The documented pattern: one application listener per live instance.
+      window.clicks=0;
+      const click=()=>clicks++;
+      addEventListener("suss:before-reload",()=>document.body.removeEventListener("click",click));
+      addEventListener("suss:after-reload",()=>document.body.addEventListener("click",click));
+      document.body.addEventListener("click",click);
+    });
+    // A call that is still running when its instance is replaced must not
+    // return a value from the retired instance.
+    await page.evaluate(()=>{
+      window.kept=sussCall;
+      window.finished=[];
     });
     const manifest=join(dir,"dist/suss-package.json");
     const prior=await readFile(manifest);
@@ -595,5 +607,15 @@ test("dev reloads edited exports, preserving the previous instance on errors", {
     assert.equal(await page.evaluate(()=>sussCall("tick",1)),initial+1);
     assert.deepEqual(await page.evaluate(()=>hooks),[["before-reload",generation-1],["after-reload",generation]]);
     assert.equal(await page.evaluate(async n=>(await fetch("/"+n+"/index.js")).status,generation-1),404);
+    // Repeated reloads leave one listener and one live instance.
+    for(let edit=0; edit<2; edit++){
+      initial+=10;
+      await writeFile(file,program(initial));
+      generation++;
+      await loaded();
+    }
+    assert.equal(await page.evaluate(()=>{document.body.click();return clicks}),1);
+    assert.equal(await page.evaluate(()=>hooks.length),6);
+    assert.equal(await page.evaluate(()=>sussCall("tick",1)),initial+1);
   });
 });

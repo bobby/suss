@@ -817,8 +817,11 @@ fn prepare_inputs_with_hints(
         .map_err(|error| match error {
             SessionError::Compile(mut diagnostic) => {
                 if let Some(path) = &source.path {
+                    let at = origin
+                        .position(diagnostic.span.start)
+                        .map_or(String::new(), |at| format!(":{}:{}", at.line, at.column));
                     diagnostic.message = format!(
-                        "While compiling {}: {}",
+                        "While compiling {}{at}: {}",
                         path.display(), diagnostic.message
                     );
                 }
