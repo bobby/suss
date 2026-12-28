@@ -281,7 +281,7 @@ mod tests {
             "package demo:api;\nworld app {\n  // step: old\n  import step: func(x: u32) -> u32;\n}",
         )
         .unwrap();
-        let config = r#"{:suss/worlds {:app {:wit "api.wit" :bindings demo.host}}}"#;
+        let config = r#"{:suss/builds {:app {:wit "api.wit" :bindings demo.host}}}"#;
         let basis = Basis::from_edn(&root.path().join("deps.edn"), config).unwrap();
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         // As in serve. macOS passes this mode to accepted sockets.

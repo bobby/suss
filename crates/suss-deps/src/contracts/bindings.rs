@@ -286,18 +286,20 @@ impl Basis {
         Ok(view)
     }
 
-    /// Generated imports of every world that names a :bindings namespace,
-    /// each with the WIT file or package directory that declares it.
+    /// Generated imports of every world or build that names a :bindings
+    /// namespace, each with the WIT file or package directory declaring it.
     pub fn generated_imports(&self) -> Result<Vec<(PathBuf, Declaration)>, String> {
-        let mut found = Vec::new();
-        for (name, opts) in self.effective_worlds()? {
+        let mut found = BTreeMap::new();
+        for (name, opts) in self.effective_worlds()?.into_iter().chain(self.named_builds()?) {
             let opts = map(&opts, &edn::print(&name).map_err(|e| e.to_string())?)?.clone();
             if let Some(ns) = opts.get(&Value::keyword("bindings")) {
                 let (path, view) = self.world_declarations(&opts, &symbol(ns, ":bindings")?)?;
-                found.extend(view.imports.into_values().map(|d| (path.clone(), d)));
+                for d in view.imports.into_values() {
+                    found.entry(d.var.clone()).or_insert((path.clone(), d));
+                }
             }
         }
-        Ok(found)
+        Ok(found.into_values().collect())
     }
 
     fn world_declarations(
