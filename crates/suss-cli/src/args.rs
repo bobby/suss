@@ -35,6 +35,7 @@ pub enum Command {
     Migrate { dry_run: bool },
     Import { path: String, world: Option<String> },
     Compatibility(crate::compatibility::Request),
+    New { template: String, name: String },
     Doctor,
     Test(crate::test_runner::Request),
     MainMode(Vec<String>),
@@ -280,6 +281,12 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                 let val_str = val.string()?;
                 break match val_str.as_str() {
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
+                    "new" => {
+                        let template = parser.value()?.string()?;
+                        let name = parser.value()?.string()?;
+                        if let Some(extra) = parser.next()? { return Err(extra.unexpected()); }
+                        Command::New { template, name }
+                    }
                     "config" => {
                         let action = parser.value()?.string()?;
                         let mut dry_run = false;
@@ -897,6 +904,7 @@ COMMANDS:
     run             Run a compiled WASM component
     check           Validate project components without writing them (project compile options)
     --allow-build   Authorize suss.build plans or explicit deps prep
+    new TEMPLATE GROUP/PROJECT    Create an app, lib, portable, component or browser project
     config import FILE [--world NAME]    Preview foreign settings without writing files
     compatibility -n NS [--test]   Report portable analysis and optional test evidence as JSON
     doctor          Check the pinned WASI worlds against the native host

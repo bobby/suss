@@ -724,3 +724,47 @@ inspection never invokes handlers or enables custom tags in manifests.
 
 See [suss.build](../../libraries/build/README.md) for isolated tool aliases,
 explicit build grants, portable preparation and release packaging.
+
+## Starting a project
+
+Run `suss new portable org.example/my-lib` in the parent directory. The
+command creates `my-lib/`, refuses existing destinations, and maps
+`org.example.my-lib` to `src/org/example/my_lib.cljc`. Use lowercase names
+and hyphens. The other templates use the same layout.
+
+| Template | First command inside the project |
+| --- | --- |
+| app | `suss -M:run` prints 42 |
+| lib | `suss -Srepro -A:test test` runs the shared assertion |
+| portable | Run the three CI jobs below |
+| component | `suss check --build app`, `suss compile --build app`, then `suss run target/app.wasm --invoke answer` |
+| browser | `suss compile --build app`, then serve the project over HTTP and open index.html |
+
+For a portable library, run this CI step on a worker with Suss, Clojure CLI,
+a JDK and Node installed. Run each command from the same checkout. Each
+target should report one test and one assertion. Only the JVM and CLJS
+jobs require Java. Keep JVM-specific dependencies in inactive aliases.
+
+```yaml
+- name: Check shared source
+  shell: bash
+  run: |
+    set -eu
+    clojure -Srepro -M:jvm
+    clojure -Srepro -M:cljs
+    suss -Srepro -A:test test
+```
+
+To adopt Suss in an existing project, generate a sibling and compare
+`deps.edn` and the CLJC test namespace before copying settings. Check
+`suss -Srepro -A:test -Spath` for shadowed sources and run
+`suss compatibility -n org.example.my-lib` for phase-specific diagnostics.
+Put platform code behind reader conditionals with a `:suss` or portable
+`:default` implementation. Re-run all three targets after each change.
+
+Choose a license and retain dependency notices before distribution. Tag the
+library source with its manifest, license and resources. Pin the full commit
+in consumers. For a component distribute the WIT file, compiled component
+and the coordinates illustrated by provider.edn, adjusting local paths to
+the consumer directory. For a browser deployment serve index.html and the
+complete dist directory together with the Wasm MIME type.

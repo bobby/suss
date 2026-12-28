@@ -523,6 +523,44 @@ fn isolated_build_tasks_require_authority_and_preserve_release_on_failure() {
 }
 
 #[test]
+fn new_projects_run_in_clean_directories() {
+    let tmp = tempfile::tempdir().unwrap();
+    let cli = |path: &std::path::Path, args: &[&str]| {
+        let result = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(path)
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap();
+        success(&result);
+        String::from_utf8(result.stdout).unwrap()
+    };
+    for kind in ["app", "lib", "portable", "component", "browser"] {
+        let project = format!("project-{kind}");
+        cli(tmp.path(), &["new", kind, &format!("demo/{project}")]);
+        let root = tmp.path().join(project);
+        match kind {
+            "app" => assert_eq!(cli(&root, &["-M:run"]).trim(), "42"),
+            "lib" | "portable" => {
+                cli(&root, &["-A:test", "test", "--compile-fuel", "1000000000"]);
+            }
+            _ => {
+                for command in ["check", "compile"] {
+                    cli(&root, &[command, "--build", "app", "--compile-fuel", "1000000000"]);
+                }
+                if kind == "component" {
+                    assert_eq!(cli(&root, &["run", "target/app.wasm", "--invoke", "answer"]).trim(), "42");
+                    let provider = fs::read_to_string(root.join("provider.edn")).unwrap();
+                    cli(&root, &["-Sdeps", &provider, "deps", "check"]);
+                } else {
+                    assert!(root.join("dist/index.js").is_file());
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn prep_cannot_delegate_to_an_ancestor_manifest() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
