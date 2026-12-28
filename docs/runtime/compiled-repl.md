@@ -181,6 +181,15 @@ with an explicit test namespace for a fresh, fuel-limited test run.
 It reports case details, passed assertions and problems. Client-specific
 middleware such as debugging and JVM inspection is unavailable.
 
+These client operations were checked against a Git library and the server
+above:
+
+| Client | Working | Unavailable |
+| --- | --- | --- |
+| CIDER 2.0.1 | connect, load buffer, eval, output, errors, completion, `cider-find-var`, interrupt | eldoc, test runner, debugger and inspector, which need cider-nrepl |
+| Conjure (f01c944, Neovim 0.13.0) | connect, eval buffer and form, completion, go to definition, interrupt | `K` evaluates `clojure.repl/doc`, which Suss does not provide |
+| Calva 2.0.598 (Generic connect sequence) | connect, load file, eval, output, errors, hover, completion, go to definition | interrupt, which first evaluates in the busy session and also hangs on nREPL 1.3.1 |
+
 ## Live component imports
 
 On Unix, `suss repl --build c` selects the named provider graph. For a

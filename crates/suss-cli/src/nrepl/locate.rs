@@ -47,6 +47,19 @@ fn wit_position(path: &Path, declaration: &str) -> Option<(String, usize)> {
     })
 }
 
+/// Editors parse `file` as a URL, so escape what a URL would interpret.
+fn file_url(path: &str) -> String {
+    let mut url = String::from("file://");
+    for byte in path.bytes() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
+            url.push(byte.into());
+        } else {
+            url += &format!("%{byte:02X}");
+        }
+    }
+    url
+}
+
 pub(super) fn info(basis: &Basis, qualified: &str) -> Result<Value, String> {
     let (ns, name) = qualified
         .split_once('/')
@@ -54,7 +67,7 @@ pub(super) fn info(basis: &Basis, qualified: &str) -> Result<Value, String> {
     let missing = match definitions(basis, ns) {
         Ok(found) => match found.into_iter().find(|d| d.name == name) {
             Some(d) => {
-                let mut info = json!({"ns":ns,"name":name,"file":d.path,"line":d.line,
+                let mut info = json!({"ns":ns,"name":name,"file":file_url(&d.path.to_string_lossy()),"line":d.line,
                     "column":d.column,"doc":d.doc.unwrap_or_default(),"suss/revision":d.revision});
                 if !d.arguments.is_empty() {
                     info["arglists-str"] = json!(d.arguments.join("\n"));
@@ -85,7 +98,7 @@ pub(super) fn info(basis: &Basis, qualified: &str) -> Result<Value, String> {
         let mut info = json!({"ns":ns,"name":name,"doc":doc,
             "arglists-str":format!("[{}]", parameters.join(" "))});
         if let Some((file, line)) = wit_position(&path, &d.declaration) {
-            info["file"] = json!(file);
+            info["file"] = json!(file_url(&file));
             info["line"] = json!(line);
             info["column"] = json!(1);
         }
