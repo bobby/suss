@@ -291,3 +291,102 @@ fn dependency_update_resolves_artifacts_before_world_bindings() {
         success(&output);
     }
 }
+
+#[test]
+fn interchange_example_links_typed_providers_and_rejects_bad_ones() {
+    use std::fs;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let example =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/interchange");
+    for dir in ["src/demo", "target", "ansi/src/lambdaisland"] {
+        fs::create_dir_all(root.join(dir)).unwrap();
+    }
+    for file in ["api.wit", "src/demo/app.cljc", "src/demo/math.cljc"] {
+        fs::copy(example.join(file), root.join(file)).unwrap();
+    }
+    // Replace the network dependency with a local one. Keep every other setting.
+    let manifest = fs::read_to_string(example.join("deps.edn")).unwrap();
+    let pin = r#":git/sha "76a239f820e8f85790cf5b578ad0f08c8e24cf75""#;
+    assert!(manifest.contains(pin));
+    fs::write(
+        root.join("deps.edn"),
+        manifest.replace(pin, r#":local/root "ansi""#),
+    )
+    .unwrap();
+    fs::write(root.join("ansi/deps.edn"), "{}").unwrap();
+    fs::write(
+        root.join("ansi/src/lambdaisland/ansi.cljc"),
+        "(ns lambdaisland.ansi) (defn color-24-bit [[_ x _]] [:rgb 0 x 0])",
+    )
+    .unwrap();
+    // Both foreign fixtures use the scalar ABI, so one shape covers each type.
+    let provider = |wit: &str, core: &str| {
+        wat::parse_str(format!(
+            r#"(component
+              (core module $m (func (export "step") (param $x {core}) (result {core})
+                local.get $x {core}.const 1 {core}.add))
+              (core instance $i (instantiate $m))
+              (func (export "step") (param "x" {wit}) (result {wit})
+                (canon lift (core func $i "step"))))"#
+        ))
+        .unwrap()
+    };
+    for name in ["c", "rust"] {
+        fs::write(root.join(format!("target/{name}.wasm")), provider("u32", "i32")).unwrap();
+    }
+    fs::write(root.join("target/wrong.wasm"), provider("u64", "i64")).unwrap();
+    let client = r#"(component
+      (import "step" (func $step (param "x" u32) (result u32)))
+      (core func $lower (canon lower (func $step)))
+      (core module $m
+        (import "i" "f" (func $f (param i32) (result i32)))
+        (func (export "run") (param i32) (result i32) local.get 0 call $f))
+      (core instance $i (instantiate $m (with "i" (instance (export "f" (func $lower))))))
+      (func (export "run") (param "x" u32) (result u32) (canon lift (core func $i "run"))))"#;
+    fs::write(root.join("target/client.wasm"), wat::parse_str(client).unwrap()).unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(["-Srepro", "--offline"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let cli = |args: &[&str]| {
+        let output = run(args);
+        success(&output);
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    };
+    let fuel = ["--compile-fuel", "1000000000"];
+    cli(&["deps", "check"]);
+    cli(&[&["compile", "--build", "app"], &fuel[..]].concat());
+    for name in ["c", "rust"] {
+        let output = format!("target/{name}-app.wasm");
+        cli(&["compose", "target/app.wasm", "--build", name, "-o", &output]);
+        for (input, expected) in [("41", "42"), ("4294967295", "0")] {
+            let linked = ["run", "--build", name, "target/app.wasm", "--invoke", "run", input];
+            assert_eq!(cli(&linked), expected, "{name}");
+            assert_eq!(cli(&["run", &output, "--invoke", "run", input]), expected, "{name}");
+        }
+    }
+    cli(&[&["compile", "--build", "provider"], &fuel[..]].concat());
+    let inverse = "target/inverse.wasm";
+    cli(&["-A:inverse", "compose", "target/client.wasm", "--build", "inverse", "-o", inverse]);
+    assert_eq!(cli(&["run", inverse, "--invoke", "run", "41"]), "42");
+
+    let delegating = r#"{:suss/components {demo/delegating {:local/root "target/client.wasm"}}
+        :suss/builds {:denied {:world :app :providers {"step" {:component demo/delegating :export "run"}}}}}"#;
+    for (args, expected) in [
+        (&["-A:wrong", "basis"][..], "u64"),
+        (
+            &["-Sdeps", delegating, "compose", "target/client.wasm", "--build", "denied", "--plan"],
+            "step",
+        ),
+    ] {
+        let output = run(args);
+        let error = String::from_utf8_lossy(&output.stderr).to_lowercase();
+        assert!(!output.status.success(), "{args:?}");
+        assert!(error.contains(expected), "{error}");
+    }
+}
