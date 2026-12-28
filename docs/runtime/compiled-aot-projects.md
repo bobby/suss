@@ -136,7 +136,10 @@ The order is lexical by namespace and qualified Var unless a seed selects
 a repeatable order within each namespace. The compiled `clojure.test/test-vars`
 runs fixtures and assertions. The runner bypasses custom `test-ns-hook`
 dispatch. Status 0 means all selected tests passed, 1 signals failures or
-errors and 2 indicates an empty selection. JUnit counts affected test
+errors and 2 indicates an empty selection. A namespace that cannot load is
+reported as `NAMESPACE/(namespace)`, and an assertion or exception in a
+`:once` fixture as `NAMESPACE/(fixtures)`. The remaining namespaces still
+run and appear in the reports. JUnit counts affected test
 cases. The console counts individual failed assertions and errors.
 Fixture and test output appears on the console and in JUnit `system-out`.
 
