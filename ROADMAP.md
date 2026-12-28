@@ -33,7 +33,12 @@ explicit Result handling consistent across components and asynchronous payloads.
 | [M11: Compile cost and code size](https://github.com/bobby/suss/milestone/13) | M4 | All M11 acceptance criteria pass |
 | [M12: Clojure numeric tower](https://github.com/bobby/suss/milestone/14) | M4 | All M12 acceptance criteria pass |
 | [M15: Performance](https://github.com/bobby/suss/milestone/15) | M4, M12 | All M15 acceptance criteria pass |
+| [M16: Codebase consolidation](https://github.com/bobby/suss/milestone/16) | — | All M16 acceptance criteria pass |
 | [M17: Release Preparation](https://github.com/bobby/suss/milestone/17) | M5, M6, M7 | All M17 acceptance criteria pass |
+| [M18: Smaller Wasm packages and faster browser startup](https://github.com/bobby/suss/milestone/20) | M8 | All M18 acceptance criteria pass |
+| [M19: Practical Clojure application portability](https://github.com/bobby/suss/milestone/21) | M7 | All M19 acceptance criteria pass |
+| [M20: Clojure project tooling and WebAssembly component dependencies](https://github.com/bobby/suss/milestone/22) | M5, M6, M8 | All M20 acceptance criteria pass |
+| [M21: Whole-program compilation and minimal WebAssembly artifacts](https://github.com/bobby/suss/milestone/23) | M20 | All M21 acceptance criteria pass |
 
 M4 and M5 can overlap after their foundations; M8 feasibility happens in M0,
 with browser product delivery after the WASI alpha. CSP is deliberately last.
@@ -77,6 +82,22 @@ a flagship end-to-end WIT library and WASI 0.3.1 HTTP demo, packaging prebuilt
 release binaries, publishing a standalone user-facing docsite and updated
 `README.md`, publishing the reproducible M15/WasmGC benchmark write-up, and
 opening community channels for early adopters.
+
+M16 shrinks the repository and makes Suss easier to review, build and extend.
+M18 reduces the fixed cost of shipping and starting Suss programs, measured
+with the Relay example and a small library across Chromium, Firefox and WebKit.
+M19 makes existing `.cljc` applications and their own tests run unchanged:
+public `clojure.test`, portable I/O, pretty printing, math and further
+libraries.
+
+M20 makes Suss another target for ordinary Clojure projects. `deps.edn` is the
+canonical manifest, resolved natively with tools.deps semantics, and `deps.sus`
+builds keep working. WIT packages are contracts and WebAssembly components are
+runtime dependencies in any language. Editors, tests and watching use the same
+resolved project. M21 then ships only the code a selected program needs, across
+application, library, core and generated binding code. It consumes the inputs
+M20 resolves and can proceed alongside it. M18–M21 don't wait for the launch in
+M17.
 
 ## Work packages
 

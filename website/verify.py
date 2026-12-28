@@ -161,6 +161,47 @@ def check_quickstart_and_wit_snippets(suss_bin: str) -> list[str]:
     return errors
 
 
+def check_projects(suss_bin: str) -> list[str]:
+    """Follow the project guide: a new application, then a linked component."""
+    fences = extract_fences(SRC / "projects.md")
+
+    def block(lang: str, marker: str) -> str:
+        found = [body for kind, body in fences if kind == lang and marker in body]
+        if len(found) != 1:
+            raise ValueError(f"projects.md needs one {lang} block with {marker}, found {len(found)}")
+        return found[0]
+
+    with tempfile.TemporaryDirectory(prefix="suss-docsite-projects-") as tmp:
+        root = pathlib.Path(tmp)
+
+        def suss(directory: str, *args: str) -> str:
+            proc = subprocess.run([suss_bin, "-Srepro", "--offline", *args],
+                                  cwd=root / directory, capture_output=True, text=True)
+            if proc.returncode != 0:
+                raise ValueError(f"projects.md: suss {' '.join(args)} failed: {proc.stderr.strip()}")
+            return proc.stdout.strip()
+
+        try:
+            suss(".", "new", "app", "demo/hello")
+            if (got := suss("hello", "-M:run")) != "42":
+                raise ValueError(f"projects.md: the application printed {got!r}")
+            suss("hello", "-A:test", "test")
+            suss(".", "new", "component", "demo/answer")
+            suss("answer", "compile", "--tree-shake")
+            source = root / "consumer/src/demo/app.cljc"
+            source.parent.mkdir(parents=True)
+            source.write_text(block("clojure", "(ns demo.app"), encoding="utf-8")
+            for name, lang, marker in [("api.wit", "wit", "world app"),
+                                       ("deps.edn", "clojure", ":suss/components")]:
+                (root / "consumer" / name).write_text(block(lang, marker), encoding="utf-8")
+            suss("consumer", "compile", "--build", "app")
+            if (got := suss("consumer", "run", "target/app.wasm", "--invoke", "run")) != "43":
+                raise ValueError(f"projects.md: the linked component returned {got!r}")
+        except ValueError as error:
+            return [str(error)]
+    return []
+
+
 def check_compatibility(suss_bin: str) -> list[str]:
     """Run the published examples in order, including failed name lookups."""
     forms, expected, unresolved = [], [], []
@@ -195,13 +236,14 @@ def check_compatibility(suss_bin: str) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suss", help="Path to suss binary to execute quickstart, compatibility and WIT snippets")
+    parser.add_argument("--suss", help="Path to suss binary to execute quickstart, project, compatibility and WIT snippets")
     args = parser.parse_args()
 
     errors = check_summary_and_links()
     if args.suss:
         errors.extend(check_compatibility(args.suss))
         errors.extend(check_quickstart_and_wit_snippets(args.suss))
+        errors.extend(check_projects(args.suss))
 
     if errors:
         for e in errors:

@@ -1,4 +1,7 @@
-# Native project compilation through compiled phases
+# Projects, dependencies and builds
+
+This is the complete reference. Start with the
+[project guide](https://bobby.github.io/suss/projects.html) for the common tasks.
 
 ## Project roots and inspection
 
@@ -565,13 +568,13 @@ provider reruns composition even on a compilation cache hit. See
 
 ## Project compilation
 
-Native `suss compile --config deps.sus` uses the portable source/AOT pipeline.
+`suss compile` uses the portable source/AOT pipeline.
 Project compilation creates an isolated compiled Macro session for each selected
 world and defers Runtime initialization to component instantiation. It does not
 call the prototype compiler or its tree-walking macro evaluator.
 
 Use `suss check` to compile and validate each component without writing
-the configured outputs. For example, `suss check --config deps.sus --world :library`
+the configured outputs. For example, `suss check --world :library`
 selects only the library below. The command accepts project compilation
 options, including `--compile-fuel`. Compile-time macros run. Runtime
 initializers do not. Validation checks component types and explicit WIT
@@ -583,8 +586,8 @@ A world may configure its entry namespace, selected WIT world and exact exported
 paths explicitly:
 
 ```clojure
-{:src-paths ["src"]
- :worlds
+{:paths ["src"]
+ :suss/worlds
  {:library {:namespace app.core
             :wit "api.wit"
             :wit-world "chosen"
@@ -612,46 +615,13 @@ replayed; other selected roots retain their deterministic order and effects.
 Selected input text/forms are immutable. When a selected source is also read by
 dependency preparation, differing text rejects compilation. Namespace mismatches,
 ambiguous sources, malformed/duplicate target declarations and conflicting configured
-targets fail before that input's macro preparation. Nonempty project `:deps` is
-explicitly unsupported until published dependency loading is implemented; the
-configuration cannot silently drop it. Project-mode CLI WIT/source/output overrides
-are rejected rather than ignored; configure those settings per world.
+targets fail before that input's macro preparation. A nonempty `:deps` in a legacy
+`deps.sus` is an error, because its WASI versions are not library coordinates.
+Declare libraries in `deps.edn`. Project-mode CLI WIT, source and output
+overrides are rejected. Configure those settings per world or build.
 
-Evidence:
-
-- The parent-code command regression fails because the configured namespace is
-  ignored and the prototype searches only for gen-world sources. The fixed five
-  command/artifact tests execute successfully (5 passed, 0 failed).
-- An explicitly selected WIT world/interface and freestanding shorthand execute
-  compiled macros with separate phase counters, typed42/6 and effects1->3 after GC
-  in two fresh Stores. A later invalid selected world preserves both prior outputs.
-- Three grouped roots across all accepted extensions and repeated physical roots
-  execute shared initialization once and an independent root effect: counter11,
-  typed42/12, GC and two Stores. Unix also executes the directory cycle fixture.
-- Configuration/namespace/selection errors preserve output. A Runtime throw compiles;
-  each fresh component Store independently decodes the original17 before later99.
-- An actual skipped-core regression failed because bootstrap provisioning suppressed
-  explicitly selected source. Only sources prepared during the batch now suppress
-  later roots; both project and namespace core entries execute42/24 after GC in
-  two Stores. All original assertions remain.
-- Both phase images/manifests reproduced exactly without Java; bootstrap4, existing
-  affected CLI37, configuration4, compiler module/phase14 and Python118 pass. The
-  final phase image regeneration and reproduction also pass at the updated compiler
-  identity, with four executing bootstrap tests.
-
-No shared runtime layout or upstream source form was ported. Independent review,
-unfiltered baseline and final-head CI remain required. Native main/official command,
-component-host migration and evaluator retirement are still open. This does not
-complete rich portable environments, published dependencies, pending-I/O cancellation,
-live-value accounting or M3. The scalar AOT boundary is still a development subset.
-
-Independent review reproduced selected worlds silently overwriting a shared output,
-then added preflight rejection for lexical and symlink output aliases, including
-absent targets. The executing regression preserves prior artifacts and validates
-the allowed single-world selection with typed calls after GC in two fresh Stores.
-It also reproduced project routing silently ignoring `--main` without source and
-a positional configuration alongside `--config`; explicit errors now preserve
-outputs. All original project assertions remain in place. These are CLI-only fixes.
+Two selected worlds cannot share an output, including through a symlink. A
+failed build leaves every previous output in place.
 
 ### Selecting definitions in a named component build
 

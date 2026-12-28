@@ -1,5 +1,5 @@
-{:src-paths ["." "../pricing"]
- :worlds
+{:paths ["."]
+ :suss/worlds
  {:app
   {:namespace app
    :wit "api.wit"

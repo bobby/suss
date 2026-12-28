@@ -3,7 +3,7 @@
 The [clock](clock/) example uses arguments, a timer and random bytes.
 The [filesystem](filesystem/) and [sockets](sockets/) examples each include
 the corresponding official WASI 0.3.1 import world in `api.wit`. Each
-`deps.sus` maps its complete set of callable imports, including resource
+`deps.edn` maps its complete set of callable imports, including resource
 methods, to application namespaces. The Suss code handles the results and
 closes its resources.
 
@@ -36,7 +36,7 @@ namespace does not change the host working directory.
 From `examples/wasi/filesystem`, with `suss` on the path, use a fresh directory.
 
 ```sh
-suss compile --config deps.sus
+suss compile
 sample=$(mktemp -d)
 printf 'hello' > "$sample/input.txt"
 printf 'another' > "$sample/other.txt"
@@ -57,11 +57,11 @@ The [text variant](filesystem/text-io.sus) uses the same world. From
 
 ```sh
 project=$(mktemp -d)
-cp deps.sus api.wit "$project"
+cp deps.edn api.wit "$project"
 cp text-io.sus "$project/app.sus"
 cd "$project"
 mkdir data
-suss compile --config deps.sus
+suss compile
 SUSS_INPUT=output.txt suss run --dir-rw data::/data --env SUSS_INPUT out.wasm
 ```
 
@@ -77,7 +77,7 @@ and the directory was released. See the [text resource contract](../../docs/runt
 From `examples/wasi/sockets`, run
 
 ```sh
-suss compile --config deps.sus
+suss compile
 suss run out.wasm
 suss run --allow-loopback out.wasm
 ```
@@ -92,8 +92,8 @@ not listen for connections or contact a remote system.
 From `examples/wasi`, compile the two projects and send one request at a time.
 
 ```sh
-(cd service && suss compile --config deps.sus)
-(cd middleware && suss compile --config deps.sus)
+(cd service && suss compile)
+(cd middleware && suss compile)
 suss run --http /hello service/service.wasm
 suss run --http /hello --next service/service.wasm middleware/middleware.wasm
 suss run --http /missing --next service/service.wasm middleware/middleware.wasm
@@ -106,7 +106,7 @@ you can observe the local host’s denial. Other paths return 404 with
 [middleware](middleware/app.sus) forwards the request to the supplied
 service and changes a successful 200 response to 202. It preserves the body
 and leaves other status codes alone. Both projects include the official HTTP
-world in their WIT file. Their `deps.sus` files select `:imports :wasi` to
+world in their WIT file. Their `deps.edn` files select `:imports :wasi` to
 [derive the import bindings](../../docs/runtime/wit-imports.md#wasi-projects)
 for that world. The same host grants apply with either binding syntax.
 

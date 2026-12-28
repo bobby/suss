@@ -27,7 +27,7 @@ Wasmtime's default guard and keeps the bounds checks, so it starts within the
 same limit as before and runs heap-heavy code more slowly.
 
 ```sh
-SUSS_COMPILER_MIB=128 suss check --config deps.sus
+SUSS_COMPILER_MIB=128 suss check
 SUSS_COMPILER_MIB=64 SUSS_GC_MAX_MIB=256 suss repl
 ```
 

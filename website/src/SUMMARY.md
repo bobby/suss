@@ -8,8 +8,10 @@
 - [5-Minute Quickstart](quickstart.md)
 
 # Guides
+- [Projects & Dependencies](projects.md)
 - [WIT Interoperability](wit-interop.md)
 - [WASI 0.3.1 Applications](wasi-applications.md)
+- [Browser Packages](browser.md)
 - [CLI & Project Reference](cli-reference.md)
 
 # Deep Dives & Status

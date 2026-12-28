@@ -24,11 +24,11 @@ suss compile src/app.sus -w api.wit --wit-world api \
 ```
 
 Namespace compilation accepts the same flags. A project can declare the
-mappings in `deps.sus`:
+mappings in `deps.edn`:
 
 ```clojure
-{:src-paths ["src"]
- :worlds
+{:paths ["src"]
+ :suss/worlds
  {:app {:namespace app
         :wit "api.wit"
         :wit-world "api"
@@ -198,7 +198,7 @@ mappings. The compiler reports that combination before running source code.
 
 Use `:imports :wasi` in a project world to derive its callable imports from
 the resolved WASI 0.3.1 interfaces. For example, the
-[flagship service](../../examples/flagship/http-service/deps.sus) includes
+[flagship service](../../examples/flagship/http-service/deps.edn) includes
 `wasi:http/service@0.3.1` in its WIT world. Its bindings include the following.
 
 | WIT declaration | Suss var |

@@ -22,10 +22,10 @@ fn official_http_service_and_middleware_forward_owned_requests_and_response_bodi
         let source = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../examples/wasi")
             .join(world);
-        for file in ["api.wit", "deps.sus", "app.sus"] {
+        for file in ["api.wit", "deps.edn", "app.sus"] {
             fs::copy(source.join(file), dir.join(file)).unwrap();
         }
-        let output = run(world, &["compile", "--config", "deps.sus"]);
+        let output = run(world, &["compile"]);
         assert!(output.status.success(), "{world}: {output:?}");
     }
     let get = |path: &str, middleware: bool| {
@@ -77,7 +77,7 @@ fn http_service_streams_response_bodies_longer_than_16_bytes() {
     let dir = root.path().join("service");
     fs::create_dir(&dir).unwrap();
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/wasi/service");
-    for file in ["api.wit", "deps.sus"] {
+    for file in ["api.wit", "deps.edn"] {
         fs::copy(source.join(file), dir.join(file)).unwrap();
     }
     // Build 256-byte and 1024-byte ASCII payloads ("0123456789abcdef" repeated)
@@ -122,7 +122,7 @@ fn http_service_streams_response_bodies_longer_than_16_bytes() {
             .output()
             .unwrap()
     };
-    let compile = run(&["compile", "--config", "deps.sus"]);
+    let compile = run(&["compile"]);
     assert!(compile.status.success(), "compile failed: {compile:?}");
 
     for (path, repeats) in [("/256", 16), ("/1024", 64)] {

@@ -95,7 +95,7 @@ Used for `suss compile` in every mode.
 - **Manifest contents:** every filesystem observation the build made, and the
   SHA-256 of each output:
   - the contents of each file read: inputs, discovered modules, macro
-    namespaces, `deps.sus` (from the read the build used), and every file in
+    namespaces, the project manifest (from the read the build used), and every file in
     the WIT package tree. Each real directory is visited once, so symlink
     cycles terminate;
   - each namespace candidate path probed, with its kind and canonical target,
@@ -221,8 +221,8 @@ A whole-build hit runs no compiler, so compiler fuel traces
 Whole-build requests include the ordered roots, source ownership, selected
 revisions and dependency decisions. The compiler records the source bytes
 and filesystem probes used by the build. The final component key also
-identifies the retention policy per target. The current emitter uses the
-core pruning policy and has no explicit keep roots.
+identifies the retention policy per target, including tree-shaking and any
+[explicit keep roots](compiled-aot-source-preparation.md#whole-program-source-linking).
 
 Git downloads live in `SUSS_GIT_DIR` (by default `~/.suss/git`). Neither
 `suss cache clean` nor a change of link policy evicts them. After prefetch,
@@ -233,7 +233,7 @@ without reusing compilation outputs. See [dependency locks](compiled-aot-project
 
 `suss compile -O` caches the merged component separately from an ordinary
 build. The request records both Binaryen versions, the level and the
-closed-world flag. When `deps.sus` supplies the settings, the recorded
+closed-world flag. When the project manifest supplies the settings, the recorded
 configuration file captures the project and per-world choices. An explicit
 `--no-optimize` disables them. Builds with optimization disabled can run
 without Binaryen.

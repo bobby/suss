@@ -28,12 +28,12 @@ Ordinary worlds keep producing component files. The CLI option
 The browser target does not accept a command entry point (`--main`).
 
 ```clojure
-{:src-paths ["src"]
- :worlds {:counter {:namespace counter
-                    :target :browser
-                    :wit "world.wit"
-                    :wit-world "library"
-                    :output "dist"}}}
+{:paths ["src"]
+ :suss/worlds {:counter {:namespace counter
+                         :target :browser
+                         :wit "world.wit"
+                         :wit-world "library"
+                         :output "dist"}}}
 ```
 
 Serve the whole directory over HTTPS or localhost, with module scripts

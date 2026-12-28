@@ -11,13 +11,14 @@ Pass explicit grants before the component path:
 | Option | Capability Granted |
 | --- | --- |
 | `--dir HOST::/GUEST` | Read-only preopen of `HOST` mapped to absolute guest path `/GUEST` (repeatable) |
+| `--dir-rw HOST::/GUEST` | Preopen of `HOST` with read and write access (repeatable) |
 | `--env NAME` | Copies one named environment variable into the guest (missing variable fails early; repeatable) |
 | `--allow-loopback` | Enables TCP/UDP on loopback (`127.0.0.1` / `::1`) only; wildcard binds, external hosts, and DNS remain denied |
 
 Example (from `examples/wasi/filesystem/`):
 
 ```sh
-suss compile --config deps.sus
+suss compile
 suss run --dir "$PWD/data::/data" --env SUSS_INPUT out.wasm
 ```
 
@@ -26,8 +27,8 @@ suss run --dir "$PWD/data::/data" --env SUSS_INPUT out.wasm
 Any Suss project whose WIT file includes `wasi:http/service@0.3.1` or `wasi:http/middleware@0.3.1` can be invoked directly in-process with `suss run --http`:
 
 ```sh
-(cd examples/wasi/service && suss compile --config deps.sus)
-(cd examples/wasi/middleware && suss compile --config deps.sus)
+(cd examples/wasi/service && suss compile)
+(cd examples/wasi/middleware && suss compile)
 
 suss run --http /hello examples/wasi/service/service.wasm
 suss run --http /hello --next examples/wasi/service/service.wasm examples/wasi/middleware/middleware.wasm

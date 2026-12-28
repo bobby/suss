@@ -15,8 +15,8 @@ strings starting with a dash. With `suss run`, use `--` to separate such
 arguments from runner flags. To supply explicit grants, build the component
 and use the [native runner](../../examples/wasi/README.md).
 
-Namespace lookup uses `:src-paths` in the working directory's `deps.sus`,
-defaulting to `src`. Repeated `--src` on `compile` overrides those paths.
+Namespace lookup uses the project's `deps.edn` paths and dependencies, or
+`:src-paths` in a legacy `deps.sus`, defaulting to `src`. Repeated `--src` on `compile` overrides those paths.
 Ambiguous or missing sources fail before execution. Without `-o`, namespace
 mode writes the last namespace segment plus `.wasm` in the working directory.
 The direct form can use the build cache but writes no output component.

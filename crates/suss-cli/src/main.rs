@@ -45,7 +45,7 @@ fn main() {
 use suss_compile::{build_cache, portable::aot::LinkOptions};
 
 /// Select the build directory by the documented precedence. Project
-/// compilation calls this again once deps.sus supplies `:build-dir`.
+/// compilation calls this again once the manifest supplies `:build-dir`.
 fn configure_cache(
     flags: &args::GlobalFlags,
     project_build_dir: Option<std::path::PathBuf>,
@@ -543,7 +543,7 @@ fn build_main(
     })
 }
 
-/// Compile a project from deps.sus configuration
+/// Compile a project from its manifest
 fn compile_project(
     link: &LinkOptions,
     browser: bool,

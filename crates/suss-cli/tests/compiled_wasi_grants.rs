@@ -15,7 +15,7 @@ impl App {
             .join("../../examples/wasi")
             .join(example);
         fs::copy(source.join(entry), app.0.path().join("app.sus")).unwrap();
-        for name in ["api.wit", "deps.sus"] {
+        for name in ["api.wit", "deps.edn"] {
             fs::copy(source.join(name), app.0.path().join(name)).unwrap();
         }
         app.build();
@@ -25,7 +25,7 @@ impl App {
     fn build(&self) {
         let output = self
             .command()
-            .args(["compile", "--config", "deps.sus"])
+            .args(["compile"])
             .output()
             .unwrap();
         assert!(output.status.success(), "{output:?}");

@@ -1,6 +1,6 @@
 # Why Suss?
 
-Suss exists to bring **true Clojure semantics** to the **WebAssembly Component Model**: a single, portable, capability-sandboxed target that runs in Wasmtime, embeds cleanly into polyglot hosts via typed WIT contracts, and (with Milestone 8) targets browsers natively.
+Suss exists to bring **true Clojure semantics** to the **WebAssembly Component Model**: a single, portable, capability-sandboxed target that runs in Wasmtime, embeds cleanly into polyglot hosts via typed WIT contracts, and runs in browsers as an ES module.
 
 ## How Suss Compares to Other Clojure Dialects
 
@@ -9,7 +9,7 @@ Suss exists to bring **true Clojure semantics** to the **WebAssembly Component M
 | **Clojure (JVM)** | HotSpot JVM | Peak JIT throughput, mature Java ecosystem | Heavy startup & RAM, no capability sandboxing, no Wasm/WIT story |
 | **ClojureScript** | JS engines (V8, etc.) | Ubiquitous browser & Node reach | Binary64-only numbers, JS-host coupling, not polyglot WIT |
 | **ClojureNative (Jank)** | Native C++ / LLVM | Native speed, seamless C/C++ interop | OS/arch-bound native binaries, no capability sandbox, no Component Model or browser target |
-| **Suss** | **WasmGC + Component Model (WASI 0.3.1)** | **Full Clojure semantics + sandboxed, portable, polyglot WIT components** | Ahead-of-time Cranelift/WasmGC (no speculative JIT); cooperative channels and go blocks, browser target planned |
+| **Suss** | **WasmGC + Component Model (WASI 0.3.1)** | **Full Clojure semantics + sandboxed, portable, polyglot WIT components** | Ahead-of-time Cranelift/WasmGC (no speculative JIT); cooperative channels and go blocks, typed browser imports instead of JavaScript interop |
 
 ## What Suss Is Great For
 
