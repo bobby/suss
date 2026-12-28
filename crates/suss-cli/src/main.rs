@@ -284,7 +284,8 @@ fn run_eval_compiled(
 }
 
 /// Receives the handles that interrupt a new session, before it runs code.
-type Started<'a> = &'a dyn Fn(Vec<suss_cli::portable_session::InterruptHandle>);
+/// Returns false if the request was already interrupted.
+type Started<'a> = &'a dyn Fn(Vec<suss_cli::portable_session::InterruptHandle>) -> bool;
 
 fn evaluate_source(
     paths: Vec<PathBuf>,
@@ -302,8 +303,10 @@ fn evaluate_source(
     runtime.inherit_stdout().map_err(|error| error.to_string())?;
     if let Some(graph) = graph { graph.install(&mut runtime, fuel)?; }
     let mut macros = CompiledMacros::new().map_err(|error| error.to_string())?;
-    if let Some(started) = started {
-        started(vec![runtime.interrupt_handle(), macros.interrupt_handle()]);
+    if let Some(started) = started
+        && !started(vec![runtime.interrupt_handle(), macros.interrupt_handle()])
+    {
+        return Err("Interrupted".into());
     }
     if let Some(limit) = fuel {
         runtime.set_operation_fuel(limit);

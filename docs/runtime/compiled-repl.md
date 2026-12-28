@@ -235,7 +235,7 @@ An error names the binding, provider, export and component digest.
 Arguments of the wrong type or range throw before the call and can be
 caught, as in a packaged component. A provider trap ends the evaluation
 and cannot be caught. After a trap, exhausted fuel or an interrupt the
-graph stays stopped until reset. If the graph fails to start, the next
+graph stays stopped until reset. In nREPL, clone a new session instead. If the graph fails to start, the next
 call tries again.
 Ctrl-C and an nREPL interrupt end a provider call in progress.
 

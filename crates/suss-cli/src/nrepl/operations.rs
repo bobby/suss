@@ -77,6 +77,7 @@ impl Session {
                 self.macros.interrupt_handle(),
             ],
             interrupted: false,
+            attached: None,
         }
     }
 

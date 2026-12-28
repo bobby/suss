@@ -140,7 +140,9 @@ pub fn answer(
         Argument::Name(name) => {
             let (namespace, name) = session
                 .qualify(name)
-                .ok_or_else(|| format!("no source definition for {name}"))?;
+                .ok_or_else(|| {
+                    format!("no source for {name}. It is undefined, or built into the compiler as defn and -> are")
+                })?;
             format!("{namespace}/{name}")
         }
     };
