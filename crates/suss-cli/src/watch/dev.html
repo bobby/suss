@@ -71,7 +71,7 @@ window.sussCall=async(name,...args)=>{
   }catch(e){
     if(current===active){
       runtimeError=(current?.locations[name] || name)+" · "+(current?.app._util.message(e) ?? e);
-      if(e instanceof WebAssembly.Exception || e instanceof WebAssembly.RuntimeError || e instanceof RangeError){
+      if(e instanceof WebAssembly.Exception || e instanceof WebAssembly.RuntimeError || e instanceof RangeError || e?.name==="InternalError"){
         runtimeError+="\nThe instance stopped. Reload the page or change the source to start another.";
       }
       report();

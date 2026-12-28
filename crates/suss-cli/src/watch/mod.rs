@@ -112,9 +112,10 @@ impl State {
                 inputs::probe(Path::new(extra));
             }
             inputs::tree(&root.join("suss.lock.edn"));
-            let basis = project::layered(root, Some(path), flags).inspect_err(|_| {
-                project::record_local_libraries(root, path, flags);
-            })?;
+            // A resolved basis names only real directories, and a failed one
+            // names none. Record the paths as written, including links.
+            project::record_local_libraries(root, path, flags);
+            let basis = project::layered(root, Some(path), flags)?;
             local_files(&basis);
             if flags.locked {
                 basis.verify_lock()?;

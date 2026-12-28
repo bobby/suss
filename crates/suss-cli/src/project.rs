@@ -108,8 +108,8 @@ fn identity(path: &Path) -> PathBuf {
     })
 }
 
-/// Record what a failed resolution depended on: the manifests and source roots
-/// of local libraries, however deep, so that repairing one starts a build.
+/// Record the manifests and source roots of declared local libraries, however
+/// deep, so that repairing or retargeting one starts a build.
 pub(super) fn record_local_libraries(root: &Path, manifest: &Path, flags: &GlobalFlags) {
     fn collect(value: &Value, base: &Path, found: &mut Vec<PathBuf>) {
         match value {

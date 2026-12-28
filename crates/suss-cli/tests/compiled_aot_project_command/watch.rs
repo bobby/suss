@@ -248,6 +248,44 @@ fn watch_recovers_when_a_local_library_is_repaired() {
     assert!(watch.rebuild().contains("Compiled app"));
 }
 
+#[cfg(unix)]
+#[test]
+fn watch_follows_a_retargeted_library_link() {
+    use std::os::unix::fs::symlink;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let write = |path: &str, text: &str| fs::write(root.join(path), text).unwrap();
+    for (name, value) in [("v1", 1), ("v2", 2)] {
+        fs::create_dir_all(root.join(name).join("src")).unwrap();
+        write(&format!("{name}/deps.edn"), "{}");
+        write(
+            &format!("{name}/src/lib.cljc"),
+            &format!("(ns lib) (def v {value})"),
+        );
+    }
+    fs::create_dir(root.join("src")).unwrap();
+    write(
+        "src/app.cljc",
+        "(ns app (:require [lib])) (defn run [] lib/v)",
+    );
+    write(
+        "app.wit",
+        "package demo:app; world app { export run: func() -> u32; }",
+    );
+    write(
+        "deps.edn",
+        r#"{:deps {demo/lib {:local/root "current"}}
+ :suss/builds {:app {:wit "app.wit" :namespace app :output "app.wasm" :exports {"run" app/run}}}}"#,
+    );
+    symlink("v1", root.join("current")).unwrap();
+    let watch = Watch::start(root);
+    assert!(watch.rebuild().contains("Published"));
+    // Replace the link in one step, so that no poll finds it missing.
+    symlink("v2", root.join("next")).unwrap();
+    fs::rename(root.join("next"), root.join("current")).unwrap();
+    assert!(watch.rebuild().contains("Compiled app"));
+}
+
 #[test]
 fn watch_recovers_with_cyclic_local_libraries() {
     let dir = tempfile::tempdir().unwrap();
