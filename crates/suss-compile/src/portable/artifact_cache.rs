@@ -42,6 +42,37 @@ mod tests {
             .unwrap()
     }
     #[test]
+    fn deferred_key_charges_the_same_fuel_before_cold_and_warm_emission() {
+        let function = graph("42");
+        let origin = SourceOrigin::new("42", None);
+        let mut cache = ArtifactCache::default();
+        let mut cost = 0;
+        let expected = ArtifactCache::default().emit_metered(
+            &function, Phase::Runtime, &[], Some(&origin), Some(&[]),
+            &mut |work| { cost += work; Ok(()) },
+        ).unwrap();
+        let prepare = |mut fuel: u64| {
+            ArtifactCache::prepare_key(
+                &function, Phase::Runtime, &[], Some(&origin), Some(&[]),
+                &mut |work| {
+                    fuel = fuel.checked_sub(work).ok_or_else(|| Diagnostic {
+                        span: function.span.clone(),
+                        message: "budget exhausted".into(),
+                    })?;
+                    Ok(())
+                },
+            )
+        };
+        for _ in 0..2 {
+            assert_eq!(prepare(cost - 1).unwrap_err().message, "budget exhausted");
+            let key = prepare(cost).unwrap();
+            assert!(key.is_some());
+            assert_eq!(cache.emit_prepared(&function, key).unwrap(), expected);
+        }
+        assert_eq!(cache.stats().hits, 1);
+    }
+
+    #[test]
     fn large_cache_keys_emit_fresh_without_changing_retained_entries() {
         let function = graph("42");
         let mut cache = ArtifactCache::default();
@@ -837,19 +868,40 @@ impl ArtifactCache {
         dependencies: Option<&[(String, String)]>,
         meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>,
     ) -> Result<Vec<u8>, Diagnostic> {
-        // A hit must never bypass verifier failures for a newly analyzed graph.
+        let key = Self::prepare_key(function, phase, forms, origin, dependencies, meter)?;
+        self.emit_prepared(function, key)
+    }
+
+    // Deferred AOT must do the same verification and bounded key work while
+    // the original expansion request and its cancellation token are active.
+    pub(super) fn prepare_key(
+        function: &ir::Function,
+        phase: Phase,
+        forms: &[Form],
+        origin: Option<&SourceOrigin>,
+        dependencies: Option<&[(String, String)]>,
+        meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>,
+    ) -> Result<Option<[u8; 32]>, Diagnostic> {
         ir::verify_metered(function, meter)?;
         let Some(dependencies) = dependencies else {
-            self.stats.bypasses += 1;
-            return super::compile_verified_ir(function);
+            return Ok(None);
         };
         let key = probe_key_work(MAX_KEY_WORK, &function.span, meter, |meter| {
             artifact_key(function, phase, forms, origin, dependencies, meter)
         })?;
-        let Some(key) = key else {
-            // A decline only omits optional reuse. Verification already ran;
-            // real fuel/cancellation errors cannot become a successful bypass.
+        if key.is_none() {
             meter(0)?;
+        }
+        Ok(key)
+    }
+
+    // Only for the unchanged graph verified by prepare_key.
+    pub(super) fn emit_prepared(
+        &mut self,
+        function: &ir::Function,
+        key: Option<[u8; 32]>,
+    ) -> Result<Vec<u8>, Diagnostic> {
+        let Some(key) = key else {
             let wasm = super::compile_verified_ir(function)?;
             self.stats.bypasses += 1;
             return Ok(wasm);

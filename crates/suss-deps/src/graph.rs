@@ -1,6 +1,7 @@
 //! Breadth-first dependency expansion. A local library has one immutable
 //! identity for resolution (its canonical project root) but mutable contents.
 use super::{Basis, Layers, Manifest, Root, Value, edn, parse, physical};
+use crate::git::{Cache, Checkout, Pin};
 use serde::Serialize;
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
@@ -13,16 +14,32 @@ type Exclusions = BTreeSet<Value>;
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct Library {
+    /// Declared Git source, so a transitive selection stays traceable.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    /// Project directory inside the Git checkout, when not its root.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deps_root: Option<PathBuf>,
     pub root: PathBuf,
     pub manifest: PathBuf,
     pub revision: Option<String>,
+    pub digest: Option<String>,
     pub paths: Vec<PathBuf>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct Decision {
+    pub path: Vec<String>,
     pub parent: Option<String>,
     pub library: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
     pub reason: &'static str,
 }
 
@@ -49,52 +66,245 @@ fn name(key: &Value) -> Result<String, String> {
     edn::print(key).map_err(|e| e.to_string())
 }
 
-fn local(base: &Path, coord: &Manifest) -> Result<PathBuf, String> {
-    let Some(Value::String(path)) = coord.get(&Value::keyword("local/root")) else {
-        return Err("unresolved dependency, expected :local/root".into());
-    };
-    if ["git/url", "git/sha", "mvn/version"]
-        .iter()
-        .any(|key| coord.contains_key(&Value::keyword(key)))
-    {
-        return Err("conflicting dependency coordinate kinds".into());
-    }
-    if let Some(manifest) = coord.get(&Value::keyword("deps/manifest")) {
-        if *manifest != Value::keyword("deps") {
-            return Err("unsupported :deps/manifest, expected :deps".into());
+#[derive(Debug, Clone)]
+struct Selection {
+    root: PathBuf,
+    checkout: Option<Checkout>,
+}
+
+#[derive(Default)]
+struct Resolver<'a> {
+    cache: Option<&'a Cache>,
+    pins: BTreeMap<Pin, Checkout>,
+    // One commit reached through two URL spellings is still one source.
+    commits: BTreeMap<(String, String), Checkout>,
+    previous: BTreeMap<String, Selection>,
+    selected: BTreeMap<String, Selection>,
+    // Versions kept even when only a superseded version leads to them.
+    kept: BTreeMap<String, Selection>,
+    // Paths and accumulated exclusions that last requested each version.
+    requests: BTreeMap<(String, PathBuf), (usize, Vec<Request>)>,
+    order: BTreeMap<String, usize>,
+    pass: usize,
+}
+
+type Request = (Vec<String>, Exclusions);
+
+impl Resolver<'_> {
+    fn acquire(
+        &mut self,
+        lib: &str,
+        base: &Path,
+        coord: &Manifest,
+        parent: Option<&Checkout>,
+    ) -> Result<Selection, String> {
+        if let Some(manifest) = coord.get(&Value::keyword("deps/manifest")) {
+            if *manifest != Value::keyword("deps") {
+                return Err("unsupported :deps/manifest, expected :deps".into());
+            }
         }
-    }
-    let root = physical(&base.join(path))?;
-    let root = match coord.get(&Value::keyword("deps/root")) {
-        None => root,
-        Some(Value::String(sub)) if Path::new(sub).is_relative() => {
+        let is_git = ["git/url", "git/sha", "git/tag", "sha", "tag"]
+            .iter()
+            .any(|k| coord.contains_key(&Value::keyword(k)));
+        let local = coord.get(&Value::keyword("local/root"));
+        if (is_git && local.is_some()) || coord.contains_key(&Value::keyword("mvn/version")) {
+            return Err("unsupported or conflicting dependency coordinate kinds".into());
+        }
+        let (mut root, checkout) = if is_git {
+            let pin = Pin::parse(lib, coord)?;
+            if parent.is_some()
+                && (pin.url.starts_with("file:") || Path::new(&pin.url).is_absolute())
+            {
+                return Err("Git dependency cannot request a host file repository".into());
+            }
+            let checkout = match self.pins.get(&pin) {
+                Some(existing) => existing.clone(),
+                None => {
+                    let fetched = self
+                        .cache
+                        .ok_or("missing Git cache directory")?
+                        .acquire(&pin)?;
+                    let mut fetched = self
+                        .commits
+                        .entry((lib.to_owned(), fetched.revision.clone()))
+                        .or_insert(fetched)
+                        .clone();
+                    // Report the coordinate this request declared.
+                    fetched.remote = pin.url.clone();
+                    fetched.tag = pin.tag.clone();
+                    self.pins.insert(pin, fetched.clone());
+                    fetched
+                }
+            };
+            (checkout.root.clone(), Some(checkout))
+        } else if let Some(Value::String(path)) = local {
+            let root = physical(&base.join(path))?;
+            if let Some(parent) = parent {
+                if Path::new(path).is_absolute() || !root.starts_with(&parent.root) {
+                    return Err(":local/root escapes Git checkout".into());
+                }
+            }
+            (root, parent.cloned())
+        } else {
+            return Err("unresolved dependency, expected :local/root or :git/sha".into());
+        };
+        if let Some(sub) = coord.get(&Value::keyword("deps/root")) {
+            let Value::String(sub) = sub else {
+                return Err(":deps/root must be a relative path".into());
+            };
             let child = physical(&root.join(sub))?;
-            if !child.starts_with(&root) {
+            if !Path::new(sub).is_relative() || !child.starts_with(&root) {
                 return Err(":deps/root escapes dependency".into());
             }
-            child
+            root = child;
         }
-        _ => return Err(":deps/root must be a relative path".into()),
-    };
-    if !root.is_dir() {
-        return Err(format!(
-            "expected a local project directory at {}",
-            root.display()
-        ));
+        if !root.is_dir() {
+            return Err(format!(
+                "expected a project directory at {}",
+                root.display()
+            ));
+        }
+        Ok(Selection { root, checkout })
     }
-    Ok(root)
+
+    fn select(&mut self, lib: &str, candidate: Selection) -> Result<Selection, String> {
+        let winner = self
+            .selected
+            .entry(lib.into())
+            .or_insert_with(|| self.kept.get(lib).unwrap_or(&candidate).clone());
+        if winner.root != candidate.root {
+            match (&candidate.checkout, &winner.checkout) {
+                (Some(a), Some(b)) if a.revision != b.revision => {
+                    if a.descends_from(b)? {
+                        *winner = candidate.clone()
+                    } else if !b.descends_from(a)? {
+                        return Err(format!(
+                            "divergent Git revisions {} and {}",
+                            a.revision, b.revision
+                        ));
+                    }
+                }
+                (Some(a), Some(_)) => {
+                    return Err(format!(
+                        "conflicting :deps/root {} and {} at Git revision {}",
+                        candidate.root.display(),
+                        winner.root.display(),
+                        a.revision
+                    ));
+                }
+                _ => {
+                    return Err(format!(
+                        "conflicting local roots {} and {}",
+                        candidate.root.display(),
+                        winner.root.display()
+                    ));
+                }
+            }
+        }
+        // Expand a single version per pass. Rebuilding from the top whenever
+        // the selected version changes drops dependencies of superseded pins.
+        Ok(self.previous.entry(lib.into()).or_insert(candidate).clone())
+    }
 }
 
 struct Edge {
-    parent: Option<String>,
+    ancestors: Vec<String>,
     base: PathBuf,
     key: Value,
     coord: Value,
     excluded: Exclusions,
+    checkout: Option<Checkout>,
+    kept: Option<Selection>,
+}
+
+impl Resolver<'_> {
+    // tools.deps replaces a superseded version in place and keeps the winner,
+    // even if the superseded version supplied the only path to it. Rebuilding
+    // from the top loses that path and alternates between the two versions.
+    // Keep one library at a time, the first discovered. Later ones may only
+    // alternate because of it.
+    fn keep_alternating(&mut self, cycle: &[BTreeMap<String, Selection>]) -> Result<bool, String> {
+        let libs = cycle.iter().flat_map(|s| s.keys()).collect::<BTreeSet<_>>();
+        let mut libs = libs.into_iter().collect::<Vec<_>>();
+        libs.sort_by_key(|lib| self.order.get(*lib));
+        for lib in libs {
+            let mut versions = cycle.iter().filter_map(|state| state.get(lib));
+            let Some(mut newest) = versions.next() else {
+                continue;
+            };
+            let mut alternates = false;
+            for version in versions.filter(|v| v.checkout.is_some()) {
+                if version.root == newest.root {
+                    continue;
+                }
+                alternates = true;
+                if let (Some(a), Some(b)) = (&version.checkout, &newest.checkout) {
+                    if a.descends_from(b)? {
+                        newest = version;
+                    }
+                }
+            }
+            if alternates && self.kept.get(lib).is_none_or(|k| k.root != newest.root) {
+                self.kept.insert(lib.clone(), newest.clone());
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
 }
 
 impl Graph {
-    pub(crate) fn resolve(basis: &Basis) -> Result<Self, String> {
+    pub(crate) fn resolve(basis: &Basis, cache: Option<&Cache>) -> Result<Self, String> {
+        let mut resolver = Resolver {
+            cache,
+            ..Default::default()
+        };
+        let mut states: Vec<BTreeMap<String, Selection>> = vec![];
+        loop {
+            resolver.pass += 1;
+            let graph = Self::expand(basis, &mut resolver);
+            let next = std::mem::take(&mut resolver.selected);
+            if next.iter().all(|(k, v)| {
+                resolver
+                    .previous
+                    .get(k)
+                    .is_some_and(|old| old.root == v.root)
+            }) {
+                return graph;
+            }
+            let same = |state: &BTreeMap<String, Selection>| {
+                state.len() == next.len()
+                    && state
+                        .iter()
+                        .all(|(k, v)| next.get(k).is_some_and(|n| n.root == v.root))
+            };
+            let repeated = states.iter().position(same);
+            if resolver.pass > 128
+                || match repeated {
+                    Some(start) => !resolver.keep_alternating(&states[start..])?,
+                    None => false,
+                }
+            {
+                return Err(format!(
+                    "Git dependency selection did not converge, pin one of {} directly",
+                    next.keys().cloned().collect::<Vec<_>>().join(", ")
+                ));
+            }
+            let mut next = next;
+            if repeated.is_some() {
+                states.clear();
+                for (lib, version) in &resolver.kept {
+                    if next.contains_key(lib) {
+                        next.insert(lib.clone(), version.clone());
+                    }
+                }
+            }
+            states.push(next.clone());
+            resolver.previous = next;
+        }
+    }
+
+    fn expand(basis: &Basis, resolver: &mut Resolver<'_>) -> Result<Self, String> {
         let mut graph = Self::default();
         let Some(direct) = entries(&basis.data, "deps")? else {
             return Ok(graph);
@@ -104,144 +314,270 @@ impl Graph {
         let mut queue: VecDeque<_> = direct
             .iter()
             .map(|(k, v)| Edge {
-                parent: None,
+                ancestors: vec![],
                 base: basis.project_root.clone(),
                 key: k.clone(),
                 coord: v.clone(),
                 excluded: Exclusions::new(),
+                checkout: None,
+                kept: None,
             })
             .collect();
-        let mut expanded = BTreeMap::<String, (Exclusions, Manifest)>::new();
-        while let Some(edge) = queue.pop_front() {
-            let lib = name(&edge.key)?;
-            let mut record = |reason| {
-                graph.trace.push(Decision {
-                    parent: edge.parent.clone(),
-                    library: lib.clone(),
-                    reason,
-                })
-            };
-            if edge.excluded.contains(&edge.key) {
-                record("excluded");
-                continue;
-            }
-            if edge.parent.is_some() && direct.contains_key(&edge.key) {
-                record("use-top");
-                continue;
-            }
-            let context =
-                |message: String| format!(":deps {lib} (from {}): {message}", edge.base.display());
-            let (coord, base, reason) = if let Some(v) = overrides
-                .and_then(|m| m.get(&edge.key))
-                .filter(|v| **v != Value::Nil)
-            {
-                (v, &basis.project_root, "override")
-            } else if edge.coord == Value::Nil {
-                let value = defaults
-                    .and_then(|m| m.get(&edge.key))
-                    .ok_or_else(|| context("missing default coordinate".into()))?;
-                (value, &basis.project_root, "default")
-            } else {
-                (
-                    &edge.coord,
-                    &edge.base,
-                    if edge.parent.is_none() {
-                        "new-top-dep"
-                    } else {
-                        "new-dep"
-                    },
-                )
-            };
-            let Value::Map(coord) = coord.unmeta() else {
-                return Err(context("expected coordinate map".into()));
-            };
-            let root = local(base, coord).map_err(context)?;
-            let mut excluded = edge.excluded;
-            if let Some(values) = coord.get(&Value::keyword("exclusions")) {
-                let mut exclude = |item: &Value| {
-                    name(item).map_err(context)?;
-                    excluded.insert(item.clone());
-                    Ok::<(), String>(())
-                };
-                match values.unmeta() {
-                    Value::List(v) | Value::Vector(v) => v.iter().try_for_each(&mut exclude)?,
-                    Value::Set(v) => v.iter().try_for_each(&mut exclude)?,
-                    Value::Nil => (),
-                    _ => {
-                        return Err(context(
-                            ":exclusions must be a collection of symbols".into(),
-                        ));
+        let mut expanded = BTreeMap::<String, (Vec<Exclusions>, Manifest)>::new();
+        // A later edge can supersede an earlier pin. Only errors on the
+        // converged graph are authoritative, including missing children.
+        let mut failure = None;
+        // Expand a kept winner from the paths that chose it, only when no live
+        // path requests it. Those paths carry their own exclusions.
+        let mut superseded = BTreeMap::<String, Vec<Edge>>::new();
+        loop {
+            if queue.is_empty() {
+                while let Some((lib, edges)) = superseded.pop_first() {
+                    if !graph.libraries.contains_key(&lib) {
+                        queue.extend(edges);
+                        break;
                     }
                 }
             }
-            if let Some(prev) = graph.libraries.get(&lib) {
-                if prev.root != root {
-                    return Err(context(format!(
-                        "conflicting local roots {} and {}",
-                        prev.root.display(),
-                        root.display()
-                    )));
-                }
-                let (prior, _) = expanded.get_mut(&lib).expect("selected library");
-                // Revisit children only when some exclusion no longer applies on
-                // all incoming paths. This also terminates cycles.
-                if prior.is_subset(&excluded) {
-                    record("same-version");
+            let Some(edge) = queue.pop_front() else {
+                break;
+            };
+            if let Some(parent) = edge.ancestors.last().filter(|_| edge.kept.is_none()) {
+                if resolver
+                    .selected
+                    .get(parent)
+                    .is_some_and(|winner| winner.root != edge.base)
+                {
                     continue;
                 }
-                prior.retain(|key| excluded.contains(key));
-                excluded = prior.clone();
-                record("newly-included");
-            } else {
-                let path = root.join("deps.edn");
-                let source = fs::read_to_string(&path)
-                    .map_err(|e| context(format!("{}: {e}", path.display())))?;
-                let layer =
-                    parse(&source).map_err(|e| context(format!("{}: {e}", path.display())))?;
-                let data = Layers {
-                    project: layer,
-                    ..Default::default()
+            }
+            let result = (|| -> Result<(), String> {
+                let lib = name(&edge.key)?;
+                let position = resolver.order.len();
+                resolver.order.entry(lib.clone()).or_insert(position);
+                let mut path = edge.ancestors.clone();
+                path.push(lib.clone());
+                let mut record = |reason, source: Option<&Checkout>| {
+                    graph.trace.push(Decision {
+                        path: path.clone(),
+                        parent: edge.ancestors.last().cloned(),
+                        library: lib.clone(),
+                        revision: source.map(|c| c.revision.clone()),
+                        url: source.map(|c| c.remote.clone()),
+                        tag: source.and_then(|c| c.tag.clone()),
+                        reason,
+                    })
+                };
+                if edge.excluded.contains(&edge.key) {
+                    record("excluded", None);
+                    return Ok(());
                 }
-                .resolve(&[])
-                .map_err(context)?
-                .data;
-                if data.contains_key(&Value::keyword("deps/prep-lib")) {
-                    return Err(context(
-                        "unsupported :deps/prep-lib, prepare explicitly".into(),
-                    ));
+                if !edge.ancestors.is_empty() && direct.contains_key(&edge.key) {
+                    record("use-top", None);
+                    return Ok(());
                 }
-                let paths = super::project_paths(&root, &data).map_err(context)?;
-                let mut project = Basis::project(&root, Some(&path), paths).map_err(context)?;
-                graph.libraries.insert(
-                    lib.clone(),
-                    Library {
-                        root: root.clone(),
-                        manifest: path.clone(),
-                        revision: None,
-                        paths: project.paths(),
-                    },
-                );
-                for item in &mut project.roots {
-                    item.library = Some(lib.clone());
+                let context = |message: String| {
+                    format!(":deps {lib} (from {}): {message}", edge.base.display())
+                };
+                let (coord, base, reason) = if let Some(v) = overrides
+                    .and_then(|m| m.get(&edge.key))
+                    .filter(|v| **v != Value::Nil)
+                {
+                    (v, &basis.project_root, "override")
+                } else if edge.coord == Value::Nil {
+                    let value = defaults
+                        .and_then(|m| m.get(&edge.key))
+                        .ok_or_else(|| context("missing default coordinate".into()))?;
+                    (value, &basis.project_root, "default")
+                } else {
+                    (
+                        &edge.coord,
+                        &edge.base,
+                        if edge.ancestors.is_empty() {
+                            "new-top-dep"
+                        } else {
+                            "new-dep"
+                        },
+                    )
+                };
+                let Value::Map(coord) = coord.unmeta() else {
+                    return Err(context("expected coordinate map".into()));
+                };
+                let parent = if matches!(reason, "default" | "override") {
+                    None
+                } else {
+                    edge.checkout.as_ref()
+                };
+                let forced = edge.kept.is_some();
+                let mut excluded = edge.excluded.clone();
+                // A kept request already includes its own coordinate's exclusions.
+                if let Some(values) = coord.get(&Value::keyword("exclusions")).filter(|_| !forced) {
+                    let mut exclude = |item: &Value| {
+                        name(item).map_err(context)?;
+                        excluded.insert(item.clone());
+                        Ok::<(), String>(())
+                    };
+                    match values.unmeta() {
+                        Value::List(v) | Value::Vector(v) => v.iter().try_for_each(&mut exclude)?,
+                        Value::Set(v) => v.iter().try_for_each(&mut exclude)?,
+                        Value::Nil => (),
+                        _ => {
+                            return Err(context(
+                                ":exclusions must be a collection of symbols".into(),
+                            ));
+                        }
+                    }
                 }
-                graph.roots.extend(project.roots);
-                graph.inputs.insert(path, source);
-                let children = entries(&data, "deps")
+                let (Selection { root, checkout }, reason, declared) =
+                    if let Some(winner) = &edge.kept {
+                        (winner.clone(), "newer-version", winner.checkout.clone())
+                    } else {
+                        let candidate = resolver
+                            .acquire(&lib, base, coord, parent)
+                            .map_err(context)?;
+                        let requested = candidate.clone();
+                        let pass = resolver.pass;
+                        let requests = resolver
+                            .requests
+                            .entry((lib.clone(), requested.root.clone()))
+                            .or_insert((pass, vec![]));
+                        if requests.0 != pass {
+                            *requests = (pass, vec![]);
+                        }
+                        requests.1.push((edge.ancestors.clone(), excluded.clone()));
+                        let winner = resolver.select(&lib, candidate).map_err(context)?;
+                        if winner.root != requested.root {
+                            record("older-version", requested.checkout.as_ref());
+                            if resolver
+                                .kept
+                                .get(&lib)
+                                .is_some_and(|k| k.root == winner.root)
+                            {
+                                let request = (lib.clone(), winner.root.clone());
+                                superseded.entry(lib.clone()).or_insert_with(|| {
+                                    let requests = resolver.requests.get(&request);
+                                    requests
+                                        .into_iter()
+                                        .flat_map(|(_, requests)| requests)
+                                        .map(|(ancestors, excluded)| Edge {
+                                            ancestors: ancestors.clone(),
+                                            base: edge.base.clone(),
+                                            key: edge.key.clone(),
+                                            coord: edge.coord.clone(),
+                                            excluded: excluded.clone(),
+                                            checkout: None,
+                                            kept: Some(winner.clone()),
+                                        })
+                                        .collect()
+                                });
+                            }
+                            return Ok(());
+                        }
+                        (winner, reason, requested.checkout)
+                    };
+                if let Some(prev) = graph.libraries.get(&lib) {
+                    if prev.root != root {
+                        return Err(context(format!(
+                            "conflicting local roots {} and {}",
+                            prev.root.display(),
+                            root.display()
+                        )));
+                    }
+                    let (prior, _) = expanded.get_mut(&lib).expect("selected library");
+                    // Keep actual incoming paths. Intersecting exclusions can
+                    // admit a grandchild that no individual path permits.
+                    if prior.iter().any(|seen| seen.is_subset(&excluded)) {
+                        record("same-version", declared.as_ref());
+                        return Ok(());
+                    }
+                    prior.retain(|seen| !excluded.is_subset(seen));
+                    prior.push(excluded.clone());
+                    record("newly-included", declared.as_ref());
+                } else {
+                    let path = root.join("deps.edn");
+                    let source = fs::read_to_string(&path)
+                        .map_err(|e| context(format!("{}: {e}", path.display())))?;
+                    let layer =
+                        parse(&source).map_err(|e| context(format!("{}: {e}", path.display())))?;
+                    let data = Layers {
+                        project: layer,
+                        ..Default::default()
+                    }
+                    .resolve(&[])
                     .map_err(context)?
-                    .cloned()
-                    .unwrap_or_default();
-                expanded.insert(lib.clone(), (excluded.clone(), children));
-                record(reason);
+                    .data;
+                    if data.contains_key(&Value::keyword("deps/prep-lib")) {
+                        return Err(context(
+                            "unsupported :deps/prep-lib, prepare explicitly".into(),
+                        ));
+                    }
+                    let paths = super::project_paths(&root, &data).map_err(context)?;
+                    if let Some(tree) = &checkout {
+                        for path in &paths {
+                            let relative = path
+                                .strip_prefix(&tree.root)
+                                .map_err(|_| context(":paths escapes Git checkout".into()))?;
+                            let mut depth = 0;
+                            for component in relative.components() {
+                                match component {
+                                    std::path::Component::Normal(_) => depth += 1,
+                                    std::path::Component::CurDir => (),
+                                    std::path::Component::ParentDir if depth > 0 => depth -= 1,
+                                    _ => return Err(context(":paths escapes Git checkout".into())),
+                                }
+                            }
+                        }
+                    }
+                    let mut project = Basis::project(&root, Some(&path), paths).map_err(context)?;
+                    let children = entries(&data, "deps")
+                        .map_err(context)?
+                        .cloned()
+                        .unwrap_or_default();
+                    graph.libraries.insert(
+                        lib.clone(),
+                        Library {
+                            url: checkout.as_ref().map(|c| c.remote.clone()),
+                            tag: checkout.as_ref().and_then(|c| c.tag.clone()),
+                            deps_root: checkout
+                                .as_ref()
+                                .and_then(|c| root.strip_prefix(&c.root).ok())
+                                .filter(|p| !p.as_os_str().is_empty())
+                                .map(Path::to_owned),
+                            root: root.clone(),
+                            manifest: path.clone(),
+                            revision: checkout.as_ref().map(|c| c.revision.clone()),
+                            digest: checkout.as_ref().map(|c| c.digest.clone()),
+                            paths: project.paths(),
+                        },
+                    );
+                    for item in &mut project.roots {
+                        item.library = Some(lib.clone());
+                        item.revision = checkout.as_ref().map(|c| c.revision.clone());
+                    }
+                    graph.roots.extend(project.roots);
+                    graph.inputs.insert(path, source);
+                    expanded.insert(lib.clone(), (vec![excluded.clone()], children));
+                    record(reason, declared.as_ref());
+                }
+                for (key, value) in &expanded[&lib].1 {
+                    queue.push_back(Edge {
+                        ancestors: path.clone(),
+                        base: root.clone(),
+                        key: key.clone(),
+                        coord: value.clone(),
+                        excluded: excluded.clone(),
+                        checkout: checkout.clone(),
+                        kept: None,
+                    });
+                }
+                Ok(())
+            })();
+            if let Err(error) = result {
+                failure.get_or_insert(error);
             }
-            for (key, value) in &expanded[&lib].1 {
-                queue.push_back(Edge {
-                    parent: Some(lib.clone()),
-                    base: root.clone(),
-                    key: key.clone(),
-                    coord: value.clone(),
-                    excluded: excluded.clone(),
-                });
-            }
+        }
+        if let Some(error) = failure {
+            return Err(error);
         }
         Ok(graph)
     }
@@ -303,7 +639,44 @@ mod tests {
         let source = diamond.origin(&dir.join("d/src/core.cljc")).unwrap();
         assert_eq!(source.root.library.as_deref(), Some("demo/d"));
         assert!(diamond.render(Some(&source), false).is_ok());
+        project(dir, "c", "{:deps []}");
+        let error = load("a b").unwrap_err();
+        assert!(
+            error.contains("demo/c") && error.contains(":deps must be a map"),
+            "{error}"
+        );
     }
+    #[test]
+    fn exclusions_cannot_be_combined_into_a_nonexistent_path() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        project(
+            dir,
+            "a",
+            r#"{:deps {demo/c {:local/root "../c" :exclusions [demo/d]}}}"#,
+        );
+        project(
+            dir,
+            "b",
+            r#"{:deps {demo/c {:local/root "../c" :exclusions [demo/e]}}}"#,
+        );
+        project(dir, "c", r#"{:deps {demo/d {:local/root "../d"}}}"#);
+        project(dir, "d", r#"{:deps {demo/e {:local/root "../e"}}}"#);
+        let basis = Basis::from_edn(
+            &dir.join("deps.edn"),
+            r#"{:deps {demo/a {:local/root "a"} demo/b {:local/root "b"}}}"#,
+        )
+        .unwrap();
+        let edge = basis
+            .graph
+            .trace
+            .iter()
+            .find(|e| e.library == "demo/d" && e.reason == "new-dep")
+            .unwrap();
+        assert_eq!(edge.path, ["demo/b", "demo/c", "demo/d"]);
+        assert!(!basis.graph.libraries.contains_key("demo/e"));
+    }
+
     #[test]
     fn nil_overrides_keep_declared_coordinates_and_exclusion_collections() {
         let tmp = tempfile::tempdir().unwrap();

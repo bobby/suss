@@ -61,8 +61,16 @@ fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags) -> Result<
         .iter()
         .map(|a| Value::keyword(a))
         .collect::<Vec<_>>();
-    let (basis, warnings) = Basis::from_layers(base, manifest, layers, &selected)
-        .map_err(|e| format!("{}: {e}", manifest.unwrap_or(base).display()))?;
+    let cache = std::env::var_os("SUSS_GIT_DIR")
+        .map(PathBuf::from)
+        .or_else(|| std::env::home_dir().map(|p| p.join(".suss/git")))
+        .map(|directory| suss_deps::git::Cache {
+            directory,
+            offline: flags.offline,
+        });
+    let (basis, warnings) =
+        Basis::from_layers_with_cache(base, manifest, layers, &selected, cache.as_ref())
+            .map_err(|e| format!("{}: {e}", manifest.unwrap_or(base).display()))?;
     for (path, source) in &basis.graph.inputs {
         inputs::file(path, source.as_bytes());
     }
@@ -103,15 +111,15 @@ fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
 }
 
 fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussConfig>), String> {
-    match project {
-        Project::Defaults(base) => Ok((layered(&base, None, flags)?, None)),
+    let result = match project {
+        Project::Defaults(base) => Ok::<_, String>((layered(&base, None, flags)?, None)),
         Project::Edn(path) => {
             let basis = layered(
                 path.parent().ok_or("missing manifest directory")?,
                 Some(&path),
                 flags,
             )?;
-            let options = ["worlds", "build-dir", "optimize"]
+            let mut options: std::collections::BTreeMap<_, _> = ["worlds", "build-dir", "optimize"]
                 .into_iter()
                 .filter_map(|key| {
                     basis
@@ -120,6 +128,15 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                         .map(|v| (Value::keyword(key), v.clone()))
                 })
                 .collect();
+            let key = Value::keyword("suss/builds");
+            let layers = [basis.data.get(&key), basis.args.get(&key)];
+            if layers.iter().any(Option::is_some) {
+                let worlds = options.remove(&Value::keyword("worlds"));
+                options.insert(
+                    Value::keyword("worlds"),
+                    named_builds(layers, worlds.as_ref())?,
+                );
+            }
             let text = edn::print(&Value::Map(options)).map_err(|e| e.to_string())?;
             let mut config = SussConfig::parse(&text, basis.project_root.clone())
                 .map_err(|e| format!("{}: {e}", path.display()))?;
@@ -145,17 +162,37 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
             let basis = Basis::project(&config.base_dir, Some(&path), config.src_paths.clone())?;
             Ok((basis, Some(config)))
         }
+    }?;
+    if flags.locked {
+        result.0.verify_lock()?;
     }
+    Ok(result)
 }
 
-pub fn load_config(path: &Path, flags: &GlobalFlags) -> Result<SussConfig, String> {
+// File bytes and lookup probes are tracked by the compiler. This identifies
+// the ordered resolution that gave those inputs their library ownership.
+fn resolution_key(basis: &Basis) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let bytes = serde_json::to_vec(&(
+        "suss",
+        &basis.roots,
+        &basis.graph.libraries,
+        &basis.graph.trace,
+    ))
+    .map_err(|e| e.to_string())?;
+    Ok(format!("{:x}", Sha256::digest(bytes)))
+}
+
+pub fn load_config(path: &Path, flags: &GlobalFlags) -> Result<(SussConfig, String), String> {
     let project = Project::discover(Path::new("."), Some(path))?;
-    resolve(project, flags)?
-        .1
-        .ok_or("missing project configuration".into())
+    let (basis, config) = resolve(project, flags)?;
+    Ok((
+        config.ok_or("missing project configuration")?,
+        resolution_key(&basis)?,
+    ))
 }
 
-pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, String> {
+pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, String), String> {
     let explicit = flags.config.as_deref();
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     match cmd {
@@ -174,13 +211,13 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
                     .into_string()
                     .map_err(|_| "non-UTF8 project path")?,
             );
-            return Ok(vec![]);
+            return Ok(Default::default());
         }
         Command::Help
         | Command::Version
         | Command::Doctor
         | Command::Run { .. }
-        | Command::Cache { .. } => return Ok(vec![]),
+        | Command::Cache { .. } => return Ok(Default::default()),
         _ => (),
     }
     let project = Project::discover(&cwd, explicit.map(Path::new))?;
@@ -198,6 +235,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
                 basis.replace_paths(src_paths.iter().map(|s| cwd.join(s)).collect())?;
             }
         }
+        Command::Deps(action) => inspect(&basis, action, flags.offline)?,
         Command::Basis {
             json,
             namespace,
@@ -223,5 +261,230 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<Vec<PathBuf>, S
         }
         _ => (),
     }
-    Ok(basis.paths())
+    Ok((basis.paths(), resolution_key(&basis)?))
+}
+
+fn inspect(
+    basis: &Basis,
+    action: &crate::args::DependencyAction,
+    offline: bool,
+) -> Result<(), String> {
+    use crate::args::DependencyAction::*;
+    let graph = &basis.graph;
+    let summary = |lib: &str| {
+        let entry = &graph.libraries[lib];
+        let mut line = format!(
+            "{lib} {}",
+            entry
+                .revision
+                .clone()
+                .unwrap_or_else(|| entry.root.display().to_string())
+        );
+        for (label, value) in [
+            ("", entry.url.clone()),
+            (":git/tag ", entry.tag.clone()),
+            (
+                ":deps/root ",
+                entry.deps_root.as_ref().map(|p| p.display().to_string()),
+            ),
+        ] {
+            if let Some(value) = value {
+                line.push_str(&format!(" {label}{value}"));
+            }
+        }
+        line
+    };
+    match action {
+        Prefetch => (),
+        Lock => basis.write_lock(false)?,
+        Update => basis.write_lock(true)?,
+        Verify => basis.verify_lock()?,
+        Check => {
+            basis.check_dependencies()?;
+            println!("Checked {} dependencies", graph.libraries.len());
+        }
+        Outdated => {
+            if offline {
+                return Err("deps outdated requires remote access, remove --offline".into());
+            }
+            for (name, entry) in &graph.libraries {
+                match entry.remote_head().map_err(|e| format!("{name}: {e}"))? {
+                    None => println!("{name} local"),
+                    Some(head) if entry.revision.as_ref() == Some(&head) => {
+                        println!("{name} current {head}")
+                    }
+                    Some(head) => println!("{} differs from remote HEAD {head}", summary(name)),
+                }
+            }
+        }
+        Path => println!(
+            "{}",
+            std::env::join_paths(basis.paths())
+                .map_err(|e| e.to_string())?
+                .to_string_lossy()
+        ),
+        Describe => println!("{}", basis.render(None, false)?),
+        Find(ns) => {
+            let located =
+                suss_compile::portable::resolve::locate_source_with_root(ns, &basis.paths(), 0..0)
+                    .map_err(|e| e.message)?;
+            let source = basis.origin_at(located.root_index, &located.relative_path)?;
+            println!("{}", edn::to_string(&source).map_err(|e| e.to_string())?);
+        }
+        Trace => println!(
+            "{}",
+            edn::to_string(&graph.trace).map_err(|e| e.to_string())?
+        ),
+        List => {
+            for lib in graph.libraries.keys() {
+                println!("{}", summary(lib))
+            }
+        }
+        Tree | Why(_) => {
+            let selected = graph
+                .trace
+                .iter()
+                .filter(|edge| !matches!(edge.reason, "excluded" | "older-version" | "use-top"));
+            if let Why(target) = action {
+                let edge = selected
+                    .into_iter()
+                    .find(|edge| &edge.library == target)
+                    .ok_or_else(|| format!("no selected dependency {target}"))?;
+                println!("{}\n{}", edge.path.join(" -> "), summary(target));
+            } else {
+                let paths = selected
+                    .map(|edge| &edge.path)
+                    .collect::<std::collections::BTreeSet<_>>();
+                for path in paths {
+                    if let Some(child) = path.last() {
+                        println!("{}{}", "  ".repeat(path.len() - 1), summary(child));
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+// Link-only inputs never belong to source acquisition or compiled unit keys.
+// The existing emitter supplies an empty keep set until explicit roots land.
+#[derive(Default)]
+pub struct Retention<'a> {
+    pub tree_shake: bool,
+    pub vars: std::collections::BTreeSet<&'a str>,
+    pub namespaces: std::collections::BTreeSet<&'a str>,
+}
+
+impl Retention<'_> {
+    pub fn key(&self) -> String {
+        serde_json::to_string(&(self.tree_shake, &self.vars, &self.namespaces))
+            .expect("boolean and string sets are serializable")
+    }
+}
+
+#[test]
+fn final_link_identity_separates_retention_from_resolution() {
+    let basis = Basis::project(Path::new("."), None, vec![]).unwrap();
+    let units = resolution_key(&basis).unwrap();
+    let request = |policy: &Retention| {
+        super::compile_request(&[
+            ("resolution", resolution_key(&basis).unwrap()),
+            ("retention", policy.key()),
+        ])
+    };
+    let mut policy = Retention {
+        tree_shake: true,
+        vars: ["a/x", "b/y"].into(),
+        namespaces: ["c", "d"].into(),
+    };
+    let original = request(&policy);
+    policy.vars = ["b/y", "a/x", "b/y"].into();
+    policy.namespaces = ["d", "c"].into();
+    assert_eq!(request(&policy), original);
+    policy.vars.remove("a/x");
+    assert_ne!(request(&policy), original);
+    policy.vars.insert("a/x");
+    policy.namespaces.insert("e");
+    assert_ne!(request(&policy), original);
+    policy.namespaces.remove("e");
+    policy.tree_shake = false;
+    assert_ne!(request(&policy), original);
+    assert_eq!(resolution_key(&basis).unwrap(), units);
+}
+
+/// A named component build can supply a complete world or inherit a WIT
+/// configuration. Only the named outputs are assembled when builds exist.
+fn named_builds(layers: [Option<&Value>; 2], worlds: Option<&Value>) -> Result<Value, String> {
+    let mut selected = std::collections::BTreeMap::new();
+    for layer in layers.into_iter().flatten() {
+        let Value::Map(builds) = layer else {
+            return Err(":suss/builds must be a map".into());
+        };
+        for (name, build) in builds {
+            let Value::Map(settings) = build else {
+                return Err("Each :suss/builds entry must be a map".into());
+            };
+            let previous = selected
+                .entry(name.clone())
+                .or_insert_with(std::collections::BTreeMap::new);
+            previous.extend(settings.clone());
+        }
+    }
+    let mut result = std::collections::BTreeMap::new();
+    for (name, mut settings) in selected {
+        if let Some(key) = settings.get(&Value::keyword("world")) {
+            let Some(Value::Map(worlds)) = worlds else {
+                return Err("A build with :world requires :suss/worlds".into());
+            };
+            let Some(Value::Map(world)) = worlds.get(key) else {
+                return Err(format!("Unknown build :world {key:?}"));
+            };
+            for (k, v) in world {
+                settings.entry(k.clone()).or_insert_with(|| v.clone());
+            }
+        }
+        result.insert(name, Value::Map(settings));
+    }
+    Ok(Value::Map(result))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tree_shaking_is_local_to_the_selected_build() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("deps.edn");
+        std::fs::write(
+            &path,
+            r#"{:paths ["src"]
+            :aliases {:debug {:suss/builds {:small {:keep-vars [debug/inspect]}}}}
+            :suss/worlds {:api {:namespace app :wit "app.wit"}}
+            :suss/builds {:small {:world :api :output "small.wasm" :tree-shake true
+                                  :keep-vars [hooks/f hooks/f] :keep-namespaces #{plugins}}
+                          :full {:world :api :output "full.wasm" :tree-shake false}}}"#,
+        )
+        .unwrap();
+        let mut flags = GlobalFlags::default();
+        flags.repro = true;
+        let (config, _) = load_config(&path, &flags).unwrap();
+        let small = &config.worlds[":small"].link;
+        let full = &config.worlds[":full"].link;
+        assert_eq!(small.keep_vars.len(), 1);
+        assert!(small.keep_vars.contains("hooks/f"));
+        assert!(small.keep_namespaces.contains("plugins"));
+        assert!(small.enabled());
+        assert!(!full.enabled());
+        assert!(full.keep_vars.is_empty());
+        assert!(full.with_overrides(small).enabled());
+        assert!(small.with_overrides(full).keep_vars.is_empty());
+        flags.aliases.push("debug".into());
+        let (debug, _) = load_config(&path, &flags).unwrap();
+        let active = &debug.worlds[":small"].link;
+        assert!(active.keep_vars.contains("debug/inspect"));
+        assert!(!active.keep_vars.contains("hooks/f"));
+        assert!(active.keep_namespaces.contains("plugins"));
+        assert!(!debug.worlds[":full"].link.enabled());
+    }
 }

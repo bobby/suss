@@ -266,9 +266,15 @@ fn project_compilation_defers_original_runtime_exception_to_each_fresh_store() {
         "deps.sus",
         "{:worlds {:bundle {:wit \"api.wit\" :output \"app.wasm\"}}}",
     );
-    success(&command(root.path(), &[]));
+    for flags in [&[][..], &["--no-tree-shake"], &["--tree-shake"]] {
+        success(&command(root.path(), flags));
+        check_first_exception(root.path());
+    }
+}
+
+fn check_first_exception(root: &Path) {
     let engine = engine();
-    let component = Component::from_file(&engine, root.path().join("project/app.wasm")).unwrap();
+    let component = Component::from_file(&engine, root.join("project/app.wasm")).unwrap();
     for _ in 0..2 {
         let mut store = Store::new(&engine, ());
         store.set_fuel(40_000_000).unwrap();
@@ -836,4 +842,200 @@ fn project_basis_local_transitive_source_resource_macro_and_cache() {
             expected
         );
     }
+}
+
+#[test]
+fn tree_shaking_named_builds_isolate_alias_roots_and_allow_explicit_override() {
+    let root = fixture();
+    let dir = root.path().join("project");
+    write(root.path(), "src/state.sus", "(ns state) (def n (atom 41))");
+    write(
+        root.path(),
+        "src/app/core.sus",
+        "(ns app.core (:require [state :as s]) (gen-world :api)) (defn run [] @s/n)",
+    );
+    write(
+        root.path(),
+        "src/hooks.sus",
+        "(ns hooks (:require [state :as s]))
+         (def effect (swap! s/n inc))
+         (defn ^:export notify [] 0)
+         (defmacro only-macro [] 0)",
+    );
+    write(root.path(), "app.wit", "package test:build; world api { export run: func() -> s64; }");
+    write(
+        root.path(),
+        "deps.edn",
+        r#"{:paths ["src"]
+            :aliases {:debug {:suss/builds {:small {:keep-vars [hooks/notify]}}}}
+            :suss/worlds {:api {:wit "app.wit" :exports {"run" app.core/run}}}
+            :suss/builds {:small {:world :api :output "small.wasm" :tree-shake true
+                                  :keep-vars [hooks/only-macro]}
+                          :full {:world :api :output "full.wasm" :tree-shake false}}}"#,
+    );
+    let compile = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(&dir)
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let run = |name: &str| {
+        let engine = engine();
+        let component = Component::from_file(&engine, dir.join(name)).unwrap();
+        assert!(component.get_export_index(None, "notify").is_none());
+        let mut store = Store::new(&engine, ());
+        store.set_fuel(100_000_000).unwrap();
+        let instance = Linker::new(&engine).instantiate(&mut store, &component).unwrap();
+        let f = instance.get_typed_func::<(), (i64,)>(&mut store, "run").unwrap();
+        let value = f.call(&mut store, ()).unwrap().0;
+        f.post_return(&mut store).unwrap();
+        value
+    };
+    success(&compile(&["-A:debug", "compile"]));
+    assert_eq!(run("small.wasm"), 42);
+    assert_eq!(run("full.wasm"), 41);
+    let small = std::fs::read(dir.join("small.wasm")).unwrap();
+    let full = std::fs::read(dir.join("full.wasm")).unwrap();
+    assert!(small.len() < full.len());
+    let invalid = compile(&["compile", "--build", ":small"]);
+    assert!(!invalid.status.success());
+    let message = String::from_utf8_lossy(&invalid.stderr);
+    assert!(message.contains("hooks/only-macro"), "{message}");
+    assert_eq!(std::fs::read(dir.join("small.wasm")).unwrap(), small);
+    write(root.path(), "src/macros.sus", "(ns macros) (defmacro m [] 0)");
+    write(root.path(), "src/twice.sus", "(ns twice) (def n 1)");
+    write(root.path(), "src/twice.cljc", "(ns twice) (def n 2)");
+    for (build, args, expected) in [
+        (":full", vec!["--tree-shake", "--keep-ns", "macros"], "Macro-only"),
+        (":full", vec!["--keep-ns", "twice"], "twice"),
+        (":full", vec!["--keep-ns", "absent"], "absent"),
+        (":full", vec!["--link-report"], "--tree-shake"),
+    ] {
+        let rejected = compile(&[&["compile", "--build", build][..], &args].concat());
+        let message = String::from_utf8_lossy(&rejected.stderr);
+        assert!(!rejected.status.success() && message.contains(expected), "{message}");
+        assert_eq!(std::fs::read(dir.join("full.wasm")).unwrap(), full);
+    }
+    success(&compile(&["compile", "--build", ":small", "--no-tree-shake"]));
+    assert_eq!(run("small.wasm"), 41);
+    assert_eq!(std::fs::read(dir.join("full.wasm")).unwrap(), full);
+}
+
+#[test]
+fn project_basis_git_prefetch_and_standalone_command_run_offline() {
+    use std::fs;
+    let tmp = tempfile::tempdir().unwrap();
+    let app = tmp.path().join("app");
+    let lib = tmp.path().join("lib");
+    fs::create_dir_all(app.join("src/example")).unwrap();
+    fs::create_dir_all(lib.join("pkg/src/example")).unwrap();
+    let git = |args: &[&str]| {
+        let output = Command::new("git")
+            .current_dir(&lib)
+            .args([
+                "-c",
+                "user.name=Suss Test",
+                "-c",
+                "user.email=test@example.invalid",
+                "-c",
+                "commit.gpgSign=false",
+                "-c",
+                "core.hooksPath=/dev/null",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        success(&output);
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    };
+    git(&["init", "--quiet"]);
+    fs::write(lib.join("pkg/deps.edn"), r#"{:paths ["src"]}"#).unwrap();
+    fs::write(app.join("src/example/core.cljc"),
+        "(ns example.core (:require [example.value :as v])) (defn -main [] (wasi.cli/exit-with-code v/answer))").unwrap();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(&app)
+            .env("SUSS_GIT_DIR", tmp.path().join("cache"))
+            .args(["-Srepro"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    for answer in [41, 42] {
+        fs::write(
+            lib.join("pkg/src/example/value.cljc"),
+            format!("(ns example.value) (def answer #?(:clj 9 :suss {answer}))"),
+        )
+        .unwrap();
+        git(&["add", "."]);
+        git(&["commit", "-qm", "fixture"]);
+        let sha = git(&["rev-parse", "HEAD"]);
+        let manifest = format!(
+            r#"{{:deps {{example/value {{:git/url "{}" :git/sha "{sha}" :deps/root "pkg"}}}}}}"#,
+            lib.display()
+        );
+        fs::write(app.join("deps.edn"), manifest).unwrap();
+        success(&cli(&["-P"]));
+        let outdated = cli(&["deps", "outdated"]);
+        success(&outdated);
+        assert!(String::from_utf8_lossy(&outdated.stdout).contains(&format!("current {sha}")));
+        if answer == 41 {
+            success(&cli(&["deps", "lock"]));
+        } else {
+            let stale = cli(&["--locked", "-P"]);
+            assert!(!stale.status.success());
+            assert!(String::from_utf8_lossy(&stale.stderr).contains("stale suss.lock.edn"));
+            success(&cli(&["deps", "update"]));
+        }
+        let disconnected = tmp.path().join("disconnected");
+        fs::rename(&lib, &disconnected).unwrap();
+        success(&cli(&["--offline", "deps", "verify"]));
+        success(&cli(&["--offline", "deps", "check"]));
+        assert!(!cli(&["--offline", "deps", "outdated"]).status.success());
+        let find = cli(&["--offline", "deps", "find", "example.value"]);
+        success(&find);
+        assert!(String::from_utf8_lossy(&find.stdout).contains(&sha));
+        let direct = cli(&["--offline", "-M", "-m", "example.core"]);
+        assert_eq!(direct.status.code(), Some(answer), "{direct:?}");
+        success(&cli(&[
+            "--offline",
+            "--locked",
+            "--no-cache",
+            "compile",
+            "-m",
+            "example.core",
+            "-o",
+            "app.wasm",
+        ]));
+        fs::rename(&disconnected, &lib).unwrap();
+    }
+    fs::rename(tmp.path().join("cache"), tmp.path().join("hidden-cache")).unwrap();
+    assert!(!cli(&["--offline", "-P"]).status.success());
+    let run = cli(&["run", "app.wasm"]);
+    assert_eq!(run.status.code(), Some(42), "{run:?}");
+}
+
+#[test]
+fn project_basis_why_uses_an_unexcluded_path() {
+    let tmp = tempfile::tempdir().unwrap();
+    for (dir, manifest) in [
+        (".", r#"{:deps {demo/a {:local/root "a"} demo/b {:local/root "b"}}}"#),
+        ("a", r#"{:deps {demo/c {:local/root "../c" :exclusions [demo/d]}}}"#),
+        ("b", r#"{:deps {demo/c {:local/root "../c"}}}"#),
+        ("c", r#"{:deps {demo/d {:local/root "../d"}}}"#),
+        ("d", "{}"),
+    ] {
+        let base = tmp.path().join(dir);
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::write(base.join("deps.edn"), manifest).unwrap();
+    }
+    let why = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(tmp.path())
+        .args(["-Srepro", "deps", "why", "demo/d"])
+        .output()
+        .unwrap();
+    success(&why);
+    assert!(String::from_utf8_lossy(&why.stdout).starts_with("demo/b -> demo/c -> demo/d\n"));
 }

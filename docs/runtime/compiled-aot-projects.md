@@ -114,8 +114,94 @@ suss basis --resource templates/index.html
 
 Resource inspection returns the first matching file under the ordered
 roots and conveys no guest filesystem grant. Directory libraries using
-`:deps/manifest :deps` are supported. JARs, Maven and Git coordinates,
-and automated library preparation are unsupported.
+`:deps/manifest :deps` are supported. JARs, Maven coordinates and automated library
+preparation are unsupported.
+
+### Pinned Git source libraries
+
+Use system Git and a full 40-digit commit ID. A tag may accompany an
+abbreviated SHA (at least four digits). Suss checks the tag's commit against
+the SHA. If a tag moves and a project adopts it, the shared cache follows the
+new tag, so other projects pinned to the old one need a full SHA. The legacy keys `:sha` and `:tag` are accepted.
+
+```clojure
+{:paths ["src"]
+ :deps {io.github.example/shared
+        {:git/url "https://github.com/example/shared.git"
+         :git/sha "0123456789abcdef0123456789abcdef01234567"
+         :deps/root "libraries/shared"}}}
+```
+
+Replace the illustrative URL and commit with a real project. For standard
+GitHub, GitLab, Codeberg, Bitbucket, Beanstalk and SourceHut library names
+the URL can be inferred. Use SSH agents or HTTPS credential helpers for
+private repositories. Absolute local Git repository paths are also accepted
+in local configuration. A fetched manifest cannot request a host file
+repository. Keep credentials out of manifests and URLs.
+
+```sh
+suss -P
+suss -P -M:dev:test
+suss --offline -M -m example.core
+suss --offline compile -m example.core -o app.wasm
+suss run app.wasm
+```
+
+Prefetch expands the basis without executing macros, build tasks or runtime
+initializers. Git data lives under `~/.suss/git` or `SUSS_GIT_DIR`, separate
+from the disposable compilation cache. One repository lock protects fetch
+and atomic publication. Suss reads Git blobs directly and verifies the file
+set and contents on reuse. Symlinks, submodules and unsupported file names
+are rejected. Git LFS pointers remain pointer files. All transitive local
+roots and source directories of a Git library must stay in its checkout.
+
+Two transitive revisions of a library must belong to the same repository
+and ancestry chain. The descendant wins and Suss recomputes the reachable
+graph. Choose a direct pin or an override for divergent revisions. Suss keeps
+a dependency while any selected path requests it without an exclusion, even
+in override graphs where tools.deps drops it.
+
+Use `-Spath` for ordered paths, `-Stree` for dependencies, `-Strace` for
+selection decisions and `-Sdescribe` for the basis. `suss deps list` prints
+selected projects and revisions. `suss deps why example/lib` shows a
+requiring path and `suss deps find example.core` reports a namespace origin.
+These commands resolve the active graph. Add `--offline` before the command
+to disallow Git network access.
+
+### Reproducing a dependency graph
+
+Run these commands with the same configuration and aliases each time.
+
+```sh
+suss -Srepro -P
+suss -Srepro deps lock
+suss -Srepro --offline deps verify
+suss -Srepro --offline --locked --no-cache compile -m example.core -o app.wasm
+```
+
+Commit the optional `suss.lock.edn` beside the project manifest. Version 1
+records selected aliases, a hash of effective configuration and arguments,
+dependency edges, manifest hashes, Git commits and content hashes. Local
+dependencies include all files in their declared roots except Git metadata.
+Keep build outputs outside these roots. Locking rejects a local root that
+contains the consuming project lockfile. Narrow the library’s `:paths` to
+exclude it. `-Strace` includes the requested commit for resolved Git edges,
+including superseded pins, with its URL and tag. `deps list`,
+`deps why` and `-Stree` also print the URL, tag and `:deps/root` of each
+selected Git library. Missing roots, nested symlinks and
+special files prevent locking. Application sources can change independently.
+
+`deps lock` creates the file or verifies an existing one. After reviewing
+a change, use `deps update` to replace it atomically. This snapshots the
+pins already in the manifests. It never edits a dependency coordinate.
+`--locked` requires a matching snapshot before compiling or evaluating.
+Use `--offline` separately to prevent fetching missing Git inputs. A
+standalone `suss run` uses the component without resolving project sources.
+
+`deps check` checks dependency roots and verifies a lock if present.
+`deps outdated` compares Git revisions with each repository’s current
+default branch tip. A difference can also mean a divergent branch or
+a deliberately pinned release. This query requires remote access.
 
 ## Project compilation
 
@@ -206,3 +292,37 @@ the allowed single-world selection with typed calls after GC in two fresh Stores
 It also reproduced project routing silently ignoring `--main` without source and
 a positional configuration alongside `--config`; explicit errors now preserve
 outputs. All original project assertions remain in place. These are CLI-only fixes.
+
+### Selecting definitions in a named component build
+
+A `deps.edn` project can select a separate set of Runtime definitions for each
+output. For example, both builds below use the same world and entry namespace.
+
+```clojure
+{:paths ["src"]
+ :suss/worlds {:api {:namespace app :wit "api.wit" :exports {"run" app/run}}}
+ :suss/builds {:small {:world :api :output "small.wasm" :tree-shake true
+                       :keep-vars [callbacks/notify] :keep-namespaces #{plugins}}
+               :full {:world :api :output "full.wasm" :tree-shake false}}}
+```
+
+Run `suss compile --build :small` or `suss compile --build :full`. With
+`:suss/builds` present, the default outputs are the named builds. A build may
+supply the world fields directly. A referenced `:world` supplies defaults for
+omitted fields. When two builds inherit `:api`, both select sources with
+`(gen-world :api)` and validate explicit namespaces against `:api`. Each
+entry in a project link report has a `build` field naming the output
+selection, such as `:small` or `:full`. A selected alias may supply `:suss/builds` entries. Its fields
+replace the corresponding fields of the same named project build before CLI
+overrides are applied. The per-build root collections accept sets or vectors of
+symbols. Explicit CLI keep flags add to these roots and enable linking.
+A retained namespace that defines only macros is an error.
+`--tree-shake` enables linking with the configured roots, and
+`--no-tree-shake` disables it and clears inherited roots. Combining a disabled
+policy with keep roots at the same level is an error. An explicit selection
+takes precedence over `SUSS_AOT_CORE`. Choices apply independently to each
+world and leave the resolved dependency basis and WIT exports unchanged.
+
+Use `--why-kept callbacks/notify` to inspect the retaining publication paths.
+See [source preparation](compiled-aot-source-preparation.md) for report fields
+and the limits of the current analysis.
