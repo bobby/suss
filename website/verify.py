@@ -241,6 +241,8 @@ def main() -> int:
 
     errors = check_summary_and_links()
     if args.suss:
+        # Some checks run the binary from another directory.
+        args.suss = str(pathlib.Path(args.suss).resolve())
         errors.extend(check_compatibility(args.suss))
         errors.extend(check_quickstart_and_wit_snippets(args.suss))
         errors.extend(check_projects(args.suss))
