@@ -65,6 +65,12 @@ files. Rust callers using `AotOptions` keep separate `imports` and
 completion events through the compiled Suss callback driver. This path
 requires neither JSPI nor an ambient WASI implementation.
 
+A named `:suss/builds` entry with `:target :browser` can declare its imports with
+`:host-imports ["name"]`. The compiler then rejects any import missing from the
+list, and `:required-imports` asserts that an import survives compilation. The
+package still receives both from `initialize`. Browser builds cannot link
+`:providers`, including with `--target browser`.
+
 The direct loader reads the core modules, instantiation order and canonical
 operations in Suss's compiled output. It supports freestanding exports, root
 function and interface imports, scalars, Unicode strings and byte lists.

@@ -197,6 +197,50 @@ fn provider_host_requirements_need_a_declaration_and_an_explicit_grant() {
     assert!(!root.join("web.out").exists());
 }
 
+#[test]
+fn browser_builds_leave_declared_host_imports_to_initialize() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    project(root);
+    fs::write(
+        root.join("src/app.cljc"),
+        "(ns app (:require [demo.host :as h])) (defn run [] (h/step 41))",
+    )
+    .unwrap();
+    let configure = |policy: &str| {
+        let manifest = r#"{:suss/builds
+          {:web {:wit "api.wit" :bindings demo.host :namespace app :target :browser
+                 :output "web.out" :exports {"run" app/run} POLICY}}}"#;
+        fs::write(root.join("deps.edn"), manifest.replace("POLICY", policy)).unwrap();
+    };
+    let fails = |args: &[&str], expected: &str| {
+        let output = cli(root, args).output().unwrap();
+        let errors = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            !output.status.success() && errors.contains(expected),
+            "{args:?}: {errors}"
+        );
+        assert!(!root.join("web.out").exists() && !root.join("app.out").exists());
+    };
+    // The target override meets the providers of the native build.
+    fails(
+        &["compile", "--build", "app", "--target", "browser"],
+        ":app: browser targets cannot link :providers for \"drops\", \"granted\", \"step\"",
+    );
+    let all = r#":host-imports ["step" "drops" "granted"]"#;
+    configure(&format!(r#"{all} :required-imports ["absent"]"#));
+    fails(&["check", "--build", "web"], "omitted mandatory import absent");
+    configure(r#":host-imports ["drops"]"#);
+    fails(&["compile"], "explicit :host-imports declaration");
+    configure(&format!(r#"{all} :required-imports ["step"]"#));
+    success(&cli(root, &["check", "--build", "web"]).output().unwrap());
+    // The policy also applies when every named build is compiled.
+    success(&cli(root, &["compile"]).output().unwrap());
+    let package = fs::read(root.join("web.out/suss-package.json")).unwrap();
+    let package: serde_json::Value = serde_json::from_slice(&package).unwrap();
+    assert!(package["imports"].to_string().contains("step"), "{package}");
+}
+
 #[cfg(unix)]
 #[test]
 fn live_providers_drop_resources_report_traps_and_stop_on_interrupt() {

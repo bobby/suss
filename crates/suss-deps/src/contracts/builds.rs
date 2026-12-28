@@ -5,6 +5,20 @@ fn kw(s: &str) -> Value {
     Value::keyword(s)
 }
 
+/// A browser package takes its imports from JavaScript, so nothing can link
+/// provider components into it.
+fn reject_browser_providers(name: &str, opts: &Manifest) -> Result<(), String> {
+    let bound = declarations(opts, "providers")?;
+    if bound.is_empty() {
+        return Ok(());
+    }
+    let imports = bound.keys().map(edn::print).collect::<Result<Vec<_>, _>>();
+    Err(format!(
+        ":{name}: browser targets cannot link :providers for {}. Remove them and pass these imports to initialize, or use a native target",
+        imports.map_err(|e| e.to_string())?.join(", ")
+    ))
+}
+
 impl Basis {
     pub(super) fn named_builds(&self) -> Result<Manifest, String> {
         let worlds = self.effective_worlds()?;
@@ -123,14 +137,7 @@ impl Basis {
             opts.insert(kw("target"), kw("component"));
         }
         if opts.get(&kw("target")) == Some(&kw("browser")) {
-            let bound = declarations(&opts, "providers")?;
-            if !bound.is_empty() {
-                let imports = bound.keys().map(edn::print).collect::<Result<Vec<_>, _>>();
-                return Err(format!(
-                    ":{name}: browser targets cannot link :providers for {}. Remove them and pass these imports to initialize, or use a native target",
-                    imports.map_err(|e| e.to_string())?.join(", ")
-                ));
-            }
+            reject_browser_providers(name, &opts)?;
         }
         for field in ["providers", "host-imports", "required-imports"] {
             opts.remove(&kw(field));
@@ -147,6 +154,15 @@ impl Basis {
 
     pub fn has_build(&self, build: &str) -> Result<bool, String> {
         Ok(self.named_builds()?.contains_key(&kw(build)))
+    }
+
+    /// Check a build whose target is overridden to the browser.
+    pub fn check_browser_build(&self, build: &str) -> Result<(), String> {
+        let builds = self.named_builds()?;
+        let entry = builds
+            .get(&kw(build))
+            .ok_or_else(|| format!("unknown build {build}"))?;
+        reject_browser_providers(build, map(entry, build)?)
     }
 
     pub fn needs_composition(&self, build: &str) -> Result<bool, String> {

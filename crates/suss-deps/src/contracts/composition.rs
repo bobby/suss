@@ -195,6 +195,21 @@ impl Basis {
         self.compose_checked(build, application, None)
     }
 
+    /// The bytes to package for a build. A browser package keeps the application
+    /// component, whose imports `initialize` supplies, after the same checks.
+    pub fn link_output(
+        &self,
+        build: &str,
+        application: Vec<u8>,
+        browser: bool,
+    ) -> Result<Vec<u8>, String> {
+        if browser {
+            self.compose(build, application.clone())?;
+            return Ok(application);
+        }
+        self.compose(build, application).map(|(_, bytes)| bytes)
+    }
+
     pub fn compose_checked(
         &self,
         build: &str,
