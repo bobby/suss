@@ -173,8 +173,8 @@ with a space to keep it off disk. Piped input bypasses history.
 Run `suss -Srepro -A:dev nrepl --port 0` in a trusted project. Supply an
 existing alias or omit `-A:dev`. Port zero selects an ephemeral port.
 Connect to 127.0.0.1 using the printed port or the project .nrepl-port
-file. The server refuses to replace an existing file. On Unix, SIGINT
-and SIGTERM remove the marker on shutdown. After a crash check that the
+file. The server refuses to replace an existing file. On Unix, SIGINT,
+SIGTERM and closing the terminal remove the marker. After a crash check that the
 old server is gone before removing a stale file.
 
 **Anyone who can reach this port can execute code in your project.**
@@ -187,8 +187,9 @@ bencode dictionaries up to 4 MiB. Each connection owns its sessions.
 Clone starts a fresh compiled Runtime and Macro pair with the launch
 basis. Variables and pending work stay local to the original session.
 Use the same connection for eval, load-file, interrupt and close.
-An interrupt targets the running evaluation by interrupt-id. Prior
-effects persist. Disconnect discards queued work and interrupts active
+An interrupt targets a running or waiting request by interrupt-id,
+including a test run. Prior effects persist. Loading a file does not
+change the current namespace. Up to eight clients can connect at once. Disconnect discards queued work and interrupts active
 evaluation. A returned value is the final form's printed result.
 
 For source queries use complete or completions, lookup or info,

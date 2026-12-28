@@ -263,7 +263,12 @@ pub fn count(cases: &[Case]) -> usize {
     cases.iter().filter(|(id, _, _)| !id.contains("/(")).count()
 }
 
-fn execute(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Result<Suite, String> {
+fn execute(
+    req: &Request,
+    paths: &[PathBuf],
+    names: &BTreeSet<String>,
+    started: Option<super::Started<'_>>,
+) -> Result<Suite, String> {
     if names.is_empty() {
         return Ok(Suite::default());
     }
@@ -276,6 +281,7 @@ fn execute(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Result
         req.compile_fuel,
         None,
         true,
+        started,
     )?;
     edn::from_str(&result).map_err(|e| format!("invalid test results: {e}"))
 }
@@ -292,7 +298,7 @@ fn failed(name: &str, error: String) -> Suite {
 /// Run every namespace in one session. If one cannot load, or exhausts its
 /// fuel, run them separately so the others still report their results.
 fn execute_all(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Suite {
-    let error = match execute(req, paths, names) {
+    let error = match execute(req, paths, names, None) {
         Ok(suite) => return suite,
         Err(error) => error,
     };
@@ -301,7 +307,7 @@ fn execute_all(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Su
     }
     let mut suite = Suite::default();
     for name in names {
-        let (rows, output) = execute(req, paths, &BTreeSet::from([name.clone()]))
+        let (rows, output) = execute(req, paths, &BTreeSet::from([name.clone()]), None)
             .unwrap_or_else(|error| failed(name, error));
         suite.0.extend(rows);
         suite.1.push_str(&output);
@@ -364,7 +370,7 @@ pub fn run(req: Request, paths: Vec<PathBuf>) -> Result<i32, String> {
         let names = selection(&req)?;
         let changed = watch.refresh(&names, |name| {
             eprintln!("Running {name}");
-            execute(&req, &paths, &BTreeSet::from([name.to_string()]))
+            execute(&req, &paths, &BTreeSet::from([name.to_string()]), None)
         });
         if changed {
             let mut suite = Suite::default();
@@ -381,6 +387,31 @@ pub fn run(req: Request, paths: Vec<PathBuf>) -> Result<i32, String> {
         }
         std::thread::sleep(std::time::Duration::from_millis(750));
     }
+}
+
+#[test]
+fn interrupts_end_a_test_that_never_returns() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("endless.cljc"),
+        "(ns endless (:require [clojure.test :refer [deftest]])) (deftest t (loop [] (recur)))",
+    )
+    .unwrap();
+    let result = probe(
+        &[dir.path().into()],
+        "endless",
+        Some(u64::MAX / 4),
+        None,
+        Some(&|handles| {
+            std::thread::spawn(move || {
+                loop {
+                    std::thread::sleep(std::time::Duration::from_millis(500));
+                    handles.iter().for_each(|h| h.interrupt());
+                }
+            });
+        }),
+    );
+    assert!(result.is_err(), "{result:?}");
 }
 
 #[test]
@@ -422,11 +453,12 @@ pub(crate) fn probe(
     ns: &str,
     fuel: Option<u64>,
     compile_fuel: Option<u64>,
+    started: Option<super::Started<'_>>,
 ) -> Result<Suite, String> {
     let request = Request {
         fuel,
         compile_fuel,
         ..Request::default()
     };
-    execute(&request, paths, &BTreeSet::from([ns.to_string()]))
+    execute(&request, paths, &BTreeSet::from([ns.to_string()]), started)
 }

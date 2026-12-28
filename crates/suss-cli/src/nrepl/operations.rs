@@ -1,4 +1,4 @@
-use super::{Arc, Basis, Mutex, Reply, Running, Value, json, locate};
+use super::{Active, Arc, Basis, Mutex, Reply, Running, Value, json, locate};
 use crate::repl_sources::{answer, lookup};
 use suss_compile::{
     portable::memory,
@@ -69,8 +69,10 @@ impl Session {
     pub(super) fn running(&self, id: Value) -> Running {
         Running {
             id,
-            runtime: self.runtime.interrupt_handle(),
-            macros: self.macros.interrupt_handle(),
+            handles: vec![
+                self.runtime.interrupt_handle(),
+                self.macros.interrupt_handle(),
+            ],
             interrupted: false,
         }
     }
@@ -80,14 +82,20 @@ impl Session {
         basis: &Basis,
         reply: &Reply,
         msg: &Value,
+        active: &Mutex<Active>,
     ) -> Result<Value, String> {
         *self.destination.lock().unwrap() = Some(reply.clone());
-        let result = self.operation(basis, msg);
+        let result = self.operation(basis, msg, active);
         self.destination.lock().unwrap().take();
         result
     }
 
-    fn operation(&mut self, basis: &Basis, msg: &Value) -> Result<Value, String> {
+    fn operation(
+        &mut self,
+        basis: &Basis,
+        msg: &Value,
+        active: &Mutex<Active>,
+    ) -> Result<Value, String> {
         let op = msg["op"].as_str().ok_or("missing op")?;
         let current = self.runtime.current_namespace();
         let ns = msg["ns"].as_str().unwrap_or(&current);
@@ -132,7 +140,8 @@ impl Session {
                         portable_repl::evaluate_compiled(
                             &mut self.runtime,
                             &mut self.macros,
-                            &format!("({expansion} '{code})"),
+                            // Code may end in a comment.
+                            &format!("({expansion} '{code}\n)"),
                         )
                     }
                     _ => portable_repl::evaluate_compiled(
@@ -142,8 +151,20 @@ impl Session {
                     ),
                 }
                 .map_err(|e| {
-                    portable_repl::repl_error_display(&mut self.runtime, &self.macros, &e)
-                })?;
+                    let text =
+                        portable_repl::repl_error_display(&mut self.runtime, &self.macros, &e);
+                    match msg["file-path"].as_str().filter(|_| op == "load-file") {
+                        Some(path) if !text.contains(path) => format!("{path}: {text}"),
+                        _ => text,
+                    }
+                });
+                // As in Clojure, loading a file keeps the caller's namespace.
+                if op == "load-file" {
+                    self.runtime
+                        .enter_namespace(ns)
+                        .map_err(|e| e.to_string())?;
+                }
+                let result = result?;
                 Ok(if op == "macroexpand" {
                     json!({"expansion":result})
                 } else {
@@ -175,8 +196,13 @@ impl Session {
                 if !crate::test_runner::simple(ns) {
                     return Err("invalid test namespace".into());
                 }
-                let (cases, output) =
-                    crate::test_runner::probe(&basis.paths(), ns, Some(1_000_000_000), None)?;
+                let (cases, output) = crate::test_runner::probe(
+                    &basis.paths(),
+                    ns,
+                    Some(1_000_000_000),
+                    None,
+                    Some(&|handles| active.lock().unwrap().attach(handles)),
+                )?;
                 let tests = crate::test_runner::count(&cases);
                 let passed: u64 = cases.iter().map(|(_, n, _)| n).sum();
                 let failed: usize = cases.iter().map(|(_, _, p)| p.len()).sum();

@@ -2,7 +2,7 @@
 //! namespace, through its aliases, and across generated WIT bindings.
 use super::{Basis, Value, json};
 use crate::repl_sources::{core, definitions, lookup, requires};
-use std::{collections::BTreeMap, fs, path::Path};
+use std::collections::BTreeMap;
 
 /// `alias/name`, a referred name or a local name as `namespace/name`.
 pub(super) fn qualify(basis: &Basis, ns: &str, symbol: &str) -> String {
@@ -23,34 +23,6 @@ pub(super) fn qualify(basis: &Basis, ns: &str, symbol: &str) -> String {
             format!("{target}/{symbol}")
         }
     }
-}
-
-/// The declaration's file and line. A package directory holds several files.
-fn wit_position(path: &Path, declaration: &str) -> Option<(String, usize)> {
-    let member = declaration.rsplit([']', '.']).next()?;
-    let mut files = if path.is_dir() {
-        let entries = fs::read_dir(path).ok()?.flatten().map(|e| e.path());
-        entries
-            .filter(|p| p.extension().is_some_and(|e| e == "wit"))
-            .collect()
-    } else {
-        vec![path.to_owned()]
-    };
-    files.sort();
-    files.into_iter().find_map(|file| {
-        let text = fs::read_to_string(&file).ok()?;
-        let line = text.lines().position(|line| {
-            line.match_indices(member).any(|(at, _)| {
-                let boundary = |c: char| !(c.is_alphanumeric() || matches!(c, '-' | '%' | '/'));
-                line[..at].chars().next_back().is_none_or(boundary)
-                    && line[at + member.len()..]
-                        .trim_start()
-                        .starts_with([':', '('])
-                    && !line[..at].contains("//")
-            })
-        })?;
-        Some((file.to_str()?.to_owned(), line + 1))
-    })
 }
 
 /// Editors parse `file` as a Java-style URL (file:/path), as cider-nrepl returns.
@@ -90,7 +62,7 @@ pub(super) fn info(basis: &Basis, qualified: &str) -> Result<Value, String> {
         },
         Err(error) => error,
     };
-    for (path, d) in basis.generated_imports()? {
+    for d in basis.generated_imports()? {
         if d.var != qualified {
             continue;
         }
@@ -109,10 +81,10 @@ pub(super) fn info(basis: &Basis, qualified: &str) -> Result<Value, String> {
         }
         let mut info = json!({"ns":ns,"name":name,"doc":doc,
             "arglists-str":format!("[{}]", parameters.join(" "))});
-        if let Some((file, line)) = wit_position(&path, &d.declaration) {
-            info["file"] = json!(file_url(&file));
+        if let Some((file, line, column)) = d.location {
+            info["file"] = json!(file_url(&file.to_string_lossy()));
             info["line"] = json!(line);
-            info["column"] = json!(1);
+            info["column"] = json!(column);
         }
         return Ok(info);
     }
@@ -141,7 +113,7 @@ pub(super) fn completions(basis: &Basis, ns: &str, prefix: &str) -> Result<Vec<V
             variable(format!("{written}{}", d.name), target);
         }
     }
-    for (_, d) in basis.generated_imports()? {
+    for d in basis.generated_imports()? {
         if let Some((owner, name)) = d.var.split_once('/') {
             if owner == target && name.starts_with(partial) {
                 variable(format!("{written}{name}"), target);

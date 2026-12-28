@@ -6,7 +6,7 @@ mod operations;
 
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, VecDeque},
     fs,
     io::{self, BufReader, Write},
     net::{TcpListener, TcpStream},
@@ -42,7 +42,7 @@ fn shutdown_signals() -> io::Result<()> {
     }
     let action = SigAction::new(SigHandler::Handler(stop), SaFlags::empty(), SigSet::empty());
     // SAFETY: the handler performs only an atomic store.
-    for signal in [Signal::SIGINT, Signal::SIGTERM] {
+    for signal in [Signal::SIGINT, Signal::SIGTERM, Signal::SIGHUP] {
         unsafe {
             sigaction(signal, &action)?;
         }
@@ -57,8 +57,14 @@ pub fn serve(basis: Basis, port: u16) -> io::Result<()> {
     #[cfg(unix)]
     shutdown_signals()?;
     let path = basis.project_root.join(".nrepl-port");
-    let mut file = fs::File::create_new(&path)
-        .map_err(|e| io::Error::new(e.kind(), format!("{}: {e}", path.display())))?;
+    let mut file = fs::File::create_new(&path).map_err(|e| {
+        let hint = if e.kind() == io::ErrorKind::AlreadyExists {
+            ". Another server may be running here. Delete the file if not"
+        } else {
+            ""
+        };
+        io::Error::new(e.kind(), format!("{}: {e}{hint}", path.display()))
+    })?;
     let marker = PortFile(path, address.port().to_string());
     file.write_all(marker.1.as_bytes())?;
     drop(file);
@@ -117,15 +123,32 @@ impl Reply {
     }
 }
 
+/// The operation in progress. A test run adds its own session's handles.
 struct Running {
     id: Value,
-    runtime: InterruptHandle,
-    macros: InterruptHandle,
+    handles: Vec<InterruptHandle>,
     interrupted: bool,
 }
+/// Requests in arrival order. An interrupt removes a waiting one.
+#[derive(Default)]
+struct Active {
+    running: Option<Running>,
+    waiting: VecDeque<(u64, Value)>,
+    sent: u64,
+}
+impl Active {
+    fn attach(&mut self, handles: Vec<InterruptHandle>) {
+        if let Some(running) = &mut self.running {
+            if running.interrupted {
+                handles.iter().for_each(InterruptHandle::interrupt);
+            }
+            running.handles.extend(handles);
+        }
+    }
+}
 struct Worker {
-    tx: mpsc::SyncSender<(Reply, Value)>,
-    active: Arc<Mutex<Option<Running>>>,
+    tx: mpsc::SyncSender<(u64, Reply, Value)>,
+    active: Arc<Mutex<Active>>,
     closed: Arc<AtomicBool>,
 }
 impl Drop for Worker {
@@ -137,21 +160,46 @@ impl Drop for Worker {
 impl Worker {
     fn interrupt(&self, id: &Value) -> &'static str {
         let mut guard = self.active.lock().unwrap();
-        let Some(r) = guard.as_mut() else {
-            return "session-idle";
-        };
-        if !id.is_null() && r.id != *id {
-            return "interrupt-id-mismatch";
+        let state = &mut *guard;
+        if let Some(r) = state
+            .running
+            .as_mut()
+            .filter(|r| id.is_null() || r.id == *id)
+        {
+            r.interrupted = true;
+            r.handles.iter().for_each(InterruptHandle::interrupt);
+            return "interrupted";
         }
-        r.interrupted = true;
-        r.runtime.interrupt();
-        r.macros.interrupt();
-        "interrupted"
+        // A new session takes a moment to start its first request.
+        if let Some(at) = state
+            .waiting
+            .iter()
+            .position(|(_, r)| id.is_null() || r == id)
+        {
+            state.waiting.remove(at);
+            return "interrupted";
+        }
+        if state.running.is_none() {
+            "session-idle"
+        } else {
+            "interrupt-id-mismatch"
+        }
+    }
+
+    fn send(&self, reply: Reply, msg: Value) -> bool {
+        let mut state = self.active.lock().unwrap();
+        state.sent += 1;
+        let (number, id) = (state.sent, reply.id.clone());
+        let sent = self.tx.try_send((number, reply, msg)).is_ok();
+        if sent {
+            state.waiting.push_back((number, id));
+        }
+        sent
     }
 
     fn start(basis: Arc<Basis>) -> Self {
         // Editors queue several requests while a new session starts.
-        let (tx, rx) = mpsc::sync_channel::<(Reply, Value)>(64);
+        let (tx, rx) = mpsc::sync_channel::<(u64, Reply, Value)>(64);
         let worker = Self {
             tx,
             active: Arc::default(),
@@ -161,7 +209,7 @@ impl Worker {
         let closed = worker.closed.clone();
         thread::spawn(move || {
             let mut session = None;
-            while let Ok((reply, msg)) = rx.recv() {
+            while let Ok((number, reply, msg)) = rx.recv() {
                 if closed.load(Ordering::Acquire) {
                     break;
                 }
@@ -180,12 +228,26 @@ impl Worker {
                     if closed.load(Ordering::Acquire) {
                         break;
                     }
-                    *guard = Some(session.running(reply.id.clone()));
+                    if guard
+                        .waiting
+                        .front()
+                        .is_none_or(|(next, _)| *next != number)
+                    {
+                        drop(guard);
+                        if reply
+                            .done(json!({"status":["interrupted","done"]}))
+                            .is_err()
+                        {
+                            break;
+                        }
+                        continue;
+                    }
+                    guard.waiting.pop_front();
+                    guard.running = Some(session.running(reply.id.clone()));
                 }
-                let result = session.apply(&basis, &reply, &msg);
-                let running = active.lock().unwrap().take().unwrap();
-                running.runtime.clear();
-                running.macros.clear();
+                let result = session.apply(&basis, &reply, &msg, &active);
+                let running = active.lock().unwrap().running.take().unwrap();
+                running.handles.iter().for_each(InterruptHandle::clear);
                 let data = if running.interrupted {
                     json!({"status":["interrupted","done"]})
                 } else {
@@ -247,7 +309,7 @@ fn connection(socket: TcpStream, basis: Arc<Basis>) -> io::Result<()> {
                 let worker = sessions
                     .entry(name)
                     .or_insert_with(|| Worker::start(basis.clone()));
-                if worker.tx.try_send((reply.clone(), msg)).is_ok() {
+                if worker.send(reply.clone(), msg) {
                     continue;
                 }
                 json!({"status":["error","session-busy","done"]})
@@ -279,7 +341,7 @@ mod tests {
         .unwrap();
         fs::write(
             root.path().join("api.wit"),
-            "package demo:api;\nworld app {\n  // step: old\n  import step: func(x: u32) -> u32;\n}",
+            "package demo:api;\nworld app {\n  // step: old\n  import step: func(x: u32) -> u32;\n  import alpha; import beta;\n}\ninterface alpha { get: func() -> u32; }\ninterface beta { get: func() -> u32; }",
         )
         .unwrap();
         let config = r#"{:suss/builds {:app {:wit "api.wit" :bindings demo.host}}}"#;
@@ -354,13 +416,15 @@ mod tests {
         send(
             json!({"op":"load-file","session":b,"file":"(ns demo) (defn answer [] 42)","file-path":"src/demo.cljc"}),
         );
-        assert_eq!(read()["ns"], "demo");
+        assert_eq!(read()["ns"], "user");
         send(json!({"op":"info","session":b,"sym":"answer","ns":"demo"}));
         assert!(read()["doc"].as_str().unwrap().contains("The result"));
         for (symbol, file, line, arguments) in [
             ("d/answer", "src/demo.cljc", 2, "[]"),
             ("answer", "src/demo.cljc", 2, "[]"),
             ("host/step", "api.wit", 4, "[x]"),
+            ("demo.host.alpha/get", "api.wit", 7, "[]"),
+            ("demo.host.beta/get", "api.wit", 8, "[]"),
         ] {
             send(json!({"op":"lookup","session":b,"sym":symbol,"ns":"user"}));
             let info = read()["info"].clone();
@@ -379,6 +443,22 @@ mod tests {
             send(json!({"op":"completions","session":b,"prefix":prefix,"ns":"user"}));
             assert_eq!(read()["completions"][0]["candidate"], expected);
         }
+        send(json!({"op":"macroexpand","session":b,"code":"(when 1 2) ; c"}));
+        assert!(read()["expansion"].as_str().unwrap().starts_with("(if 1"));
+        // A request can be cancelled before its new session is ready.
+        send(json!({"op":"clone"}));
+        let c = read()["new-session"].clone();
+        send(json!({"op":"eval","session":c,"id":"early","code":"(loop [] (recur))"}));
+        send(json!({"op":"interrupt","session":c,"id":"cancel","interrupt-id":"early"}));
+        for id in ["cancel", "early"] {
+            let msg = read();
+            assert_eq!(
+                (&msg["id"], &msg["status"][0]),
+                (&json!(id), &json!("interrupted"))
+            );
+        }
+        send(json!({"op":"eval","session":c,"code":"(+ 1 2)"}));
+        assert_eq!(read()["value"], "3");
         send(json!({"op":"close","session":a}));
         assert_eq!(read()["status"][0], "session-closed");
         send(json!({"op":"eval","session":a,"code":"1"}));

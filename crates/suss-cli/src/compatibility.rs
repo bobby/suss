@@ -163,7 +163,7 @@ impl Request {
                 report["compilation"] = json!("unknown");
                 report["execution"] = json!("unknown");
                 let (cases, output) =
-                    crate::test_runner::probe(&paths, &self.name, self.fuel, self.compile_fuel)?;
+                    crate::test_runner::probe(&paths, &self.name, self.fuel, self.compile_fuel, None)?;
                 report["compilation"] = json!("passed");
                 report["execution"] = json!("passed");
                 let mut passes = 0;
