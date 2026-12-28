@@ -19,7 +19,7 @@ pub fn create(root: &Path, template: &str, qualified: &str) -> Result<PathBuf, S
         .ok_or("expected a qualified project name like demo/hello")?;
     if !group.split('.').all(segment)
         || !segment(project)
-        || matches!(group, "suss" | "clojure" | "cljs")
+        || matches!(group.split('.').next(), Some("suss" | "clojure" | "cljs"))
     {
         return Err("use lowercase, hyphen-separated names with one group/project separator".into());
     }
@@ -92,7 +92,7 @@ finally { app._util.stop(); }
                   :main-opts ["-m" "cljs.main" "-re" "node" "-m" "{ns}-runner"]}}"#
             ));
             files.insert(format!("test/{file}_runner.clj"),format!("(ns {ns}-runner\n  (:require [clojure.test :as t] [{ns}-test]))\n\n(defn -main [& _]\n  (when-not (t/successful? (t/run-tests '{ns}-test))\n    (System/exit 1)))\n"));
-            files.insert(format!("test/{file}_runner.cljs"),format!("(ns {ns}-runner\n  (:require [cljs.test :as t :include-macros true] [{ns}-test]))\n\n(defmethod t/report [::t/default :end-run-tests] [summary]\n  (when-not (t/successful? summary) (set! js/process.exitCode 1)))\n\n(defn -main [& _] (t/run-tests '{ns}-test))\n"));
+            files.insert(format!("test/{file}_runner.cljs"),format!("(ns {ns}-runner\n  (:require [cljs.test :as t :include-macros true] [{ns}-test]))\n\n(defmethod t/report [::t/default :end-run-tests] [summary]\n  ;; cljs.main reports an uncaught error, but not the exit code of its\n  ;; Node process.\n  (when-not (t/successful? summary)\n    (throw (ex-info \"Tests failed\" {{}}))))\n\n(defn -main [& _] (t/run-tests '{ns}-test))\n"));
             readme.push_str("For CI, run `clojure -Srepro -M:jvm`, `clojure -Srepro -M:cljs` with Node and `suss -Srepro -A:test test`. Each should report one passing assertion. Pin the toolchain versions in CI.\n");
         }
         _ => (),
@@ -112,9 +112,13 @@ finally { app._util.stop(); }
     fs::create_dir(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     for (name, text) in files {
         let path = dir.join(name);
-        fs::create_dir_all(path.parent().unwrap())
-            .and_then(|_| fs::File::create_new(&path)?.write_all(text.as_bytes()))
-            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let written = fs::create_dir_all(path.parent().unwrap())
+            .and_then(|_| fs::File::create_new(&path)?.write_all(text.as_bytes()));
+        if let Err(e) = written {
+            // This call created the directory, so a retry can start clean.
+            let _ = fs::remove_dir_all(&dir);
+            return Err(format!("{}: {e}", path.display()));
+        }
     }
     Ok(dir)
 }
@@ -133,6 +137,7 @@ fn scaffold_never_overwrites_and_validates_all_names() {
         "a/b.c",
         "a/nul",
         "suss/core",
+        "clojure.test/foo",
         "a/b\\c",
         "a/true",
     ] {

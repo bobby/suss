@@ -230,7 +230,16 @@ suss lint --tool clojure-lsp src/shared.cljc
 suss lint --tool cljfmt src/shared.cljc
 ```
 
-Associate *.sus with Clojure syntax in your editor. clj-kondo accepts an
+Associate `*.sus` with Clojure syntax in your editor:
+
+* Emacs: `(add-to-list 'auto-mode-alist '("\\.sus\\'" . clojure-mode))`
+* VS Code: `"files.associations": {"*.sus": "clojure"}`
+* Neovim: `vim.filetype.add({extension = {sus = "clojure"}})`
+
+For evaluation and navigation from an editor use the
+[nREPL server](compiled-repl.md#local-nrepl).
+
+clj-kondo accepts an
 explicit .sus path with the cljc language fallback. clojure-lsp skipped
 the .sus diagnostic fixture, so the CLI rejects this combination. For
 CLJC diagnostics the CLI passes the basis roots to clojure-lsp and

@@ -13,7 +13,12 @@ fn show(v: &Value) -> Result<String, String> {
 fn put(out: &mut Manifest, key: Value, value: Value) -> Result<(), String> {
     if let Some(old) = out.get(&key) {
         if old != &value {
-            return Err(format!("conflicting setting {}", show(&key)?));
+            return Err(format!(
+                "conflicting setting {}, deps.edn or an earlier setting has {} and the import has {}",
+                show(&key)?,
+                show(old)?,
+                show(&value)?
+            ));
         }
     }
     out.insert(key, value);
@@ -112,7 +117,27 @@ fn project(source: &str, lein: bool) -> Result<(Manifest, Locations), String> {
     Ok((root, locations))
 }
 
+// A browser build with one module, the only shape a single world can express.
+fn module(opts: &Manifest) -> Option<(&Value, &Value, &Manifest)> {
+    let mut groups = opts
+        .iter()
+        .filter(|(k, _)| [kw("modules"), kw("chunks")].contains(k));
+    let (key, Map(modules)) = groups.next()? else {
+        return None;
+    };
+    if groups.next().is_some() || modules.len() != 1 {
+        return None;
+    }
+    let (name, Map(options)) = modules.iter().next()? else {
+        return None;
+    };
+    Some((key, name, options))
+}
+
 fn entry(opts: &Manifest) -> Option<Value> {
+    if opts.contains_key(&kw("modules")) || opts.contains_key(&kw("chunks")) {
+        return entry(module(opts)?.2);
+    }
     if let Some(Symbol(ns)) = opts.get(&kw("main")) {
         return Some(Symbol(ns.clone()));
     }
@@ -151,6 +176,30 @@ fn build(
         vec![name.clone()],
         format!("{} entry {}", show(name)?, show(&ns)?),
     ));
+    let (at, options) = match module(opts) {
+        Some((group, module, options)) => {
+            let at = vec![name.clone(), group.clone(), module.clone()];
+            for key in options.keys() {
+                if ![kw("entries"), kw("init-fn")].contains(key) {
+                    notes.push((
+                        [at.as_slice(), &[key.clone()]].concat(),
+                        format!("unsupported {} module setting {}", show(name)?, show(key)?),
+                    ));
+                }
+            }
+            (at, options)
+        }
+        None => (vec![name.clone()], opts),
+    };
+    if let Some(init) = options.get(&kw("init-fn")) {
+        notes.push((
+            [at.as_slice(), &[kw("init-fn")]].concat(),
+            format!(
+                "Suss does not call {} on load, export and call it from the page",
+                show(init)?
+            ),
+        ));
+    }
     let Some(world) = world else {
         notes.push((
             vec![name.clone()],
@@ -248,6 +297,8 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
     }
     let mut paths = BTreeSet::new();
     for (key, value) in &input {
+        // Leiningen projects annotate plain literals, as in ^:skip-aot.
+        let value = value.unmeta();
         let printed = show(key)?;
         match (printed.as_str(), value) {
             (":paths" | ":source-paths" | ":resource-paths", Vector(entries))
@@ -272,7 +323,7 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
             }
             (":dependencies", Vector(items)) => {
                 for item in items {
-                    if let Vector(pair) = item {
+                    if let Vector(pair) = item.unmeta() {
                         if let [Symbol(lib), Value::String(version)] = pair.as_slice() {
                             let id = if lib.namespace.is_none() {
                                 Symbol(suss_reader::Symbol::parse(&format!("{lib}/{lib}")))
@@ -313,7 +364,13 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
                     for k in opts.keys() {
                         if !matches!(
                             show(k)?.as_str(),
-                            ":target" | ":entries" | ":main" | ":output-dir"
+                            ":target"
+                                | ":entries"
+                                | ":main"
+                                | ":init-fn"
+                                | ":modules"
+                                | ":chunks"
+                                | ":output-dir"
                         ) {
                             notes.push((
                                 vec![id.clone(), k.clone()],
@@ -400,7 +457,7 @@ mod tests {
         for (file, source, expected, warning) in [
             (
                 "shadow-cljs.edn",
-                r#"{:source-paths ["z" "a"] :builds {:web {:target :browser :entries [app] :output-dir "public" :devtools {}}}}"#,
+                r#"{:source-paths ["z" "a"] :builds {:web {:target :browser :modules {:main {:entries [app]}} :output-dir "public" :devtools {}}}}"#,
                 ":web",
                 ":devtools",
             ),
@@ -424,7 +481,7 @@ mod tests {
             ),
             (
                 "project.clj",
-                r#"(defproject sample "0" :dependencies [[org/lib "1"]] :source-paths ["src"] :main app :hooks [danger])"#,
+                r#"(defproject sample "0" :dependencies ^:replace [[org/lib "1"]] :source-paths ["src"] :main ^:skip-aot app :hooks [danger])"#,
                 ":mvn/version",
                 ":hooks",
             ),
@@ -434,6 +491,12 @@ mod tests {
             let result = preview(&path, Some("app")).unwrap();
             assert_eq!(preview(&path, Some("app")).unwrap(), result);
             let (edn, notes) = result;
+            if file == "project.clj" {
+                assert!(
+                    edn.contains("[\"-m\" \"app\"]") && edn.contains("org/lib"),
+                    "{edn}"
+                );
+            }
             assert!(
                 edn.contains(expected) && edn.contains(":custom/key"),
                 "{edn}"
@@ -464,22 +527,23 @@ mod tests {
   [org/lib "1" :exclusions [org/other]]]
  :npm-deps {:install false}
  :dev-http {8080 "public"}
- :builds {:web {:target :browser :entries [app]
+ :builds {:web {:target :browser :asset-path "/js"
    :js-options {:resolve {"react" {:target :global :global "React"}}}
    :compiler-options {:optimizations :advanced}
    :build-hooks [(app.build/hook)]
-   :modules {:main {:entries [app]}}}
+   :modules {:main {:init-fn app/start :prepend-js ";"}}}
   :server {:main server/start
    :target :node-script}
-  :many {:target :browser :entries [a b]}}}"#,
+  :many {:target :browser :modules {:a {:entries [a]} :b {:entries [b]}}}}}"#,
                 &[
                     (3, "unsupported dependency [org/lib"),
                     (4, "unsupported :npm-deps"),
                     (5, "unsupported :dev-http"),
+                    (6, "unsupported :web setting :asset-path"),
                     (7, "unsupported :web setting :js-options"),
                     (8, "unsupported :web setting :compiler-options"),
                     (9, "unsupported :web setting :build-hooks"),
-                    (10, "unsupported :web setting :modules"),
+                    (10, "unsupported :web module setting :prepend-js"),
                     (12, "unsupported target for :server"),
                     (13, ":many needs one explicit entry"),
                 ][..],
@@ -614,7 +678,7 @@ mod tests {
         assert!(
             preview(&path, None)
                 .unwrap_err()
-                .contains("conflicting setting :paths")
+                .contains("conflicting setting :paths, deps.edn or an earlier setting has [\"other\"] and the import has [\"src\"]")
         );
         fs::write(&path, "#=(spit \"ran\" \"bad\")").unwrap();
         assert!(preview(&path, None).is_err());
