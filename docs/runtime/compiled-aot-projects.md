@@ -184,8 +184,7 @@ suss basis --resource templates/index.html
 
 Resource inspection returns the first matching file under the ordered
 roots and conveys no guest filesystem grant. Directory libraries using
-`:deps/manifest :deps` are supported. JARs, Maven coordinates and automated library
-preparation are unsupported.
+`:deps/manifest :deps` are supported. Library preparation is explicit.
 
 ### Pinned Git source libraries
 
@@ -237,6 +236,70 @@ selected projects and revisions. `suss deps why example/lib` shows a
 requiring path and `suss deps find example.core` reports a namespace origin.
 These commands resolve the active graph. Add `--offline` before the command
 to disallow Git network access.
+
+### Maven source libraries
+
+`:mvn/version` selects a pinned release from Maven Central, Clojars or a
+repository in `:mvn/repos`. Suss downloads the POM and JAR with system curl.
+No JVM is used and class files are never read or executed.
+
+```clojure
+{:deps {com.stuartsierra/dependency {:mvn/version "1.0.0"}}
+ :mvn/repos {"internal" {:url "https://maven.example.com/releases"}}}
+```
+
+Repositories need HTTPS or a `file://` URL. Suss asks Central and Clojars
+first, then the others by name, so an added repository cannot replace a
+public artifact. Redefine `"central"` or `"clojars"` to use a mirror. Each
+artifact needs a SHA-256 or SHA-1 sidecar. For a private repository, set
+`SUSS_MVN_NETRC` to a netrc file and keep credentials out of EDN.
+
+A JAR must contain `.cljc`, `.cljs` or `.sus` sources. These files and other
+resources are extracted under `SUSS_GIT_DIR`, or `~/.suss/git`, and verified on
+reuse. The lock, `--offline` and `--locked` rules match Git libraries. Local
+JARs work through `:local/root` and can have a sibling `lib.pom`. A local
+directory with `:deps/manifest :pom` uses the source and resource directories
+of its `pom.xml`, plus `src/main/clojure`. The lock records which of those
+directories exist. Git omits empty ones, so remove them before locking.
+
+Suss follows compile and runtime dependencies, parents, properties and managed
+versions, scopes and exclusions. A child POM's declarations and properties
+replace those of its parent. Top-level coordinates take precedence, then the
+highest numeric release. Test, provided and optional dependencies are skipped.
+These fail with an error:
+
+- snapshots, `RELEASE`, `LATEST` and version ranges
+- classifiers and dependency types other than `jar`
+- dependency profiles, imported BOMs, wildcard exclusions and, in a local
+  `pom.xml`, filtered resources
+- conflicts between versions with qualifiers, such as `1.0-beta1`. Add an
+  `:override-deps` entry.
+- a dependency JAR without portable source, even if only JVM code needs it.
+  Exclude it with `:exclusions`.
+
+Requests for `org.clojure/clojure` and `org.clojure/clojurescript` appear in
+`-Strace` as `platform-provided`. They never replace the bootstrap, enable a
+host branch or install a JVM.
+
+Resolving a library does not make it portable. Many libraries supply only
+`:clj` and `:cljs` branches, so their functions have no Suss implementation.
+Check one with `suss compatibility -n NAMESPACE`.
+
+### Publishing a source library
+
+A Suss library is an ordinary source JAR. Put portable code in `src` with
+`:suss` or `:default` branches wherever `:clj` and `:cljs` differ. Build the JAR
+and POM with your existing Clojure tools, keeping sources at the JAR root and
+including the license. Then test the published form before releasing it.
+
+1. Install or deploy to a `file://` repository.
+2. In a separate project, set `:mvn/repos` to that URL and require the library.
+3. Run `suss -P`, then `suss --offline test -n YOUR-TEST-NAMESPACE`.
+4. Publish the same JAR and POM to Clojars, following its
+   [deployment guide](https://github.com/clojars/clojars-web/wiki/Pushing).
+
+Clojars requires a verified group and a deploy token. Suss does not upload
+artifacts and never needs that token.
 
 ### Reproducing a dependency graph
 
@@ -638,8 +701,7 @@ foreign settings. Unknown keys already in `deps.edn` stay in the preview.
 
 Paths, literal dependency coordinates and qualified task calls with a
 literal argument map can be reused. Leiningen input must be a literal
-`defproject`. Dynamic forms and hooks never run. Maven coordinates require
-a resolver that supports them. A Babashka task becomes an `-X` alias
+`defproject`. Dynamic forms and hooks never run. Maven coordinates use the source JAR resolver. A Babashka task becomes an `-X` alias
 whose implementation must compile independently on Suss.
 
 For a browser entry, define the WIT world and explicit exports in the

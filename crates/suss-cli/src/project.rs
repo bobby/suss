@@ -512,7 +512,14 @@ fn inspect(
     use crate::args::DependencyAction::*;
     let graph = &basis.graph;
     let summary = |lib: &str| {
-        let entry = &graph.libraries[lib];
+        let Some(entry) = graph.libraries.get(lib) else {
+            let requested = graph.trace.iter()
+                .filter(|edge| edge.library == lib && edge.reason == "platform-provided")
+                .filter_map(|edge| edge.revision.as_deref())
+                .collect::<std::collections::BTreeSet<_>>();
+            return format!("{lib} platform-provided (requested {})",
+                requested.into_iter().collect::<Vec<_>>().join(", "));
+        };
         let mut line = format!(
             "{lib} {}",
             entry

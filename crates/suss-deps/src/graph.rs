@@ -68,8 +68,78 @@ fn name(key: &Value) -> Result<String, String> {
 
 #[derive(Debug, Clone)]
 struct Selection {
+    jar: Option<crate::maven::Source>,
     root: PathBuf,
     checkout: Option<Checkout>,
+}
+
+/// What one request asked for, as reported in the trace.
+#[derive(Default)]
+struct Declared {
+    revision: Option<String>,
+    url: Option<String>,
+    tag: Option<String>,
+}
+
+impl Selection {
+    fn declared(&self) -> Declared {
+        match (&self.checkout, &self.jar) {
+            (Some(git), _) => Declared {
+                revision: Some(git.revision.clone()),
+                url: Some(git.remote.clone()),
+                tag: git.tag.clone(),
+            },
+            (None, Some(jar)) => Declared {
+                revision: jar.version.clone(),
+                ..Default::default()
+            },
+            _ => Declared::default(),
+        }
+    }
+
+    /// Whether this version replaces the other. None when the two have no
+    /// version order, such as local projects.
+    fn supersedes(&self, other: &Self) -> Result<Option<bool>, String> {
+        if let (Some(a), Some(b)) = (&self.checkout, &other.checkout) {
+            if a.revision == b.revision {
+                return Err(format!(
+                    "conflicting :deps/root {} and {} at Git revision {}",
+                    self.root.display(),
+                    other.root.display(),
+                    a.revision
+                ));
+            }
+            if a.descends_from(b)? {
+                return Ok(Some(true));
+            }
+            if b.descends_from(a)? {
+                return Ok(Some(false));
+            }
+            return Err(format!(
+                "divergent Git revisions {} and {}",
+                a.revision, b.revision
+            ));
+        }
+        let (Some(a), Some(b)) = (&self.jar, &other.jar) else {
+            return Ok(None);
+        };
+        let numeric = |jar: &crate::maven::Source| {
+            let version = jar.version.as_ref()?;
+            let parts = version.split('.').map(|part| part.parse::<u64>().ok());
+            let mut parts = parts.collect::<Option<Vec<_>>>()?;
+            // Maven orders 1.0 and 1.0.0 as the same release.
+            while parts.last() == Some(&0) {
+                parts.pop();
+            }
+            Some(parts)
+        };
+        match (numeric(a), numeric(b)) {
+            (Some(a), Some(b)) => Ok(Some(a > b)),
+            _ => {
+                Err("conflicting Maven versions require numeric releases or :override-deps".into())
+            }
+        }
+    }
 }
 
 #[derive(Default)]
@@ -94,19 +164,43 @@ impl Resolver<'_> {
     fn acquire(
         &mut self,
         lib: &str,
+        data: &Manifest,
         base: &Path,
         coord: &Manifest,
         parent: Option<&Checkout>,
     ) -> Result<Selection, String> {
+        let maven = crate::maven::Context {
+            data,
+            cache: self.cache,
+        };
+        let pom = coord.get(&Value::keyword("deps/manifest")) == Some(&Value::keyword("pom"));
         if let Some(manifest) = coord.get(&Value::keyword("deps/manifest")) {
-            if *manifest != Value::keyword("deps") {
-                return Err("unsupported :deps/manifest, expected :deps".into());
+            if !pom && *manifest != Value::keyword("deps") {
+                return Err("unsupported :deps/manifest, expected :deps or :pom".into());
             }
         }
+        let select = |source: crate::maven::Source| Selection {
+            root: source.root.clone(),
+            checkout: None,
+            jar: Some(source),
+        };
         let is_git = ["git/url", "git/sha", "git/tag", "sha", "tag"]
             .iter()
             .any(|k| coord.contains_key(&Value::keyword(k)));
         let local = coord.get(&Value::keyword("local/root"));
+        if let Some(Value::String(version)) = coord.get(&Value::keyword("mvn/version")) {
+            if is_git
+                || local.is_some()
+                || coord.keys().any(|k| {
+                    !["mvn/version", "deps/manifest", "exclusions"]
+                        .iter()
+                        .any(|opt| *k == Value::keyword(opt))
+                })
+            {
+                return Err("unsupported Maven options or conflicting coordinate kinds".into());
+            }
+            return Ok(select(maven.acquire(lib, version)?));
+        }
         if (is_git && local.is_some()) || coord.contains_key(&Value::keyword("mvn/version")) {
             return Err("unsupported or conflicting dependency coordinate kinds".into());
         }
@@ -158,13 +252,26 @@ impl Resolver<'_> {
             }
             root = child;
         }
+        if root.is_file() && root.extension().is_some_and(|e| e == "jar") {
+            return Ok(select(maven.local(&root)?));
+        }
+        if pom {
+            if checkout.is_some() {
+                return Err("Git-hosted :pom source paths unsupported, use a source JAR".into());
+            }
+            return Ok(select(maven.pom(root)?));
+        }
         if !root.is_dir() {
             return Err(format!(
                 "expected a project directory at {}",
                 root.display()
             ));
         }
-        Ok(Selection { root, checkout })
+        Ok(Selection {
+            root,
+            checkout,
+            jar: None,
+        })
     }
 
     fn select(&mut self, lib: &str, candidate: Selection) -> Result<Selection, String> {
@@ -173,26 +280,10 @@ impl Resolver<'_> {
             .entry(lib.into())
             .or_insert_with(|| self.kept.get(lib).unwrap_or(&candidate).clone());
         if winner.root != candidate.root {
-            match (&candidate.checkout, &winner.checkout) {
-                (Some(a), Some(b)) if a.revision != b.revision => {
-                    if a.descends_from(b)? {
-                        *winner = candidate.clone()
-                    } else if !b.descends_from(a)? {
-                        return Err(format!(
-                            "divergent Git revisions {} and {}",
-                            a.revision, b.revision
-                        ));
-                    }
-                }
-                (Some(a), Some(_)) => {
-                    return Err(format!(
-                        "conflicting :deps/root {} and {} at Git revision {}",
-                        candidate.root.display(),
-                        winner.root.display(),
-                        a.revision
-                    ));
-                }
-                _ => {
+            match candidate.supersedes(winner)? {
+                Some(true) => *winner = candidate.clone(),
+                Some(false) => (),
+                None => {
                     return Err(format!(
                         "conflicting local roots {} and {}",
                         candidate.root.display(),
@@ -233,13 +324,13 @@ impl Resolver<'_> {
                 continue;
             };
             let mut alternates = false;
-            for version in versions.filter(|v| v.checkout.is_some()) {
+            for version in versions {
                 if version.root == newest.root {
                     continue;
                 }
-                alternates = true;
-                if let (Some(a), Some(b)) = (&version.checkout, &newest.checkout) {
-                    if a.descends_from(b)? {
+                if let Some(newer) = version.supersedes(newest)? {
+                    alternates = true;
+                    if newer {
                         newest = version;
                     }
                 }
@@ -286,7 +377,7 @@ impl Graph {
                 }
             {
                 return Err(format!(
-                    "Git dependency selection did not converge, pin one of {} directly",
+                    "dependency selection did not converge, pin one of {} directly",
                     next.keys().cloned().collect::<Vec<_>>().join(", ")
                 ));
             }
@@ -357,23 +448,23 @@ impl Graph {
                 resolver.order.entry(lib.clone()).or_insert(position);
                 let mut path = edge.ancestors.clone();
                 path.push(lib.clone());
-                let mut record = |reason, source: Option<&Checkout>| {
+                let mut record = |reason, source: Declared| {
                     graph.trace.push(Decision {
                         path: path.clone(),
                         parent: edge.ancestors.last().cloned(),
                         library: lib.clone(),
-                        revision: source.map(|c| c.revision.clone()),
-                        url: source.map(|c| c.remote.clone()),
-                        tag: source.and_then(|c| c.tag.clone()),
+                        revision: source.revision,
+                        url: source.url,
+                        tag: source.tag,
                         reason,
                     })
                 };
                 if edge.excluded.contains(&edge.key) {
-                    record("excluded", None);
+                    record("excluded", Declared::default());
                     return Ok(());
                 }
                 if !edge.ancestors.is_empty() && direct.contains_key(&edge.key) {
-                    record("use-top", None);
+                    record("use-top", Declared::default());
                     return Ok(());
                 }
                 let context = |message: String| {
@@ -408,6 +499,26 @@ impl Graph {
                 } else {
                     edge.checkout.as_ref()
                 };
+                if matches!(
+                    lib.as_str(),
+                    "org.clojure/clojure" | "org.clojure/clojurescript"
+                ) {
+                    let Some(Value::String(version)) = coord.get(&Value::keyword("mvn/version"))
+                    else {
+                        return Err(context("reserved platform library identity".into()));
+                    };
+                    if coord.len() != 1 || version.is_empty() {
+                        return Err(context("platform libraries require only a version".into()));
+                    }
+                    record(
+                        "platform-provided",
+                        Declared {
+                            revision: Some(version.clone()),
+                            ..Default::default()
+                        },
+                    );
+                    return Ok(());
+                }
                 let forced = edge.kept.is_some();
                 let mut excluded = edge.excluded.clone();
                 // A kept request already includes its own coordinate's exclusions.
@@ -428,53 +539,58 @@ impl Graph {
                         }
                     }
                 }
-                let (Selection { root, checkout }, reason, declared) =
-                    if let Some(winner) = &edge.kept {
-                        (winner.clone(), "newer-version", winner.checkout.clone())
-                    } else {
-                        let candidate = resolver
-                            .acquire(&lib, base, coord, parent)
-                            .map_err(context)?;
-                        let requested = candidate.clone();
-                        let pass = resolver.pass;
-                        let requests = resolver
-                            .requests
-                            .entry((lib.clone(), requested.root.clone()))
-                            .or_insert((pass, vec![]));
-                        if requests.0 != pass {
-                            *requests = (pass, vec![]);
+                let (selection, reason, declared) = if let Some(winner) = &edge.kept {
+                    (winner.clone(), "newer-version", winner.declared())
+                } else {
+                    let candidate = resolver
+                        .acquire(&lib, &basis.data, base, coord, parent)
+                        .map_err(context)?;
+                    let requested = candidate.clone();
+                    let pass = resolver.pass;
+                    let requests = resolver
+                        .requests
+                        .entry((lib.clone(), requested.root.clone()))
+                        .or_insert((pass, vec![]));
+                    if requests.0 != pass {
+                        *requests = (pass, vec![]);
+                    }
+                    requests.1.push((edge.ancestors.clone(), excluded.clone()));
+                    let winner = resolver.select(&lib, candidate).map_err(context)?;
+                    if winner.root != requested.root {
+                        record("older-version", requested.declared());
+                        if resolver
+                            .kept
+                            .get(&lib)
+                            .is_some_and(|k| k.root == winner.root)
+                        {
+                            let request = (lib.clone(), winner.root.clone());
+                            superseded.entry(lib.clone()).or_insert_with(|| {
+                                let requests = resolver.requests.get(&request);
+                                requests
+                                    .into_iter()
+                                    .flat_map(|(_, requests)| requests)
+                                    .map(|(ancestors, excluded)| Edge {
+                                        ancestors: ancestors.clone(),
+                                        base: edge.base.clone(),
+                                        key: edge.key.clone(),
+                                        coord: edge.coord.clone(),
+                                        excluded: excluded.clone(),
+                                        checkout: None,
+                                        kept: Some(winner.clone()),
+                                    })
+                                    .collect()
+                            });
                         }
-                        requests.1.push((edge.ancestors.clone(), excluded.clone()));
-                        let winner = resolver.select(&lib, candidate).map_err(context)?;
-                        if winner.root != requested.root {
-                            record("older-version", requested.checkout.as_ref());
-                            if resolver
-                                .kept
-                                .get(&lib)
-                                .is_some_and(|k| k.root == winner.root)
-                            {
-                                let request = (lib.clone(), winner.root.clone());
-                                superseded.entry(lib.clone()).or_insert_with(|| {
-                                    let requests = resolver.requests.get(&request);
-                                    requests
-                                        .into_iter()
-                                        .flat_map(|(_, requests)| requests)
-                                        .map(|(ancestors, excluded)| Edge {
-                                            ancestors: ancestors.clone(),
-                                            base: edge.base.clone(),
-                                            key: edge.key.clone(),
-                                            coord: edge.coord.clone(),
-                                            excluded: excluded.clone(),
-                                            checkout: None,
-                                            kept: Some(winner.clone()),
-                                        })
-                                        .collect()
-                                });
-                            }
-                            return Ok(());
-                        }
-                        (winner, reason, requested.checkout)
-                    };
+                        return Ok(());
+                    }
+                    (winner, reason, requested.declared())
+                };
+                let revision = selection.declared().revision;
+                let Selection {
+                    root,
+                    checkout,
+                    jar,
+                } = selection;
                 if let Some(prev) = graph.libraries.get(&lib) {
                     if prev.root != root {
                         return Err(context(format!(
@@ -487,16 +603,22 @@ impl Graph {
                     // Keep actual incoming paths. Intersecting exclusions can
                     // admit a grandchild that no individual path permits.
                     if prior.iter().any(|seen| seen.is_subset(&excluded)) {
-                        record("same-version", declared.as_ref());
+                        record("same-version", declared);
                         return Ok(());
                     }
                     prior.retain(|seen| !excluded.is_subset(seen));
                     prior.push(excluded.clone());
-                    record("newly-included", declared.as_ref());
+                    record("newly-included", declared);
                 } else {
-                    let path = root.join("deps.edn");
-                    let source = fs::read_to_string(&path)
-                        .map_err(|e| context(format!("{}: {e}", path.display())))?;
+                    let (path, source) =
+                        if let Some(model) = jar.as_ref().and_then(|j| j.pom.as_ref()) {
+                            (root.join("pom.xml"), model.manifest.clone())
+                        } else {
+                            let path = root.join("deps.edn");
+                            let source = fs::read_to_string(&path)
+                                .map_err(|e| context(format!("{}: {e}", path.display())))?;
+                            (path, source)
+                        };
                     let layer =
                         parse(&source).map_err(|e| context(format!("{}: {e}", path.display())))?;
                     let data = Layers {
@@ -543,19 +665,26 @@ impl Graph {
                                 .map(Path::to_owned),
                             root: root.clone(),
                             manifest: path.clone(),
-                            revision: checkout.as_ref().map(|c| c.revision.clone()),
-                            digest: checkout.as_ref().map(|c| c.digest.clone()),
+                            revision: revision.clone(),
+                            digest: checkout
+                                .as_ref()
+                                .map(|c| c.digest.clone())
+                                .or_else(|| jar.as_ref()?.digest.clone()),
                             paths: project.paths(),
                         },
                     );
                     for item in &mut project.roots {
                         item.library = Some(lib.clone());
-                        item.revision = checkout.as_ref().map(|c| c.revision.clone());
+                        item.revision = revision.clone();
                     }
                     graph.roots.extend(project.roots);
-                    graph.inputs.insert(path, source);
+                    let observed = jar
+                        .as_ref()
+                        .and_then(|j| j.pom.as_ref())
+                        .map_or(source, |pom| pom.xml.clone());
+                    graph.inputs.insert(path, observed);
                     expanded.insert(lib.clone(), (vec![excluded.clone()], children));
-                    record(reason, declared.as_ref());
+                    record(reason, declared);
                 }
                 for (key, value) in &expanded[&lib].1 {
                     queue.push_back(Edge {

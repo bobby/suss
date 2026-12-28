@@ -524,3 +524,80 @@ fn interchange_example_links_typed_providers_and_rejects_bad_ones() {
         assert!(error.contains(expected), "{error}");
     }
 }
+
+#[test]
+fn source_library_round_trips_through_a_maven_repository() {
+    use sha2::{Digest, Sha256};
+    use std::{fs, io::Write};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    let release = root.join("repo/org/example/shapes/1.2.0");
+    for dir in [&release, &root.join("app/src")] {
+        fs::create_dir_all(dir).unwrap();
+    }
+    // The layout produced by ordinary Clojure build tools, sources at the root.
+    let mut jar = zip::ZipWriter::new(std::io::Cursor::new(vec![]));
+    for (name, text) in [
+        (
+            "example/shapes.cljc",
+            "(ns example.shapes) (defmacro doubled [x] `(* 2 ~x)) (defn area [w h] (* w h))",
+        ),
+        (
+            "example/shapes_test.cljc",
+            "(ns example.shapes-test (:require [clojure.test :refer [deftest is]] [example.shapes :as s]))
+             (deftest area (is (= 42 (s/area 6 7))) (is (= 42 (s/doubled 21))))",
+        ),
+        ("example/shapes/data.edn", "{:unit :cm}"),
+        ("META-INF/LICENSE", "Example license"),
+    ] {
+        jar.start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        jar.write_all(text.as_bytes()).unwrap();
+    }
+    let pom = "<project><modelVersion>4.0.0</modelVersion><groupId>org.example</groupId><artifactId>shapes</artifactId><version>1.2.0</version><dependencies><dependency><groupId>org.clojure</groupId><artifactId>clojure</artifactId><version>1.12.0</version></dependency></dependencies></project>";
+    let artifacts = [
+        ("jar", jar.finish().unwrap().into_inner()),
+        ("pom", pom.as_bytes().to_vec()),
+    ];
+    for (extension, data) in artifacts {
+        let file = release.join(format!("shapes-1.2.0.{extension}"));
+        fs::write(&file, &data).unwrap();
+        let digest = format!("{:x}", Sha256::digest(&data));
+        fs::write(file.with_extension(format!("{extension}.sha256")), digest).unwrap();
+    }
+    let app = root.join("app");
+    let url = format!("file://{}", root.join("repo").display());
+    fs::write(
+        app.join("deps.edn"),
+        format!(
+            r#"{{:mvn/repos {{"central" {{:url "{url}"}} "clojars" {{:url "{url}"}}}}
+                :deps {{org.example/shapes {{:mvn/version "1.2.0"}}}}}}"#
+        ),
+    )
+    .unwrap();
+    fs::write(
+        app.join("src/app.cljc"),
+        "(ns app (:require [example.shapes :as s])) (defn -main [& _] (println (s/doubled (s/area 3 7))))",
+    )
+    .unwrap();
+    let cli = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(&app)
+            .env("SUSS_GIT_DIR", root.join("cache"))
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap();
+        success(&output);
+        String::from_utf8(output.stdout).unwrap()
+    };
+    cli(&["deps", "lock"]);
+    assert!(cli(&["deps", "list"]).contains("org.example/shapes 1.2.0"));
+    // Replay with the repository gone.
+    fs::remove_dir_all(root.join("repo")).unwrap();
+    let offline = ["--offline", "--locked"];
+    assert_eq!(cli(&[&offline[..], &["-M", "-m", "app"]].concat()).trim(), "42");
+    let tests = ["test", "-n", "example.shapes-test", "--compile-fuel", "1000000000"];
+    let report = cli(&[&offline[..], &tests].concat());
+    assert!(report.contains("Ran 1 tests containing 2 assertions"), "{report}");
+}

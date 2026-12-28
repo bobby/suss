@@ -544,3 +544,18 @@ fn prep_cannot_delegate_to_an_ancestor_manifest() {
     success(&output);
     assert!(!root.join("sub/target/sentinel").exists());
 }
+
+#[test]
+fn project_basis_maven_inspection_distinguishes_platform_requests() {
+    let tmp = tempfile::tempdir().unwrap();
+    fs::write(tmp.path().join("deps.edn"),
+        r#"{:deps {org.clojure/clojure {:mvn/version "1.12.6"}}}"#).unwrap();
+    for args in [&["-Stree"][..], &["deps","why","org.clojure/clojure"]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(tmp.path())
+            .args(["-Srepro","--offline"]).args(args).output().unwrap();
+        success(&output);
+        assert!(String::from_utf8_lossy(&output.stdout)
+            .contains("org.clojure/clojure platform-provided (requested 1.12.6)"));
+    }
+}
