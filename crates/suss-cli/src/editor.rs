@@ -210,8 +210,12 @@ pub fn lint(basis: &Basis, tool: &str, file: &str) -> Result<(), String> {
         .project_root
         .canonicalize()
         .map_err(|e| format!("{}: {e}", basis.project_root.display()))?;
-    // Tools run in the project root, so a relative path is enough.
-    let path = path.strip_prefix(&root).unwrap_or(&path);
+    // Tools run in the project root, so a relative path is enough. The prefix
+    // keeps a file name such as -a.cljc from being an option.
+    let path = path
+        .strip_prefix(&root)
+        .map(|path| Path::new(".").join(path))
+        .unwrap_or(path);
     let mut cmd = Command::new(tool);
     cmd.current_dir(&root);
     match tool {
