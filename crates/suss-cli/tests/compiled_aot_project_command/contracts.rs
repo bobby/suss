@@ -152,7 +152,12 @@ fn compose_transitive_providers_then_remove_sources_and_invoke() {
             cli(&["check", "--build", "app"]);
             assert!(!root.join("suss.wasm").exists());
         }
-        cli(&["compile", "--build", "app"]);
+        // Without a selection, every named build is compiled and linked.
+        if value == 39 {
+            cli(&["compile", "--build", "app"]);
+        } else {
+            cli(&["compile"]);
+        }
         assert_eq!(
             cli(&["run", "suss.wasm", "--invoke", "run"]).trim(),
             (value + 2).to_string()

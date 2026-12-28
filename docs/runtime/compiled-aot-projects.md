@@ -439,16 +439,18 @@ can inherit an existing world and override target-specific settings.
 
 A build may also declare the world fields inline. Build settings override
 inherited fields. The CLI build name takes precedence over an alias or
-project `:suss/build`. With no default or explicit selection, ordinary
-project compilation uses `:suss/worlds`. Use either `--build` or `--world`
-for an explicit selection. The WASI target uses the selected component
+project `:suss/build`. With neither, `suss compile` and `suss check` process
+every named build, or the `:suss/worlds` entries of a project without builds.
+Builds with different `:build-dir` values must be selected one at a time.
+Use either `--build` or `--world` for an explicit selection. `--world` names a
+`:suss/worlds` entry. The WASI target uses the selected component
 world. Declaring a target grants no capabilities.
 
 When a build has provider wiring, the compiler first builds the consumer
 then runs the same composition checks used by `suss compose`. Swapping a
-provider reruns composition even on a compilation cache hit. Explicit
-`:tree-shake`, `:keep-vars` and `:keep-namespaces` are rejected until the
-emitter supports those requests.
+provider reruns composition even on a compilation cache hit. See
+[selecting definitions](#selecting-definitions-in-a-named-component-build) for
+`:tree-shake`, `:keep-vars` and `:keep-namespaces`.
 
 ## Project compilation
 
@@ -539,3 +541,37 @@ the allowed single-world selection with typed calls after GC in two fresh Stores
 It also reproduced project routing silently ignoring `--main` without source and
 a positional configuration alongside `--config`; explicit errors now preserve
 outputs. All original project assertions remain in place. These are CLI-only fixes.
+
+### Selecting definitions in a named component build
+
+A `deps.edn` project can select a separate set of Runtime definitions for each
+output. For example, both builds below use the same world and entry namespace.
+
+```clojure
+{:paths ["src"]
+ :suss/worlds {:api {:namespace app :wit "api.wit" :exports {"run" app/run}}}
+ :suss/builds {:small {:world :api :output "small.wasm" :tree-shake true
+                       :keep-vars [callbacks/notify] :keep-namespaces #{plugins}}
+               :full {:world :api :output "full.wasm" :tree-shake false}}}
+```
+
+Run `suss compile --build :small` or `suss compile --build :full`. With
+`:suss/builds` present and no `:suss/build`, the default outputs are the named builds. A build may
+supply the world fields directly. A referenced `:world` supplies defaults for
+omitted fields. When two builds inherit `:api`, both select sources with
+`(gen-world :api)` and validate explicit namespaces against `:api`. Each
+entry in a project link report has a `build` field naming the output
+selection, such as `:small` or `:full`. A selected alias may supply `:suss/builds` entries. Its fields
+replace the corresponding fields of the same named project build before CLI
+overrides are applied. The per-build root collections accept sets or vectors of
+symbols. Explicit CLI keep flags add to these roots and enable linking.
+A retained namespace that defines only macros is an error.
+`--tree-shake` enables linking with the configured roots, and
+`--no-tree-shake` disables it and clears inherited roots. Combining a disabled
+policy with keep roots at the same level is an error. An explicit selection
+takes precedence over `SUSS_AOT_CORE`. Choices apply independently to each
+world and leave the resolved dependency basis and WIT exports unchanged.
+
+Use `--why-kept callbacks/notify` to inspect the retaining publication paths.
+See [source preparation](compiled-aot-source-preparation.md) for report fields
+and the limits of the current analysis.
