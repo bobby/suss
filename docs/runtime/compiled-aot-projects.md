@@ -578,3 +578,41 @@ world and leave the resolved dependency basis and WIT exports unchanged.
 Use `--why-kept callbacks/notify` to inspect the retaining publication paths.
 See [source preparation](compiled-aot-source-preparation.md) for report fields
 and the limits of the current analysis.
+
+### Previewing a foreign configuration
+
+```sh
+suss config import shadow-cljs.edn --dry-run --world api
+suss config import build.edn
+suss config import deps.cljs
+suss config import bb.edn
+suss config import project.clj
+```
+
+Import always previews EDN on stdout. Source locations and untranslated
+settings go to stderr. No file is written. Compare the preview against
+the adjacent `deps.edn` and save it separately before adopting it.
+A conflicting setting stops the preview. The original files retain all
+foreign settings. Unknown keys already in `deps.edn` stay in the preview.
+
+Paths, literal dependency coordinates and qualified task calls with a
+literal argument map can be reused. Leiningen input must be a literal
+`defproject`. Dynamic forms and hooks never run. Maven coordinates require
+a resolver that supports them. A Babashka task becomes an `-X` alias
+whose implementation must compile independently on Suss.
+
+For a browser entry, define the WIT world and explicit exports in the
+adjacent `:suss/worlds` first. Pass its name with `--world` to import a
+single namespace entry and output directory. A shadow-cljs build needs one
+module with an `:init-fn` or a single entry in `:entries`. Suss does not
+call the `:init-fn`, so export it and call it from the page. Review the
+output path before compilation. JavaScript files, npm packages, Closure options and
+foreign scripts have no implied WebAssembly equivalents. See the
+[ClojureScript compiler options](https://clojurescript.org/reference/compiler-options)
+and [foreign dependency format](https://clojurescript.org/reference/packaging-foreign-deps).
+
+The basis reports `data_readers.cljc` registrations from active roots.
+Use qualified handler symbols in a single map. Conditional branches
+follow ordinary Suss selection. Duplicate and reserved tags fail, and
+`deps check` resolves the portable handler namespace. Registration
+inspection never invokes handlers or enables custom tags in manifests.
