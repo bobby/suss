@@ -284,6 +284,9 @@ host branch or install a JVM.
 Resolving a library does not make it portable. Many libraries supply only
 `:clj` and `:cljs` branches, so their functions have no Suss implementation.
 Check one with `suss compatibility -n NAMESPACE`.
+`com.stuartsierra/dependency` 1.0.0 from Clojars runs unmodified. No unmodified
+Maven Central library has been verified yet; see
+[#917](https://github.com/bobby/suss/issues/917).
 
 ### Publishing a source library
 

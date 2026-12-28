@@ -314,7 +314,8 @@ to local clients. It never serves the working directory. The page accepts
 export calls such as `(answer)` or `(add 20, 22)` with JSON arguments and
 JavaScript export names. Use `await sussCall("nextId", 1n)` in the browser
 console for BigInt. Use `--repl` for general Suss evaluation in the terminal.
-The browser console calls the running instance's exports only. Unresolved
+The browser console calls the running instance's exports only; evaluation in
+the page is tracked in [#916](https://github.com/bobby/suss/issues/916). Unresolved
 host capabilities require a custom host page. The development server grants
 none and refuses to publish that build.
 
