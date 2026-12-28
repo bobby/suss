@@ -138,21 +138,28 @@ fn entry(opts: &Manifest) -> Option<Value> {
     if opts.contains_key(&kw("modules")) || opts.contains_key(&kw("chunks")) {
         return entry(module(opts)?.2);
     }
-    if let Some(Symbol(ns)) = opts.get(&kw("main")) {
-        return Some(Symbol(ns.clone()));
+    // Every setting that names an entry must agree on a single namespace.
+    let mut found = BTreeSet::new();
+    if let Some(main) = opts.get(&kw("main")) {
+        found.insert(main.clone());
     }
-    if let Some(Vector(entries)) = opts.get(&kw("entries")) {
-        if let [Symbol(ns)] = entries.as_slice() {
-            return Some(Symbol(ns.clone()));
+    match opts.get(&kw("entries")) {
+        Some(Vector(entries)) => found.extend(entries.iter().cloned()),
+        Some(_) => return None,
+        None => (),
+    }
+    match opts.get(&kw("init-fn")) {
+        Some(Symbol(f)) => {
+            let ns = suss_reader::Symbol::parse(f.namespace.as_deref()?);
+            found.insert(Symbol(ns));
         }
+        Some(_) => return None,
+        None => (),
     }
-    if let Some(Symbol(f)) = opts.get(&kw("init-fn")) {
-        return f
-            .namespace
-            .as_deref()
-            .map(|n| Symbol(suss_reader::Symbol::parse(n)));
+    match (found.pop_first(), found.is_empty()) {
+        (Some(Symbol(ns)), true) => Some(Symbol(ns)),
+        _ => None,
     }
-    None
 }
 
 fn build(
@@ -416,7 +423,7 @@ pub fn preview(path: &Path, world: Option<&str>) -> Result<(String, Vec<String>)
             .iter()
             .filter_map(|k| input.get(&kw(k)))
             .filter_map(|v| {
-                if let Vector(entries) = v {
+                if let Vector(entries) = v.unmeta() {
                     Some(entries)
                 } else {
                     None
@@ -660,6 +667,31 @@ mod tests {
             fs::write(&path, format!("(defproject a \"0\"\n :jvm-opts {value})")).unwrap();
             assert!(preview(&path, None).is_err(), "{value}");
             assert!(!dir.path().join("ran").exists());
+        }
+    }
+
+    #[test]
+    fn annotated_paths_and_every_entry_are_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("project.clj");
+        fs::write(
+            &path,
+            "(defproject a \"1\" :source-paths ^:replace [\"cljc\"] :resource-paths [\"res\"])",
+        )
+        .unwrap();
+        let (output, _) = preview(&path, None).unwrap();
+        assert!(output.contains(r#":paths ["cljc" "res"]"#), "{output}");
+        let path = dir.path().join("shadow-cljs.edn");
+        for (module, single) in [
+            (":entries [app.core] :init-fn app.core/init", true),
+            (":entries [app.preload app.core] :init-fn app.core/init", false),
+            (":entries [app.extra] :init-fn app.core/init", false),
+        ] {
+            let source = format!("{{:builds {{:app {{:target :browser :modules {{:main {{{module}}}}}}}}}}}");
+            fs::write(&path, source).unwrap();
+            let (_, notes) = preview(&path, None).unwrap();
+            let entry = if single { "entry app.core" } else { "needs one explicit entry" };
+            assert!(notes.iter().any(|n| n.contains(entry)), "{module}: {notes:#?}");
         }
     }
 
