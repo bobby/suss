@@ -113,8 +113,8 @@
         "test-subsets": 18
       },
       "suss": {
-        "source-error": "let binding has no initializer at bytes 13714..13878",
-        "tests-error": "let binding has no initializer at bytes 13714..13878"
+        "source-error": "329:1: let binding has no initializer",
+        "tests-error": "329:1: let binding has no initializer"
       }
     },
     {
@@ -190,8 +190,8 @@
         "test-window": 13
       },
       "suss": {
-        "source-error": "Unresolved Runtime name clojure.lang.IEditableCollection at bytes 1190..1341",
-        "tests-error": "Namespace clause is not supported at bytes 56..63"
+        "source-error": "40:1: Unresolved Runtime name clojure.lang.IEditableCollection",
+        "tests-error": "3:18: Namespace clause is not supported"
       }
     }
   ]
