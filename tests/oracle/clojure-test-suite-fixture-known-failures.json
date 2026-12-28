@@ -4,7 +4,7 @@
  "namespaces": {
   "clojure.harness-test.skips": {
    "stage": "namespace",
-   "diagnostic": "clojure.harness-test.skips (Some(\"<root>/clojure/harness_test/skips.cljc\")): Unresolved Runtime name host-only-fn at bytes 371..455"
+   "diagnostic": "<root>/clojure/harness_test/skips.cljc:3:1: Unresolved Runtime name host-only-fn (clojure.harness-test.skips)"
   }
  },
  "tests": {},
