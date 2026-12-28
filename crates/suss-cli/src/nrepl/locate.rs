@@ -1,7 +1,7 @@
 //! Definitions and completions as editors request them: relative to a
 //! namespace, through its aliases, and across generated WIT bindings.
 use super::{Basis, Value, json};
-use crate::repl_sources::{definitions, lookup, requires};
+use crate::repl_sources::{core, definitions, lookup, requires};
 use std::{collections::BTreeMap, fs, path::Path};
 
 /// `alias/name`, a referred name or a local name as `namespace/name`.
@@ -13,7 +13,13 @@ pub(super) fn qualify(basis: &Basis, ns: &str, symbol: &str) -> String {
             format!("{target}/{name}")
         }
         _ => {
-            let target = referred.get(symbol).map_or(ns, String::as_str);
+            let own =
+                || definitions(basis, ns).is_ok_and(|all| all.iter().any(|d| d.name == symbol));
+            let target = match referred.get(symbol) {
+                Some(target) => target,
+                None if core().iter().any(|d| d.name == symbol) && !own() => "suss.core",
+                None => ns,
+            };
             format!("{target}/{symbol}")
         }
     }
@@ -67,8 +73,14 @@ pub(super) fn info(basis: &Basis, qualified: &str) -> Result<Value, String> {
     let missing = match definitions(basis, ns) {
         Ok(found) => match found.into_iter().find(|d| d.name == name) {
             Some(d) => {
-                let mut info = json!({"ns":ns,"name":name,"file":file_url(&d.path.to_string_lossy()),"line":d.line,
-                    "column":d.column,"doc":d.doc.unwrap_or_default(),"suss/revision":d.revision});
+                let mut info = json!({"ns":ns,"name":name,
+                    "doc":d.doc.unwrap_or_default(),"suss/revision":d.revision});
+                // Bundled sources have no file for an editor to open.
+                if info["suss/revision"] != "bundled" {
+                    info["file"] = json!(file_url(&d.path.to_string_lossy()));
+                    info["line"] = json!(d.line);
+                    info["column"] = json!(d.column);
+                }
                 if !d.arguments.is_empty() {
                     info["arglists-str"] = json!(d.arguments.join("\n"));
                 }
@@ -137,6 +149,12 @@ pub(super) fn completions(basis: &Basis, ns: &str, prefix: &str) -> Result<Vec<V
         }
     }
     if written.is_empty() {
+        for d in core()
+            .iter()
+            .filter(|d| !prefix.is_empty() && d.name.starts_with(prefix))
+        {
+            variable(d.name.clone(), "suss.core");
+        }
         for (name, owner) in &referred {
             if name.starts_with(prefix) {
                 variable(name.clone(), owner);

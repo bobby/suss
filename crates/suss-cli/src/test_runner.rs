@@ -241,8 +241,7 @@ fn report((cases, output): &Suite, junit: Option<&Path>) -> Result<i32, String> 
         print!("{output}");
         xml.push_str(&format!("<system-out>{}</system-out>\n", escape(output)));
     }
-    // `(fixtures)` and `(namespace)` rows report problems outside tests.
-    let tests = cases.iter().filter(|(id, _, _)| !id.contains("/(")).count();
+    let tests = count(cases);
     println!(
         "Ran {tests} tests containing {} assertions.\n{failures} failures, {errors} errors.",
         passed + failures + errors
@@ -260,6 +259,12 @@ fn report((cases, output): &Suite, junit: Option<&Path>) -> Result<i32, String> 
     } else {
         0
     })
+}
+
+/// Tests that ran. `(fixtures)` and `(namespace)` rows report problems outside
+/// tests.
+pub fn count(cases: &[Case]) -> usize {
+    cases.iter().filter(|(id, _, _)| !id.contains("/(")).count()
 }
 
 fn execute(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Result<Suite, String> {

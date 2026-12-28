@@ -66,7 +66,13 @@ impl SessionHost<'_> {
                 }
             })
             .collect();
-        self.load_namespace_with_provided(namespace, provided, true, expander)
+        let Some(expander) = expander else {
+            return self.load_namespace_with_provided(namespace, provided, true, None);
+        };
+        expander.refresh_macros(dependencies);
+        let result = self.load_namespace_with_provided(namespace, provided, true, Some(&mut *expander));
+        expander.refresh_macros(false);
+        result
     }
     pub(super) fn load_namespace_with_provided(
         &mut self,

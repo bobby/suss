@@ -341,6 +341,16 @@ mod tests {
         assert_eq!(seen["other"]["status"][0], "eval-error");
         send(json!({"op":"eval","session":a,"code":"(+ saved 2)"}));
         assert_eq!(read()["value"], "42");
+        send(json!({"op":"eval","session":a,"code":"(clojure.repl/doc demo/answer)"}));
+        let doc = read();
+        assert!(doc["out"].as_str().unwrap().contains("The result"), "{doc}");
+        assert_eq!(doc["value"], "nil");
+        send(json!({"op":"info","session":a,"ns":"user","sym":"map"}));
+        let info = read();
+        assert_eq!(info["ns"], "suss.core");
+        assert!(info["doc"].as_str().unwrap().contains("lazy sequence") && info["file"].is_null());
+        send(json!({"op":"eval","session":a,"code":"(require 'demo :reload)"}));
+        assert_eq!(read()["value"], "nil");
         send(
             json!({"op":"load-file","session":b,"file":"(ns demo) (defn answer [] 42)","file-path":"src/demo.cljc"}),
         );
