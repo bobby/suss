@@ -21,20 +21,37 @@ impl Watch {
             .unwrap();
         let (tx, rx) = mpsc::channel();
         let errors = BufReader::new(child.stderr.take().unwrap());
-        std::thread::spawn(move || errors.lines().map_while(Result::ok).try_for_each(|l| tx.send(l)));
+        std::thread::spawn(move || {
+            errors
+                .lines()
+                .map_while(Result::ok)
+                .try_for_each(|l| tx.send(l))
+        });
         Self(child, rx)
     }
     /// The steps of one rebuild, up to its publication or failure.
     fn rebuild(&self) -> String {
         let mut steps = Vec::new();
         loop {
-            let line = self.1.recv_timeout(Duration::from_secs(300)).expect("a rebuild");
+            let line = self
+                .1
+                .recv_timeout(Duration::from_secs(300))
+                .expect("a rebuild");
             let done = line.starts_with("Published") || line.starts_with("Build failed");
             steps.push(line);
             if done {
                 return steps.join("\n");
             }
         }
+    }
+    /// A repaired dependency links the unchanged application again, without
+    /// publishing the same output.
+    fn reused(&self) {
+        let line = self
+            .1
+            .recv_timeout(Duration::from_secs(300))
+            .expect("a rebuild");
+        assert!(line.contains("Reused app"), "{line}");
     }
     /// Several polls pass without another build.
     fn idle(&self) {
@@ -83,7 +100,8 @@ fn watch_rebuilds_only_affected_steps_and_keeps_the_last_output() {
                        :exports {{"run" other/run}}}}}}}}"#
         )
     };
-    let plain = "(ns app (:require [host :as h])) (defn run [] (h/next)) (defn twice [] (* 2 (h/next)))";
+    let plain =
+        "(ns app (:require [host :as h])) (defn run [] (h/next)) (defn twice [] (* 2 (h/next)))";
     let helped = "(ns app (:require [host :as h] [helper])) (defn run [] (helper/add (h/next))) (defn twice [] (* 2 (h/next)))";
     write("deps.edn", &manifest("run"));
     write("src/app.cljc", plain);
@@ -105,7 +123,10 @@ fn watch_rebuilds_only_affected_steps_and_keeps_the_last_output() {
 
     let watch = Watch::start(root);
     let steps = watch.rebuild();
-    assert!(steps.contains("Compiled app") && steps.contains("Linked app"), "{steps}");
+    assert!(
+        steps.contains("Compiled app") && steps.contains("Linked app"),
+        "{steps}"
+    );
     assert_eq!(run(), "20");
 
     // Its own output, another build's source and unrelated files do nothing.
@@ -116,7 +137,10 @@ fn watch_rebuilds_only_affected_steps_and_keeps_the_last_output() {
     // A provider edit links again without compiling.
     fs::write(root.join("next.wasm"), provider(30)).unwrap();
     let steps = watch.rebuild();
-    assert!(steps.contains("Reused app") && steps.contains("Linked app"), "{steps}");
+    assert!(
+        steps.contains("Reused app") && steps.contains("Linked app"),
+        "{steps}"
+    );
     assert_eq!(run(), "30");
 
     // A failed link and a removed provider keep the working output.
@@ -126,7 +150,10 @@ fn watch_rebuilds_only_affected_steps_and_keeps_the_last_output() {
             None => fs::remove_file(root.join("next.wasm")).unwrap(),
         }
         let steps = watch.rebuild();
-        assert!(steps.contains("Build failed") && !steps.contains("Compiled"), "{steps}");
+        assert!(
+            steps.contains("Build failed") && !steps.contains("Compiled"),
+            "{steps}"
+        );
         assert_eq!(run(), "30");
     }
     fs::write(root.join("next.wasm"), provider(40)).unwrap();
@@ -137,15 +164,24 @@ fn watch_rebuilds_only_affected_steps_and_keeps_the_last_output() {
     // The first reference to a helper fails until its source exists.
     write("src/app.cljc", helped);
     let steps = watch.rebuild();
-    assert!(steps.contains("Build failed") && steps.contains("helper"), "{steps}");
+    assert!(
+        steps.contains("Build failed") && steps.contains("helper"),
+        "{steps}"
+    );
     assert_eq!(run(), "40");
     write("src/helper.cljc", "(ns helper) (defn add [x] (+ x 1))");
     let steps = watch.rebuild();
     assert!(steps.contains("Compiled app"), "{steps}");
     assert_eq!(run(), "41");
-    write("src/helper.cljc", "(ns helper)\n(defn add [x]\n  (missing x))");
+    write(
+        "src/helper.cljc",
+        "(ns helper)\n(defn add [x]\n  (missing x))",
+    );
     let steps = watch.rebuild();
-    assert!(steps.contains("helper.cljc:2:1: ") && steps.contains("missing"), "{steps}");
+    assert!(
+        steps.contains("helper.cljc:2:1: ") && steps.contains("missing"),
+        "{steps}"
+    );
     assert_eq!(run(), "41");
 
     // Without the last reference the helper no longer affects the build.
@@ -165,4 +201,121 @@ fn watch_rebuilds_only_affected_steps_and_keeps_the_last_output() {
     assert!(watch.rebuild().contains("Build failed"));
     assert_eq!(run(), "80");
     assert_eq!(fs::read(root.join("out/other.wasm")).unwrap(), other);
+}
+
+#[test]
+fn watch_recovers_when_a_local_library_is_repaired() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let write = |path: &str, text: &str| fs::write(root.join(path), text).unwrap();
+    for path in ["src", "outer", "inner/src"] {
+        fs::create_dir_all(root.join(path)).unwrap();
+    }
+    write(
+        "app.wit",
+        "package demo:app; world app { export run: func() -> u32; }",
+    );
+    write(
+        "deps.edn",
+        r#"{:deps {demo/outer {:local/root "outer"}}
+ :suss/builds {:app {:wit "app.wit" :namespace app :output "app.wasm" :exports {"run" app/run}}}}"#,
+    );
+    write(
+        "src/app.cljc",
+        "(ns app (:require [inner])) (defn run [] inner/value)",
+    );
+    let outer = r#"{:deps {demo/inner {:local/root "../inner"}}}"#;
+    write("outer/deps.edn", outer);
+    write("inner/deps.edn", "{}");
+    write("inner/src/inner.cljc", "(ns inner) (def value 7)");
+
+    let watch = Watch::start(root);
+    assert!(watch.rebuild().contains("Published"));
+    // A dependency of a dependency is unreadable, then missing.
+    write("inner/deps.edn", "{:paths [");
+    assert!(watch.rebuild().contains("Build failed"));
+    write("inner/deps.edn", "{}");
+    watch.reused();
+    fs::rename(root.join("inner"), root.join("away")).unwrap();
+    assert!(watch.rebuild().contains("Build failed"));
+    fs::rename(root.join("away"), root.join("inner")).unwrap();
+    watch.reused();
+    write("outer/deps.edn", "[]");
+    assert!(watch.rebuild().contains("Build failed"));
+    write("outer/deps.edn", outer);
+    watch.reused();
+    write("inner/src/inner.cljc", "(ns inner) (def value 8)");
+    assert!(watch.rebuild().contains("Compiled app"));
+}
+
+#[cfg(unix)]
+#[test]
+fn watch_and_its_repl_survive_an_interrupt() {
+    use std::{io::Write, os::unix::process::CommandExt};
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(
+        root.join("app.wit"),
+        "package demo:app; world app { export run: func() -> u32; }",
+    )
+    .unwrap();
+    fs::write(
+        root.join("deps.edn"),
+        r#"{:suss/builds {:app {:wit "app.wit" :namespace app :output "app.wasm" :exports {"run" app/run}}}}"#,
+    )
+    .unwrap();
+    let source = |n: u32| {
+        fs::write(
+            root.join("src/app.cljc"),
+            format!("(ns app) (defn run [] {n})"),
+        )
+        .unwrap()
+    };
+    source(1);
+    let mut child = Command::new(env!("CARGO_BIN_EXE_suss"))
+        .current_dir(root)
+        .args(["-Srepro", "watch", "--build", "app", "--repl"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        // As in a terminal, an interrupt reaches the watcher and its REPL.
+        .process_group(0)
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    let (tx, rx) = mpsc::channel();
+    let errors = tx.clone();
+    let stdout = BufReader::new(child.stdout.take().unwrap());
+    let stderr = BufReader::new(child.stderr.take().unwrap());
+    std::thread::spawn(move || {
+        stdout
+            .lines()
+            .map_while(Result::ok)
+            .try_for_each(|l| tx.send(l))
+    });
+    std::thread::spawn(move || {
+        stderr
+            .lines()
+            .map_while(Result::ok)
+            .try_for_each(|l| errors.send(l))
+    });
+    let wait = |text: &str| loop {
+        let line = rx.recv_timeout(Duration::from_secs(300)).expect(text);
+        if line.contains(text) {
+            break;
+        }
+    };
+    writeln!(input, "[:sum (+ 1 2)]").unwrap();
+    wait("[:sum 3]");
+    writeln!(input, "(do (println :spinning) (loop [] (recur)))").unwrap();
+    wait(":spinning");
+    unsafe { nix::libc::kill(-(child.id() as i32), nix::libc::SIGINT) };
+    wait("Interrupted");
+    writeln!(input, "[:sum (+ 2 2)]").unwrap();
+    wait("[:sum 4]");
+    source(2);
+    wait("Published");
+    drop(input);
+    assert!(child.wait().unwrap().success());
 }

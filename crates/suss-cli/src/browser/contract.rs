@@ -170,7 +170,7 @@ pub(super) fn decode(bytes: &[u8], files: &mut Files) -> Result<Value, String> {
             WorldItem::Type { .. } => (),
         }
     }
-    ts.push_str("}\nexport interface Root {\n  _util: { stop(): void };\n");
+    ts.push_str("}\nexport interface Root {\n  _util: { stop(): void; message(error: unknown): string };\n");
     let mut exports = json!({});
     for (key, item) in &world.exports {
         let name = resolve.name_world_key(key);

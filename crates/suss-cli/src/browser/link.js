@@ -6,7 +6,29 @@ export async function instantiate(compile, imports) {
   const instances = [], functions = [], memories = [], interfaces = [], components = [];
   const tasks = taskHost(imports[Symbol.for("suss.browser.dispose")]);
   const root = Object.create(null);
-  root._util = { stop: tasks.stop };
+  root._util = { stop: tasks.stop, message };
+
+  // Read an uncaught Suss exception with the runtime that created it. Exports
+  // still throw the WebAssembly.Exception itself.
+  function message(error) {
+    try {
+      const tag = "language-exception";
+      const runtime = instances.find(exports => exports[tag] instanceof WebAssembly.Tag);
+      if (!(error instanceof WebAssembly.Exception) || !error.is(runtime[tag])) return String(error);
+      const value = error.getArg(runtime[tag], 0);
+      let text;
+      if (runtime["language-error-is"](value)) {
+        const name = "message", key = runtime["string-new"](name.length);
+        for (let i = 0; i < name.length; i++) runtime["string-set-unit"](key, i, name.charCodeAt(i));
+        text = runtime["named-property-get"](value, key);
+      } else text = runtime["coerce-string"](value);
+      let result = "";
+      for (let i = 0; i < runtime["string-length"](text); i++) {
+        result += String.fromCharCode(runtime["string-unit"](text, i));
+      }
+      return result;
+    } catch { return String(error); } // An optimized runtime can lack these exports.
+  }
 
   function host(object, spec, name) {
     if (!Object.hasOwn(object, spec.key) || typeof object[spec.key] !== "function") {
@@ -82,6 +104,9 @@ export async function instantiate(compile, imports) {
     // A synchronous initializer may have acquired host resources before
     // failure. The caller cannot stop an instance it never received.
     tasks.stop(error);
+    if (error instanceof WebAssembly.Exception) {
+      throw new Error("Suss initialization failed: " + message(error), { cause: error });
+    }
     throw error;
   }
   return root;

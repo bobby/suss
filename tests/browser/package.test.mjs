@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -551,11 +552,11 @@ test("dev reloads edited exports, preserving the previous instance on errors", {
   await writeFile(join(dir,"deps.edn"), `{:paths ["src"]
     :suss/builds {:web {:target :browser :namespace demo :wit "api.wit"
                         :exports {"tick" demo/tick} :output "dist"}}}`);
-  const child = spawn(cli, ["-Srepro", "dev", "--build", "web", "--compile-fuel", "1000000000"],
-    {cwd:dir, stdio:["ignore","pipe","pipe"]});
-  t.after(()=>child.kill());
-  child.stderr.on("data", chunk=>t.diagnostic(chunk.toString()));
-  const url = await new Promise((resolve,reject)=>{
+  let child;
+  const serve = port => new Promise((resolve,reject)=>{
+    child = spawn(cli, ["-Srepro", "dev", "--build", "web", "--compile-fuel", "1000000000", "--port", port],
+      {cwd:dir, stdio:["ignore","pipe","pipe"]});
+    child.stderr.on("data", chunk=>t.diagnostic(chunk.toString()));
     child.once("error",reject);
     child.once("exit",code=>reject(Error("dev exited "+code)));
     let out = "";
@@ -565,6 +566,8 @@ test("dev reloads edited exports, preserving the previous instance on errors", {
       if(match)resolve(match[0]);
     });
   });
+  t.after(()=>child.kill());
+  const url = await serve("0");
   let generation = 1, initial = 0;
   await browsers(t, url, async page=>{
     const loaded = () => page.waitForFunction(n=>document.querySelector("#state").textContent.startsWith("Build "+n+" ·"), generation, {timeout:480000});
@@ -610,6 +613,36 @@ test("dev reloads edited exports, preserving the previous instance on errors", {
     }
     assert.equal(await page.evaluate(()=>{document.body.click();return clicks}),1);
     assert.equal(await page.evaluate(()=>hooks.length),6);
+    assert.equal(await page.evaluate(()=>sussCall("tick",1)),initial+1);
+    // A Suss exception shows its own message at the export's declaration.
+    await writeFile(file,`(ns demo)\n\n(defn tick [x] (throw (ex-info "seven is λ bad" {:x x})))`);
+    generation++;
+    await loaded();
+    await assert.rejects(page.evaluate(()=>sussCall("tick",7)));
+    assert.match(await page.textContent("#error"),/demo\.cljc:3 · seven is λ bad\nThe instance stopped/);
+    // A failing initializer is reported and runs once, not on every poll.
+    await page.evaluate(()=>{
+      window.created=0;
+      const Instance=WebAssembly.Instance;
+      WebAssembly.Instance=class extends Instance{constructor(...args){super(...args);created++}};
+    });
+    await writeFile(file,`(ns demo)\n(throw (ex-info "init failed" {}))\n(defn tick [x] x)`);
+    generation++;
+    await page.waitForFunction(()=>document.querySelector("#error").textContent.includes("init failed"),null,{timeout:480000});
+    const created=await page.evaluate(()=>window.created);
+    await page.waitForTimeout(2500);
+    assert.equal(await page.evaluate(()=>window.created),created);
+    // Another server process counts from one again. An open page follows it.
+    child.removeAllListeners("exit");
+    child.kill();
+    await once(child,"close");
+    initial+=10;
+    await writeFile(file,program(initial));
+    generation=1;
+    assert.equal(await serve(new URL(url).port),url);
+    await page.waitForFunction(()=>window.hooks===undefined,null,{timeout:480000});
+    await loaded();
+    assert.equal(await page.textContent("#error"),"");
     assert.equal(await page.evaluate(()=>sussCall("tick",1)),initial+1);
   });
 });

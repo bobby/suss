@@ -61,6 +61,9 @@ struct State {
 }
 
 fn local_files(basis: &Basis) {
+    for path in basis.wit_paths().unwrap_or_default() {
+        inputs::tree(&path);
+    }
     for data in [&basis.data, &basis.args] {
         for name in ["suss/components", "suss/wit", "suss/worlds", "suss/builds"] {
             let Some(Edn::Map(entries)) = data.get(&Edn::keyword(name)) else {
@@ -109,7 +112,9 @@ impl State {
                 inputs::probe(Path::new(extra));
             }
             inputs::tree(&root.join("suss.lock.edn"));
-            let basis = project::layered(root, Some(path), flags)?;
+            let basis = project::layered(root, Some(path), flags).inspect_err(|_| {
+                project::record_local_libraries(root, path, flags);
+            })?;
             local_files(&basis);
             if flags.locked {
                 basis.verify_lock()?;
@@ -193,6 +198,18 @@ impl State {
     }
 }
 
+/// Ctrl-C reaches every process of the terminal. The REPL clears its input or
+/// stops its evaluation, and the watcher carries on until the REPL exits.
+#[cfg(unix)]
+fn leave_interrupts_to_repl() -> Result<(), String> {
+    use nix::sys::signal::{SaFlags, SigAction, SigHandler, SigSet, Signal, sigaction};
+    let ignore = SigAction::new(SigHandler::SigIgn, SaFlags::empty(), SigSet::empty());
+    // SAFETY: ignoring a signal installs no handler code.
+    unsafe { sigaction(Signal::SIGINT, &ignore) }
+        .map(drop)
+        .map_err(|e| e.to_string())
+}
+
 pub fn run(flags: &GlobalFlags, request: Request) -> Result<(), String> {
     let Project::Edn(path) =
         Project::discover(Path::new("."), flags.config.as_deref().map(Path::new))?
@@ -229,6 +246,15 @@ pub fn run(flags: &GlobalFlags, request: Request) -> Result<(), String> {
             if let Some(extra) = &flags.extra {
                 cmd.arg("-Sdeps").arg(extra);
             }
+            if let Some(directory) = &flags.build_dir {
+                cmd.arg("--build-dir").arg(directory);
+            }
+            if flags.no_cache {
+                cmd.arg("--no-cache");
+            }
+            if let Some(fuel) = flags.expansion_fuel {
+                cmd.arg("--expansion-fuel").arg(fuel.to_string());
+            }
             for alias in &flags.aliases {
                 cmd.arg(format!("-A:{alias}"));
             }
@@ -237,6 +263,8 @@ pub fn run(flags: &GlobalFlags, request: Request) -> Result<(), String> {
                 cmd.arg("--build").arg(&request.build);
             }
             child = Some(cmd.spawn().map_err(|e| e.to_string())?);
+            #[cfg(unix)]
+            leave_interrupts_to_repl()?;
         }
         loop {
             poll();

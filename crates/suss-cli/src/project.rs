@@ -92,6 +92,67 @@ pub(super) fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags)
     Ok(basis)
 }
 
+/// Record what a failed resolution depended on: the manifests and source roots
+/// of local libraries, however deep, so that repairing one starts a build.
+pub(super) fn record_local_libraries(root: &Path, manifest: &Path, flags: &GlobalFlags) {
+    fn collect(value: &Value, base: &Path, found: &mut Vec<PathBuf>) {
+        match value {
+            Value::Map(entries) => {
+                if let Some(Value::String(path)) = entries.get(&Value::keyword("local/root")) {
+                    found.push(base.join(path));
+                }
+                entries.values().for_each(|v| collect(v, base, found));
+            }
+            Value::Vector(items) => items.iter().for_each(|v| collect(v, base, found)),
+            _ => (),
+        }
+    }
+    let mut layers = user_paths(flags);
+    layers.push(manifest.into());
+    let mut sources: Vec<_> = layers
+        .iter()
+        .filter_map(|path| std::fs::read_to_string(path).ok())
+        .collect();
+    if let Some(extra) = &flags.extra {
+        sources.push(match extra.trim_start().starts_with('{') {
+            true => extra.clone(),
+            false => std::fs::read_to_string(extra).unwrap_or_default(),
+        });
+    }
+    let mut pending: Vec<_> = sources.into_iter().map(|s| (root.to_owned(), s)).collect();
+    let mut visited = std::collections::BTreeSet::new();
+    while let Some((base, source)) = pending.pop() {
+        let Ok(data) = suss_deps::parse(&source) else {
+            continue;
+        };
+        if let Some(Value::Vector(paths)) = data.get(&Value::keyword("paths")) {
+            for path in paths {
+                if let Value::String(path) = path {
+                    inputs::probe(&base.join(path));
+                }
+            }
+        }
+        let mut found = Vec::new();
+        data.values().for_each(|value| collect(value, &base, &mut found));
+        for library in found {
+            if !visited.insert(library.clone()) {
+                continue;
+            }
+            inputs::probe(&library);
+            if library.is_file() {
+                inputs::tree(&library);
+                continue;
+            }
+            for name in ["deps.edn", "pom.xml"] {
+                inputs::tree(&library.join(name));
+            }
+            if let Ok(source) = std::fs::read_to_string(library.join("deps.edn")) {
+                pending.push((library, source));
+            }
+        }
+    }
+}
+
 fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
     let mut args = vec![];
     if let Some(opts) = basis.args.get(&Value::keyword("main-opts")) {

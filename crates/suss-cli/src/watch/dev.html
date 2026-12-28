@@ -15,7 +15,7 @@ form{display:flex} input{flex:1;min-width:0} button{background:#164b45;color:whi
 <script type="module">
 const state=document.querySelector("#state"), error=document.querySelector("#error");
 const results=document.querySelector("#results"), input=document.querySelector("input");
-let active, leaving=false, buildError, runtimeError;
+let active, leaving=false, buildError, runtimeError, server, attempted;
 function report() { error.textContent=buildError || runtimeError || ""; }
 function stop(){
   if(!active)return;
@@ -27,9 +27,12 @@ addEventListener("pagehide",()=>{leaving=true;stop()},{once:true});
 addEventListener("pageshow",event=>{if(event.persisted) location.reload()});
 async function refresh(){
   try{
-    const {generation,error}=await (await fetch("/status")).json();
+    const {run,generation,error}=await (await fetch("/status")).json();
+    // Another server process counts its builds from one again.
+    if(server!==undefined && server!==run){location.reload();return}
+    server=run;
     buildError=error;
-    if(generation && generation!==active?.generation && !leaving){
+    if(generation && generation!==attempted && !leaving){
       const root="/"+generation+"/";
       const [loader,api,locations,abi]=await Promise.all([
         import(root+"index.js"),import(root+"calls.js"),
@@ -37,7 +40,11 @@ async function refresh(){
         fetch(root+"bindings.d.ts").then(r=>r.text())
       ]);
       if(active && active.abi!==abi){location.reload();return}
-      const app=await loader.initialize();
+      // Do not run a failing initializer again until the next build.
+      attempted=generation;
+      let app;
+      try{app=await loader.initialize()}
+      catch(e){runtimeError="Build "+generation+" · "+e.message;report();setTimeout(refresh,750);return}
       if(leaving){app._util.stop();return}
       stop();
       const calls=api.wrap(app);
@@ -63,7 +70,10 @@ window.sussCall=async(name,...args)=>{
     return result;
   }catch(e){
     if(current===active){
-      runtimeError=(current?.locations[name] || name)+" · "+e;
+      runtimeError=(current?.locations[name] || name)+" · "+(current?.app._util.message(e) ?? e);
+      if(e instanceof WebAssembly.Exception || e instanceof WebAssembly.RuntimeError){
+        runtimeError+="\nThe instance stopped. Reload the page or change the source to start another.";
+      }
       report();
     }
     throw e;

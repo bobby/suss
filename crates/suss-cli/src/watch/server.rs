@@ -17,6 +17,8 @@ use suss_reader::{
 
 #[derive(Default)]
 pub(super) struct Snapshot {
+    /// Tells an open page that another process now answers on this port.
+    run: String,
     generation: u64,
     error: Option<String>,
     files: Files,
@@ -45,7 +47,7 @@ impl Snapshot {
             )),
             "/status" => Some((
                 "application/json",
-                json!({"generation":self.generation,"error":self.error})
+                json!({"run":self.run,"generation":self.generation,"error":self.error})
                     .to_string()
                     .into_bytes(),
             )),
@@ -68,7 +70,8 @@ fn respond(mut stream: TcpStream, site: &Site) -> std::io::Result<()> {
     let timeout = Some(Duration::from_secs(3));
     stream.set_read_timeout(timeout)?;
     stream.set_write_timeout(timeout)?;
-    let host = stream.local_addr()?.to_string();
+    let address = stream.local_addr()?;
+    let hosts = [address.to_string(), format!("localhost:{}", address.port())];
     let mut request = BufReader::new((&stream).take(8192));
     let mut line = String::new();
     request.read_line(&mut line)?;
@@ -78,12 +81,17 @@ fn respond(mut stream: TcpStream, site: &Site) -> std::io::Result<()> {
     else {
         return Ok(());
     };
-    let mut accepted = false;
+    let (mut accepted, mut named) = (false, false);
     for header in request.lines() {
         let header = header?;
         if header.is_empty() {
             if !accepted {
-                return Ok(());
+                let text = format!("Open http://{address}/ instead of this host name.\n");
+                return write!(
+                    stream,
+                    "HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
+                    text.len()
+                );
             }
             let path = path.split('?').next().unwrap();
             let asset = site.lock().unwrap().asset(path);
@@ -100,10 +108,9 @@ fn respond(mut stream: TcpStream, site: &Site) -> std::io::Result<()> {
         }
         if let Some((name, value)) = header.split_once(':') {
             if name.eq_ignore_ascii_case("host") {
-                if accepted || value.trim() != host {
-                    return Ok(());
-                }
-                accepted = true;
+                // A repeated header is ambiguous, so accept neither.
+                accepted = !named && hosts.iter().any(|host| host == value.trim());
+                named = true;
             }
         }
     }
@@ -116,7 +123,13 @@ pub(super) fn start(port: u16) -> Result<Site, String> {
         "Suss dev http://{}/",
         listener.local_addr().map_err(|e| e.to_string())?
     );
-    let site = Site::default();
+    let run = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |time| time.as_nanos());
+    let site = Site::new(Mutex::new(Snapshot {
+        run: format!("{:x}-{run:x}", std::process::id()),
+        ..Default::default()
+    }));
     for _ in 0..4 {
         let listener = listener.try_clone().map_err(|e| e.to_string())?;
         let site = site.clone();
