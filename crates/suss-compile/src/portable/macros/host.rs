@@ -63,6 +63,8 @@ struct MacroCatalog {
     declaration_sources: BTreeMap<(String, String), String>,
     loaded_sources: BTreeMap<String, String>,
     incomplete_sources: BTreeSet<String>,
+    // Namespaces already read again by the current dependency reload.
+    refreshed: Option<BTreeSet<String>>,
     artifact_cache: Arc<Mutex<crate::portable::artifact_cache::ArtifactCache>>,
     namespace_objects: BTreeMap<String, SessionValue>,
     macro_namespace: Option<String>,
@@ -667,7 +669,14 @@ impl MacroHost<'_> {
         }
         let mut snapshot = self.session.compilation_snapshot();
         match policy {
-            crate::portable::MacroReload::Once => {}
+            crate::portable::MacroReload::Once => {
+                if let Some(done) = &catalog(&self.catalog).refreshed {
+                    snapshot.provided.retain(|identity| {
+                        let name = identity.namespace();
+                        done.contains(name) || crate::portable::stdlib::bundled(name).first().is_some()
+                    });
+                }
+            }
             crate::portable::MacroReload::Reload => {
                 snapshot.provided.remove(
                     &modules::ModuleIdentity::new(Phase::Macro, namespace)
@@ -702,6 +711,9 @@ impl MacroHost<'_> {
                 .iter()
                 .map(|unit| unit.identity.namespace().to_owned()),
         );
+        if let Some(done) = &mut catalog(&self.catalog).refreshed {
+            done.extend(graph.iter().map(|unit| unit.identity.namespace().to_owned()));
+        }
         self.session.invalidate_source_modules(
             &graph
                 .iter()
@@ -709,8 +721,10 @@ impl MacroHost<'_> {
                 .collect::<Vec<_>>(),
         );
         let caller = self.session.current_namespace().to_owned();
+        let mut reading = None;
         let result = (|| {
             for unit in graph {
+                reading = Some((unit.identity.namespace().to_owned(), unit.path.clone()));
                 self.session.charge_host_work(unit.source.len() as u64)?;
                 let source_identity = crate::portable::bootstrap::sha256(
                     format!("{:?}:{:?}:{}", unit.path, unit.dependencies, unit.source).as_bytes(),
@@ -794,7 +808,21 @@ impl MacroHost<'_> {
                 .collect())
         })();
         self.session.enter_namespace(&caller)?;
-        result
+        // Name the macro source. Its spans do not refer to the importing input.
+        // Exhausted budgets keep the form that the frontends recognize.
+        result.map_err(|error| match (error, reading) {
+            (SessionError::Compile(diagnostic), Some((namespace, path)))
+                if !["fuel", "budget", "Interrupted"].iter().any(|word| diagnostic.message.contains(word)) =>
+            {
+                SessionError::Module(modules::ModuleDiagnostic {
+                    namespace,
+                    source_path: Some(path),
+                    span: diagnostic.span,
+                    message: diagnostic.message,
+                })
+            }
+            (error, _) => error,
+        })
     }
     fn preserve_runtime_root_before_staging(&mut self, global: &crate::portable::resolve::Global)
         -> Result<(), SessionError> {
@@ -912,34 +940,6 @@ impl MacroHost<'_> {
             .map_err(|e| Diagnostic { span: span.clone(), message: e.to_string() })?;
         self.session.settle_nested_fuel(allowance, spent).map_err(|e| Diagnostic { span: span.clone(), message: e.to_string() })?;
         result.map_err(|error| {
-            let message = error.to_string();
-            self.invocation_error = Some(error);
-            Diagnostic { span, message }
-        })
-    }
-    fn load_fallback_macro_namespace(&mut self, namespace: &str,
-        policy: crate::portable::MacroReload, span: std::ops::Range<usize>,
-    ) -> Result<Vec<String>, Diagnostic> {
-        let service = self.fallback.clone().expect("native fallback service");
-        let result = (|| {
-            let before = self.session.compilation_snapshot().environment;
-            let context = self.session.evaluation_math_context()?;
-            let allowance = self.session.operation_fuel_remaining()?;
-            let interrupt = self.session.host_work_interrupt();
-            let owner = self.session.native_owner();
-            let phase = self.session.phase();
-            let loaded = crate::portable_session::suspended::scope(&mut self.session, ||
-                service.load_source_namespace_for_caller(allowance, context, interrupt,
-                    namespace, policy, owner, phase));
-            // Preserve completed dependency publications even when a later
-            // source form fails. Analysis must retain those live cell owners.
-            let after = self.session.compilation_snapshot().environment;
-            self.native_effects.push((before, after));
-            let (result, spent) = loaded?;
-            self.session.settle_nested_fuel(allowance, spent)?;
-            result
-        })();
-        result.map_err(|error: SessionError| {
             let message = error.to_string();
             self.invocation_error = Some(error);
             Diagnostic { span, message }

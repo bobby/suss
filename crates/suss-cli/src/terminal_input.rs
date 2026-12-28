@@ -27,6 +27,7 @@ pub struct TerminalInput<'fd, W: Write> {
     cursor: usize,
     bytes: Vec<u8>,
     escape: Vec<u8>,
+    history_file: Option<std::fs::File>,
     history: Vec<String>,
     history_index: Option<usize>,
     saved_line: String,
@@ -85,12 +86,33 @@ impl<'fd, W: Write> TerminalInput<'fd, W> {
             cursor: 0,
             bytes: Vec::new(),
             escape: Vec::new(),
+            history_file: None,
             history: Vec::new(),
             history_index: None,
             saved_line: String::new(),
             events: VecDeque::new(),
             eof: false,
         })
+    }
+    /// Persistence is explicit because submitted forms can contain secrets.
+    pub fn enable_history(&mut self) -> io::Result<()> {
+        use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+        use std::io::{Read, Seek, SeekFrom};
+        let Some(path) = std::env::var_os("SUSS_REPL_HISTORY").filter(|p| !p.is_empty()) else { return Ok(()) };
+        let mut file = std::fs::OpenOptions::new().read(true).append(true).create(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK).mode(0o600).open(path)?;
+        let meta = file.metadata()?;
+        if !meta.is_file() || meta.mode() & 0o077 != 0 || meta.nlink() != 1 || meta.uid() != unsafe { libc::geteuid() } {
+            return Err(io::Error::other("history requires a private regular file owned by you"));
+        }
+        let offset = meta.len().saturating_sub(1_048_576);
+        file.seek(SeekFrom::Start(offset))?;
+        let mut bytes = Vec::new();
+        (&mut file).take(1_048_576).read_to_end(&mut bytes)?;
+        self.history = String::from_utf8_lossy(&bytes).lines().skip(usize::from(offset != 0))
+            .filter(|s| !s.is_empty() && !s.chars().any(char::is_control)).map(str::to_owned).collect();
+        self.history_file = Some(file);
+        Ok(())
     }
     pub fn set_prompt(&mut self, prompt: &str) -> io::Result<()> {
         self.prompt = prompt.into();
@@ -319,6 +341,11 @@ impl<'fd, W: Write> TerminalInput<'fd, W> {
                 write!(self.output, "\r\x1b[2K{}{}\n", self.prompt, self.line)?;
                 self.output.flush()?;
                 if !self.line.is_empty() && self.history.last() != Some(&self.line) {
+                    if let Some(file) = self.history_file.as_mut() {
+                        if !self.line.starts_with(' ') && !self.line.chars().any(char::is_control) {
+                            file.write_all(format!("{}\n", self.line).as_bytes())?;
+                        }
+                    }
                     self.history.push(self.line.clone());
                 }
                 self.events

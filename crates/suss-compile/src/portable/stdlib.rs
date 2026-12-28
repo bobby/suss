@@ -25,6 +25,30 @@ pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]>
     }
 }
 
+/// Bundled libraries meant to be required, for searches across them.
+pub const LIBRARIES: &[&str] = &[
+    "clojure.core.reducers", "clojure.data", "clojure.edn", "clojure.math",
+    "clojure.pprint", "clojure.set", "clojure.string", "clojure.template",
+    "clojure.test", "clojure.walk", "clojure.zip", "suss.async", "suss.core.async",
+    "suss.edn", "suss.io.utf8", "suss.io.wasi", "suss.result", "suss.wit",
+];
+
+/// Sources that ship with Suss for a namespace: the display path and text of
+/// its functions, then of its macros if those are separate.
+pub fn bundled(namespace: &str) -> Vec<(&'static str, &'static str)> {
+    let namespace = super::resolve::canonical(namespace);
+    if namespace == "suss.core" {
+        return vec![("<suss-stdlib>/suss/core.sus", super::bootstrap::SOURCE)];
+    }
+    let environment = super::resolve::Environment::default();
+    let mut found: Vec<_> = [Phase::Runtime, Phase::Macro]
+        .into_iter()
+        .filter_map(|phase| source(namespace, phase, &environment))
+        .collect();
+    found.dedup();
+    found
+}
+
 pub(super) fn source(
     namespace: &str,
     phase: Phase,

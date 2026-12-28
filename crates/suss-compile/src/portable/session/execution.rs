@@ -104,6 +104,30 @@ impl SessionHost<'_> {
             .declare_macro_exports(self.phase, namespace, names)
             .map_err(SessionError::Compile)
     }
+    /// Add trailing lookup roots without replacing existing compiled modules.
+    pub fn append_source_paths(&mut self, paths: &[PathBuf]) {
+        self.options.source_paths.extend_from_slice(paths);
+    }
+    pub(crate) fn take_reload(
+        &self, forms: &mut [suss_reader::forms::Form],
+    ) -> Result<Option<(Vec<String>, bool)>, SessionError> {
+        portable::source::take_reload(forms, &registry_lock(&self.compiler).environment, self.phase)
+            .map_err(SessionError::Compile)
+    }
+    /// The namespace and name that `symbol` denotes in the current namespace.
+    pub fn qualify(&self, symbol: &suss_reader::Symbol) -> Option<(String, String)> {
+        let compiler = registry_lock(&self.compiler);
+        let environment = &compiler.environment;
+        environment.resolve_source_macro(self.phase, symbol).or_else(|| {
+            let binding = environment.resolve(self.phase, symbol, 0..0).ok()?;
+            let global = binding.global();
+            Some((global.namespace().to_owned(), global.name().to_owned()))
+        }).or_else(|| {
+            let namespace = symbol.namespace.as_deref()?;
+            let target = environment.aliased_namespace(self.phase, namespace).unwrap_or(namespace);
+            Some((target.to_owned(), symbol.name.clone()))
+        })
+    }
     pub(crate) fn set_source_paths(&mut self, paths: &[PathBuf]) {
         self.options.source_paths = paths.to_vec();
     }

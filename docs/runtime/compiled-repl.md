@@ -103,3 +103,67 @@ Differences from Clojure remain:
 
 The [display tests](../../crates/suss-cli/tests/repl_value_display.rs) drive
 `suss repl` through piped input.
+
+## Unix project sessions
+
+Launch `suss -Srepro -A:dev repl` to use the selected basis. The commands
+below work on project and library source paths, including cached Git
+checkouts. They read top-level definitions without evaluating the file.
+Use qualified names. The commands do not inspect dynamically created vars.
+
+```clojure
+:complete demo.
+:complete demo.math/an
+:doc demo.math/answer
+:source demo.math/answer
+:apropos swe
+(doc m/answer)
+(source m/answer)
+(apropos "swe")
+```
+
+Namespace completion lists source file candidates. Variable lookup uses
+the active reader branches. Source prints the original definition, path,
+line and revision. The parenthesized forms also accept aliases, referred
+names and a `clojure.repl` prefix, and a Var you define with the same name
+takes precedence. `(apropos "text")` takes part of a name, not a regular
+expression. They cover functions in clojure.core, bundled libraries and
+protocol methods. Core macros such as `when` are built into the compiler
+and have no source or docstring here. Definitions typed at the prompt are
+not covered. There is no `clojure.repl` namespace
+to require.
+
+After editing a library, reload it with `(require 'demo.math :reload)` or
+`:reload demo.math`. A changed macro needs its callers compiled again, so
+use `:reload-all` on the namespace that calls it. That reads every
+dependency again, including macro namespaces. Vars get new values, so an
+atom held by `def` starts over and one held by `defonce` survives. Captured
+functions keep their old code. If a source fails to compile, the previous
+code stays in use. See [namespace sessions](namespace-session.md) for
+failures during initialization.
+
+A library that does not compile is reported as `path:line:column`, including
+files in a Git checkout. An exception thrown while code runs has no source
+position. Use `source` to find the function that threw it.
+
+To add a source library for the current process, enter a single EDN map
+on one line, then require the namespace normally.
+
+```clojure
+:add-libs {demo/math {:local/root "../math"}}
+(require 'demo.math)
+```
+
+This uses the launch cache policy, including `--offline`. Only additions
+that preserve existing libraries are accepted. Their source paths follow the
+existing ones until a restart computes the ordinary order.
+Failed resolution leaves the session unchanged. The command never edits
+deps.edn or the lock. Restart after updating the manifest for version or
+order changes, provider and capability changes, or a locked session.
+A reset replaces the language state and retains the session paths.
+A new process starts with the original project basis.
+
+History stays in memory unless you set `SUSS_REPL_HISTORY` to a private
+file you own. Interactive sessions append individual lines, including
+commands, and read up to the last MiB on startup. Prefix a sensitive line
+with a space to keep it off disk. Piped input bypasses history.

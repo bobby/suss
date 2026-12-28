@@ -11,7 +11,7 @@ use std::{
 
 type Exclusions = BTreeSet<Value>;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub struct Library {
     /// Declared Git source, so a transitive selection stays traceable.

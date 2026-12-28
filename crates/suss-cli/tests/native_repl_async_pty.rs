@@ -21,6 +21,9 @@ struct PtyRepl {
 }
 impl PtyRepl {
     fn new() -> Self {
+        Self::with_history(None)
+    }
+    fn with_history(path: Option<&Path>) -> Self {
         let mut master = -1;
         let mut slave = -1;
         assert_eq!(
@@ -69,6 +72,10 @@ impl PtyRepl {
             );
         }
         let mut command = Command::new(env!("CARGO_BIN_EXE_suss"));
+        command.env_remove("SUSS_REPL_HISTORY");
+        if let Some(file) = path {
+            command.env("SUSS_REPL_HISTORY", file);
+        }
         command
             .arg("repl")
             .env("TERM", "xterm")
@@ -351,4 +358,25 @@ fn session_lifecycle_interactive_utf8_redraw_history_and_pending_sigint_cleanup_
     let text = String::from_utf8_lossy(&repl.transcript);
     assert!(!text.contains("invalid UTF-8"), "{text}");
     assert!(!text.contains("Unclosed collection"), "{text}");
+}
+
+#[test]
+fn project_repl_recalls_private_terminal_history_without_replaying_it() {
+    use std::os::unix::fs::MetadataExt;
+    let tmp = tempfile::tempdir().unwrap();
+    let file = tmp.path().join("history");
+    let mut first = PtyRepl::with_history(Some(&file));
+    first.wait_after(0, b"=> ");
+    first.query("(+ 40 2)", "42");
+    first.query(" (+ 40 3)", "43");
+    first.finish();
+    let lines = std::fs::read_to_string(&file).unwrap();
+    assert!(lines.contains("(+ 40 2)") && !lines.contains("(+ 40 3)"));
+    assert_eq!(file.metadata().unwrap().mode() & 0o077, 0);
+    let mut second = PtyRepl::with_history(Some(&file));
+    second.wait_after(0, b"=> ");
+    let start = second.transcript.len();
+    second.write(b"\x1b[A\x1b[A\r");
+    second.wait_after(start, b"42\r\n");
+    second.finish();
 }

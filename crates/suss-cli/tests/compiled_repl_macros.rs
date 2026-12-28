@@ -460,3 +460,167 @@ fn library_controls_reject_failures_missing_tests_and_unavailable_dependencies()
     );
     assert!(err.contains("No source for namespace portability.no-such-dependency") && !out.contains(":loaded"), "{err}");
 }
+
+#[cfg(unix)]
+#[test]
+fn project_repl_recovers_after_failed_addition_and_keeps_state() {
+    use std::fs;
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    fs::create_dir_all(root.join("lib/src/demo")).unwrap();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("deps.edn"), "{}").unwrap();
+    fs::write(root.join("lib/deps.edn"), "{}").unwrap();
+    fs::write(root.join("lib/src/demo/math.cljc"), r#"(ns demo.math)
+(defn answer "Portable result" [] #?(:suss 42 :clj missing))"#).unwrap();
+    let run = |source: &str, locked: bool| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_suss"));
+        cmd.current_dir(root).args(["-Srepro", "--offline"]);
+        if locked { cmd.arg("--locked"); }
+        let mut child = cmd.arg("repl").stdin(Stdio::piped()).stdout(Stdio::piped())
+            .stderr(Stdio::piped()).spawn().unwrap();
+        child.stdin.take().unwrap().write_all(source.as_bytes()).unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        (String::from_utf8(output.stdout).unwrap(), String::from_utf8(output.stderr).unwrap())
+    };
+    let (out, err) = run(r#"(def saved
+  7)
+:add-libs {demo/bad {:local/root "missing"}}
+:add-libs {demo/math {:local/root "lib"}}
+:complete demo.m
+:doc demo.math/answer
+:source demo.math/answer
+:apropos demo.math/swe
+(require 'demo.math)
+(+ saved (demo.math/answer))
+:add-libs {demo/math {:local/root "other"}}
+(demo.math/answer)
+"#,false);
+    for fragment in ["demo.math", "Portable result", "math.cljc:2", "(defn answer", "49\n", "42\n"] {
+        assert!(out.contains(fragment), "{fragment}: {out} {err}");
+    }
+    assert!(err.contains("missing") && err.contains("restart"), "{err}");
+    assert!(Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root)
+        .args(["-Srepro","deps","lock"]).status().unwrap().success());
+    let (out, err) = run(":add-libs {demo/math {:local/root \"lib\"}}\nsaved\n(+ 2 3)\n",true);
+    assert!(err.contains("locked session") && err.contains("saved"), "{err}");
+    assert!(out.ends_with("5\n"), "{out}");
+}
+
+/// Drive one REPL, checking each input's output before sending the next.
+#[cfg(unix)]
+#[test]
+fn project_repl_reloads_macros_and_explains_library_sources() {
+    use std::{fs, io::{BufRead, BufReader}};
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    for dir in ["src/app", "lib/src/lib", "extra/src/a"] {
+        fs::create_dir_all(root.join(dir)).unwrap();
+    }
+    fs::write(root.join("deps.edn"), r#"{:deps {demo/lib {:local/root "lib"}}}"#).unwrap();
+    fs::write(root.join("lib/deps.edn"), "{}").unwrap();
+    fs::write(root.join("extra/deps.edn"), "{}").unwrap();
+    fs::write(root.join("extra/src/a/extra.cljc"), r#"(ns a.extra)
+(defn hi {:doc "Attribute doc."} [] :extra)
+(defn ^{:doc "Metadata doc."} lo [] 1)
+(defmulti area "Multi doc." :shape)
+(deftype Point [x])
+(defprotocol Shape (edge [this] "Method doc."))"#).unwrap();
+    let mac = |body: &str| fs::write(root.join("lib/src/lib/mac.cljc"),
+        format!("(ns lib.mac)\n\n(defmacro add [x] {body})")).unwrap();
+    let core = |tail: &str| fs::write(root.join("lib/src/lib/core.cljc"),
+        format!(r#"(ns lib.core (:require-macros [lib.mac :refer [add]]))
+(def state (atom 0))
+(defonce kept (atom 0))
+(defn value "The current value." [] (add 10))
+{tail}"#)).unwrap();
+    mac("`(+ ~x 1)");
+    core("");
+    fs::write(root.join("src/app/main.cljc"), "(ns app.main (:require [lib.core :as l])) (defn go [] (l/value))").unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root)
+        .args(["-Srepro", "--offline", "repl"])
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut input = child.stdin.take().unwrap();
+    let mut output = BufReader::new(child.stdout.take().unwrap());
+    let mut errors = BufReader::new(child.stderr.take().unwrap());
+    let mut say = |text: &str| {
+        writeln!(input, "{text}\n:end-of-output").unwrap();
+        let mut found = String::new();
+        loop {
+            let mut line = String::new();
+            assert!(output.read_line(&mut line).unwrap() > 0, "{text}: {found}");
+            if line == ":end-of-output\n" { return found.trim_end().to_owned(); }
+            found += &line;
+        }
+    };
+    let mut error = || {
+        let mut line = String::new();
+        errors.read_line(&mut line).unwrap();
+        line
+    };
+    say("(require '[lib.core :as l] '[app.main :as main])");
+    say("(swap! l/state inc)");
+    say("(swap! l/kept inc)");
+    say("(def held l/value)");
+    // A plain reload keeps the macro. Atoms restart and defonce values survive.
+    mac("`(+ ~x 100)");
+    assert_eq!(say("(require '[lib.core :as again] :reload)"), "nil");
+    assert_eq!(say("[(again/value) @l/state @l/kept]"), "[11 0 1]");
+    // Dependencies include macros. Captured functions keep their old code.
+    assert_eq!(say("(require 'app.main :reload-all)"), "nil");
+    assert_eq!(say("[(main/go) (l/value) (held) @l/kept]"), "[110 110 11 1]");
+    mac("`(+ ~x 200)");
+    say(":reload-all lib.core");
+    assert_eq!(say("(l/value)"), "210");
+    // Failures name the library source and leave the last working code.
+    mac("(missing x)");
+    say("(require 'lib.core :reload-all)");
+    let message = error();
+    assert!(message.contains("lib/mac.cljc:3:"), "{message}");
+    assert_eq!(say("(l/value)"), "210");
+    mac("`(+ ~x 300)");
+    core("(defn bad [] (missing))");
+    say("(require 'lib.core :reload-all)");
+    let message = error();
+    assert!(message.contains("lib/core.cljc:5:1: ") && message.contains("missing"), "{message}");
+    assert_eq!(say("(l/value)"), "210");
+    core(r#"(throw (ex-info "init failed" {}))"#);
+    say("(require 'lib.core :reload-all)");
+    assert!(error().contains("init failed"));
+    core("");
+    say("(require 'lib.core :reload-all)");
+    assert_eq!(say("(l/value)"), "310");
+    let doc = say("(doc l/value)");
+    assert!(doc.contains("lib/core.cljc:4, local") && doc.contains("[]\n") && doc.contains("current value"), "{doc}");
+    assert_eq!(say("(clojure.repl/doc lib.core/value)"), doc);
+    assert!(say("(source again/value)").contains("(defn value"));
+    assert!(say(r#"(apropos "valu")"#).contains("lib.core/value"));
+    assert!(say("(doc map)").contains("lazy sequence"));
+    // A library whose name sorts first still follows the existing sources.
+    say(r#":add-libs {a/extra {:local/root "extra"}}"#);
+    say("(require 'a.extra)");
+    assert_eq!(say("[(a.extra/hi) (l/value)]"), "[:extra 310]");
+    for (name, text) in [
+        ("a.extra/hi", "Attribute doc."),
+        ("a.extra/lo", "Metadata doc."),
+        ("a.extra/area", "Multi doc."),
+        ("a.extra/edge", "[this]\nMethod doc."),
+        ("clojure.test/deftest", "macros.sus"),
+    ] {
+        let doc = say(&format!("(doc {name})"));
+        assert!(doc.contains(text), "{name}: {doc}");
+    }
+    assert!(say("(source a.extra/Point)").contains("(deftype Point [x])"));
+    assert!(say(r#"(apropos "blank?")"#).contains("clojure.string/blank?"));
+    say("(doc when)");
+    assert!(error().contains("built into the compiler"));
+    say("(defn doc [x] :mine)");
+    assert_eq!(say("(doc 1)"), ":mine");
+    say("(+ 40 2)");
+    say("(+ 40 3)");
+    assert_eq!(say("[*1 *2]"), "[:end-of-output 43]");
+    drop(say);
+    drop(input);
+    assert!(child.wait().unwrap().success());
+}
