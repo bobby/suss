@@ -1,0 +1,6 @@
+;; Original Suss closed-world specialization of scheduler-service.sus.
+;; The value-display-text hook recognizes only scheduler-created futures,
+;; stream endpoints and EOF. Without a producer or host imports, every
+;; reachable value takes the ordinary printer fallback.
+(def ^{:private true :wasm-export "value-display-text"} display-leaf
+  (fn [v] nil))

@@ -1,9 +1,12 @@
-//! Reachability of the trusted Runtime image, after lowering. Only the
+//! Reachability across ordered source units or the trusted Runtime image. Only the
 //! initializer is sliced. A reachable closure retains every method, branch,
 //! nested closure and continuation, including targets of indirect calls.
 use super::*;
+mod dispatch;
+mod trace;
 use crate::portable::hir::Nominal as N;
 use std::collections::{BTreeMap, BTreeSet};
+pub(crate) use trace::Trace;
 
 #[derive(Default)]
 pub(crate) struct Roots {
@@ -15,34 +18,52 @@ pub(crate) struct Roots {
 // Each SSA result also names the action that produced it. Source dependencies
 // go backwards. Publishing a root or installing a method adds the reverse
 // edge from the thing being initialized to its initializer.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Node(usize, ValueId);
+
 #[derive(Default)]
 struct Graph {
-    cells: BTreeMap<Global, Vec<ValueId>>,
-    slots: BTreeMap<usize, Vec<ValueId>>,
-    installs: HashMap<ValueId, Vec<ValueId>>,
-    work: Vec<ValueId>,
+    tables: dispatch::NativeTables,
+    cells: BTreeMap<Global, Vec<Node>>,
+    slots: BTreeMap<usize, Vec<Node>>,
+    installs: HashMap<Node, Vec<Node>>,
+    work: Vec<Node>,
 }
 
 impl Graph {
-    fn index(&mut self, f: &Function, defs: &[Option<&Operation>], roots: &Roots) {
+    fn index(&mut self, unit: usize, f: &Function, defs: &[Option<&Operation>], roots: &Roots) {
         use Operation::*;
+        let optional = self.tables.index(f, defs);
         for block in &f.blocks {
             match &block.terminator {
-                Terminator::Jump { arguments, .. } => self.work.extend(arguments),
-                Terminator::Branch { condition, .. } => self.work.push(*condition),
-                Terminator::Throw(v) | Terminator::Return(v) => self.work.push(*v),
+                Terminator::Jump { arguments, .. } => {
+                    self.work.extend(arguments.iter().map(|v| Node(unit, *v)))
+                }
+                Terminator::Branch { condition, .. } => self.work.push(Node(unit, *condition)),
+                Terminator::Throw(v) | Terminator::Return(v) => self.work.push(Node(unit, *v)),
             }
         }
         for inst in f.blocks.iter().flat_map(|b| &b.instructions) {
-            let id = inst.result;
+            let id = Node(unit, inst.result);
             match &inst.operation {
+                Nominal {
+                    operation: N::NativeSet(_),
+                    arguments,
+                } if optional.contains(&inst.result) => {
+                    let Some(GlobalRead(owner)) = defs[arguments[0].0] else {
+                        unreachable!()
+                    };
+                    self.cells.entry(owner.clone()).or_default().push(id);
+                }
+                _ if optional.contains(&inst.result) => {}
                 Literal(_) | MakeClosure { .. } | MakeGeneralClosure { .. } | GlobalCell(_) => {}
                 // The descriptor and class are private allocations. A method
                 // installation can be dropped only with its fresh owner.
                 // Extensions through a cell or a computed receiver are roots.
                 Nominal {
                     operation:
-                        N::CoreDescriptor
+                        N::Descriptor(_)
+                        | N::CoreDescriptor
                         | N::CoreStaticsDescriptor
                         | N::CoreConstructibleDescriptor
                         | N::CoreClosedDescriptor
@@ -50,7 +71,7 @@ impl Graph {
                     ..
                 } => {}
                 Nominal {
-                    operation: N::InlineMarker | N::Set | N::ObjectSet,
+                    operation: N::InlineMarker | N::Marker | N::Set | N::ObjectSet,
                     arguments,
                 } if matches!(
                     defs[arguments[0].0],
@@ -60,12 +81,21 @@ impl Graph {
                     })
                 ) =>
                 {
-                    self.installs.entry(arguments[0]).or_default().push(id);
+                    self.installs
+                        .entry(Node(unit, arguments[0]))
+                        .or_default()
+                        .push(id);
                 }
                 GlobalWrite { global, .. } if global.core_var_of_link().is_some() => {
                     self.cells.entry(global.clone()).or_default().push(id);
                 }
-                Nominal {
+                // Binding eligibility is observable through the same cell
+                // as its root. A live cell needs all of its ordered writes.
+                Bitwise {
+                    operation: super::Bitwise::EnableBinding | super::Bitwise::DisableBinding,
+                    arguments,
+                }
+                | Nominal {
                     operation: N::BindingRootSet,
                     arguments,
                 } => {
@@ -93,13 +123,19 @@ impl Graph {
                     Some(MakeClosure { .. } | MakeGeneralClosure { .. })
                 ) =>
                 {
-                    self.installs.entry(arguments[0]).or_default().push(id);
+                    self.installs
+                        .entry(Node(unit, arguments[0]))
+                        .or_default()
+                        .push(id);
                 }
                 // Even unused calls, reads that can throw, dynamic binding,
                 // native dispatch and mutations of unknown owners are roots.
                 _ => self.work.push(id),
             }
         }
+    }
+
+    fn seed(&mut self, roots: &Roots) {
         for (cell, writes) in &self.cells {
             if roots.cells.contains(&cell.import_name()) {
                 self.work.extend(writes);
@@ -151,33 +187,127 @@ impl Graph {
     }
 }
 
+pub(crate) fn referenced_cells(f: &Function, cells: &mut BTreeSet<String>) {
+    use Operation::*;
+    let mut work = vec![f];
+    while let Some(f) = work.pop() {
+        for op in operations(f) {
+            match op {
+                GlobalCell(g) | GlobalRead(g) | GlobalBound(g) | GlobalWrite { global: g, .. } => {
+                    cells.insert(g.import_name());
+                }
+                DynamicScope { globals, .. } | AsyncDynamicEnter { globals, .. } => {
+                    cells.extend(globals.iter().map(Global::import_name))
+                }
+                MakeClosure { body, .. } => work.push(&body.function),
+                MakeFuture { body, .. } => work.push(&body.continuation.function),
+                MakeGeneralClosure { body, .. } => {
+                    if let Some(g) = &body.rest_class {
+                        cells.insert(g.import_name());
+                    }
+                    work.extend(body.methods.iter().map(|m| &m.function));
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 fn operations(f: &Function) -> impl Iterator<Item = &Operation> {
     f.blocks
         .iter()
         .flat_map(|b| b.instructions.iter().map(|i| &i.operation))
 }
 
-pub(crate) fn retain(f: &mut Function, roots: &Roots) -> Result<(), Diagnostic> {
-    let mut graph = Graph::default();
-    let mut defs = vec![None; f.values.len()];
-    for inst in f.blocks.iter().flat_map(|b| &b.instructions) {
-        defs[inst.result.0] = Some(&inst.operation);
+pub(crate) fn retain(
+    f: &mut Function,
+    roots: &Roots,
+    trace: Option<&mut Trace>,
+) -> Result<(), Diagnostic> {
+    retain_units(&mut [f], roots, trace)
+}
+
+pub(crate) fn retain_sources(
+    functions: &mut [&mut Function],
+    roots: &Roots,
+    trace: Option<&mut Trace>,
+) -> Result<(), Diagnostic> {
+    // The ordered loader drops each eval result. A trailing def must not
+    // become an accidental root. Changes to effects are handled by index(),
+    // and only top-level returns are rewritten, never those inside closures.
+    for f in functions.iter_mut() {
+        for block in &mut f.blocks {
+            if let Terminator::Return(result) = &mut block.terminator {
+                let span = f.values[result.0].span.clone();
+                *result = ValueId(f.values.len());
+                f.values.push(Value {
+                    ty: Type::Nil,
+                    span: span.clone(),
+                });
+                block.instructions.push(Instruction {
+                    literal_site: None,
+                    result: *result,
+                    operation: Operation::Literal(Literal::Nil),
+                    span,
+                });
+            }
+        }
     }
-    graph.index(f, &defs, roots);
-    let mut live = vec![false; f.values.len()];
-    while let Some(id) = graph.work.pop() {
-        if std::mem::replace(&mut live[id.0], true) {
+    retain_units(functions, roots, trace)
+}
+
+fn retain_units(
+    functions: &mut [&mut Function],
+    roots: &Roots,
+    trace: Option<&mut Trace>,
+) -> Result<(), Diagnostic> {
+    let mut graph = Graph::default();
+    let mut defs = Vec::new();
+    let mut live = Vec::new();
+    for (unit, f) in functions.iter().enumerate() {
+        let mut local = vec![None; f.values.len()];
+        for inst in f.blocks.iter().flat_map(|b| &b.instructions) {
+            local[inst.result.0] = Some(&inst.operation);
+        }
+        graph.index(unit, f, &local, roots);
+        defs.push(local);
+        live.push(vec![false; f.values.len()]);
+    }
+    graph.seed(roots);
+    let mut parents = trace.as_ref().map(|_| {
+        graph
+            .work
+            .iter()
+            .map(|&node| (node, None))
+            .collect::<HashMap<_, _>>()
+    });
+    while let Some(node @ Node(unit, id)) = graph.work.pop() {
+        if std::mem::replace(&mut live[unit][id.0], true) {
             continue;
         }
-        let Some(op) = defs[id.0] else { continue }; // block parameter
-        graph.work.extend(operands(op));
-        if let Some(writes) = graph.installs.remove(&id) {
+        let Some(op) = defs[unit][id.0] else { continue }; // block parameter
+        let start = graph.work.len();
+        graph
+            .work
+            .extend(operands(op).iter().map(|v| Node(unit, *v)));
+        if let Some(writes) = graph.installs.remove(&node) {
             graph.work.extend(writes);
         }
         graph.dependencies(op);
+        if let Some(parents) = &mut parents {
+            for child in &graph.work[start..] {
+                parents.entry(*child).or_insert(Some(node));
+            }
+        }
     }
-    for block in &mut f.blocks {
-        block.instructions.retain(|i| live[i.result.0]);
+    if let (Some(trace), Some(parents)) = (trace, parents) {
+        trace.record(functions, &defs, &parents, roots);
     }
-    escape::compact_values(f, &mut |_| Ok(()))
+    for (f, live) in functions.iter_mut().zip(live) {
+        for block in &mut f.blocks {
+            block.instructions.retain(|i| live[i.result.0]);
+        }
+        escape::compact_values(f, &mut |_| Ok(()))?;
+    }
+    Ok(())
 }
