@@ -272,6 +272,57 @@ requiring path and `suss deps find example.core` reports a namespace origin.
 These commands resolve the active graph. Add `--offline` before the command
 to disallow Git network access.
 
+### Maven source libraries
+
+`:mvn/version` selects a pinned release from Maven Central, Clojars or a
+repository in `:mvn/repos`. Suss downloads the POM and JAR with system curl.
+No JVM is used and class files are never read or executed.
+
+```clojure
+{:deps {com.stuartsierra/dependency {:mvn/version "1.0.0"}}
+ :mvn/repos {"internal" {:url "https://maven.example.com/releases"}}}
+```
+
+A JAR must contain `.cljc`, `.cljs` or `.sus` sources. These files and other
+resources are extracted under `SUSS_GIT_DIR`, or `~/.suss/git`, and verified on
+reuse. The lock, `--offline` and `--locked` rules match Git libraries. For a
+private repository, set `SUSS_MVN_NETRC` to a netrc file. Local JARs work through
+`:local/root`, and `:deps/manifest :pom` reads a local `pom.xml`.
+
+Suss follows compile and runtime dependencies, parents, properties, managed
+versions and exclusions. The highest numeric release wins and top-level
+coordinates take precedence, as in tools.deps. Test, provided and optional
+dependencies are skipped. These fail with an error:
+
+- snapshots, `RELEASE`, `LATEST` and version ranges
+- classifiers and dependency types other than `jar`
+- dependency profiles, wildcard exclusions and filtered resources
+- conflicts between versions with qualifiers, such as `1.0-beta1`. Add an
+  `:override-deps` entry.
+
+Requests for `org.clojure/clojure` and `org.clojure/clojurescript` are
+`platform-provided`. They never replace the bootstrap.
+
+Resolving a library does not make it portable. Many libraries supply only
+`:clj` and `:cljs` branches, so their functions have no Suss implementation.
+Check one with `suss compatibility -n NAMESPACE`.
+
+### Publishing a source library
+
+A Suss library is an ordinary source JAR. Put portable code in `src` with
+`:suss` or `:default` branches wherever `:clj` and `:cljs` differ. Build the JAR
+and POM with your existing Clojure tools, keeping sources at the JAR root and
+including the license. Then test the published form before releasing it.
+
+1. Install or deploy to a `file://` repository.
+2. In a separate project, set `:mvn/repos` to that URL and require the library.
+3. Run `suss -P`, then `suss --offline test -n YOUR-TEST-NAMESPACE`.
+4. Publish the same JAR and POM to Clojars, following its
+   [deployment guide](https://github.com/clojars/clojars-web/wiki/Pushing).
+
+Clojars requires a verified group and a deploy token. Suss does not upload
+artifacts and never needs that token.
+
 ### Reproducing a dependency graph
 
 Run these commands with the same configuration and aliases each time.
