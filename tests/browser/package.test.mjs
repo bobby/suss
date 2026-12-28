@@ -632,6 +632,7 @@ test("dev reloads edited exports, preserving the previous instance on errors", {
     const created=await page.evaluate(()=>window.created);
     await page.waitForTimeout(2500);
     assert.equal(await page.evaluate(()=>window.created),created);
+    assert.match(await page.textContent("#error"),/init failed/);
     // Another server process counts from one again. An open page follows it.
     child.removeAllListeners("exit");
     child.kill();

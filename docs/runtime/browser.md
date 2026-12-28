@@ -76,7 +76,7 @@ does not accept arbitrary third-party components. A rejected host Promise
 is a provider fault and invalidates the instance. Use a fresh instance after
 a trap. Synchronous host imports cannot reenter the guest. Calls may
 overlap while an asynchronous export is suspended. The export name `then`
-is reserved to prevent Promise resolution from invoking it. An uncaught Suss exception stops the instance and reaches JavaScript as a `WebAssembly.Exception`. Pass it to `_util.message(error)` for its message. `initialize` rejects with an `Error` containing that message if the program fails while loading. Calling `_util.stop()` prevents further calls and rejects pending work.
+is reserved to prevent Promise resolution from invoking it. An uncaught Suss exception stops the instance and reaches JavaScript as a `WebAssembly.Exception`. Pass it to `_util.message(error)` for its message. A failed async export traps instead and its message is lost ([#913](https://github.com/bobby/suss/issues/913)). `initialize` rejects with an `Error` containing that message if the program fails while loading. Calling `_util.stop()` prevents further calls and rejects pending work.
 
 In particular, JS callers pass 64-bit integers as `bigint`. The public entry
 point checks the manifest against the built-in version, runtime ABI, compiler
@@ -327,7 +327,8 @@ state and handles belong to a single instance. A changed binding signature
 triggers a full page reload. When moving to a custom host, restart the page
 with the required capabilities. Build and call errors appear in the page. A
 Suss exception shows its message and the location of the called export, then
-needs a page reload or an edit to start another instance. A program that
+needs a page reload or an edit to start another instance. A failed async
+export shows only a WebAssembly trap. A program that
 fails while loading is tried once per build. The page reloads when the
 server restarts.
 For explicitly mapped exports the development wrappers have source maps

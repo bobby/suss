@@ -15,8 +15,8 @@ form{display:flex} input{flex:1;min-width:0} button{background:#164b45;color:whi
 <script type="module">
 const state=document.querySelector("#state"), error=document.querySelector("#error");
 const results=document.querySelector("#results"), input=document.querySelector("input");
-let active, leaving=false, buildError, runtimeError, server, attempted;
-function report() { error.textContent=buildError || runtimeError || ""; }
+let active, leaving=false, buildError, loadError, runtimeError, server, attempted;
+function report() { error.textContent=[buildError || loadError, runtimeError].filter(Boolean).join("\n"); }
 function stop(){
   if(!active)return;
   window.dispatchEvent(new CustomEvent("suss:before-reload",{detail:active.generation}));
@@ -44,7 +44,7 @@ async function refresh(){
       attempted=generation;
       let app;
       try{app=await loader.initialize()}
-      catch(e){runtimeError="Build "+generation+" · "+e.message;report();setTimeout(refresh,750);return}
+      catch(e){loadError="Build "+generation+" · "+e.message;report();setTimeout(refresh,750);return}
       if(leaving){app._util.stop();return}
       stop();
       const calls=api.wrap(app);
@@ -52,7 +52,7 @@ async function refresh(){
         if(typeof app[key]==="function" && !calls[key])calls[key]=app[key];
       }
       active={app,calls,locations,generation,abi};
-      runtimeError="";
+      runtimeError=loadError="";
       state.textContent="Build "+generation+" · "+Object.keys(calls).join(", ");
       window.dispatchEvent(new CustomEvent("suss:after-reload",{detail:generation}));
     }
@@ -71,7 +71,7 @@ window.sussCall=async(name,...args)=>{
   }catch(e){
     if(current===active){
       runtimeError=(current?.locations[name] || name)+" · "+(current?.app._util.message(e) ?? e);
-      if(e instanceof WebAssembly.Exception || e instanceof WebAssembly.RuntimeError){
+      if(e instanceof WebAssembly.Exception || e instanceof WebAssembly.RuntimeError || e instanceof RangeError){
         runtimeError+="\nThe instance stopped. Reload the page or change the source to start another.";
       }
       report();

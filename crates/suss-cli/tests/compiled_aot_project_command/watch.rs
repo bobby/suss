@@ -248,6 +248,42 @@ fn watch_recovers_when_a_local_library_is_repaired() {
     assert!(watch.rebuild().contains("Compiled app"));
 }
 
+#[test]
+fn watch_recovers_with_cyclic_local_libraries() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let write = |path: &str, text: &str| fs::write(root.join(path), text).unwrap();
+    for path in ["src", "a", "b", "c", "other"] {
+        fs::create_dir(root.join(path)).unwrap();
+    }
+    write(
+        "app.wit",
+        "package demo:app; world app { export run: func() -> u32; }",
+    );
+    write("src/app.cljc", "(ns app) (defn run [] 7)");
+    write(
+        "deps.edn",
+        r#"{:deps {demo/a {:local/root "a"} demo/other {:local/root "other"}}
+ :suss/builds {:app {:wit "app.wit" :namespace app :output "app.wasm" :exports {"run" app/run}}}}"#,
+    );
+    // Each library reaches the others by ever longer relative paths.
+    for (name, x, y) in [("a", "b", "c"), ("b", "a", "c"), ("c", "a", "b")] {
+        write(
+            &format!("{name}/deps.edn"),
+            &format!(
+                r#"{{:deps {{demo/{x} {{:local/root "../{x}"}} demo/{y} {{:local/root "../{y}"}}}}}}"#
+            ),
+        );
+    }
+    write("other/deps.edn", "{}");
+    let watch = Watch::start(root);
+    assert!(watch.rebuild().contains("Published"));
+    write("other/deps.edn", "[]");
+    assert!(watch.rebuild().contains("Build failed"));
+    write("other/deps.edn", "{}");
+    watch.reused();
+}
+
 #[cfg(unix)]
 #[test]
 fn watch_and_its_repl_survive_an_interrupt() {

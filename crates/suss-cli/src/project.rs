@@ -92,6 +92,22 @@ pub(super) fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags)
     Ok(basis)
 }
 
+/// Resolve links and `..` where possible, so that each directory has one name.
+fn identity(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| {
+        path.components().fold(PathBuf::new(), |mut clean, part| {
+            match part {
+                std::path::Component::ParentDir => {
+                    clean.pop();
+                }
+                std::path::Component::CurDir => (),
+                part => clean.push(part),
+            }
+            clean
+        })
+    })
+}
+
 /// Record what a failed resolution depended on: the manifests and source roots
 /// of local libraries, however deep, so that repairing one starts a build.
 pub(super) fn record_local_libraries(root: &Path, manifest: &Path, flags: &GlobalFlags) {
@@ -135,7 +151,7 @@ pub(super) fn record_local_libraries(root: &Path, manifest: &Path, flags: &Globa
         let mut found = Vec::new();
         data.values().for_each(|value| collect(value, &base, &mut found));
         for library in found {
-            if !visited.insert(library.clone()) {
+            if !visited.insert(identity(&library)) {
                 continue;
             }
             inputs::probe(&library);

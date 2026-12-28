@@ -22,11 +22,12 @@ export async function instantiate(compile, imports) {
         for (let i = 0; i < name.length; i++) runtime["string-set-unit"](key, i, name.charCodeAt(i));
         text = runtime["named-property-get"](value, key);
       } else text = runtime["coerce-string"](value);
+      if (text === null) return "exception without a message";
       let result = "";
       for (let i = 0; i < runtime["string-length"](text); i++) {
         result += String.fromCharCode(runtime["string-unit"](text, i));
       }
-      return result;
+      return result || "exception without a message";
     } catch { return String(error); } // An optimized runtime can lack these exports.
   }
 
