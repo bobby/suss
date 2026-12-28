@@ -3,6 +3,7 @@ pub mod contracts;
 pub mod git;
 mod graph;
 mod lock;
+pub mod migration;
 pub use graph::{Decision, Graph, Library};
 mod layers;
 pub use layers::{Effective, Layers};

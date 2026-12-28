@@ -240,12 +240,108 @@ The application can declare its contract and provider in `deps.edn`.
   A binding defaults to the import name and can use `:export` to select
   a differently named export. A matching name still requires compatible
   component types. Bare core modules are rejected.
-- Selected aliases can replace named package, component or build entries.
+- Selected aliases can replace package and component entries. Build aliases
+  override fields of the named build before world inheritance.
   A build can also refer directly to a WIT path. Existing `:suss/worlds`
   paths and explicit Runtime Var mappings retain their compilation behavior.
 
 These commands inspect wiring. They do not compose or run the declared
 providers. The dependency lock currently covers source dependencies only.
+
+### Composing a deployable component
+
+Given the `:app` declaration above and a compiled consumer `app.wasm`,
+inspect the graph and then embed the providers.
+
+```sh
+suss compose app.wasm --build app --plan
+suss compose app.wasm --build app -o bundled.wasm
+```
+
+Both commands check the consumer against its WIT world, type-check the
+connections, validate the composed bytes and print the plan as JSON.
+`--plan` does not publish a component. The plan lists instances, hashes,
+edges, public exports and remaining host imports. Only application exports
+are public. The input and provider components are embedded in the output.
+Each invocation reads the provider bytes again.
+
+For development, `suss run --build app app.wasm --invoke run` links the
+uncomposed consumer in memory and executes it on the same native host.
+Supply grants before the component path. Each invocation checks the
+current providers and starts a fresh store. Handles and provider state
+last only for that invocation. A missing or incompatible provider fails
+before execution. Browser builds and HTTP serving require packaging first.
+Omit `--build` when running a bundled output without project files.
+
+For a build that emits an external requirements report, pass
+`--requirements FILE.json` to `compose`. The file contains exactly the
+consumer's imports and exports before wiring, for example
+`{"imports":["next"],"exports":["run"]}`. The planner verifies both sets
+against the actual component and checks its type against the selected WIT
+world. It includes those names in the plan under `requirements`. An
+omitted import can only pass when WIT permits narrowing and neither
+explicit wiring nor `:required-imports` demands it. Host capabilities after
+wiring appear separately in `host-imports`. The native compiler does not
+currently write an external report.
+
+A provider declaration can itself have `:providers`. By default each
+component has one shared instance per application instance. Use
+`:instance "other"` on a binding for a separate instance. Cycles and
+conflicting instance names are errors. Use `:required-imports ["name"]`
+on the build to assert an import must survive compilation.
+
+Every remaining import needs explicit `:host-imports ["name"]` on the
+consuming build or provider. This only leaves the import for a host to
+supply. It grants no access to files, environment variables or the network.
+The usual runtime grants still apply. Composition uses the Rust
+`wasm-compose` library with the same parser version as the compiler.
+The [Component Model composition guide](https://component-model.bytecodealliance.org/composing-and-distributing/composing.html)
+describes the corresponding WAC workflow.
+
+### Migrating a legacy project
+
+In the project directory, run `suss config migrate --dry-run` to inspect
+the proposed EDN, then `suss config migrate` to create `deps.edn` alongside
+`deps.sus`. This maps `:src-paths` to `:paths` and qualifies `:worlds`,
+`:build-dir` and `:optimize` under `suss`. Nonempty legacy `:deps` need
+manual review because their WASI versions are not Clojure coordinates.
+
+The legacy file stays untouched. If `deps.edn` already exists, dry run
+includes its unrelated data and reports conflicting keys. Migration never
+replaces an existing manifest. With both files present, discovery selects
+`deps.edn`. Use `suss compile --config deps.sus` to compare the old build.
+
+### Named project builds
+
+Use `suss check --build app` to compile and validate without publishing,
+then `suss compile --build app` to write the selected output. The build
+can inherit an existing world and override target-specific settings.
+
+```clojure
+{:suss/worlds {:api {:namespace app :wit "app.wit" :wit-world "api"
+                     :exports {"run" app/run} :output "app.wasm"}}
+ :suss/builds {:app {:world :api :target :wasi}
+               :web {:world :api :target :browser :output "dist"}}
+ :aliases {:dev {:suss/build :web :suss/build-dir "target/dev"}}}
+```
+
+A build may also declare the world fields inline. Build settings override
+inherited fields. The CLI build name takes precedence over an alias or
+project `:suss/build`. With neither, `suss compile` and `suss check` process
+every named build, or the `:suss/worlds` entries of a project without builds.
+Each compiled output needs an `:output`, which a build can supply for its
+world. Other commands do not need one. If a build exists only for
+`suss compose` or `suss run`, set `:suss/build` or pass `--build`.
+Builds with different `:build-dir` values must be selected one at a time.
+Use either `--build` or `--world` for an explicit selection. `--world` names a
+`:suss/worlds` entry. The WASI target uses the selected component
+world. Declaring a target grants no capabilities.
+
+When a build has provider wiring, the compiler first builds the consumer
+then runs the same composition checks used by `suss compose`. Swapping a
+provider reruns composition even on a compilation cache hit. See
+[selecting definitions](#selecting-definitions-in-a-named-component-build) for
+`:tree-shake`, `:keep-vars` and `:keep-namespaces`.
 
 ## Project compilation
 
@@ -351,7 +447,7 @@ output. For example, both builds below use the same world and entry namespace.
 ```
 
 Run `suss compile --build :small` or `suss compile --build :full`. With
-`:suss/builds` present, the default outputs are the named builds. A build may
+`:suss/builds` present and no `:suss/build`, the default outputs are the named builds. A build may
 supply the world fields directly. A referenced `:world` supplies defaults for
 omitted fields. When two builds inherit `:api`, both select sources with
 `(gen-world :api)` and validate explicit namespaces against `:api`. Each

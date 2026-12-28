@@ -4,6 +4,7 @@
 //! Follows Clojure CLI conventions.
 
 mod wit;
+mod compose;
 use lexopt::prelude::*;
 use suss_compile::portable::aot::LinkOptions;
 use suss_compile::portable::aot::optimize::{OptLevel, OptimizeConfig};
@@ -31,6 +32,7 @@ pub struct HttpRequest {
 /// Commands supported by the Suss CLI
 #[derive(Debug)]
 pub enum Command {
+    Migrate { dry_run: bool },
     Doctor,
     MainMode(Vec<String>),
     Deps(DependencyAction),
@@ -86,6 +88,7 @@ pub enum Command {
     },
     /// Compile a project from deps.sus
     CompileProject {
+        build: Option<String>,
         link: LinkOptions,
         browser: bool,
         check: bool,
@@ -100,6 +103,7 @@ pub enum Command {
     },
     /// Run a compiled WASM component
     Run {
+        build: Option<String>,
         grants: Grants,
         http: Option<HttpRequest>,
         optimize: Option<OptimizeConfig>,
@@ -150,6 +154,7 @@ pub enum AnalyzeEmit {
 
 #[derive(Debug)]
 pub enum DependencyAction {
+    Compose(compose::Request),
     Wit(wit::Request),
     Prefetch,
     Lock,
@@ -258,6 +263,18 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                 let val_str = val.string()?;
                 break match val_str.as_str() {
                     "repl" => parse_evaluation(&mut parser, None, None, None)?,
+                    "config" => {
+                        if parser.value()?.string()? != "migrate" { return Err("expected config migrate".into()); }
+                        let mut dry_run=false;
+                        while let Some(arg)=parser.next()? {
+                            match arg {
+                                Long("dry-run") => dry_run=true,
+                                other=>return Err(other.unexpected()),
+                            }
+                        }
+                        Command::Migrate { dry_run }
+                    }
+                    "compose" => Command::Deps(DependencyAction::Compose(compose::parse(&mut parser)?)),
                     "wit" => Command::Deps(DependencyAction::Wit(wit::parse(&mut parser)?)),
                     "deps" => {
                         let action = match parser.value()?.string()?.as_str() {
@@ -340,6 +357,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     let mut src_paths: Vec<String> = Vec::new();
     let mut output: Option<String> = None;
     let mut browser = false;
+    let mut build = None;
     let mut world_target: Option<String> = None;
     let mut config_path: Option<String> = None;
     let mut optimize_enabled = false;
@@ -388,8 +406,9 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
                 // --src/--src-path for source directories in namespace mode
                 src_paths.push(parser.value()?.string()?);
             }
-            Long("world" | "build") => {
-                if world_target.replace(parser.value()?.string()?).is_some() {
+            Long(option @ ("build" | "world")) => {
+                let target = if option == "build" { &mut build } else { &mut world_target };
+                if target.replace(parser.value()?.string()?).is_some() {
                     return Err("Select one project --world or --build".into());
                 }
             }
@@ -452,6 +471,9 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     if browser && (entry_ns.is_some() || (source.is_some() && world_wit.is_some())) {
         world_wit.get_or_insert_with(|| "world.wit".into());
         output.get_or_insert_with(|| "dist".into());
+    }
+    if build.is_some() && (entry_ns.is_some() || world_target.is_some() || main_ns.is_some() || world_wit.is_some()) {
+        return Err("--build selects a project target and cannot be combined with --world, --wit, --main or --namespace".into());
     }
     if check && (entry_ns.is_some() || main_ns.is_some() || world_wit.is_some()) {
         return Err(lexopt::Error::Custom("check requires project mode".into()));
@@ -572,6 +594,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
             optimize.map(Some)
         };
         Ok(Command::CompileProject {
+            build,
             link,
             browser,
             check,
@@ -679,12 +702,16 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let mut next = None;
     let mut optimize_enabled = false;
     let mut opt_level = OptLevel::O3;
+    let mut build = None;
     let mut component_path: Option<String> = None;
     let mut invoke: Option<String> = None;
     let mut args: Vec<String> = Vec::new();
 
     while let Some(arg) = parser.next()? {
         match arg {
+            Long("build") if component_path.is_none() && build.is_none() => {
+                build = Some(parser.value()?.string()?);
+            }
             Short('O') | Long("optimize") if component_path.is_none() => {
                 optimize_enabled = true;
             }
@@ -745,6 +772,9 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
     let command_mode = invoke.is_none();
     let invoke = invoke.unwrap_or_else(|| "run".to_string());
 
+    if build.is_some() && http_path.is_some() {
+        return Err("--http requires a packaged component, use compose before run".into());
+    }
     if next.is_some() && http_path.is_none() {
         return Err(lexopt::Error::Custom("--next requires --http".into()));
     }
@@ -757,6 +787,7 @@ fn parse_run(parser: &mut lexopt::Parser) -> Result<Command, lexopt::Error> {
         merge_sources: false,
     });
     Ok(Command::Run {
+        build,
         grants,
         http: http_path.map(|path| HttpRequest { path, next }),
         optimize,
@@ -780,10 +811,14 @@ USAGE:
     suss compile [OPTIONS]                              (project mode)
     suss compile <FILE> -w <WIT> --export <PATH=VAR> -o <OUTPUT.wasm>
     suss compile -n <NS> -w <WORLD.wit> [--src <DIR>]   (namespace mode)
+    suss run --build NAME <UNLINKED.wasm> [--invoke FUNCTION] [ARGS...]
     suss run <COMPONENT.wasm> [ARGS...]                  (run CLI command)
     suss run <COMPONENT.wasm> --invoke <FUNC> [ARGS...]  (run specific function)
     suss deps list | why <LIB> | find <NS> | check | outdated
     suss deps lock | update | verify
+    suss compile | check --build NAME
+    suss config migrate [--dry-run]
+    suss compose APP.wasm --build NAME [--requirements FILE.json] (--plan | -o OUTPUT.wasm)
     suss wit complete --world NAME [PREFIX]
     suss wit inspect <PATH|--package NAME> [--world WORLD] [--namespace NS]
     suss wit bind <PATH|--package NAME> [--world WORLD] [--namespace NS]
@@ -840,7 +875,7 @@ COMMANDS:
         --pretty             Print on several lines
         --compile-fuel <N>   Set compilation and macro-expansion fuel
 
-    compile - Project mode (reads deps.sus):
+    compile - Project mode (reads deps.edn or deps.sus):
         --build <NAME>       Select a named :suss/builds entry in deps.edn
         --world <NAME>       Compile specific world (e.g., :my-app/v1)
         -c, --config <FILE>  Config file path (default: nearest deps.edn or deps.sus)
@@ -900,7 +935,7 @@ EXAMPLES:
     suss                           Start the REPL
     suss -e '(+ 1 2)'              Evaluate an expression
     suss script.sus                Run a file
-    suss compile                   Compile all worlds from deps.sus
+    suss compile                   Compile every named build, or every world
     suss compile --world :app/v1   Compile specific world from deps.sus
     suss compile src.sus -w world.wit --export add=app/add -o out.wasm
     suss compile -n myapp.core -w world.wit --export add=myapp.core/add

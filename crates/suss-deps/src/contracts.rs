@@ -1,6 +1,9 @@
 //! Resolve WIT and component types as data. No runtime or foreign build tools.
 use super::*;
 pub mod bindings;
+mod builds;
+mod outputs;
+pub mod composition;
 use sha2::{Digest, Sha256};
 use wit_parser::{PackageId, Resolve, WorldId};
 
@@ -343,7 +346,7 @@ impl Basis {
                 );
             }
         }
-        let builds = effective("suss/builds")?;
+        let builds = self.named_builds()?;
         if builds.keys().any(|key| !matches!(key, Value::Keyword(_))) {
             return Err(format!(
                 "{}: :suss/builds requires keyword build names",
@@ -653,5 +656,36 @@ mod tests {
             err.contains("deps.edn") && err.contains(":app requires :wit"),
             "{err}"
         );
+    }
+    #[test]
+    fn distinguish_async_signatures_and_nominal_resource_uses() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let edn = r#"{:suss/components {demo/native {:local/root "provider.wasm"}}
+                 :suss/builds {:app {:wit "codec.wit" :wit-world "app"
+                   :providers {"demo:codec/api@1.0.0" {:component demo/native}}}}}"#;
+        let basis = Basis::from_edn(&root.join("deps.edn"), edn).unwrap();
+        let resources = WIT.replace(
+            "encode: func(x: u32)",
+            "resource left; resource right; encode: func(x: borrow<left>)",
+        );
+        for (contract, actual) in [
+            (
+                WIT.replace("encode: func", "encode: async func"),
+                WIT.to_owned(),
+            ),
+            (
+                resources.clone(),
+                resources.replace("borrow<left>", "borrow<right>"),
+            ),
+        ] {
+            fs::write(root.join("codec.wit"), contract).unwrap();
+            fs::write(root.join("provider.wasm"), provider(&actual)).unwrap();
+            let diagnostic = basis.contracts(false).unwrap_err();
+            assert!(
+                diagnostic.contains("incompatible import demo:codec/api@1.0.0"),
+                "{diagnostic}"
+            );
+        }
     }
 }

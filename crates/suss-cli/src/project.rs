@@ -110,55 +110,62 @@ fn main_mode(basis: &Basis, tail: &[String]) -> Result<Command, String> {
     Ok(cmd)
 }
 
-fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussConfig>), String> {
+fn edn_config(basis: &Basis, mut options: Manifest, path: &Path) -> Result<SussConfig, String> {
+    if let Some(Value::Map(worlds)) = options.get_mut(&Value::keyword("worlds")) {
+        for value in worlds.values_mut() {
+            if let Value::Map(world) = value {
+                if let Some(path) = basis.bind_world(world)? {
+                    inputs::tree(&path);
+                }
+            }
+        }
+    }
+    let text = edn::print(&Value::Map(options)).map_err(|e| e.to_string())?;
+    let mut config = SussConfig::parse(&text, basis.project_root.clone())
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    config.src_paths = basis.paths();
+    config.discovery_paths = Some(
+        basis
+            .roots
+            .iter()
+            .filter(|root| root.library.is_none())
+            .map(|root| root.path.clone())
+            .collect(),
+    );
+    Ok(config)
+}
+
+fn resolve(
+    project: Project,
+    flags: &GlobalFlags,
+    build: Option<&str>,
+    use_default: bool,
+) -> Result<(Basis, Option<SussConfig>, Option<String>), String> {
     let result = match project {
-        Project::Defaults(base) => Ok::<_, String>((layered(&base, None, flags)?, None)),
+        Project::Defaults(base) => Ok::<_, String>((layered(&base, None, flags)?, None, None)),
         Project::Edn(path) => {
             let basis = layered(
                 path.parent().ok_or("missing manifest directory")?,
                 Some(&path),
                 flags,
             )?;
-            let mut options: Manifest = ["build-dir", "optimize"]
-                .into_iter()
-                .filter_map(|key| {
-                    basis
-                        .data
-                        .get(&Value::keyword(&format!("suss/{key}")))
-                        .map(|v| (Value::keyword(key), v.clone()))
-                })
-                .collect();
-            let mut worlds = Value::Map(basis.effective_worlds()?);
-            let key = Value::keyword("suss/builds");
-            let layers = [basis.data.get(&key), basis.args.get(&key)];
-            if layers.iter().any(Option::is_some) {
-                worlds = named_builds(layers, Some(&worlds))?;
-            }
-            if let Value::Map(worlds) = &mut worlds {
-                for value in worlds.values_mut() {
-                    if let Value::Map(world) = value {
-                        if let Some(path) = basis.bind_world(world)? {
-                            inputs::tree(&path);
-                        }
-                    }
-                }
-            }
-            options.insert(Value::keyword("worlds"), worlds);
-            let text = edn::print(&Value::Map(options)).map_err(|e| e.to_string())?;
-            let mut config = SussConfig::parse(&text, basis.project_root.clone())
-                .map_err(|e| format!("{}: {e}", path.display()))?;
-            config.src_paths = basis.paths();
-            config.discovery_paths = Some(
-                basis
-                    .roots
-                    .iter()
-                    .filter(|root| root.library.is_none())
-                    .map(|root| root.path.clone())
-                    .collect(),
-            );
-            Ok((basis, Some(config)))
+            let selected = if use_default || build.is_some() {
+                basis.select_build(build)?
+            } else {
+                None
+            };
+            let options = match &selected {
+                Some(name) => basis.project_options(Some(name))?,
+                None if use_default => basis.default_options()?,
+                None => basis.project_options(None)?,
+            };
+            let config = edn_config(&basis, options, &path)?;
+            Ok((basis, Some(config), selected))
         }
         Project::Legacy(path) => {
+            if build.is_some() {
+                return Err("--build requires deps.edn".into());
+            }
             if !flags.aliases.is_empty() || flags.extra.is_some() || flags.clojure_user {
                 return Err("Clojure configuration layers require deps.edn instead of a legacy deps.sus project".into());
             }
@@ -167,7 +174,7 @@ fn resolve(project: Project, flags: &GlobalFlags) -> Result<(Basis, Option<SussC
                 return Err("Published project dependency loading remains unimplemented; project :deps cannot be ignored".into());
             }
             let basis = Basis::project(&config.base_dir, Some(&path), config.src_paths.clone())?;
-            Ok((basis, Some(config)))
+            Ok((basis, Some(config), None))
         }
     }?;
     if flags.locked {
@@ -190,19 +197,110 @@ fn resolution_key(basis: &Basis) -> Result<String, String> {
     Ok(format!("{:x}", Sha256::digest(bytes)))
 }
 
-pub fn load_config(path: &Path, flags: &GlobalFlags) -> Result<(SussConfig, String), String> {
+pub struct Composition {
+    basis: Basis,
+    /// Builds whose output must be linked to providers.
+    builds: Vec<String>,
+}
+
+pub fn runtime_graph(flags: &GlobalFlags, name: &str) -> Result<Composition, String> {
+    let project = Project::discover(Path::new("."), flags.config.as_deref().map(Path::new))?;
+    let (basis, config, selected) = resolve(project, flags, Some(name), false)?;
+    let config = config.ok_or("run --build requires a deps.edn project")?;
+    if config.worlds.values().any(|world| world.browser) {
+        return Err("run --build requires a native component target".into());
+    }
+    super::configure_cache(flags, config.build_dir, &basis.project_root);
+    Ok(Composition {
+        basis,
+        builds: vec![selected.ok_or("missing runtime build")?],
+    })
+}
+
+impl Composition {
+    /// Link the single build selected for a run.
+    pub fn link(&self, application: Vec<u8>) -> Result<Vec<u8>, String> {
+        let name = self.builds.first().ok_or("missing runtime build")?;
+        self.link_build(name, application)
+    }
+
+    fn link_build(&self, name: &str, application: Vec<u8>) -> Result<Vec<u8>, String> {
+        self.basis
+            .compose(name, application)
+            .map(|(_, bytes)| bytes)
+            .map_err(|e| format!("build {name}: {e}"))
+    }
+}
+
+pub fn compose_outputs(
+    composition: Option<&Composition>,
+    mut outputs: std::collections::BTreeMap<String, Vec<u8>>,
+) -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
+    if let Some(c) = composition {
+        for name in &c.builds {
+            if let Some(bytes) = outputs.get_mut(&format!(":{name}")) {
+                *bytes = c.link_build(name, std::mem::take(bytes))?;
+            }
+        }
+    }
+    Ok(outputs)
+}
+
+pub fn load_config(
+    path: &Path,
+    flags: &GlobalFlags,
+    build: Option<&str>,
+    world: Option<&str>,
+) -> Result<(SussConfig, String, Option<Composition>), String> {
     let project = Project::discover(Path::new("."), Some(path))?;
-    let (basis, config) = resolve(project, flags)?;
-    Ok((
-        config.ok_or("missing project configuration")?,
-        resolution_key(&basis)?,
-    ))
+    let (basis, config, selected) = resolve(project, flags, build, world.is_none())?;
+    let config = config.ok_or("missing project configuration")?;
+    let resolution = format!("{}:{selected:?}", resolution_key(&basis)?);
+    // Without --world, a deps.edn project's outputs are its named builds.
+    let mut builds = Vec::new();
+    if world.is_none() {
+        for output in config.worlds.keys() {
+            let name = output.trim_start_matches(':');
+            if !basis.has_build(name)? {
+                continue;
+            }
+            let path = config.output_path(output).map_err(|e| e.to_string())?;
+            basis.guard_output(name, &path, &[])?;
+            if basis.needs_composition(name)? {
+                builds.push(name.to_owned());
+            }
+        }
+    }
+    let composition = (!builds.is_empty()).then_some(Composition { basis, builds });
+    Ok((config, resolution, composition))
 }
 
 pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, String), String> {
     let explicit = flags.config.as_deref();
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     match cmd {
+        Command::Migrate { dry_run } => {
+            let path = match Project::discover(&cwd, explicit.map(Path::new))? {
+                Project::Defaults(_) => return Err("no legacy deps.sus project found".into()),
+                Project::Legacy(path) => path,
+                Project::Edn(path) if explicit.is_none() => path.with_file_name("deps.sus"),
+                Project::Edn(_) => {
+                    return Err("migration expects a legacy deps.sus manifest".into());
+                }
+            };
+            let source =
+                std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+            SussConfig::parse(
+                &source,
+                path.parent().ok_or("missing project directory")?.to_owned(),
+            )
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+            print!(
+                "{}",
+                suss_deps::migration::migrate(&path, &source, *dry_run)?
+            );
+            return Ok(Default::default());
+        }
         Command::CompileProject { config_path, .. } => {
             if explicit.is_some() && config_path.is_some() {
                 return Err("project configuration specified twice".into());
@@ -230,8 +328,13 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
     let project = Project::discover(&cwd, explicit.map(Path::new))?;
     // Inspection and binding generation must work before the project has
     // implementations for all exports, or a working provider installation.
-    if let (Project::Edn(path), Command::Deps(crate::args::DependencyAction::Wit(request))) =
-        (&project, &*cmd)
+    if let (
+        Project::Edn(path),
+        Command::Deps(
+            action @ (crate::args::DependencyAction::Wit(_)
+            | crate::args::DependencyAction::Compose(_)),
+        ),
+    ) = (&project, &*cmd)
     {
         let basis = layered(
             path.parent().ok_or("missing manifest directory")?,
@@ -241,10 +344,10 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         if flags.locked {
             basis.verify_lock()?;
         }
-        request.run(&basis)?;
+        inspect(&basis, action, flags.offline)?;
         return Ok(Default::default());
     }
-    let (mut basis, config) = resolve(project, flags)?;
+    let (mut basis, config, _) = resolve(project, flags, None, false)?;
     if let Command::MainMode(args) = cmd {
         *cmd = main_mode(&basis, args)?;
     }
@@ -345,6 +448,7 @@ fn inspect(
     };
     match action {
         Wit(request) => request.run(basis)?,
+        Compose(request) => request.run(basis)?,
         Prefetch => (),
         Lock => basis.write_lock(false)?,
         Update => basis.write_lock(true)?,
@@ -418,7 +522,7 @@ fn inspect(
 }
 
 // Link-only inputs never belong to source acquisition or compiled unit keys.
-// The existing emitter supplies an empty keep set until explicit roots land.
+// Explicit keep roots are part of the separate `link` request field.
 #[derive(Default)]
 pub struct Retention<'a> {
     pub tree_shake: bool,
@@ -463,42 +567,6 @@ fn final_link_identity_separates_retention_from_resolution() {
     assert_eq!(resolution_key(&basis).unwrap(), units);
 }
 
-/// A named component build can supply a complete world or inherit a WIT
-/// configuration. Only the named outputs are assembled when builds exist.
-fn named_builds(layers: [Option<&Value>; 2], worlds: Option<&Value>) -> Result<Value, String> {
-    let mut selected = std::collections::BTreeMap::new();
-    for layer in layers.into_iter().flatten() {
-        let Value::Map(builds) = layer else {
-            return Err(":suss/builds must be a map".into());
-        };
-        for (name, build) in builds {
-            let Value::Map(settings) = build else {
-                return Err("Each :suss/builds entry must be a map".into());
-            };
-            let previous = selected
-                .entry(name.clone())
-                .or_insert_with(std::collections::BTreeMap::new);
-            previous.extend(settings.clone());
-        }
-    }
-    let mut result = std::collections::BTreeMap::new();
-    for (name, mut settings) in selected {
-        if let Some(key) = settings.get(&Value::keyword("world")) {
-            let Some(Value::Map(worlds)) = worlds else {
-                return Err("A build with :world requires :suss/worlds".into());
-            };
-            let Some(Value::Map(world)) = worlds.get(key) else {
-                return Err(format!("Unknown build :world {key:?}"));
-            };
-            for (k, v) in world {
-                settings.entry(k.clone()).or_insert_with(|| v.clone());
-            }
-        }
-        result.insert(name, Value::Map(settings));
-    }
-    Ok(Value::Map(result))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -519,7 +587,7 @@ mod tests {
         .unwrap();
         let mut flags = GlobalFlags::default();
         flags.repro = true;
-        let (config, _) = load_config(&path, &flags).unwrap();
+        let (config, _, _) = load_config(&path, &flags, None, None).unwrap();
         let small = &config.worlds[":small"].link;
         let full = &config.worlds[":full"].link;
         assert_eq!(small.keep_vars.len(), 1);
@@ -531,7 +599,7 @@ mod tests {
         assert!(full.with_overrides(small).enabled());
         assert!(small.with_overrides(full).keep_vars.is_empty());
         flags.aliases.push("debug".into());
-        let (debug, _) = load_config(&path, &flags).unwrap();
+        let (debug, _, _) = load_config(&path, &flags, None, None).unwrap();
         let active = &debug.worlds[":small"].link;
         assert!(active.keep_vars.contains("debug/inspect"));
         assert!(!active.keep_vars.contains("hooks/f"));
