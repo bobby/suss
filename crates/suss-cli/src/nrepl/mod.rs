@@ -128,6 +128,8 @@ struct Running {
     id: Value,
     handles: Vec<InterruptHandle>,
     interrupted: bool,
+    /// Identifies the session that a test run attached.
+    attached: Option<Arc<()>>,
 }
 /// Requests in arrival order. An interrupt removes a waiting one.
 #[derive(Default)]
@@ -137,14 +139,34 @@ struct Active {
     sent: u64,
 }
 impl Active {
-    fn attach(&mut self, handles: Vec<InterruptHandle>) {
-        if let Some(running) = &mut self.running {
-            if running.interrupted {
-                handles.iter().for_each(InterruptHandle::interrupt);
-            }
-            running.handles.extend(handles);
-        }
+    /// Returns false if the request was interrupted while its session started.
+    fn attach(&mut self, handles: Vec<InterruptHandle>) -> bool {
+        let Some(running) = &mut self.running else {
+            return false;
+        };
+        running.handles.extend(handles);
+        running.attached = Some(Arc::default());
+        !running.interrupted
     }
+}
+/// A test run is many operations, and a session discards an interrupt that
+/// arrives between two of them. Repeat it until the run ends.
+fn repeat_interrupt(active: Arc<Mutex<Active>>, attached: Arc<()>) {
+    thread::spawn(move || {
+        loop {
+            thread::sleep(Duration::from_millis(50));
+            match &active.lock().unwrap().running {
+                Some(Running {
+                    attached: Some(current),
+                    handles,
+                    ..
+                }) if Arc::ptr_eq(current, &attached) => {
+                    handles.iter().for_each(InterruptHandle::interrupt);
+                }
+                _ => return,
+            }
+        }
+    });
 }
 struct Worker {
     tx: mpsc::SyncSender<(u64, Reply, Value)>,
@@ -168,6 +190,9 @@ impl Worker {
         {
             r.interrupted = true;
             r.handles.iter().for_each(InterruptHandle::interrupt);
+            if let Some(attached) = r.attached.clone() {
+                repeat_interrupt(self.active.clone(), attached);
+            }
             return "interrupted";
         }
         // A new session takes a moment to start its first request.
@@ -465,5 +490,49 @@ mod tests {
         assert_eq!(read()["status"][1], "unknown-session");
         socket.shutdown(Shutdown::Both).unwrap();
         drop(server.join().unwrap());
+    }
+
+    #[test]
+    fn one_early_interrupt_ends_a_test_run() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join("endless.cljc"),
+            "(ns endless) (loop [] (recur))",
+        )
+        .unwrap();
+        for late in [false, true] {
+            let id = json!("run");
+            let worker = Worker {
+                tx: mpsc::sync_channel(1).0,
+                active: Arc::default(),
+                closed: Arc::default(),
+            };
+            worker.active.lock().unwrap().running = Some(Running {
+                id: id.clone(),
+                handles: vec![],
+                interrupted: false,
+                attached: None,
+            });
+            if !late {
+                assert_eq!(worker.interrupt(&id), "interrupted");
+            }
+            let result = crate::test_runner::probe(
+                &[dir.path().into()],
+                "endless",
+                Some(u64::MAX / 4),
+                None,
+                Some(&|handles| {
+                    let ready = worker.active.lock().unwrap().attach(handles);
+                    assert_eq!(ready, late);
+                    // The new session is idle and discards a single request.
+                    if late {
+                        assert_eq!(worker.interrupt(&id), "interrupted");
+                    }
+                    ready
+                }),
+            );
+            assert!(result.is_err(), "{result:?}");
+            worker.active.lock().unwrap().running = None;
+        }
     }
 }

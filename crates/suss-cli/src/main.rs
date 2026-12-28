@@ -272,7 +272,8 @@ fn run_eval_compiled(
 }
 
 /// Receives the handles that interrupt a new session, before it runs code.
-type Started<'a> = &'a dyn Fn(Vec<suss_cli::portable_session::InterruptHandle>);
+/// Returns false if the request was already interrupted.
+type Started<'a> = &'a dyn Fn(Vec<suss_cli::portable_session::InterruptHandle>) -> bool;
 
 fn evaluate_source(
     paths: Vec<PathBuf>,
@@ -288,8 +289,10 @@ fn evaluate_source(
     let mut runtime = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).map_err(|error| error.to_string())?;
     runtime.inherit_stdout().map_err(|error| error.to_string())?;
     let mut macros = CompiledMacros::new().map_err(|error| error.to_string())?;
-    if let Some(started) = started {
-        started(vec![runtime.interrupt_handle(), macros.interrupt_handle()]);
+    if let Some(started) = started
+        && !started(vec![runtime.interrupt_handle(), macros.interrupt_handle()])
+    {
+        return Err("Interrupted".into());
     }
     if let Some(limit) = fuel {
         runtime.set_operation_fuel(limit);

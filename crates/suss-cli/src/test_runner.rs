@@ -409,6 +409,7 @@ fn interrupts_end_a_test_that_never_returns() {
                     handles.iter().for_each(|h| h.interrupt());
                 }
             });
+            true
         }),
     );
     assert!(result.is_err(), "{result:?}");
