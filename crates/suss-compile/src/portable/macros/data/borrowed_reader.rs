@@ -53,7 +53,7 @@ impl BorrowedFormReader {
     ) -> wasmtime::Result<Form> {
         let mut roots = wasmtime::RootScope::new(&mut store);
         let function = self.core.factories["lazy-sval"].val(&mut roots.as_context_mut());
-        let undefined = Val::AnyRef(
+        let undefined = Val::from(
             self.undefined
                 .as_ref()
                 .map(|value| value.to_rooted(&mut roots)),

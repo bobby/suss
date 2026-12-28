@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::{RuntimeNumber, Session, SessionValue};
 
 #[path = "support/jvm_oracle.rs"]
@@ -71,13 +72,13 @@ fn indexing_errors_preserve_messages_effects_and_gc_recovery() {
         session.collect().unwrap();
         let units = session
             .inspect(&value, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                let fields = object.fields(&mut store)?.collect::<Vec<_>>();
+                let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+                let fields = object.rooted_fields(&mut store)?;
                 assert_eq!(fields.len(), 5, "ABI Error");
                 let array = fields[1]
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 Ok(array
                     .elems(&mut store)?

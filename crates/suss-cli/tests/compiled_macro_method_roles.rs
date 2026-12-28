@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use std::collections::{BTreeMap, HashMap};
 use suss_cli::portable_session::Session;
 use suss_compile::portable::{
@@ -265,7 +266,7 @@ fn repeated_receiver_names_keep_this_as_role_and_the_actual_argument_shadow() {
                     let number = value
                         .unwrap_anyref()
                         .unwrap()
-                        .as_struct(&store)?
+                        .rooted_struct(&mut store)?
                         .unwrap()
                         .fields(&mut store)?
                         .next()

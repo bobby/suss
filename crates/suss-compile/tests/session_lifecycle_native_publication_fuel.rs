@@ -1,6 +1,7 @@
 //! Real publication/refresh fuel traps with an already suspended source waiter.
 //! A bounded fuel sweep must observe terminal storage AND OutOfFuel; merely
 //! exhausting the ownership guard before publication cannot satisfy this test.
+use suss_compile::portable_session::gc::*;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},
@@ -22,14 +23,14 @@ fn state(session: &mut Session, future: &SessionValue) -> u32 {
     session
         .inspect(future, |mut store, value| {
             assert!(!store.has_pending_exception());
-            let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            let storage = object.field(&mut store, 1)?;
-            let storage = storage.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-            let outcome = storage.get(&mut store, 0)?;
+            let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            let storage = object.rooted_field(&mut store, 1)?;
+            let storage = storage.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
+            let outcome = storage.rooted_get(&mut store, 0)?;
             let Some(outcome) = outcome.unwrap_anyref() else { return Ok(0) };
-            let outcome = outcome.as_struct(&store)?.unwrap().field(&mut store, 1)?
-                .unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-            let status = outcome.get(&mut store, 0)?;
+            let outcome = outcome.rooted_struct(&mut store)?.unwrap().rooted_field(&mut store, 1)?
+                .unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
+            let status = outcome.rooted_get(&mut store, 0)?;
             let status = status
                 .unwrap_anyref()
                 .unwrap()
@@ -37,7 +38,7 @@ fn state(session: &mut Session, future: &SessionValue) -> u32 {
                 .unwrap()
                 .get_u32();
             if status == 1 || status == 2 {
-                let payload = outcome.get(&mut store, 1)?;
+                let payload = outcome.rooted_get(&mut store, 1)?;
                 assert_eq!(long_value(&mut store, &payload)?, 42);
             }
             Ok(status)

@@ -10,6 +10,7 @@
 //! compiled macros, as the REPL's do, or through the bootstrap lowering of
 //! plain `Session::eval`.
 #![allow(dead_code)]
+use suss_compile::portable_session::gc::*;
 use suss_compile::portable_macros::CompiledMacros;
 use suss_compile::portable_session::{Session, SessionError};
 
@@ -43,7 +44,7 @@ fn eval_string(session: &mut Session, source: &str, privileged: bool) -> Result<
     let value = if privileged { session.eval_privileged(source) } else { session.eval(source) }?;
     session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array.elems(&mut store)?.map(|v| v.unwrap_i32() as u16).collect::<Vec<_>>())
         })
         .map_err(Failure::from)

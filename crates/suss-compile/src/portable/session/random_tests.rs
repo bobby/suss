@@ -1,4 +1,5 @@
 //! Exact primary transformations exercised through the real public core API.
+use crate::portable_session::gc::*;
 use super::*;
 use crate::{portable_macro_data::FormBridge, portable_macros::CompiledMacros};
 use suss_reader::forms::Kind;
@@ -24,7 +25,7 @@ fn random_public_core_matches_controlled_primary_transformations_in_both_phases(
             .runtime
             .get_func(&mut session.store, "random-source-install")
             .unwrap()
-            .call(&mut session.store, &[Val::FuncRef(Some(provider))], &mut [])
+            .call_rooted(&mut session.store, &[Val::FuncRef(Some(provider))], &mut [])
             .unwrap();
         let mut values = Vec::new();
         for (index, row) in rows.iter().enumerate() {

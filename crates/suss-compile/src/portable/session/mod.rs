@@ -1,5 +1,7 @@
 //! Persistent native execution of portable fragments and source module plans.
 //! No source history is replayed. The native command REPL uses this host.
+use crate::portable_session::gc::*;
+pub mod gc;
 mod lifecycle;
 mod execution;
 mod modules;
@@ -159,7 +161,7 @@ impl SessionValue {
     }
     /// The value as a Wasm argument; nil is a null reference.
     pub(crate) fn val(&self, store: &mut wasmtime::StoreContextMut<'_, ()>) -> Val {
-        Val::AnyRef(self.rooted(store))
+        Val::from(self.rooted(store))
     }
 }
 /// A compiler-owned object root, distinct from a caller-owned value handle.
@@ -185,7 +187,7 @@ impl CompilerRoot {
     pub(crate) fn rooted(&self, store: &mut StoreContextMut<'_, ()>) -> Option<wasmtime::Rooted<AnyRef>> {
         Some(self.value.to_rooted(store))
     }
-    pub(crate) fn val(&self, store: &mut StoreContextMut<'_, ()>) -> Val { Val::AnyRef(self.rooted(store)) }
+    pub(crate) fn val(&self, store: &mut StoreContextMut<'_, ()>) -> Val { Val::from(self.rooted(store)) }
 }
 impl Clone for SessionValue {
     fn clone(&self) -> Self {
@@ -326,7 +328,7 @@ pub fn sentinel_tag(
     else {
         return Ok(Some(runtime_abi::NIL as u32));
     };
-    let Some(structure) = reference.as_struct(&store)? else {
+    let Some(structure) = reference.rooted_struct(&mut store)? else {
         return Ok(None);
     };
     let ty = structure.ty(&store)?;
@@ -338,7 +340,7 @@ pub fn sentinel_tag(
     {
         return Ok(None);
     }
-    match structure.field(&mut store, 0)? {
+    match structure.rooted_field(&mut store, 0)? {
         Val::I32(tag) => Ok(Some(tag as u32)),
         _ => Ok(None),
     }
@@ -367,16 +369,16 @@ pub fn runtime_number(
     let Some(Some(reference)) = value.anyref() else {
         return Ok(None);
     };
-    if let Some(small) = reference.as_i31(&store)? {
+    if let Some(small) = reference.to_unrooted(&store)?.as_i31(&store)? {
         return Ok(Some(RuntimeNumber::Long(i64::from(small.get_i32()))));
     }
-    let Some(structure) = reference.as_struct(&store)? else {
+    let Some(structure) = reference.rooted_struct(&mut store)? else {
         return Ok(None);
     };
     if structure.ty(&store)?.fields().len() != 1 {
         return Ok(None);
     }
-    Ok(match structure.field(&mut store, 0)? {
+    Ok(match structure.rooted_field(&mut store, 0)? {
         Val::I64(value) => Some(RuntimeNumber::Long(value)),
         Val::F64(bits) => Some(RuntimeNumber::Double(f64::from_bits(bits))),
         _ => None,
@@ -411,7 +413,7 @@ fn dynamic_checkpoint<C: AsContextMut<Data = ()>>(
     let frame = runtime
         .get_global(&mut *scope, "dynamic-frame")
         .ok_or_else(|| wasmtime::Error::msg("Missing dynamic frame root"))?
-        .get(&mut *scope);
+        .get(&mut *scope).to_rooted(&mut *scope)?;
     let frame = frame
         .anyref()
         .ok_or_else(|| wasmtime::Error::msg("Dynamic frame root is not a reference"))?
@@ -437,7 +439,7 @@ fn restore_dynamic<C: AsContextMut<Data = ()>>(
     scope.as_context_mut().set_fuel(u64::MAX)?;
     let result = suspended::restoring_dynamic(|| -> wasmtime::Result<()> {
         loop {
-            let current = global.get(&mut *scope);
+            let current = global.get(&mut *scope).to_rooted(&mut *scope)?;
             let current = current
                 .anyref()
                 .ok_or_else(|| wasmtime::Error::msg("Dynamic frame root is not a reference"))?;
@@ -450,12 +452,12 @@ fn restore_dynamic<C: AsContextMut<Data = ()>>(
                 return Err(wasmtime::Error::msg("Dynamic caller context was removed"));
             };
             if let Some(expected) = expected
-                && wasmtime::Rooted::ref_eq(&*scope, current, &expected)?
+                && wasmtime::Rooted::ref_eq(&*scope, &current.validate_rooted()?, &expected)?
             {
                 return Ok(());
             }
-            let current = Val::AnyRef(Some(*current));
-            pop.call(&mut *scope, &[current], &mut [])?;
+            let current = Val::from(*current);
+            pop.call_rooted(&mut *scope, &[current], &mut [])?;
         }
     });
     scope.as_context_mut().set_fuel(fuel)?;
@@ -474,7 +476,7 @@ fn call<C: AsContextMut<Data = ()>>(
 ) -> Result<SessionValue, SessionError> {
     let checkpoint = dynamic_checkpoint(scope, runtime)?;
     let mut result = [Val::null_any_ref()];
-    let outcome = match function.call(&mut *scope, args, &mut result) {
+    let outcome = match function.call_rooted(&mut *scope, args, &mut result) {
         Ok(()) => own(scope, result[0].clone(), identity, handles),
         Err(error) => Err(execution_error(scope, runtime, error, identity, handles)),
     };
@@ -514,7 +516,7 @@ fn execution_error<C: AsContextMut<Data = ()>>(
                 "Unexpected foreign exception tag",
             )));
         }
-        let payload = exception.field(&mut *scope, 0)?;
+        let payload = exception.rooted_field(&mut *scope, 0)?;
         own(scope, payload, identity, handles)
     })();
     match payload {
@@ -664,7 +666,7 @@ impl SessionHost<'_> {
         runtime
             .get_func(&mut store, "random-source-install")
             .ok_or_else(|| wasmtime::Error::msg("Missing random capability installer"))?
-            .call(&mut store, &[Val::FuncRef(Some(random))], &mut [])?;
+            .call_rooted(&mut store, &[Val::FuncRef(Some(random))], &mut [])?;
         let numeric_memory = runtime
             .get_memory(&mut store, "numeric-scratch-memory")
             .ok_or_else(|| wasmtime::Error::msg("Missing numeric scratch memory"))?;
@@ -777,11 +779,11 @@ impl SessionHost<'_> {
                 .get_func(&mut store, "coerce-string")
                 .ok_or_else(|| wasmtime::Error::msg("Missing numeric formatter"))?;
             let mut result = [Val::null_any_ref()];
-            function.call(&mut store, &[value], &mut result)?;
+            function.call_rooted(&mut store, &[value], &mut result)?;
             let array = result[0]
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             let units = array
                 .elems(&mut store)?
@@ -812,7 +814,7 @@ impl SessionHost<'_> {
             .scheduler
             .get_func(&mut self.store, "async-scheduler-cancel-all")
             .ok_or_else(|| wasmtime::Error::msg("Missing scheduler cancellation"))?;
-        cancel_all.call(&mut self.store, &[], &mut [Val::I32(0)])?;
+        cancel_all.call_rooted(&mut self.store, &[], &mut [Val::I32(0)])?;
         self.cancel_host_requests()?;
         for _ in 0..64 {
             let ran = self.run_async_turn()?;
@@ -828,14 +830,14 @@ impl SessionHost<'_> {
                 .ok_or_else(|| wasmtime::Error::msg("Missing scheduler counts"))?;
             let mut tasks = [Val::I32(-1)];
             let mut roots = [Val::I32(-1), Val::I32(-1)];
-            pending.call(&mut self.store, &[], &mut tasks)?;
-            counts.call(&mut self.store, &[], &mut roots)?;
+            pending.call_rooted(&mut self.store, &[], &mut tasks)?;
+            counts.call_rooted(&mut self.store, &[], &mut roots)?;
             let streams = self
                 .scheduler
                 .get_func(&mut self.store, "stream-pending-count")
                 .ok_or_else(|| wasmtime::Error::msg("Missing stream operation count"))?;
             let mut operations = [Val::I32(-1)];
-            streams.call(&mut self.store, &[], &mut operations)?;
+            streams.call_rooted(&mut self.store, &[], &mut operations)?;
             if operations[0].unwrap_i32() == 0
                 && tasks[0].unwrap_i32() == 0
                 && roots.iter().all(|v| v.unwrap_i32() == 0)
@@ -896,7 +898,7 @@ impl SessionHost<'_> {
         self.check(value)?;
         let mut scope = RootScope::new(&mut self.store);
         let checkpoint = dynamic_checkpoint(&mut scope, self.runtime)?;
-        let value = Val::AnyRef(value.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+        let value = Val::from(value.value.as_ref().map(|value| value.to_rooted(&mut scope)));
         let result = f(scope.as_context_mut(), value);
         let result = match result {
             Ok(_) if scope.as_context_mut().has_pending_exception() => Err(wasmtime::Error::msg(
@@ -948,12 +950,12 @@ impl SessionHost<'_> {
         let closure_new = self.runtime.get_func(&mut self.store, "closure-new").expect("runtime closure-new");
         let runtime = self.runtime;
         self.inspect(value, |mut store, value| {
-            let function = Val::AnyRef(function.rooted(&mut store));
+            let function = Val::from(function.rooted(&mut store));
             // The undefined sentinel, which reads in place of a source-array hole.
             let undefined = runtime
                 .get_global(&mut store, "sentinel-undefined")
                 .expect("runtime undefined")
-                .get(&mut store);
+                .get(&mut store).to_rooted(&mut store)?;
             f(store, value, args_new, invoke, closure_new, function, undefined)
         })
     }

@@ -1,4 +1,5 @@
 //! Raw capture fields preserve numeric behavior and shared object captures (#351).
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 const CASES: &[(&str, &str)] = &[
@@ -112,7 +113,7 @@ fn runtime_and_macro_preserve_numeric_captures() {
             session.collect().unwrap();
             let units = session
                 .inspect(&value, |mut store, value| {
-                    let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                    let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                     Ok(array
                         .elems(&mut store)?
                         .map(|unit| unit.unwrap_i32() as u16)

@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_test_support::portable_decode as exact_observations;
 use suss_cli::portable_session::{Session, SessionError, SessionValue};
 use suss_compile::portable_session::sentinel_tag;
@@ -47,7 +48,7 @@ fn eval_number(session: &mut Session, source: &str) -> Number {
 fn units(session: &mut Session, value: &SessionValue) -> Vec<u16> {
     session
         .inspect(value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array
                 .elems(&mut store)?
                 .map(|unit| unit.unwrap_i32() as u16)
@@ -63,9 +64,9 @@ fn thrown(session: &mut Session, source: &str) -> String {
         .unwrap();
     session
         .inspect(&error, |mut store, value| {
-            let error = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            let message = error.field(&mut store, 1)?;
-            let message = message.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let error = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            let message = error.rooted_field(&mut store, 1)?;
+            let message = message.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(String::from_utf16(
                 &message
                     .elems(&mut store)?
@@ -108,20 +109,20 @@ fn persistent_session_arithmetic_checks_live_cells_and_evaluates_operands_once()
     };
     let message = session
         .inspect(&payload, |mut store, value| {
-            let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            let fields = object.fields(&mut store)?.collect::<Vec<_>>();
+            let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            let fields = object.rooted_fields(&mut store)?;
             assert_eq!(fields.len(), 5);
             let descriptor = fields[0]
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&store)?
+                .rooted_struct(&mut store)?
                 .unwrap();
             // Operand rejections are plain language Errors (#286).
-            assert_eq!(descriptor.field(&mut store, 0)?.unwrap_i64(), 7);
+            assert_eq!(descriptor.rooted_field(&mut store, 0)?.unwrap_i64(), 7);
             let message = fields[1]
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             Ok(message
                 .elems(&mut store)?
@@ -230,7 +231,7 @@ fn persistent_session_old_closures_and_owned_values_survive_rebinding_and_gc() {
     assert_eq!(eval_number(&mut session, "(f 7)"), num(10.0));
     let units = session
         .inspect(&string, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)
@@ -262,15 +263,15 @@ fn persistent_session_compile_failure_is_atomic_and_language_failure_recovers() 
     session.collect().unwrap();
     let descriptor = session
         .inspect(&payload, |mut store, value| {
-            let exception = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            let fields = exception.fields(&mut store)?.collect::<Vec<_>>();
+            let exception = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            let fields = exception.rooted_fields(&mut store)?;
             assert_eq!(fields.len(), 5);
             let descriptor = fields[0]
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&store)?
+                .rooted_struct(&mut store)?
                 .unwrap();
-            Ok(descriptor.field(&mut store, 0)?.unwrap_i64())
+            Ok(descriptor.rooted_field(&mut store, 0)?.unwrap_i64())
         })
         .unwrap();
     assert_eq!(descriptor, 3);
@@ -849,19 +850,19 @@ fn multiple_fixed_arity_gaps_throw_before_body_effects_after_ordered_arguments()
     };
     let message = session
         .inspect(&payload, |mut store, value| {
-            let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+            let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
             let descriptor = object
-                .field(&mut store, 0)?
+                .rooted_field(&mut store, 0)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&store)?
+                .rooted_struct(&mut store)?
                 .unwrap();
-            assert_eq!(descriptor.field(&mut store, 0)?.unwrap_i64(), 1);
+            assert_eq!(descriptor.rooted_field(&mut store, 0)?.unwrap_i64(), 1);
             let text = object
-                .field(&mut store, 1)?
+                .rooted_field(&mut store, 1)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             Ok(text
                 .elems(&mut store)?

@@ -1,4 +1,5 @@
 //! Clojure max/min source overloads, boxed calls, signed zero and effect order.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 const DEFINITIONS: &str = "(def ^{:redef true :arglists '(^double [])} extrema-guard (fn ^double [] (identity 1.0)))";
 const CASES: &[(&str, &str)] = &[
@@ -52,7 +53,7 @@ fn runtime_and_macro_preserve_numeric_extrema_semantics() {
             let value = session.eval(&observed(source)).unwrap_or_else(|e| panic!("{source}: {e}"));
             session.collect().unwrap();
             let units = session.inspect(&value, |mut store, value| {
-                let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
             }).unwrap();
             assert_eq!(String::from_utf16(&units).unwrap(), *expected, "{source}");

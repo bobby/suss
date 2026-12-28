@@ -3,6 +3,7 @@
 //! calls only enqueue Pending storage; this owner copies paths, polls and settles.
 #![cfg(unix)]
 
+use suss_compile::portable_session::gc::*;
 use super::session_event_loop::{
     AsyncErrorDisposition, FrontendHost, HostReport, Submission, TaskCounts,
 };
@@ -436,7 +437,7 @@ impl<Out: Write, Err: Write> NativeReplHost<Out, Err> {
                     let Some(reference) = value.unwrap_anyref() else {
                         return Ok(false);
                     };
-                    let Some(array) = reference.as_array(&store)? else {
+                    let Some(array) = reference.rooted_array(&mut store)? else {
                         return Ok(false);
                     };
                     Ok(matches!(

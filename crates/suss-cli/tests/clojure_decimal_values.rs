@@ -1,4 +1,5 @@
 //! Decimal literal/read/class behavior against fresh Clojure expectations.
+use suss_compile::portable_session::gc::*;
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
 fn cases() -> Vec<serde_json::Value> {
     serde_json::from_str(include_str!("../../../results/m12-decimal-ci/cases.json")).unwrap()
@@ -23,7 +24,7 @@ fn decimal_values_and_classes_execute_in_runtime_and_macro() {
             session.collect().unwrap();
             let found = session
                 .inspect(&v, |mut store, value| {
-                    let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                    let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                     Ok(String::from_utf16(
                         &array
                             .elems(&mut store)?

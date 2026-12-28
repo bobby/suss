@@ -1,4 +1,5 @@
 //! Execute actual portable AOT components through typed canonical host calls.
+use suss_compile::portable_session::gc::*;
 use std::sync::OnceLock;
 use suss_compile::portable::{
     self,
@@ -319,19 +320,19 @@ fn portable_component_boundary_rejects_wrong_result_with_language_payload() {
             .as_context_mut()
             .take_pending_exception()
             .expect("boundary failure must have language payload");
-        let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+        let fields = exception.rooted_fields(&mut store).unwrap();
         assert_eq!(fields.len(), 1);
         let payload = fields[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&store)
+            .rooted_struct(&mut store)
             .unwrap()
             .unwrap();
-        let message = payload.field(&mut store, 1).unwrap();
+        let message = payload.rooted_field(&mut store, 1).unwrap();
         let array = message
             .unwrap_anyref()
             .unwrap()
-            .as_array(&store)
+            .rooted_array(&mut store)
             .unwrap()
             .unwrap();
         let units = array
@@ -376,7 +377,7 @@ fn portable_component_initialization_preserves_first_language_throw_payload() {
         .as_context_mut()
         .take_pending_exception()
         .expect("source language exception");
-    let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+    let fields = exception.rooted_fields(&mut store).unwrap();
     assert_eq!(fields.len(), 1);
     assert_eq!(
         suss_compile::portable_session::runtime_number(&mut store, &fields[0]).unwrap(),
@@ -580,19 +581,19 @@ fn small_integer_boundaries_round_trip_and_check_numeric_results() {
                     .as_context_mut()
                     .take_pending_exception()
                     .expect("integer failure must carry a language exception");
-                let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+                let fields = exception.rooted_fields(&mut store).unwrap();
                 assert_eq!(fields.len(), 1);
                 let payload = fields[0]
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)
+                    .rooted_struct(&mut store)
                     .unwrap()
                     .unwrap();
-                let message = payload.field(&mut store, 1).unwrap();
+                let message = payload.rooted_field(&mut store, 1).unwrap();
                 let array = message
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)
+                    .rooted_array(&mut store)
                     .unwrap()
                     .unwrap();
                 let units = array
@@ -938,19 +939,19 @@ fn reviewed_interface_wrappers_preserve_live_cells_void_effects_and_boundary_pay
             .as_context_mut()
             .take_pending_exception()
             .expect("interface boundary language payload");
-        let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+        let fields = exception.rooted_fields(&mut store).unwrap();
         assert_eq!(fields.len(), 1);
         let payload = fields[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&store)
+            .rooted_struct(&mut store)
             .unwrap()
             .unwrap();
-        let message = payload.field(&mut store, 1).unwrap();
+        let message = payload.rooted_field(&mut store, 1).unwrap();
         let array = message
             .unwrap_anyref()
             .unwrap()
-            .as_array(&store)
+            .rooted_array(&mut store)
             .unwrap()
             .unwrap();
         let units = array

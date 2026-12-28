@@ -1,5 +1,6 @@
 //! Preserve scalar types and reconstruct immutable data with live references.
 //! Constants are transported through the same scoped import and export paths.
+use crate::portable_session::gc::*;
 use super::*;
 
 impl SessionHost<'_> {
@@ -75,7 +76,7 @@ impl SessionHost<'_> {
             runtime
                 .get_func(&mut roots, "object-same-descriptor")
                 .unwrap()
-                .call(&mut roots, &[input, input], &mut result)?;
+                .call_rooted(&mut roots, &[input, input], &mut result)?;
             result[0].unwrap_i32() != 0
         };
         // Keywords retain their interned destination roots. Actual canonical
@@ -115,7 +116,7 @@ impl SessionHost<'_> {
                 }
             } else {
                 let Some(reference) = value.anyref().flatten() else { return Ok(None); };
-                let Some(array) = reference.as_array(&store)? else { return Ok(None); };
+                let Some(array) = reference.rooted_array(&mut store)? else { return Ok(None); };
                 if !matches!(array.ty(&store)?.element_type(), StorageType::I16) {
                     return Ok(None);
                 }
@@ -123,7 +124,7 @@ impl SessionHost<'_> {
                 let mut units = Vec::with_capacity((length as usize).min(4096));
                 for index in 0..length {
                     SessionHost::consume_host_work(store.as_context_mut(), 1, &interrupt)?;
-                    units.push(array.get(&mut store, index)?.unwrap_i32() as u16);
+                    units.push(array.rooted_get(&mut store, index)?.unwrap_i32() as u16);
                 }
                 Kind::String(units)
             };
@@ -150,19 +151,19 @@ impl SessionHost<'_> {
             self.runtime
                 .get_func(&mut roots, "class-value-is")
                 .unwrap()
-                .call(&mut roots, &[input], &mut result)?;
+                .call_rooted(&mut roots, &[input], &mut result)?;
             let class = result[0].unwrap_i32() != 0;
             self.runtime
                 .get_func(&mut roots, "closure-value-test")
                 .unwrap()
-                .call(&mut roots, &[input], &mut result)?;
+                .call_rooted(&mut roots, &[input], &mut result)?;
             let function = !class && result[0].unwrap_i32() != 0;
             let descriptor = registry_lock(&state.meta_fn_class).clone().unwrap();
-            let descriptor = Val::AnyRef(Some(descriptor.to_rooted(&mut roots)));
+            let descriptor = Val::from(descriptor.to_rooted(&mut roots));
             self.runtime
                 .get_func(&mut roots, "object-instance")
                 .unwrap()
-                .call(&mut roots, &[descriptor, input], &mut result)?;
+                .call_rooted(&mut roots, &[descriptor, input], &mut result)?;
             (function, result[0].unwrap_i32() != 0)
         };
         if !function && !wrapped {
@@ -183,15 +184,15 @@ impl SessionHost<'_> {
                 let test = self.runtime.get_func(&mut roots, "object-instance").unwrap();
                 let mut found = None;
                 for (descriptor, class) in classes {
-                    let descriptor = Val::AnyRef(Some(descriptor.to_rooted(&mut roots)));
+                    let descriptor = Val::from(descriptor.to_rooted(&mut roots));
                     let mut result = [Val::I32(0)];
-                    test.call(&mut roots, &[descriptor, input], &mut result)?;
+                    test.call_rooted(&mut roots, &[descriptor, input], &mut result)?;
                     if result[0].unwrap_i32() != 0 { found = Some(NativeKind::Nominal(class)); break; }
                 }
                 if found.is_none() {
                     let mut result = [Val::null_any_ref()];
                     self.runtime.get_func(&mut roots, "object-array-test").unwrap()
-                        .call(&mut roots, &[input], &mut result)?;
+                        .call_rooted(&mut roots, &[input], &mut result)?;
                     if sentinel_tag(&mut roots.as_context_mut(), &result[0])? == Some(runtime_abi::TRUE as u32) {
                         found = Some(NativeKind::ObjectArray);
                     }

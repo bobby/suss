@@ -1,4 +1,5 @@
 //! Source graph preparation and actual cross-module initialization, never replay.
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 use suss_compile::portable::{
     self,
@@ -76,7 +77,7 @@ impl Host {
                     None => panic!("this trace fixture only defines numbers"),
                 };
                 caller.data_mut().push(value);
-                setter.call(&mut caller, args, results)
+                setter.call_rooted(&mut caller, args, results)
             });
         linker
             .define(&store, "suss.runtime", "binding-root-set", trace)
@@ -112,11 +113,11 @@ impl Host {
                 self.runtime
                     .get_func(&mut self.store, "binding-unbound")
                     .unwrap()
-                    .call(&mut self.store, &[], &mut result)?;
+                    .call_rooted(&mut self.store, &[], &mut result)?;
                 let ty = result[0]
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&self.store)?
+                    .rooted_struct(&mut self.store)?
                     .unwrap()
                     .ty(&self.store)?;
                 let global = Global::new(
@@ -144,7 +145,7 @@ impl Host {
         let mut values = Vec::new();
         for (module, instance) in plan.modules.iter().zip(instances) {
             let mut result = [Val::null_any_ref()];
-            instance.get_func(&mut self.store, "eval").unwrap().call(
+            instance.get_func(&mut self.store, "eval").unwrap().call_rooted(
                 &mut self.store,
                 &[],
                 &mut result,
@@ -176,7 +177,7 @@ impl Host {
         instance
             .get_func(&mut self.store, "eval")
             .unwrap()
-            .call(&mut self.store, &[], &mut result)
+            .call_rooted(&mut self.store, &[], &mut result)
             .unwrap();
         result[0].clone()
     }
@@ -367,12 +368,12 @@ fn failed_initializer_keeps_prior_effects_and_only_successful_modules_are_provid
         .get_tag(&mut host.store, "language-exception")
         .unwrap();
     assert!(wasmtime::Tag::eq(&tag, &language_tag, &host.store));
-    let payload = exception.field(&mut host.store, 0).unwrap();
+    let payload = exception.rooted_field(&mut host.store, 0).unwrap();
     host.store.gc(None).unwrap();
     let fields = payload
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&host.store)
+        .rooted_struct(&mut host.store)
         .unwrap()
         .unwrap()
         .fields(&mut host.store)
@@ -381,10 +382,10 @@ fn failed_initializer_keeps_prior_effects_and_only_successful_modules_are_provid
     let descriptor = fields[0]
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&host.store)
+        .rooted_struct(&mut host.store)
         .unwrap()
         .unwrap();
-    assert_eq!(descriptor.field(&mut host.store, 0).unwrap().i64(), Some(3));
+    assert_eq!(descriptor.rooted_field(&mut host.store, 0).unwrap().i64(), Some(3));
     assert!(
         host.provided
             .contains(&ModuleIdentity::new(Phase::Runtime, "dependency").unwrap())

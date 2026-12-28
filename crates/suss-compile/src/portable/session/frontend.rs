@@ -1,4 +1,5 @@
 //! Native frontend observations; no source invocation, implicit await or replay.
+use crate::portable_session::gc::*;
 use super::*;
 
 /// Explicit observation roots a terminal payload only for Ready or Failed.
@@ -44,11 +45,11 @@ fn nominal_status<C: AsContextMut<Data = ()>>(
     value: Val,
 ) -> Result<Option<FutureStatus>, SessionError> {
     let mut result = [Val::I32(0)];
-    export(scope, runtime, "future-is")?.call(&mut *scope, &[value], &mut result)?;
+    export(scope, runtime, "future-is")?.call_rooted(&mut *scope, &[value], &mut result)?;
     if result[0].unwrap_i32() == 0 {
         return Ok(None);
     }
-    export(scope, runtime, "future-status")?.call(&mut *scope, &[value], &mut result)?;
+    export(scope, runtime, "future-status")?.call_rooted(&mut *scope, &[value], &mut result)?;
     Ok(Some(match result[0].unwrap_i32() {
         0 => FutureStatus::Pending,
         1 => FutureStatus::Ready,
@@ -94,14 +95,14 @@ impl SessionHost<'_> {
     ) -> Result<Option<FutureState>, SessionError> {
         self.check(value)?;
         self.frontend_scope(|scope, runtime, identity, handles| {
-            let value = Val::AnyRef(value.value.as_ref().map(|value| value.to_rooted(&mut *scope)));
+            let value = Val::from(value.value.as_ref().map(|value| value.to_rooted(&mut *scope)));
             Ok(match nominal_status(scope, runtime, value)? {
                 None => None,
                 Some(FutureStatus::Pending) => Some(FutureState::Pending),
                 Some(FutureStatus::Cancelled) => Some(FutureState::Cancelled),
                 Some(status @ (FutureStatus::Ready | FutureStatus::Failed)) => {
                     let mut payload = [Val::AnyRef(None)];
-                    export(scope, runtime, "future-result")?.call(
+                    export(scope, runtime, "future-result")?.call_rooted(
                         &mut *scope,
                         &[value],
                         &mut payload,
@@ -124,7 +125,7 @@ impl SessionHost<'_> {
     ) -> Result<Option<FutureStatus>, SessionError> {
         self.check(value)?;
         self.frontend_scope(|scope, runtime, _, _| {
-            let value = Val::AnyRef(value.value.as_ref().map(|value| value.to_rooted(&mut *scope)));
+            let value = Val::from(value.value.as_ref().map(|value| value.to_rooted(&mut *scope)));
             nominal_status(scope, runtime, value)
         })
     }
@@ -132,9 +133,9 @@ impl SessionHost<'_> {
     pub fn is_future(&mut self, value: &SessionValue) -> Result<bool, SessionError> {
         self.check(value)?;
         self.frontend_scope(|scope, runtime, _, _| {
-            let value = Val::AnyRef(value.value.as_ref().map(|value| value.to_rooted(&mut *scope)));
+            let value = Val::from(value.value.as_ref().map(|value| value.to_rooted(&mut *scope)));
             let mut result = [Val::I32(0)];
-            export(scope, runtime, "future-is")?.call(&mut *scope, &[value], &mut result)?;
+            export(scope, runtime, "future-is")?.call_rooted(&mut *scope, &[value], &mut result)?;
             Ok(result[0].unwrap_i32() != 0)
         })
     }
@@ -144,7 +145,7 @@ impl SessionHost<'_> {
     pub fn pending_task_snapshot(&mut self) -> Result<Vec<SessionValue>, SessionError> {
         self.frontend_scope(|scope, runtime, identity, handles| {
             let mut result = [Val::AnyRef(None)];
-            export(scope, runtime, "async-invocation-owner-snapshot")?.call(
+            export(scope, runtime, "async-invocation-owner-snapshot")?.call_rooted(
                 &mut *scope,
                 &[Val::I32(NATIVE_SCOPE)],
                 &mut result,
@@ -152,11 +153,11 @@ impl SessionHost<'_> {
             let array = result[0]
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&*scope)?
+                .rooted_array(&mut *scope)?
                 .ok_or_else(|| wasmtime::Error::msg("Invalid pending owner snapshot"))?;
             let mut owners = Vec::new();
             for index in 0..array.len(&*scope)? {
-                let value = array.get(&mut *scope, index)?;
+                let value = array.rooted_get(&mut *scope, index)?;
                 owners.push(own(scope, value, identity, handles)?);
             }
             Ok(owners)
@@ -181,7 +182,7 @@ impl SessionHost<'_> {
                 interrupt.interrupt();
             }
             let mut result = [Val::I32(0)];
-            export(scope, runtime, "async-scheduler-dispatch-needed")?.call(
+            export(scope, runtime, "async-scheduler-dispatch-needed")?.call_rooted(
                 &mut *scope,
                 &[],
                 &mut result,
@@ -197,7 +198,7 @@ impl SessionHost<'_> {
                     return Ok(AsyncDispatch::Required);
                 }
                 let future = request.root.to_rooted(&mut *scope);
-                status.call(&mut *scope, &[Val::AnyRef(Some(future))], &mut result)?;
+                status.call_rooted(&mut *scope, &[Val::from(future)], &mut result)?;
                 if result[0].unwrap_i32() != 0 {
                     return Ok(AsyncDispatch::Required);
                 }
@@ -210,7 +211,7 @@ impl SessionHost<'_> {
     pub fn async_task_counts(&mut self) -> Result<(usize, usize, usize), SessionError> {
         self.frontend_scope(|scope, runtime, _, _| {
             let mut result = [Val::I32(0); 3];
-            export(scope, runtime, "async-invocation-counts")?.call(
+            export(scope, runtime, "async-invocation-counts")?.call_rooted(
                 &mut *scope,
                 &[Val::I32(NATIVE_SCOPE)],
                 &mut result,
@@ -224,7 +225,7 @@ impl SessionHost<'_> {
     pub fn pending_stream_operation_count(&mut self) -> Result<usize, SessionError> {
         self.frontend_scope(|scope, runtime, _, _| {
             let mut result = [Val::I32(0)];
-            export(scope, runtime, "stream-pending-count")?.call(&mut *scope, &[], &mut result)?;
+            export(scope, runtime, "stream-pending-count")?.call_rooted(&mut *scope, &[], &mut result)?;
             count(result[0])
         })
     }
@@ -233,7 +234,7 @@ impl SessionHost<'_> {
     pub fn async_retiring_count(&mut self) -> Result<usize, SessionError> {
         self.frontend_scope(|scope, runtime, _, _| {
             let mut result = [Val::I32(0)];
-            export(scope, runtime, "async-invocation-retiring-count")?.call(
+            export(scope, runtime, "async-invocation-retiring-count")?.call_rooted(
                 &mut *scope,
                 &[Val::I32(NATIVE_SCOPE)],
                 &mut result,
@@ -248,7 +249,7 @@ impl SessionHost<'_> {
     pub fn request_cancel_pending_tasks(&mut self) -> Result<usize, SessionError> {
         self.frontend_scope(|scope, runtime, _, _| {
             let mut result = [Val::I32(0)];
-            export(scope, runtime, "async-cancel-invocation")?.call(
+            export(scope, runtime, "async-cancel-invocation")?.call_rooted(
                 &mut *scope,
                 &[Val::I32(NATIVE_SCOPE)],
                 &mut result,
@@ -341,10 +342,10 @@ mod tests {
         session.inspect(gate, |mut store, value| {
             let ready = ready.object()?.to_rooted(&mut store);
             let fields = |store: &mut StoreContextMut<'_, ()>, object: wasmtime::Rooted<AnyRef>| {
-                object.as_struct(&*store)?.unwrap().field(&mut *store, 1)?
-                    .unwrap_anyref().unwrap().as_array(&*store)
+                object.rooted_struct(&mut *store)?.unwrap().rooted_field(&mut *store, 1)?
+                    .unwrap_anyref().unwrap().rooted_array(&mut *store)
             };
-            let outcome = fields(&mut store, ready)?.unwrap().get(&mut store, 0)?;
+            let outcome = fields(&mut store, ready)?.unwrap().rooted_get(&mut store, 0)?;
             fields(&mut store, *value.unwrap_anyref().unwrap())?.unwrap().set(&mut store, 0, outcome)
         }).unwrap();
     }
@@ -425,39 +426,39 @@ mod tests {
     ) {
         session
             .inspect(endpoint, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 let fields = object
-                    .field(&mut store, 1)?
+                    .rooted_field(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 let state = fields
-                    .get(&mut store, 0)?
+                    .rooted_get(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)?
+                    .rooted_struct(&mut store)?
                     .unwrap();
                 let state_fields = state
-                    .field(&mut store, 1)?
+                    .rooted_field(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 let snapshot = state_fields
-                    .get(&mut store, 0)?
+                    .rooted_get(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)?
+                    .rooted_struct(&mut store)?
                     .unwrap()
-                    .field(&mut store, 1)?
+                    .rooted_field(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 let number =
                     wasmtime::AnyRef::from_i31(&mut store, wasmtime::I31::new_u32(number).unwrap());
-                snapshot.set(&mut store, slot, Val::AnyRef(Some(number)))?;
+                snapshot.set(&mut store, slot, Val::from(number))?;
                 Ok(())
             })
             .unwrap();
@@ -605,7 +606,7 @@ mod tests {
         for fuel in (0..=50_000).step_by(8) {
             session.inspect(&operation, |mut store, value| {
                 store.set_fuel(fuel)?;
-                let interrupted = withdraw.call(&mut store, &[value], &mut [Val::I32(0)]).unwrap_err();
+                let interrupted = withdraw.call_rooted(&mut store, &[value], &mut [Val::I32(0)]).unwrap_err();
                 store.set_fuel(1_000_000)?;
                 assert_eq!(interrupted.downcast_ref::<wasmtime::Trap>(), Some(&wasmtime::Trap::OutOfFuel));
                 Ok(())

@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn cases() -> Vec<(String, String)> {
@@ -17,7 +18,7 @@ fn unchecked_ratios_and_integer_categories_match_jvm_in_both_phases() {
             session.collect().unwrap();
             let found = session
                 .inspect(&value, |mut store, value| {
-                    let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                    let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                     let units = array
                         .elems(&mut store)?
                         .map(|v| v.unwrap_i32() as u16)

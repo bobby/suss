@@ -2,6 +2,7 @@
 //! leaving Suss; numeric lists also leave from packed arrays (ADR-0003 "WIT
 //! boundary", #336).
 
+use suss_compile::portable_session::gc::*;
 use std::{
     collections::HashMap,
     sync::{Mutex, OnceLock},
@@ -183,7 +184,7 @@ fn val(ty: &str, value: i64) -> Val {
 fn call(store: &mut Store<BoundaryLimits>, instance: &Instance, name: &str, args: &[Val]) -> Val {
     let function = instance.get_func(&mut *store, name).unwrap();
     let mut results = [Val::Bool(false)];
-    function.call(&mut *store, args, &mut results).unwrap_or_else(|error| panic!("{name}: {error:?}"));
+    function.call_rooted(&mut *store, args, &mut results).unwrap_or_else(|error| panic!("{name}: {error:?}"));
     results.into_iter().next().unwrap()
 }
 
@@ -238,23 +239,23 @@ fn floats_cross_as_doubles_and_f32_rounds_when_leaving() {
 fn thrown(mut store: Store<BoundaryLimits>, instance: Instance, name: &str, args: &[Val]) -> String {
     let function = instance.get_func(&mut store, name).unwrap();
     let mut results = [Val::Bool(false)];
-    assert!(function.call(&mut store, args, &mut results).is_err(), "{name}");
+    assert!(function.call_rooted(&mut store, args, &mut results).is_err(), "{name}");
     let exception = store
         .as_context_mut()
         .take_pending_exception()
         .expect("language exception, not canonical or cast trap");
-    let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+    let fields = exception.rooted_fields(&mut store).unwrap();
     let value = fields[0].unwrap_anyref().unwrap();
-    let array = if let Some(array) = value.as_array(&store).unwrap() {
+    let array = if let Some(array) = value.rooted_array(&mut store).unwrap() {
         array
     } else {
-        let object = value.as_struct(&store).unwrap().unwrap();
+        let object = value.rooted_struct(&mut store).unwrap().unwrap();
         object
-            .field(&mut store, 1)
+            .rooted_field(&mut store, 1)
             .unwrap()
             .unwrap_anyref()
             .unwrap()
-            .as_array(&store)
+            .rooted_array(&mut store)
             .unwrap()
             .unwrap()
     };

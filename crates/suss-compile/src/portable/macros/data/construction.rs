@@ -1,4 +1,5 @@
 //! Rooted construction of collections, identifiers and quoted forms.
+use crate::portable_session::gc::*;
 use super::*;
 
 impl FormBridge {
@@ -128,10 +129,10 @@ impl FormBridge {
     ) -> Result<Option<(Class, Vec<u16>)>, SessionError> {
         let interrupt = session.host_work_interrupt();
         session.inspect(value, |mut store, value| {
-            let Some(structure) = reference(&value)?.as_struct(&store)? else {
+            let Some(structure) = reference(&value)?.rooted_struct(&mut store)? else {
                 return Ok(None);
             };
-            let storage = structure.fields(&mut store)?.collect::<Vec<_>>();
+            let storage = structure.rooted_fields(&mut store)?;
             if storage.len() != 4 {
                 return Ok(None);
             }
@@ -139,7 +140,7 @@ impl FormBridge {
             // first a code struct: only an object's first field is a
             // descriptor.
             let is_descriptor = match storage[0].anyref().flatten() {
-                Some(first) => match first.as_struct(&store)? {
+                Some(first) => match first.rooted_struct(&mut store)? {
                     Some(first) => first.ty(&store)?.fields().len() == 6,
                     None => false,
                 },

@@ -1,4 +1,5 @@
 //! Iterator prerequisites only; these tests do not establish nominal records.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
@@ -71,19 +72,19 @@ fn record_iterator_remove_throws_unsupported_operation() {
         session.collect().unwrap();
         let (descriptor, message) = session
             .inspect(&payload, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 let class = object
-                    .field(&mut store, 0)?
+                    .rooted_field(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)?
+                    .rooted_struct(&mut store)?
                     .unwrap();
-                let descriptor = class.field(&mut store, 0)?.unwrap_i64();
+                let descriptor = class.rooted_field(&mut store, 0)?.unwrap_i64();
                 let text = object
-                    .field(&mut store, 1)?
+                    .rooted_field(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 let units = text
                     .elems(&mut store)?

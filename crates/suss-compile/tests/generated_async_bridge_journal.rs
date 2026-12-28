@@ -1,5 +1,6 @@
 //! Production bridge journal with explicit injected canonical operations.
 //! These shims exercise journal recovery, not Wasmtime canonical builtin behavior.
+use suss_compile::portable_session::gc::*;
 use suss_compile::{
     portable::{
         self,
@@ -159,7 +160,7 @@ impl Harness {
         source
             .get_func(&mut store, "eval")
             .unwrap()
-            .call(&mut store, &[], &mut [Val::null_any_ref()])
+            .call_rooted(&mut store, &[], &mut [Val::null_any_ref()])
             .unwrap();
         Self { store, bridge }
     }

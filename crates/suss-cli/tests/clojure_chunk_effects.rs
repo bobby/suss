@@ -1,4 +1,5 @@
 //! Expected effects were observed on JVM Clojure 1.12.6 (#482).
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn printed(session: &mut Session, source: &str) -> String {
@@ -11,7 +12,7 @@ fn printed_in(session: &mut Session, source: &str, privileged: bool) -> String {
     let value = result.unwrap_or_else(|error| panic!("{source}: {error}"));
     session.collect().unwrap();
     let units = session.inspect(&value, |mut store, value| {
-        let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+        let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
         Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
     }).unwrap();
     String::from_utf16(&units).unwrap()

@@ -1,4 +1,5 @@
 //! Execute emitted initialization and source fragments without native Session setup.
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 use suss_compile::{
     portable_session::{RuntimeNumber, runtime_number},
@@ -68,11 +69,11 @@ fn emitted_source_cells_initialize_once_and_keep_live_closures_across_fragments(
                 .unwrap();
             if first.cells.contains(&cell) {
                 let mut result = [Val::null_any_ref()];
-                let value = global.get(&mut store);
+                let value = global.get(&mut store).to_rooted(&mut store).unwrap();
                 runtime
                     .get_func(&mut store, "binding-bound")
                     .unwrap()
-                    .call(&mut store, &[value], &mut result)
+                    .call_rooted(&mut store, &[value], &mut result)
                     .unwrap();
                 assert_eq!(
                     suss_compile::portable_session::sentinel_tag(&mut store, &result[0])
@@ -110,7 +111,7 @@ fn evaluate_number(store: &mut Store<()>, instance: Instance) -> RuntimeNumber {
     instance
         .get_func(&mut *store, "eval")
         .unwrap()
-        .call(&mut *store, &[], &mut result)
+        .call_rooted(&mut *store, &[], &mut result)
         .unwrap();
     runtime_number(store, &result[0]).unwrap().expect("a runtime number")
 }
@@ -164,7 +165,7 @@ fn emitted_core_cells_execute_in_both_phases_and_survive_gc() {
             let entry = initialized.get_func(&mut store, name).unwrap();
             let params = vec![Val::null_any_ref(); arity];
             let mut result = [Val::null_any_ref()];
-            entry.call(&mut store, &params, &mut result).unwrap();
+            entry.call_rooted(&mut store, &params, &mut result).unwrap();
             store.gc(None).unwrap();
             assert!(result[0].unwrap_anyref().is_some(), "{name}");
         }
@@ -181,11 +182,11 @@ fn emitted_core_cells_execute_in_both_phases_and_survive_gc() {
                 )
                 .unwrap();
             let mut bound = [Val::null_any_ref()];
-            let cell = global.get(&mut store);
+            let cell = global.get(&mut store).to_rooted(&mut store).unwrap();
             runtime
                 .get_func(&mut store, "binding-bound")
                 .unwrap()
-                .call(&mut store, &[cell], &mut bound)
+                .call_rooted(&mut store, &[cell], &mut bound)
                 .unwrap();
             assert_eq!(
                 suss_compile::portable_session::sentinel_tag(&mut store, &bound[0])
@@ -230,7 +231,7 @@ fn emitted_core_cells_execute_in_both_phases_and_survive_gc() {
             fragment
                 .get_func(&mut store, "eval")
                 .unwrap()
-                .call(&mut store, &[], &mut result)
+                .call_rooted(&mut store, &[], &mut result)
                 .unwrap();
             assert_eq!(
                 runtime_number(&mut store, &result[0]).unwrap(),

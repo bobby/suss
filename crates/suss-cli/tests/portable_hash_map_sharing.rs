@@ -1,4 +1,5 @@
 //! Execute physical HAMT path sharing with canonical roots in both phases.
+use suss_compile::portable_session::gc::*;
 use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
@@ -19,9 +20,9 @@ fn canonical(session: &mut Session, source: &str, fields: &'static [&'static str
     let anchor = session.eval_privileged(source).unwrap_or_else(|e| panic!("{source}: {e:?}"));
     let (descriptor, ty) = session
         .inspect(&anchor, |mut store, value| {
-            let owner = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+            let owner = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
             let descriptor = owner
-                .field(&mut store, 0)?
+                .rooted_field(&mut store, 0)?
                 .unwrap_anyref()
                 .unwrap()
                 .to_owned_rooted(&mut store)?;
@@ -36,25 +37,25 @@ fn checked_fields(
     value: &Val,
     class: &Canonical,
 ) -> wasmtime::Result<Vec<Val>> {
-    let owner = value.unwrap_anyref().unwrap().as_struct(&*store)?
+    let owner = value.unwrap_anyref().unwrap().rooted_struct(&mut *store)?
         .ok_or_else(|| wasmtime::Error::msg("expected canonical HAMT owner"))?;
     if !wasmtime::StructType::eq(&owner.ty(&*store)?, &class.ty) {
         return Err(wasmtime::Error::msg("HAMT owner type differs from canonical root"));
     }
-    let descriptor_value = owner.field(&mut *store, 0)?;
+    let descriptor_value = owner.rooted_field(&mut *store, 0)?;
     let descriptor_ref = descriptor_value.unwrap_anyref().unwrap();
     if !Rooted::ref_eq(&*store, &class.descriptor, descriptor_ref)? {
         return Err(wasmtime::Error::msg("HAMT owner has noncanonical descriptor"));
     }
-    let descriptor = descriptor_ref.as_struct(&*store)?.unwrap();
+    let descriptor = descriptor_ref.rooted_struct(&mut *store)?.unwrap();
     if descriptor.fields(&mut *store)?.count() != 6 {
         return Err(wasmtime::Error::msg("malformed class descriptor"));
     }
-    let schema_value = descriptor.field(&mut *store, 1)?;
-    let schema = schema_value.unwrap_anyref().unwrap().as_array(&*store)?
+    let schema_value = descriptor.rooted_field(&mut *store, 1)?;
+    let schema = schema_value.unwrap_anyref().unwrap().rooted_array(&mut *store)?
         .ok_or_else(|| wasmtime::Error::msg("malformed class schema array"))?;
-    let slots_value = owner.field(&mut *store, 1)?;
-    let slots = slots_value.unwrap_anyref().unwrap().as_array(&*store)?
+    let slots_value = owner.rooted_field(&mut *store, 1)?;
+    let slots = slots_value.unwrap_anyref().unwrap().rooted_array(&mut *store)?
         .ok_or_else(|| wasmtime::Error::msg("malformed class slot array"))?;
     if schema.len(&*store)? != class.fields.len() as u32
         || slots.len(&*store)? != class.fields.len() as u32
@@ -63,8 +64,8 @@ fn checked_fields(
     }
     let mut names = Vec::new();
     for index in 0..schema.len(&*store)? {
-        let name = schema.get(&mut *store, index)?.unwrap_anyref().unwrap()
-            .as_array(&*store)?
+        let name = schema.rooted_get(&mut *store, index)?.unwrap_anyref().unwrap()
+            .rooted_array(&mut *store)?
             .ok_or_else(|| wasmtime::Error::msg("malformed field name"))?;
         if name.len(&*store)? > 32
             || !matches!(name.ty(&*store)?.element_type(), StorageType::I16)
@@ -77,7 +78,7 @@ fn checked_fields(
     if names.iter().map(String::as_str).collect::<Vec<_>>() != class.fields {
         return Err(wasmtime::Error::msg("canonical field schema mismatch"));
     }
-    Ok(slots.elems(&mut *store)?.collect())
+    Ok(slots.rooted_elements(&mut *store)?)
 }
 
 fn uint32_number(store: &mut wasmtime::StoreContextMut<'_, ()>, value: &Val) -> wasmtime::Result<u32> {
@@ -102,18 +103,18 @@ fn source_array(
     value: &Val,
     _source_array_class: &Canonical,
 ) -> wasmtime::Result<Vec<Val>> {
-    let owner = value.unwrap_anyref().unwrap().as_struct(&*store)?
+    let owner = value.unwrap_anyref().unwrap().rooted_struct(&mut *store)?
         .ok_or_else(|| wasmtime::Error::msg("expected object array"))?;
     if owner.fields(&mut *store)?.count() != 2 {
         return Err(wasmtime::Error::msg("invalid object array layout"));
     }
-    let storage = owner.field(&mut *store, 0)?;
-    let storage = storage.unwrap_anyref().unwrap().as_array(&*store)?
+    let storage = owner.rooted_field(&mut *store, 0)?;
+    let storage = storage.unwrap_anyref().unwrap().rooted_array(&mut *store)?
         .ok_or_else(|| wasmtime::Error::msg("invalid object array storage"))?;
     if storage.len(&*store)? > 4096 {
         return Err(wasmtime::Error::msg("object array exceeds test bound"));
     }
-    Ok(storage.elems(&mut *store)?.collect())
+    Ok(storage.rooted_elements(&mut *store)?)
 }
 
 fn map_root(
@@ -139,7 +140,7 @@ fn node_child(
     source_array_class: &Canonical,
 ) -> OwnedRooted<AnyRef> {
     session.inspect(anchor, |mut store, _| {
-        let value = Val::AnyRef(Some(node.to_rooted(&mut store)));
+        let value = Val::from(node.to_rooted(&mut store));
         let fields = checked_fields(&mut store, &value, bitmap_class)?;
         let bitmap = uint32_number(&mut store, &fields[1])?;
         if bitmap & (1 << bit) == 0 {
@@ -166,7 +167,7 @@ fn collision_child(
     source_array_class: &Canonical,
 ) -> OwnedRooted<AnyRef> {
     session.inspect(anchor, |mut store, _| {
-        let node = Val::AnyRef(Some(branch0.to_rooted(&mut store)));
+        let node = Val::from(branch0.to_rooted(&mut store));
         let fields = checked_fields(&mut store, &node, bitmap_class)?;
         let bitmap = uint32_number(&mut store, &fields[1])?;
         if bitmap & 1 == 0 { return Err(wasmtime::Error::msg("expected collision branch")); }

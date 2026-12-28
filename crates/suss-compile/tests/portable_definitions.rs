@@ -1,4 +1,5 @@
 //! Source definitions execute against exact shared live cells, never source replay.
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 /// First type index a fragment appends after the shared ABI v3 prelude.
 /// Fragment types follow the shared group.
@@ -30,13 +31,13 @@ fn source_definition_initializes_a_shared_cell() {
     runtime
         .get_func(&mut store, "binding-unbound")
         .unwrap()
-        .call(&mut store, &[], &mut result)
+        .call_rooted(&mut store, &[], &mut result)
         .unwrap();
     let cell = result[0].clone();
     let ty = cell
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&store)
+        .rooted_struct(&mut store)
         .unwrap()
         .unwrap()
         .ty(&store)
@@ -70,7 +71,7 @@ fn source_definition_initializes_a_shared_cell() {
     fragment
         .get_func(&mut store, "eval")
         .unwrap()
-        .call(&mut store, &[], &mut result)
+        .call_rooted(&mut store, &[], &mut result)
         .unwrap();
     store.gc(None).unwrap();
     assert_eq!(
@@ -118,12 +119,12 @@ impl Session {
                 self.runtime
                     .get_func(&mut self.store, "binding-unbound")
                     .unwrap()
-                    .call(&mut self.store, &[], &mut result)
+                    .call_rooted(&mut self.store, &[], &mut result)
                     .unwrap();
                 let ty = result[0]
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&self.store)
+                    .rooted_struct(&mut self.store)
                     .unwrap()
                     .unwrap()
                     .ty(&self.store)
@@ -154,7 +155,7 @@ impl Session {
     }
     fn call(&mut self, fragment: Instance) -> Result<Val, wasmtime::Error> {
         let mut result = [Val::null_any_ref()];
-        fragment.get_func(&mut self.store, "eval").unwrap().call(
+        fragment.get_func(&mut self.store, "eval").unwrap().call_rooted(
             &mut self.store,
             &[],
             &mut result,
@@ -176,13 +177,13 @@ impl Session {
         instance
             .get_func(&mut self.store, "call")
             .unwrap()
-            .call(&mut self.store, &[], &mut result)
+            .call_rooted(&mut self.store, &[], &mut result)
             .unwrap();
         self.store.gc(None).unwrap();
         let fields = result[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&self.store)
+            .rooted_struct(&mut self.store)
             .unwrap()
             .unwrap()
             .fields(&mut self.store)
@@ -192,17 +193,17 @@ impl Session {
         let kind = fields[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&self.store)
+            .rooted_struct(&mut self.store)
             .unwrap()
             .unwrap();
         assert_eq!(
-            kind.field(&mut self.store, 0).unwrap().i64(),
+            kind.rooted_field(&mut self.store, 0).unwrap().i64(),
             Some(descriptor)
         );
         let string = fields[1]
             .unwrap_anyref()
             .unwrap()
-            .as_array(&self.store)
+            .rooted_array(&mut self.store)
             .unwrap()
             .unwrap();
         assert!(matches!(

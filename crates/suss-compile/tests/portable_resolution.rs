@@ -1,4 +1,5 @@
 //! Namespace identities and actual shared-cell imports, independently decoded.
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 /// First type index a fragment appends after the shared ABI v3 prelude.
 /// Fragment types follow the shared group.
@@ -67,7 +68,7 @@ fn runtime<T>(store: &mut Store<T>) -> Instance {
 fn call<T>(store: &mut Store<T>, runtime: Instance, name: &str, args: &[Val]) -> Val {
     let func = runtime.get_func(&mut *store, name).unwrap();
     let mut result = [Val::null_any_ref()];
-    func.call(store, args, &mut result).unwrap();
+    func.call_rooted(store, args, &mut result).unwrap();
     result[0].clone()
 }
 fn number<T>(store: &mut Store<T>, runtime: Instance, number: f64) -> Val {
@@ -77,7 +78,7 @@ fn cell_global<T>(store: &mut Store<T>, cell: &Val) -> Global {
     let object = cell
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&*store)
+        .rooted_struct(&mut *store)
         .unwrap()
         .unwrap();
     let ty = object.ty(&*store).unwrap();
@@ -120,7 +121,7 @@ fn bits<T>(store: &mut Store<T>, value: &Val) -> u64 {
     let object = value
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&*store)
+        .rooted_struct(&mut *store)
         .unwrap()
         .unwrap();
     let fields = object.fields(store).unwrap().collect::<Vec<_>>();
@@ -152,7 +153,7 @@ fn namespace_globals_lower_into_shared_binding_reads() {
     runtime
         .get_func(&mut store, "binding-set")
         .unwrap()
-        .call(&mut store, &[cell.clone(), value], &mut [])
+        .call_rooted(&mut store, &[cell.clone(), value], &mut [])
         .unwrap();
     let second = fragment(
         &mut store,
@@ -319,13 +320,13 @@ fn namespace_global_reads_preserve_once_only_source_order_and_short_circuit() {
     let get = runtime.get_func(&mut store, "binding-read").unwrap();
     let ty = get.ty(&store);
     let wrapper = Func::new(&mut store, ty, move |mut caller, args, results| {
-        get.call(&mut caller, args, results)?;
+        get.call_rooted(&mut caller, args, results)?;
         let object = results[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&caller)?
+            .rooted_struct(&mut caller)?
             .unwrap();
-        let fields = object.fields(&mut caller)?.collect::<Vec<_>>();
+        let fields = object.rooted_fields(&mut caller)?;
         let [Val::F64(bits)] = fields.as_slice() else {
             panic!("not a number")
         };
@@ -343,7 +344,7 @@ fn namespace_global_reads_preserve_once_only_source_order_and_short_circuit() {
         // wrapped binding-read: a static cell's read is inline (#354).
         cell.unwrap_anyref()
             .unwrap()
-            .as_struct(&store)
+            .rooted_struct(&mut store)
             .unwrap()
             .unwrap()
             .set_field(&mut store, 1, Val::I32(3))
@@ -603,7 +604,7 @@ fn namespace_uninitialized_reads_are_undefined_and_internal_cells_still_raise() 
     let unbound_fields = cell
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&store)
+        .rooted_struct(&mut store)
         .unwrap()
         .unwrap()
         .fields(&mut store)
@@ -630,7 +631,7 @@ fn namespace_uninitialized_reads_are_undefined_and_internal_cells_still_raise() 
     let fields = cell
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&store)
+        .rooted_struct(&mut store)
         .unwrap()
         .unwrap()
         .fields(&mut store)
@@ -645,7 +646,7 @@ fn namespace_uninitialized_reads_are_undefined_and_internal_cells_still_raise() 
     let fields = error
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&store)
+        .rooted_struct(&mut store)
         .unwrap()
         .unwrap()
         .fields(&mut store)
@@ -655,10 +656,10 @@ fn namespace_uninitialized_reads_are_undefined_and_internal_cells_still_raise() 
     let descriptor = fields[0]
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&store)
+        .rooted_struct(&mut store)
         .unwrap()
         .unwrap();
-    assert_eq!(descriptor.field(&mut store, 0).unwrap().i64(), Some(2));
+    assert_eq!(descriptor.rooted_field(&mut store, 0).unwrap().i64(), Some(2));
     // Fresh errors have nil data and cause.
     for field in &fields[2..4] {
         assert_eq!(
@@ -682,7 +683,7 @@ fn namespace_uninitialized_reads_are_undefined_and_internal_cells_still_raise() 
     let message = fields[1]
         .unwrap_anyref()
         .unwrap()
-        .as_array(&store)
+        .rooted_array(&mut store)
         .unwrap()
         .unwrap();
     assert!(matches!(
@@ -698,7 +699,7 @@ fn namespace_uninitialized_reads_are_undefined_and_internal_cells_still_raise() 
     runtime
         .get_func(&mut store, "binding-set")
         .unwrap()
-        .call(&mut store, &[cell, nil], &mut [])
+        .call_rooted(&mut store, &[cell, nil], &mut [])
         .unwrap();
     let value = eval(&mut store, instance);
     assert_eq!(

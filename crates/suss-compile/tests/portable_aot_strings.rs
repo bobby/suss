@@ -1,5 +1,6 @@
 //! Execute Unicode WIT strings through owned UTF-16 source values.
 
+use suss_compile::portable_session::gc::*;
 use std::sync::OnceLock;
 use suss_compile::Compiler;
 use wasmtime::{
@@ -239,19 +240,19 @@ fn outgoing_strings_reject_lone_surrogates_and_wrong_source_types() {
             .as_context_mut()
             .take_pending_exception()
             .expect("boundary language exception, not canonical Unicode or cast trap");
-        let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+        let fields = exception.rooted_fields(&mut store).unwrap();
         assert_eq!(fields.len(), 1);
         let payload = fields[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&store)
+            .rooted_struct(&mut store)
             .unwrap()
             .unwrap();
-        let message = payload.field(&mut store, 1).unwrap();
+        let message = payload.rooted_field(&mut store, 1).unwrap();
         let array = message
             .unwrap_anyref()
             .unwrap()
-            .as_array(&store)
+            .rooted_array(&mut store)
             .unwrap()
             .unwrap();
         let units = array
@@ -309,7 +310,7 @@ fn indirect_string_signatures_execute_all_arguments_and_once_only_effects() {
         let args = strings.iter().map(|s| wasmtime::component::Val::String((*s).into())).collect::<Vec<_>>();
         for n in 1..=20 {
             let mut results = [wasmtime::component::Val::Bool(false)];
-            if async_flag.is_empty() { value.call(&mut store, &args, &mut results).unwrap(); }
+            if async_flag.is_empty() { value.call_rooted(&mut store, &args, &mut results).unwrap(); }
             else { complete(value.call_async(&mut store, &args, &mut results)).unwrap(); }
             assert_eq!(results[0], wasmtime::component::Val::String(strings.concat()));
             value.post_return(&mut store).unwrap();

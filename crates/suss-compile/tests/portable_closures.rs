@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 /// First type index a fragment appends after the shared ABI v3 prelude.
 /// Fragment types follow the shared group.
@@ -26,7 +27,7 @@ fn execute(source: &str) -> (Store<()>, Val) {
     fragment
         .get_func(&mut store, "eval")
         .unwrap()
-        .call(&mut store, &[], &mut result)
+        .call_rooted(&mut store, &[], &mut result)
         .unwrap();
     store.gc(None).unwrap();
     (store, result[0].clone())
@@ -54,7 +55,7 @@ fn runtime<T>(store: &mut Store<T>) -> Instance {
 fn call<T>(store: &mut Store<T>, instance: Instance, name: &str, args: &[Val]) -> Val {
     let func = instance.get_func(&mut *store, name).unwrap();
     let mut result = [Val::null_any_ref()];
-    func.call(store, args, &mut result).unwrap();
+    func.call_rooted(store, args, &mut result).unwrap();
     result[0].clone()
 }
 fn fragment<T>(
@@ -78,7 +79,7 @@ fn define<T>(
     let object = cell
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&*store)
+        .rooted_struct(&mut *store)
         .unwrap()
         .unwrap();
     let ty = object.ty(&*store).unwrap();
@@ -151,7 +152,7 @@ fn exception<T>(store: &mut Store<T>, value: &Val, descriptor: i64, expected: &s
     let fields = value
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&*store)
+        .rooted_struct(&mut *store)
         .unwrap()
         .unwrap()
         .fields(&mut *store)
@@ -161,14 +162,14 @@ fn exception<T>(store: &mut Store<T>, value: &Val, descriptor: i64, expected: &s
     let kind = fields[0]
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&*store)
+        .rooted_struct(&mut *store)
         .unwrap()
         .unwrap();
-    assert_eq!(kind.field(&mut *store, 0).unwrap().i64(), Some(descriptor));
+    assert_eq!(kind.rooted_field(&mut *store, 0).unwrap().i64(), Some(descriptor));
     let message = fields[1]
         .unwrap_anyref()
         .unwrap()
-        .as_array(&*store)
+        .rooted_array(&mut *store)
         .unwrap()
         .unwrap();
     assert!(matches!(
@@ -230,7 +231,7 @@ fn nested_closures_parameters_shadowing_and_computed_callees_execute() {
     let units = value
         .unwrap_anyref()
         .unwrap()
-        .as_array(&store)
+        .rooted_array(&mut store)
         .unwrap()
         .unwrap()
         .elems(&mut store)
@@ -336,7 +337,7 @@ fn bootstrap_fn_rejects_parameter_metadata_pre_and_post_conditions() {
 /// so its reads call the imported binding-read these tests observe: a static
 /// cell's read is inline (#354).
 fn dynamic<T>(store: &mut Store<T>, cell: &Val) {
-    let cell = cell.unwrap_anyref().unwrap().as_struct(&*store).unwrap().unwrap();
+    let cell = cell.unwrap_anyref().unwrap().rooted_struct(&mut *store).unwrap().unwrap();
     cell.set_field(&mut *store, 1, Val::I32(3)).unwrap();
 }
 
@@ -358,11 +359,11 @@ fn calls_evaluate_computed_callee_then_each_argument_exactly_once() {
         let ty = func.ty(&store);
         let wrapper = Func::new(&mut store, ty, move |mut caller, args, results| {
             if name == "invoke" {
-                let array = args[1].unwrap_anyref().unwrap().as_array(&caller)?.unwrap();
+                let array = args[1].unwrap_anyref().unwrap().rooted_array(&mut caller)?.unwrap();
                 let count = array.len(&caller)?;
                 caller.data_mut().push(format!("invoke:{count}"));
             }
-            func.call(&mut caller, args, results)?;
+            func.call_rooted(&mut caller, args, results)?;
             if name == "binding-read" {
                 let text = match runtime_number(&mut caller, &results[0])? {
                     Some(RuntimeNumber::Long(value)) => format!("read:{value}"),
@@ -432,14 +433,14 @@ fn old_closure_values_and_live_global_calls_survive_rebinding_and_gc() {
     let second = call(&mut store, second, "eval", &[]);
     rt.get_func(&mut store, "binding-set")
         .unwrap()
-        .call(&mut store, &[cell, second], &mut [])
+        .call_rooted(&mut store, &[cell, second], &mut [])
         .unwrap();
     store.gc(None).unwrap();
     let value = call(&mut store, caller, "eval", &[]);
     assert_eq!(long(&mut store, &value), 7);
     rt.get_func(&mut store, "binding-set")
         .unwrap()
-        .call(&mut store, &[caller_cell, live], &mut [])
+        .call_rooted(&mut store, &[caller_cell, live], &mut [])
         .unwrap();
     store.gc(None).unwrap();
     let value = call(&mut store, caller, "eval", &[]);
@@ -470,7 +471,7 @@ fn dynamic_arity_errors_are_language_exceptions_and_store_remains_usable() {
     let replacement = call(&mut store, replacement, "eval", &[]);
     rt.get_func(&mut store, "binding-set")
         .unwrap()
-        .call(&mut store, &[cell, replacement], &mut [])
+        .call_rooted(&mut store, &[cell, replacement], &mut [])
         .unwrap();
     let value = call(&mut store, target, "eval", &[]);
     assert_eq!(long(&mut store, &value), 11);
@@ -494,7 +495,7 @@ fn invocation_checks_non_callable_and_malformed_arrays_without_wasm_traps() {
     let undefined = rt
         .get_global(&mut store, "sentinel-undefined")
         .unwrap()
-        .get(&mut store);
+        .get(&mut store).to_rooted(&mut store).unwrap();
     let error = call(&mut store, catch, "call", &[undefined, args.clone()]);
     exception(&mut store, &error, 3, "Attempting to call unbound fn");
     let function = fragment(
@@ -584,7 +585,7 @@ fn non_callable_errors_precede_argument_effects() {
     let ty = getter.ty(&store);
     let wrapper = Func::new(&mut store, ty, move |mut caller, args, results| {
         caller.data_mut().push("argument".into());
-        getter.call(&mut caller, args, results)
+        getter.call_rooted(&mut caller, args, results)
     });
     linker
         .define(&store, "suss.runtime", "binding-read", wrapper)

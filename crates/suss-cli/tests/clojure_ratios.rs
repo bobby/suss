@@ -1,4 +1,5 @@
 //! Exact integer dispatch, promotion and runtime reading follow JVM Clojure.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn text(session: &mut Session, source: &str) -> String {
@@ -8,7 +9,7 @@ fn text(session: &mut Session, source: &str) -> String {
     session.collect().unwrap();
     session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             let units = array
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)
@@ -105,7 +106,7 @@ fn macro_arguments_and_results_retain_exact_ratio_values() {
         let value = session.eval_with_macros("(pr-str [(ratio-add 1/3) (ratio-add 2/3)])", &mut macros).unwrap();
         session.collect().unwrap();
         let observed = session.inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(String::from_utf16(&array.elems(&mut store)?.map(|v|v.unwrap_i32() as u16).collect::<Vec<_>>()).unwrap())
         }).unwrap();
         assert_eq!(observed, "[2/3 1N]");

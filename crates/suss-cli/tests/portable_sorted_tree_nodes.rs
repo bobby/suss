@@ -2,6 +2,7 @@
 //! core-internal structural tests read other types' private fields and
 //! core-private helpers, so they run as core (#278). Tests of user probe types
 //! stay user code.
+use suss_compile::portable_session::gc::*;
 use suss_compile::portable_session::sentinel_tag;
 use suss_cli::portable_session::{
     RuntimeNumber, Session, SessionError, SessionOptions, SessionValue, runtime_number,
@@ -106,9 +107,9 @@ fn nodes_preserve_canonical_classes_child_sharing_and_cache_boundaries_after_gc(
                 value
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)?
+                    .rooted_struct(&mut store)?
                     .unwrap()
-                    .field(&mut store, 0)?
+                    .rooted_field(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
                     .to_owned_rooted(&mut store)
@@ -120,9 +121,9 @@ fn nodes_preserve_canonical_classes_child_sharing_and_cache_boundaries_after_gc(
                 value
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)?
+                    .rooted_struct(&mut store)?
                     .unwrap()
-                    .field(&mut store, 0)?
+                    .rooted_field(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
                     .to_owned_rooted(&mut store)
@@ -180,8 +181,8 @@ fn nodes_preserve_canonical_classes_child_sharing_and_cache_boundaries_after_gc(
             let value = s.eval_privileged(source).unwrap();
             s.collect().unwrap();
             s.inspect(&value, |mut store, value| {
-                let owner = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                let descriptor = owner.field(&mut store, 0)?;
+                let owner = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+                let descriptor = owner.rooted_field(&mut store, 0)?;
                 assert!(wasmtime::Rooted::ref_eq(
                     &store,
                     if red {
@@ -239,9 +240,9 @@ fn nodes_preserve_canonical_classes_child_sharing_and_cache_boundaries_after_gc(
             .unwrap();
         s.collect().unwrap();
         s.inspect(&rotated, |mut store, value| {
-            let owner = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+            let owner = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
             let owner_descriptor = owner
-                .field(&mut store, 0)?
+                .rooted_field(&mut store, 0)?
                 .unwrap_anyref()
                 .unwrap()
                 .to_owned_rooted(&mut store)?;
@@ -253,9 +254,9 @@ fn nodes_preserve_canonical_classes_child_sharing_and_cache_boundaries_after_gc(
             let left_node = source_field!(store, value, NODE_FIELDS, "left");
             let right_node = source_field!(store, value, NODE_FIELDS, "right");
             for child in [&left_node, &right_node] {
-                let object = child.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let object = child.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 let object_descriptor = object
-                    .field(&mut store, 0)?
+                    .rooted_field(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
                     .to_owned_rooted(&mut store)?;

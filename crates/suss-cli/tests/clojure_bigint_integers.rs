@@ -1,4 +1,5 @@
 //! Exact integer dispatch, promotion and runtime reading follow JVM Clojure.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn text(session: &mut Session, source: &str) -> String {
@@ -8,7 +9,7 @@ fn text(session: &mut Session, source: &str) -> String {
     session.collect().unwrap();
     session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             let units = array
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)

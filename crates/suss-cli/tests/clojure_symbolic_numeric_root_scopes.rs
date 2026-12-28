@@ -1,4 +1,5 @@
 //! Root replacement keeps its implicit source function boundary.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn controls() -> Vec<serde_json::Value> {
@@ -21,7 +22,7 @@ fn root_replacement_keeps_implicit_function_pool_and_thread_binding_inherits() {
             session.collect().unwrap();
             let actual = session
                 .inspect(&value, |mut store, value| {
-                    let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                    let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                     let units = array
                         .elems(&mut store)?
                         .map(|unit| unit.unwrap_i32() as u16)

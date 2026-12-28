@@ -1,5 +1,6 @@
 //! Bounded native transport between reader forms and real compiled macro values.
 //! Macro bodies execute in Wasm; this module constructs and reads nominal data.
+use crate::portable_session::gc::*;
 use decode::*;
 mod decode;
 use collections::*;
@@ -138,10 +139,10 @@ impl DisplayCalls {
         value: Val,
     ) -> wasmtime::Result<Option<DisplayLeaf>> {
         let mut result = [Val::I32(0)];
-        self.future_is.call(&mut *store, &[value], &mut result)?;
+        self.future_is.call_rooted(&mut *store, &[value], &mut result)?;
         if result[0].unwrap_i32() != 0 {
             self.future_status
-                .call(&mut *store, &[value], &mut result)?;
+                .call_rooted(&mut *store, &[value], &mut result)?;
             use crate::portable_session::FutureStatus;
             return Ok(Some(DisplayLeaf::Future(match result[0].unwrap_i32() {
                 0 => FutureStatus::Pending,
@@ -151,7 +152,7 @@ impl DisplayCalls {
                 _ => return Err(error("Invalid nominal future status in display")),
             })));
         }
-        self.stream_kind.call(&mut *store, &[value], &mut result)?;
+        self.stream_kind.call_rooted(&mut *store, &[value], &mut result)?;
         Ok(match result[0].unwrap_i32() {
             0 => None,
             1 => Some(DisplayLeaf::StreamReader),
@@ -552,7 +553,7 @@ fn error(message: &str) -> wasmtime::Error {
 fn reference(value: &Val) -> wasmtime::Result<&Rooted<AnyRef>> {
     value
         .anyref()
-        .flatten()
+        .flatten().and_then(|r| match r { wasmtime::MaybeRooted::Rooted(r) => Some(r), _ => None })
         .ok_or_else(|| error("Expected non-null language reference"))
 }
 fn fields(
@@ -561,13 +562,13 @@ fn fields(
     count: usize,
 ) -> wasmtime::Result<Vec<Val>> {
     let object = reference(value)?
-        .as_struct(&*store)?
+        .rooted_struct(&mut *store)?
         .ok_or_else(|| error("Expected typed structure"))?;
     // Reject foreign/wide layouts before rooting/copying their fields.
     if object.ty(&*store)?.fields().len() != count {
         return Err(error("Unexpected structure layout"));
     }
-    Ok(object.fields(&mut *store)?.collect())
+    Ok(object.rooted_fields(&mut *store)?)
 }
 /// A runtime long or double as a double; these fields are bounded integers.
 fn number(store: &mut StoreContextMut<'_, ()>, value: &Val) -> wasmtime::Result<Option<f64>> {
@@ -575,7 +576,7 @@ fn number(store: &mut StoreContextMut<'_, ()>, value: &Val) -> wasmtime::Result<
 }
 fn array(store: &mut StoreContextMut<'_, ()>, value: &Val) -> wasmtime::Result<Vec<Val>> {
     let array = reference(value)?
-        .as_array(&*store)?
+        .rooted_array(&mut *store)?
         .ok_or_else(|| error("Expected field array"))?;
     // Every array read here is a descriptor owner, nominal field vector, or
     // sparse-array node. Their pinned ABI widths are at most six; source
@@ -583,7 +584,7 @@ fn array(store: &mut StoreContextMut<'_, ()>, value: &Val) -> wasmtime::Result<V
     if array.len(&*store)? > 6 {
         return Err(error("Nominal field array exceeds ABI layout"));
     }
-    Ok(array.elems(&mut *store)?.collect())
+    Ok(array.rooted_elements(&mut *store)?)
 }
 /// The sentinel tag of nil (a null reference) or of a false, true or
 /// undefined struct; `None` for any other value.
@@ -630,7 +631,7 @@ fn text(
     budget: &mut Budget,
 ) -> wasmtime::Result<Vec<u16>> {
     let array = reference(value)?
-        .as_array(&*store)?
+        .rooted_array(&mut *store)?
         .ok_or_else(|| error("Expected UTF16 string"))?;
     if !matches!(
         array.ty(&*store)?.element_type(),
@@ -721,26 +722,26 @@ impl NativeRead {
         let mut result = [Val::I32(0)];
         // Class constructors are represented by closures too. Class identity
         // must win before deciding whether to materialize a function constant.
-        self.class_test.call(&mut *store, &[*value], &mut result)?;
+        self.class_test.call_rooted(&mut *store, &[*value], &mut result)?;
         let class = result[0].unwrap_i32() != 0;
         if class && self.purpose == NativeReadPurpose::Transport { return Ok(None); }
         let mut function = false;
         if !class {
-            self.closure_test.call(&mut *store, &[*value], &mut result)?;
+            self.closure_test.call_rooted(&mut *store, &[*value], &mut result)?;
             function = result[0].unwrap_i32() != 0;
             if !function {
-                let class = Val::AnyRef(Some(self.meta_fn_class.to_rooted(&mut *store)));
-                self.instance_test.call(&mut *store, &[class, *value], &mut result)?;
+                let class = Val::from(self.meta_fn_class.to_rooted(&mut *store));
+                self.instance_test.call_rooted(&mut *store, &[class, *value], &mut result)?;
                 function = result[0].unwrap_i32() != 0;
             }
         }
         if !class && !function {
-            let class = Val::AnyRef(Some(self.var_class.to_rooted(&mut *store)));
-            self.instance_test.call(&mut *store, &[class, *value], &mut result)?;
+            let class = Val::from(self.var_class.to_rooted(&mut *store));
+            self.instance_test.call_rooted(&mut *store, &[class, *value], &mut result)?;
             let mut supported = result[0].unwrap_i32() != 0;
             if !supported {
-                let unbound = Val::AnyRef(Some(self.unbound_class.to_rooted(&mut *store)));
-                self.instance_test.call(&mut *store, &[unbound, *value], &mut result)?;
+                let unbound = Val::from(self.unbound_class.to_rooted(&mut *store));
+                self.instance_test.call_rooted(&mut *store, &[unbound, *value], &mut result)?;
                 if result[0].unwrap_i32() != 0 {
                     if self.purpose == NativeReadPurpose::Evaluation && depth != 0 {
                         return Err(error("Cannot embed an Unbound value in compiled form data"));
@@ -749,13 +750,13 @@ impl NativeRead {
                 }
             }
             if !supported && let Some(namespace) = &self.namespace_class {
-                let namespace = Val::AnyRef(Some(namespace.to_rooted(&mut *store)));
-                self.instance_test.call(&mut *store, &[namespace, *value], &mut result)?;
+                let namespace = Val::from(namespace.to_rooted(&mut *store));
+                self.instance_test.call_rooted(&mut *store, &[namespace, *value], &mut result)?;
                 supported = result[0].unwrap_i32() != 0;
             }
             if !supported && let Some(array_test) = self.array_test {
                 let mut result = [Val::null_any_ref()];
-                array_test.call(&mut *store, &[*value], &mut result)?;
+                array_test.call_rooted(&mut *store, &[*value], &mut result)?;
                 supported = crate::portable_session::sentinel_tag(&mut *store, &result[0])? == Some(crate::runtime_abi::TRUE as u32);
             }
             if !supported && self.purpose == NativeReadPurpose::Transport {
@@ -779,7 +780,7 @@ impl NativeRead {
         // constant for each entry. Evaluation retains its original pool walk.
         let uid = if let Some(identity_uid) = self.identity_uid {
             let mut value_uid = [Val::null_any_ref()];
-            identity_uid.call(&mut *store, &[*value], &mut value_uid)?;
+            identity_uid.call_rooted(&mut *store, &[*value], &mut value_uid)?;
             let Some(RuntimeNumber::Long(uid)) = runtime_number(&mut *store, &value_uid[0])? else {
                 return Err(error("Invalid native constant UID"));
             };
@@ -800,7 +801,7 @@ impl NativeRead {
             let same_root = wasmtime::Rooted::<AnyRef>::ref_eq(&*store, root, &previous)?;
             let mut same_capability = [Val::I32(0)];
             if !same_root {
-                self.identity_test.call(&mut *store, &[*value, Val::AnyRef(Some(previous))], &mut same_capability)?;
+                self.identity_test.call_rooted(&mut *store, &[*value, Val::from(previous)], &mut same_capability)?;
             }
             if same_root || same_capability[0].unwrap_i32() != 0 {
                 return Ok(Some(Kind::NativeConstant { owner: self.owner, index: *index }));
@@ -853,12 +854,12 @@ fn object_with_budget(store: &mut StoreContextMut<'_, ()>, value: &Val,
     let expected = if matches!(class, Class::Cons) { crate::runtime_abi::native_values::CONS } else { crate::runtime_abi::native_values::LAZY_SEQ };
     charge_read_work(store, 5, budget)?;
     let mut kind = [Val::I32(0)];
-    calls.native_kind.call(&mut *store, &[*value], &mut kind)?;
+    calls.native_kind.call_rooted(&mut *store, &[*value], &mut kind)?;
     if kind[0].unwrap_i32() != expected { return Err(error("Invalid live sequence capability")); }
     let mut fields = Vec::with_capacity(4);
     for index in 0..4 {
         let mut result = [Val::null_any_ref()];
-        calls.field_get.call(&mut *store, &[*value, Val::I32(index)], &mut result)?;
+        calls.field_get.call_rooted(&mut *store, &[*value, Val::I32(index)], &mut result)?;
         fields.push(result[0]);
     }
     Ok((class, fields))

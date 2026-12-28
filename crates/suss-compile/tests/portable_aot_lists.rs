@@ -1,5 +1,6 @@
 //! Execute resolved WIT lists through owned persistent vector values.
 
+use suss_compile::portable_session::gc::*;
 use std::sync::OnceLock;
 use suss_compile::Compiler;
 use wasmtime::{
@@ -453,26 +454,26 @@ fn malformed_list_shapes_and_elements_raise_decoded_language_errors() {
         let bad = instance.get_func(&mut store, "bad").unwrap();
         let mut result = [wasmtime::component::Val::Bool(false)];
         assert!(
-            bad.call(&mut store, &[], &mut result).is_err(),
+            bad.call_rooted(&mut store, &[], &mut result).is_err(),
             "accepted {payload}"
         );
         let exception = store
             .as_context_mut()
             .take_pending_exception()
             .expect("language exception, not cast/canonical trap");
-        let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+        let fields = exception.rooted_fields(&mut store).unwrap();
         let payload = fields[0].unwrap_anyref().unwrap();
-        let array = if let Some(message) = payload.as_array(&store).unwrap() {
+        let array = if let Some(message) = payload.rooted_array(&mut store).unwrap() {
             // The private compiled schema throws a source UTF-16 diagnostic.
             message
         } else {
             // Checked scalar/string lowering throws the shared LanguageError.
-            let object = payload.as_struct(&store).unwrap().unwrap();
-            let message = object.field(&mut store, 1).unwrap();
+            let object = payload.rooted_struct(&mut store).unwrap().unwrap();
+            let message = object.rooted_field(&mut store, 1).unwrap();
             message
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)
+                .rooted_array(&mut store)
                 .unwrap()
                 .unwrap()
         };

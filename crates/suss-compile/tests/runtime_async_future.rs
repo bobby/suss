@@ -1,4 +1,5 @@
 //! Exercise compiled future state, payload reachability and publication boundaries.
+use suss_compile::portable_session::gc::*;
 include!("support/async_harness.rs");
 use wasmtime::{AsContextMut, RootScope, Rooted, StructRef, StructRefPre};
 
@@ -14,7 +15,7 @@ impl Harness {
         object
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&self.store)
+            .rooted_struct(&mut self.store)
             .unwrap()
             .unwrap()
             .fields(&mut self.store)
@@ -25,17 +26,15 @@ impl Harness {
         let ty = exemplar
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&self.store)
+            .rooted_struct(&mut self.store)
             .unwrap()
             .unwrap()
             .ty(&self.store)
             .unwrap();
         let pre = StructRefPre::new(&mut self.store, ty);
-        Val::AnyRef(Some(
-            StructRef::new(&mut self.store, &pre, fields)
+        Val::from(StructRef::new(&mut self.store, &pre, fields)
                 .unwrap()
-                .to_anyref(),
-        ))
+                .to_anyref())
     }
     fn same(&self, left: &Val, right: &Val) -> bool {
         // ABI v3 nil is a null eqref; two nils are the same value.
@@ -126,18 +125,18 @@ fn future_alone_retains_terminal_payload_across_gc_without_flattening_or_error_i
             h.runtime
                 .get_func(&mut scope, "number-box")
                 .unwrap()
-                .call(&mut scope, &[Val::F64((-0.0f64).to_bits())], &mut number)
+                .call_rooted(&mut scope, &[Val::F64((-0.0f64).to_bits())], &mut number)
                 .unwrap();
             let mut text = [Val::null_any_ref()];
             h.runtime
                 .get_func(&mut scope, "string-new")
                 .unwrap()
-                .call(&mut scope, &[Val::I32(3)], &mut text)
+                .call_rooted(&mut scope, &[Val::I32(3)], &mut text)
                 .unwrap();
             let array = text[0]
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&scope)
+                .rooted_array(&mut scope)
                 .unwrap()
                 .unwrap();
             for (index, unit) in [0xd800, 0, 0xdc00].into_iter().enumerate() {
@@ -147,12 +146,12 @@ fn future_alone_retains_terminal_payload_across_gc_without_flattening_or_error_i
             h.runtime
                 .get_func(&mut scope, "args-new")
                 .unwrap()
-                .call(&mut scope, &[Val::I32(2)], &mut payload)
+                .call_rooted(&mut scope, &[Val::I32(2)], &mut payload)
                 .unwrap();
             let array = payload[0]
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&scope)
+                .rooted_array(&mut scope)
                 .unwrap()
                 .unwrap();
             array.set(&mut scope, 0, number[0].clone()).unwrap();
@@ -161,7 +160,7 @@ fn future_alone_retains_terminal_payload_across_gc_without_flattening_or_error_i
             h.core
                 .get_func(&mut scope, event)
                 .unwrap()
-                .call(
+                .call_rooted(
                     &mut scope,
                     &[future.clone(), payload[0].clone()],
                     &mut result,
@@ -178,30 +177,30 @@ fn future_alone_retains_terminal_payload_across_gc_without_flattening_or_error_i
         let array = payload
             .unwrap_anyref()
             .unwrap()
-            .as_array(&h.store)
+            .rooted_array(&mut h.store)
             .unwrap()
             .unwrap();
         assert_eq!(array.len(&h.store).unwrap(), 2);
-        let number = array.get(&mut h.store, 0).unwrap();
+        let number = array.rooted_get(&mut h.store, 0).unwrap();
         let number = number
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&h.store)
+            .rooted_struct(&mut h.store)
             .unwrap()
             .unwrap();
         assert_eq!(
             number
-                .field(&mut h.store, 0)
+                .rooted_field(&mut h.store, 0)
                 .unwrap()
                 .unwrap_f64()
                 .to_bits(),
             (-0.0f64).to_bits()
         );
-        let text = array.get(&mut h.store, 1).unwrap();
+        let text = array.rooted_get(&mut h.store, 1).unwrap();
         let units: Vec<_> = text
             .unwrap_anyref()
             .unwrap()
-            .as_array(&h.store)
+            .rooted_array(&mut h.store)
             .unwrap()
             .unwrap()
             .elems(&mut h.store)
@@ -246,7 +245,7 @@ fn ordinary_copied_and_foreign_descriptors_are_not_futures_after_gc() {
     Harness::instantiate(&mut h.store, foreign_runtime)
         .get_func(&mut h.store, "future-pending-new")
         .unwrap()
-        .call(&mut h.store, &[], &mut foreign)
+        .call_rooted(&mut h.store, &[], &mut foreign)
         .unwrap();
     let nil = h.value("nil", &[]);
     let number = h.value("number-box", &[Val::F64(1.0f64.to_bits())]);
@@ -401,27 +400,27 @@ fn core_future_publication_is_atomic_under_fuel_exhaustion() -> wasmtime::Result
             h.store.set_fuel(100_000)?;
             let mut scope = RootScope::new(&mut h.store);
             let mut future = [Val::null_any_ref()];
-            new.call(&mut scope, &[], &mut future)?;
+            new.call_rooted(&mut scope, &[], &mut future)?;
             // A distinct reference detects substitution as well as lost roots.
             let mut payload = [Val::null_any_ref()];
-            new.call(&mut scope, &[], &mut payload)?;
+            new.call_rooted(&mut scope, &[], &mut payload)?;
             let args = [future[0].clone(), payload[0].clone()];
             let args = &args[..if terminal == 3 { 1 } else { 2 }];
             let mut out = [Val::null_any_ref()];
             scope.as_context_mut().set_fuel(fuel)?;
-            let attempted = settle.call(&mut scope, args, &mut out);
+            let attempted = settle.call_rooted(&mut scope, args, &mut out);
             if let Err(error) = &attempted {
                 assert_eq!(error.downcast_ref::<wasmtime::Trap>(), Some(&wasmtime::Trap::OutOfFuel), "{error:#}");
             }
             scope.as_context_mut().set_fuel(100_000)?;
             scope.as_context_mut().gc(None)?;
-            status.call(&mut scope, &future, &mut out)?;
+            status.call_rooted(&mut scope, &future, &mut out)?;
             let observed = out[0].unwrap_i32();
             assert!(observed == 0 || observed == terminal);
-            settle.call(&mut scope, args, &mut out)?;
+            settle.call_rooted(&mut scope, args, &mut out)?;
             assert_eq!(out[0].unwrap_i32(), i32::from(observed == 0));
             if terminal != 3 {
-                result.call(&mut scope, &future, &mut out)?;
+                result.call_rooted(&mut scope, &future, &mut out)?;
                 assert!(Rooted::ref_eq(&scope, out[0].unwrap_anyref().unwrap(), payload[0].unwrap_anyref().unwrap())?);
             }
             if attempted.is_ok() {

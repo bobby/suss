@@ -1,4 +1,5 @@
 //! Exact operands exercise both primitive-parameter and boxed numeric routes.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 use wasmparser::{CompositeInnerType, Parser, Payload, TypeRef, ValType};
 
@@ -79,7 +80,7 @@ fn exact_operands_match_jvm_on_raw_and_boxed_paths() {
             session.collect().unwrap();
             let found = session
                 .inspect(&value, |mut store, value| {
-                    let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                    let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                     let units = array
                         .elems(&mut store)?
                         .map(|v| v.unwrap_i32() as u16)

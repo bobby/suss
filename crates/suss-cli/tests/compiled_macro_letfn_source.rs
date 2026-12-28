@@ -1,11 +1,12 @@
 //! Genuine recursive binding snapshots stay separate from their runtime array.
+use suss_compile::portable_session::gc::*;
 use suss_cli::{portable_session::Session, portable_macros::CompiledMacros};
 
 fn rendered(session: &mut Session, macros: &mut CompiledMacros, source: &str) -> String {
     let value = session.eval_with_macros(&format!("(pr-str {source})"), macros).unwrap();
     session.collect().unwrap();
     let units = session.inspect(&value, |mut store, value| {
-        let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+        let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
         Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
     }).unwrap();
     String::from_utf16(&units).unwrap()

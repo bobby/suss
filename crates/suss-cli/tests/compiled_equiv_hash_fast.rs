@@ -3,6 +3,7 @@
 //! `number-hash`. Every other operand calls core. Each case's AOT result must
 //! equal the REPL's, which calls core's `=` and `hash` through their live vars.
 //! Operands derive from the argument `n`, 0, so nothing folds at compile time.
+use suss_compile::portable_session::gc::*;
 use std::process::Command;
 use suss_cli::portable_session::Session;
 
@@ -85,7 +86,7 @@ fn inline_equiv_and_hash_match_core() {
         let value = repl.eval(&format!("(str ((fn [n] {source}) 0))")).unwrap_or_else(|error| panic!("{source}: {error}"));
         let live = repl
             .inspect(&value, |mut store, value| {
-                let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
             })
             .unwrap();

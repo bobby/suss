@@ -1,5 +1,6 @@
 //! Reader scalars: their printed values against JVM Clojure, and their
 //! transfer into the runtime through production ABI intrinsics.
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 #[path = "../../suss-cli/tests/support/jvm_oracle.rs"]
 mod jvm_oracle;
@@ -43,14 +44,14 @@ fn portable_reader_scalars_transfer_losslessly_into_shared_runtime() {
         };
         let mut result = [Val::null_any_ref()];
         boxed
-            .call(&mut store, &[Val::F64(value.to_bits())], &mut result)
+            .call_rooted(&mut store, &[Val::F64(value.to_bits())], &mut result)
             .unwrap();
         store.gc(None).unwrap();
         let Val::AnyRef(Some(reference)) = &result[0] else {
             panic!("expected boxed number")
         };
-        let object = reference.as_struct(&store).unwrap().unwrap();
-        let fields: Vec<_> = object.fields(&mut store).unwrap().collect();
+        let object = reference.rooted_struct(&mut store).unwrap().unwrap();
+        let fields: Vec<_> = object.rooted_fields(&mut store).unwrap();
         assert!(matches!(fields.as_slice(), [Val::F64(bits)] if *bits == expected.to_bits()));
     }
     let source = r#""\uD800\u0000😀\uFFFF""#;
@@ -62,11 +63,11 @@ fn portable_reader_scalars_transfer_losslessly_into_shared_runtime() {
     let new = runtime.get_func(&mut store, "string-new").unwrap();
     let set = runtime.get_func(&mut store, "string-set-unit").unwrap();
     let mut string = [Val::null_any_ref()];
-    new.call(&mut store, &[Val::I32(units.len() as i32)], &mut string)
+    new.call_rooted(&mut store, &[Val::I32(units.len() as i32)], &mut string)
         .unwrap();
     for (index, unit) in units.iter().enumerate() {
         let mut accepted = [Val::I32(0)];
-        set.call(
+        set.call_rooted(
             &mut store,
             &[
                 string[0].clone(),
@@ -82,11 +83,11 @@ fn portable_reader_scalars_transfer_losslessly_into_shared_runtime() {
     let Val::AnyRef(Some(reference)) = &string[0] else {
         panic!("expected GC string")
     };
-    let array = reference.as_array(&store).unwrap().unwrap();
+    let array = reference.rooted_array(&mut store).unwrap().unwrap();
     assert_eq!(array.len(&store).unwrap(), units.len() as u32);
     for (index, expected) in units.iter().enumerate() {
         assert_eq!(
-            array.get(&mut store, index as u32).unwrap().i32(),
+            array.rooted_get(&mut store, index as u32).unwrap().i32(),
             Some(i32::from(*expected))
         );
     }

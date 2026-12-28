@@ -1,3 +1,4 @@
+use crate::portable_session::gc::*;
 use super::*;
 
 impl SessionHost<'_> {
@@ -16,7 +17,7 @@ impl SessionHost<'_> {
             .get_func(&mut scope, "async-scheduler-run-one")
             .ok_or_else(|| wasmtime::Error::msg("Missing async scheduler"))?;
         let mut result = [Val::I32(0)];
-        let outcome = runner.call(&mut scope, &[], &mut result);
+        let outcome = runner.call_rooted(&mut scope, &[], &mut result);
         let mut recovered_owner = None;
         let outcome = match outcome {
             Ok(()) => Ok(result[0].unwrap_i32() != 0),
@@ -38,7 +39,7 @@ impl SessionHost<'_> {
                             .ok_or_else(|| wasmtime::Error::msg("Missing async recovery"))?;
                         #[cfg(all(test, not(suss_generator)))]
                         tests::before_async_recovery(&recovery_interrupt);
-                        let result = function.call(&mut scope, &[], &mut []);
+                        let result = function.call_rooted(&mut scope, &[], &mut []);
                         #[cfg(all(test, not(suss_generator)))]
                         tests::observe_async_recovery(&result);
                         if matches!(&result, Err(error)
@@ -47,7 +48,7 @@ impl SessionHost<'_> {
                             scope.as_context_mut().take_pending_exception();
                             self.interrupt.store(false, Ordering::SeqCst);
                             scope.as_context_mut().set_epoch_deadline(1);
-                            return function.call(&mut scope, &[], &mut []);
+                            return function.call_rooted(&mut scope, &[], &mut []);
                         }
                         result
                     })();
@@ -157,11 +158,11 @@ impl SessionHost<'_> {
             .ok_or_else(|| wasmtime::Error::msg("Missing stream ownership guard"))?;
         let task_owned = self.inspect(future, |mut store, future| {
             let mut result = [Val::I32(0)];
-            ownership.call(&mut store, &[future], &mut result)?;
+            ownership.call_rooted(&mut store, &[future], &mut result)?;
             if result[0].unwrap_i32() != 0 {
                 return Ok(true);
             }
-            stream_ownership.call(&mut store, &[future], &mut result)?;
+            stream_ownership.call_rooted(&mut store, &[future], &mut result)?;
             Ok(result[0].unwrap_i32() != 0)
         })?;
         if task_owned {
@@ -200,9 +201,9 @@ impl SessionHost<'_> {
             }
         }
         let completed = self.inspect(future, |mut store, future| {
-            let value = Val::AnyRef(value.rooted(&mut store));
+            let value = Val::from(value.rooted(&mut store));
             let mut result = [Val::I32(0)];
-            function.call(&mut store, &[future, value], &mut result)?;
+            function.call_rooted(&mut store, &[future, value], &mut result)?;
             Ok(result[0].unwrap_i32() != 0)
         })?;
         self.retire_host_futures()?;
@@ -219,7 +220,7 @@ impl SessionHost<'_> {
             .ok_or_else(|| wasmtime::Error::msg("Missing async cancellation"))?;
         self.inspect(future, |mut store, value| {
             let mut result = [Val::I32(0)];
-            function.call(&mut store, &[value], &mut result)?;
+            function.call_rooted(&mut store, &[value], &mut result)?;
             Ok(result[0].unwrap_i32() != 0)
         })
     }
@@ -252,7 +253,7 @@ impl SessionHost<'_> {
         for request in requests {
             let future = request.root.to_rooted(&mut scope);
             let mut result = [Val::I32(0)];
-            status.call(&mut scope, &[Val::AnyRef(Some(future))], &mut result)?;
+            status.call_rooted(&mut scope, &[Val::from(future)], &mut result)?;
             if result[0].unwrap_i32() != 0 {
                 // Consume before invoking native teardown; no lock spans a hook
                 // or Wasm call, and retry cannot replay a completed hook.
@@ -282,7 +283,7 @@ impl SessionHost<'_> {
                 hook();
             }
             let future = request.root.to_rooted(&mut scope);
-            cancel.call(&mut scope, &[Val::AnyRef(Some(future))], &mut [Val::I32(0)])?;
+            cancel.call_rooted(&mut scope, &[Val::from(future)], &mut [Val::I32(0)])?;
         }
         drop(scope);
         self.retire_host_futures()

@@ -3,6 +3,7 @@
 //! boolean nominal tests keep raw truth values that only boxed uses turn into
 //! `true` or `false` (#387). Each case's AOT result must equal the REPL's,
 //! and some fixed expected values. Operands derive from the argument `n`, 0.
+use suss_compile::portable_session::gc::*;
 use std::process::Command;
 use suss_cli::portable_session::Session;
 
@@ -57,7 +58,7 @@ fn keyword_literals_and_test_flags_match_the_repl() {
         let value = repl.eval(&format!("((fn [n] (pr-str {source})) 0)")).unwrap_or_else(|error| panic!("{source}: {error}"));
         let live = repl
             .inspect(&value, |mut store, value| {
-                let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
             })
             .unwrap();

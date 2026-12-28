@@ -1,4 +1,5 @@
 //! Source preparation shares the script pipeline without host Runtime execution.
+use suss_compile::portable_session::gc::*;
 use std::sync::OnceLock;
 use std::path::Path;
 use suss_cli::portable_aot::prepare_source;
@@ -111,7 +112,7 @@ fn source_preparation_defers_runtime_throw_until_component_instantiation() {
         .as_context_mut()
         .take_pending_exception()
         .expect("Runtime throw must retain its language payload");
-    let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+    let fields = exception.rooted_fields(&mut store).unwrap();
     assert_eq!(fields.len(), 1);
     assert_eq!(
         suss_compile::portable_session::runtime_number(&mut store, &fields[0]).unwrap(),
@@ -176,24 +177,24 @@ fn published_catalogs_prepare_independent_fragments_with_namespace_recovery() {
         linker.instance(&mut store, "suss.bindings.runtime", bindings).unwrap();
         let core = linker.instantiate(&mut store, &Module::new(&engine, &prepared[0].wasm).unwrap()).unwrap();
         let mut result = [CoreVal::null_any_ref()];
-        core.get_func(&mut store, "eval").unwrap().call(&mut store, &[], &mut result).unwrap();
+        core.get_func(&mut store, "eval").unwrap().call_rooted(&mut store, &[], &mut result).unwrap();
         let global = environment.resolve(portable::resolve::Phase::Runtime,
             &Symbol::namespaced("suss.core", "*ns*"), 0..0).unwrap().global().clone();
-        let cell = bindings.get_global(&mut store, &global.import_name()).unwrap().get(&mut store);
+        let cell = bindings.get_global(&mut store, &global.import_name()).unwrap().get(&mut store).to_rooted(&mut store).unwrap();
         let get = runtime.get_func(&mut store, "binding-get").unwrap();
-        get.call(&mut store, &[cell], &mut result).unwrap();
+        get.call_rooted(&mut store, &[cell], &mut result).unwrap();
         let before = result[0];
         let compiled = portable::compile_in("(throw 17)", &environment, portable::resolve::Phase::Runtime).unwrap();
         for wasm in [fragment.wasm, compiled] {
             let instance = linker.instantiate(&mut store, &Module::new(&engine, wasm).unwrap()).unwrap();
-            assert!(instance.get_func(&mut store, "eval").unwrap().call(&mut store, &[], &mut result).is_err());
+            assert!(instance.get_func(&mut store, "eval").unwrap().call_rooted(&mut store, &[], &mut result).is_err());
             let exception = store.as_context_mut().take_pending_exception().expect("language throw");
-            let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+            let fields = exception.rooted_fields(&mut store).unwrap();
             assert_eq!(runtime_number(&mut store, &fields[0]).unwrap(), Some(RuntimeNumber::Long(17)), "catalog cannot leak AOT execution policy");
             store.gc(None).unwrap();
-            get.call(&mut store, &[cell], &mut result).unwrap();
+            get.call_rooted(&mut store, &[cell], &mut result).unwrap();
             assert!(Rooted::ref_eq(&store, before.unwrap_anyref().unwrap(), result[0].unwrap_anyref().unwrap()).unwrap());
-            runtime.get_func(&mut store, "dynamic-save").unwrap().call(&mut store, &[], &mut result).unwrap();
+            runtime.get_func(&mut store, "dynamic-save").unwrap().call_rooted(&mut store, &[], &mut result).unwrap();
             assert!(result[0].unwrap_anyref().is_none());
         }
     }

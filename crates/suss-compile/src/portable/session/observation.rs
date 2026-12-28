@@ -1,4 +1,5 @@
 //! A synchronous, Store-scoped observation point for portable harnesses.
+use crate::portable_session::gc::*;
 use super::*;
 use wasmtime::{Caller, HeapType};
 
@@ -71,11 +72,11 @@ impl SessionHost<'_> {
                 .get_func(&mut scope, "long-box")
                 .ok_or_else(|| wasmtime::Error::msg("Missing ABI3 long constructor"))?;
             let mut boxed = [Val::null_any_ref()];
-            long_box.call(&mut scope, &[Val::I64(i64::MAX)], &mut boxed)?;
+            long_box.call_rooted(&mut scope, &[Val::I64(i64::MAX)], &mut boxed)?;
             boxed[0]
                 .unwrap_anyref()
                 .ok_or_else(|| wasmtime::Error::msg("long-box returned null"))?
-                .as_struct(&scope)?
+                .rooted_struct(&mut scope)?
                 .ok_or_else(|| wasmtime::Error::msg("long-box returned a non-struct"))?
                 .ty(&scope)?
         };
@@ -89,22 +90,22 @@ impl SessionHost<'_> {
                 let array = params[1]
                     .unwrap_anyref()
                     .ok_or_else(|| wasmtime::Error::msg("Expected ABI2 argument array"))?
-                    .as_array(&caller)?
+                    .rooted_array(&mut caller)?
                     .ok_or_else(|| wasmtime::Error::msg("Expected ABI2 argument array"))?;
                 if array.len(&caller)? != 1 {
                     return Err(wasmtime::Error::msg("Observation hook arity mismatch"));
                 }
-                let value = array.get(&mut caller, 0)?;
+                let value = array.rooted_get(&mut caller, 0)?;
                 let token = callback(caller.as_context_mut(), value)?;
                 // The token is a long: an i31 when it fits, otherwise boxed with
                 // the runtime-derived layout, without reentry.
-                results[0] = Val::AnyRef(Some(if token < 1 << 30 {
+                results[0] = Val::from(if token < 1 << 30 {
                     wasmtime::AnyRef::from_i31(&mut caller, wasmtime::I31::wrapping_u32(token))
                 } else {
                     let allocator = wasmtime::StructRefPre::new(&mut caller, long_type.clone());
                     wasmtime::StructRef::new(&mut caller, &allocator, &[Val::I64(i64::from(token))])?
                         .to_anyref()
-                }));
+                });
                 Ok(())
             },
         )?;
@@ -112,9 +113,9 @@ impl SessionHost<'_> {
         let mut scope = RootScope::new(&mut self.store);
         let nil = self.runtime.get_func(&mut scope, "nil").unwrap();
         let mut env = [Val::null_any_ref()];
-        nil.call(&mut scope, &[], &mut env)?;
+        nil.call_rooted(&mut scope, &[], &mut env)?;
         let mut closure = [Val::null_any_ref()];
-        closure_new.call(
+        closure_new.call_rooted(
             &mut scope,
             &[
                 env[0].clone(),
@@ -128,11 +129,11 @@ impl SessionHost<'_> {
         self.runtime
             .get_func(&mut scope, "binding-unbound")
             .unwrap()
-            .call(&mut scope, &[], &mut cell)?;
+            .call_rooted(&mut scope, &[], &mut cell)?;
         let cell_type = cell[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&scope)?
+            .rooted_struct(&mut scope)?
             .unwrap()
             .ty(&scope)?;
         let global = Global::new(
@@ -153,7 +154,7 @@ impl SessionHost<'_> {
         self.runtime
             .get_func(&mut scope, "binding-set")
             .unwrap()
-            .call(&mut scope, &[cell[0].clone(), closure[0].clone()], &mut [])?;
+            .call_rooted(&mut scope, &[cell[0].clone(), closure[0].clone()], &mut [])?;
         drop(scope);
 
         {

@@ -1,3 +1,4 @@
+use crate::portable_session::gc::*;
 use super::*;
 #[test]
 fn namespace_local_macros_roll_back_on_real_link_failure() {
@@ -44,7 +45,7 @@ fn legacy_construct(
             .runtime
             .get_func(&mut scope, "constructor-descriptor")
             .expect("shared runtime class descriptor");
-        let value = Val::AnyRef(class.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+        let value = Val::from(class.value.as_ref().map(|value| value.to_rooted(&mut scope)));
         let descriptor = call(
             &mut scope,
             session.runtime,
@@ -57,7 +58,7 @@ fn legacy_construct(
             .runtime
             .get_func(&mut scope, "source-constructor-new")
             .expect("shared runtime source constructor");
-        let value = Val::AnyRef(descriptor.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+        let value = Val::from(descriptor.value.as_ref().map(|value| value.to_rooted(&mut scope)));
         call(
             &mut scope,
             session.runtime,
@@ -79,7 +80,7 @@ fn constructor_runtime_call(
     let mut scope = RootScope::new(&mut session.store);
     let arguments: Vec<_> = values
         .iter()
-        .map(|value| Val::AnyRef(value.value.as_ref().map(|value| value.to_rooted(&mut scope))))
+        .map(|value| Val::from(value.value.as_ref().map(|value| value.to_rooted(&mut scope))))
         .collect();
     let function = session.runtime.get_func(&mut scope, name).unwrap();
     call(
@@ -127,10 +128,10 @@ fn compiler_data_constructor_plan_preserves_argument_buffer_and_reads_live_schem
         };
         session
             .inspect(&buffer, |mut store, value| {
-                let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 for (index, argument) in arguments.iter().enumerate() {
                     let argument = argument.object().unwrap().to_rooted(&mut store);
-                    array.set(&mut store, index as u32, Val::AnyRef(Some(argument)))?;
+                    array.set(&mut store, index as u32, Val::from(argument))?;
                 }
                 Ok(())
             })
@@ -138,14 +139,14 @@ fn compiler_data_constructor_plan_preserves_argument_buffer_and_reads_live_schem
         // Mutate after plan creation: plans must not retain an old schema copy.
         session
             .inspect(&descriptor, |mut store, value| {
-                let descriptor = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let descriptor = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 let schema = descriptor
-                    .field(&mut store, 1)?
+                    .rooted_field(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
-                let first = schema.get(&mut store, 0)?;
+                let first = schema.rooted_get(&mut store, 0)?;
                 schema.set(&mut store, 1, first)
             })
             .unwrap();
@@ -177,10 +178,10 @@ fn compiler_data_constructor_plan_preserves_argument_buffer_and_reads_live_schem
         }
         session
             .inspect(&buffer, |mut store, value| {
-                let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 assert_eq!(array.len(&store)?, 3);
                 for (index, argument) in arguments.iter().enumerate() {
-                    let actual = array.get(&mut store, index as u32)?;
+                    let actual = array.rooted_get(&mut store, index as u32)?;
                     let expected = argument.object().unwrap().to_rooted(&mut store);
                     assert!(wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
                         &store,
@@ -213,14 +214,14 @@ fn compiler_data_constructor_plan_keeps_padding_duplicates_and_live_schema() {
         let descriptor = session.data_descriptor(&class, true).unwrap();
         session
             .inspect(&descriptor, |mut store, value| {
-                let descriptor = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let descriptor = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 let schema = descriptor
-                    .field(&mut store, 1)?
+                    .rooted_field(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
-                let first = schema.get(&mut store, 0)?;
+                let first = schema.rooted_get(&mut store, 0)?;
                 schema.set(&mut store, 1, first)
             })
             .unwrap();
@@ -229,14 +230,14 @@ fn compiler_data_constructor_plan_keeps_padding_duplicates_and_live_schema() {
                 session
                     .inspect(&descriptor, |mut store, value| {
                         let descriptor =
-                            value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                            value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                         let schema = descriptor
-                            .field(&mut store, 1)?
+                            .rooted_field(&mut store, 1)?
                             .unwrap_anyref()
                             .unwrap()
-                            .as_array(&store)?
+                            .rooted_array(&mut store)?
                             .unwrap();
-                        let first = schema.get(&mut store, 0)?;
+                        let first = schema.rooted_get(&mut store, 0)?;
                         schema.set(&mut store, 2, first)
                     })
                     .unwrap();
@@ -277,14 +278,14 @@ fn compiler_data_constructor_plan_keeps_padding_duplicates_and_live_schema() {
         }
         session
             .inspect(&descriptor, |mut store, value| {
-                let descriptor = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let descriptor = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 let schema = descriptor
-                    .field(&mut store, 1)?
+                    .rooted_field(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
-                let invalid = Val::AnyRef(a.value.as_ref().map(|value| value.to_rooted(&mut store)));
+                let invalid = Val::from(a.value.as_ref().map(|value| value.to_rooted(&mut store)));
                 schema.set(&mut store, 2, invalid)
             })
             .unwrap();
@@ -344,8 +345,8 @@ fn compiler_data_constructor_plan_keeps_special_constructor_dispatch() {
                 session.collect().unwrap();
                 session
                     .inspect(&value, |mut store, value| {
-                        let error = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                        let found = error.field(&mut store, 0)?;
+                        let error = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+                        let found = error.rooted_field(&mut store, 0)?;
                         let expected = descriptor.object().unwrap().to_rooted(&mut store);
                         assert!(wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
                             &store,
@@ -353,10 +354,10 @@ fn compiler_data_constructor_plan_keeps_special_constructor_dispatch() {
                             &expected
                         )?);
                         let message = error
-                            .field(&mut store, 1)?
+                            .rooted_field(&mut store, 1)?
                             .unwrap_anyref()
                             .unwrap()
-                            .as_array(&store)?
+                            .rooted_array(&mut store)?
                             .unwrap();
                         let units: Vec<_> = message
                             .elems(&mut store)?
@@ -372,17 +373,17 @@ fn compiler_data_constructor_plan_keeps_special_constructor_dispatch() {
                 session
                     .inspect(&descriptor, |mut store, value| {
                         let descriptor =
-                            value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                            value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                         let cache = descriptor
-                            .field(&mut store, 2)?
+                            .rooted_field(&mut store, 2)?
                             .unwrap_anyref()
                             .unwrap()
-                            .as_array(&store)?
+                            .rooted_array(&mut store)?
                             .unwrap();
                         let original = class.object().unwrap().to_rooted(&mut store);
                         let mut replaced = false;
                         for index in (1..cache.len(&store)?).step_by(2) {
-                            let entry = cache.get(&mut store, index)?;
+                            let entry = cache.rooted_get(&mut store, index)?;
                             if let Some(entry) = entry.unwrap_anyref() {
                                 if wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
                                     &store, entry, &original,
@@ -391,7 +392,7 @@ fn compiler_data_constructor_plan_keeps_special_constructor_dispatch() {
                                     cache.set(
                                         &mut store,
                                         index,
-                                        Val::AnyRef(Some(replacement)),
+                                        Val::from(replacement),
                                     )?;
                                     replaced = true;
                                     break;
@@ -417,17 +418,17 @@ fn compiler_data_constructor_plan_keeps_special_constructor_dispatch() {
                 session
                     .inspect(&descriptor, |mut store, value| {
                         let descriptor =
-                            value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                            value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                         let cache = descriptor
-                            .field(&mut store, 2)?
+                            .rooted_field(&mut store, 2)?
                             .unwrap_anyref()
                             .unwrap()
-                            .as_array(&store)?
+                            .rooted_array(&mut store)?
                             .unwrap();
                         let replaced = replacement.object().unwrap().to_rooted(&mut store);
                         let mut restored = false;
                         for index in (1..cache.len(&store)?).step_by(2) {
-                            let entry = cache.get(&mut store, index)?;
+                            let entry = cache.rooted_get(&mut store, index)?;
                             if let Some(entry) = entry.unwrap_anyref() {
                                 if wasmtime::Rooted::<wasmtime::AnyRef>::ref_eq(
                                     &store, entry, &replaced,
@@ -436,7 +437,7 @@ fn compiler_data_constructor_plan_keeps_special_constructor_dispatch() {
                                     cache.set(
                                         &mut store,
                                         index,
-                                        Val::AnyRef(Some(original)),
+                                        Val::from(original),
                                     )?;
                                     restored = true;
                                     break;
@@ -472,13 +473,13 @@ fn compiler_data_constructor_plan_preflight_ownership_fuel_and_interrupt_recover
                 .object()
                 .unwrap()
                 .to_rooted(&mut scope)
-                .as_struct(&scope)
+                .rooted_struct(&mut scope)
                 .unwrap()
                 .unwrap();
             let ty = original.ty(&scope).unwrap();
             let allocator = wasmtime::StructRefPre::new(&mut scope, ty);
-            let mut fields = original.fields(&mut scope).unwrap().collect::<Vec<_>>();
-            fields[1] = Val::AnyRef(a.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+            let mut fields = original.rooted_fields(&mut scope).unwrap();
+            fields[1] = Val::from(a.value.as_ref().map(|value| value.to_rooted(&mut scope)));
             let invalid = wasmtime::StructRef::new(&mut scope, &allocator, &fields)
                 .unwrap()
                 .to_anyref();
@@ -486,19 +487,19 @@ fn compiler_data_constructor_plan_preflight_ownership_fuel_and_interrupt_recover
                 .object()
                 .unwrap()
                 .to_rooted(&mut scope)
-                .as_struct(&scope)
+                .rooted_struct(&mut scope)
                 .unwrap()
                 .unwrap();
             let ty = original.ty(&scope).unwrap();
             let allocator = wasmtime::StructRefPre::new(&mut scope, ty);
-            let mut fields = original.fields(&mut scope).unwrap().collect::<Vec<_>>();
-            fields[crate::runtime_abi::UNIVERSAL_ENVIRONMENT as usize] = Val::AnyRef(Some(invalid));
+            let mut fields = original.rooted_fields(&mut scope).unwrap();
+            fields[crate::runtime_abi::UNIVERSAL_ENVIRONMENT as usize] = Val::from(invalid);
             let invalid = wasmtime::StructRef::new(&mut scope, &allocator, &fields)
                 .unwrap()
                 .to_anyref();
             own(
                 &mut scope,
-                Val::AnyRef(Some(invalid)),
+                Val::from(invalid),
                 session.identity,
                 &session.handles,
             )
@@ -781,7 +782,7 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
         runtime
             .get_func(&mut *scope, name)
             .unwrap()
-            .call(&mut *scope, args, &mut result)
+            .call_rooted(&mut *scope, args, &mut result)
             .unwrap();
         result[0].clone()
     }
@@ -803,15 +804,15 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
         let frame = value(&mut scope, runtime, "dynamic-fork", &[]);
         let nil = value(&mut scope, runtime, "nil", &[]);
         // Continuation pc/generation/event fields are raw i31 scalars.
-        let zero = Val::AnyRef(Some(wasmtime::AnyRef::from_i31(
+        let zero = Val::from(wasmtime::AnyRef::from_i31(
             &mut scope,
             wasmtime::I31::wrapping_u32(0),
-        )));
+        ));
         let state = value(&mut scope, runtime, "args-new", &[Val::I32(8)]);
         let array = state
             .unwrap_anyref()
             .unwrap()
-            .as_array(&scope)
+            .rooted_array(&mut scope)
             .unwrap()
             .unwrap();
         for (index, item) in [
@@ -830,7 +831,7 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
             array.set(&mut scope, index as u32, item).unwrap();
         }
         let continuation = value(&mut scope, scheduler, "async-continuation-new", &[state]);
-        let resume = Val::AnyRef(resume.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+        let resume = Val::from(resume.value.as_ref().map(|value| value.to_rooted(&mut scope)));
         let token = value(
             &mut scope,
             scheduler,
@@ -894,7 +895,7 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
     scheduler
         .get_func(&mut session.store, "async-scheduler-counts")
         .unwrap()
-        .call(&mut session.store, &[], &mut counts)
+        .call_rooted(&mut session.store, &[], &mut counts)
         .unwrap();
     assert_eq!((counts[0].unwrap_i32(), counts[1].unwrap_i32()), (0, 0));
     // Even with the old token retained by a host root, it cannot reenqueue.
@@ -904,7 +905,7 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
             scheduler
                 .get_func(&mut store, "async-registration-enqueue")
                 .unwrap()
-                .call(&mut store, &[token, Val::I32(0)], &mut result)?;
+                .call_rooted(&mut store, &[token, Val::I32(0)], &mut result)?;
             assert_eq!(result[0].unwrap_i32(), 0);
             Ok(())
         })
@@ -915,7 +916,7 @@ fn session_lifecycle_secondary_interrupt_preserves_async_fuel_trap_and_retires_r
             scheduler
                 .get_func(&mut store, "future-status")
                 .unwrap()
-                .call(&mut store, &[producer], &mut status)?;
+                .call_rooted(&mut store, &[producer], &mut status)?;
             assert_eq!(status[0].unwrap_i32(), 2, "trapped producer is failed");
             Ok(())
         })
@@ -1221,8 +1222,8 @@ fn session_lifecycle_native_callback_trap_restores_dynamic_context() {
     session.store.set_fuel(5_000).unwrap();
     let result = session.inspect(&body, |mut store, body| {
         let mut args = [Val::null_any_ref()];
-        args_new.call(&mut store, &[Val::I32(0)], &mut args)?;
-        invoke.call(
+        args_new.call_rooted(&mut store, &[Val::I32(0)], &mut args)?;
+        invoke.call_rooted(
             &mut store,
             &[body, args[0].clone()],
             &mut [Val::null_any_ref()],
@@ -1233,8 +1234,8 @@ fn session_lifecycle_native_callback_trap_restores_dynamic_context() {
     let value = session.eval("*value*").unwrap();
     let bits = session
         .inspect(&value, |mut store, value| {
-            let number = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            Ok(number.field(&mut store, 0)?.unwrap_f64())
+            let number = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            Ok(number.rooted_field(&mut store, 0)?.unwrap_f64())
         })
         .unwrap();
     assert_eq!(bits.to_bits(), 1.0f64.to_bits());
@@ -1258,7 +1259,7 @@ fn session_lifecycle_numeric_helper_trap_resets_interrupted_rust_stack() {
         session.store.set_fuel(fuel).unwrap();
         let result = session.inspect(&value, |mut scope, value| {
             let mut output = [Val::F64(0)];
-            function.call(&mut scope, &[value], &mut output)?;
+            function.call_rooted(&mut scope, &[value], &mut output)?;
             Ok(output[0].unwrap_f64())
         });
         if matches!(result, Err(SessionError::Trap(ref error)) if error.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel))
@@ -1277,7 +1278,7 @@ fn session_lifecycle_numeric_helper_trap_resets_interrupted_rust_stack() {
     let output = session.eval("(suss.bootstrap/value-add 42.5 \"\")").unwrap();
     let units = session
         .inspect(&output, |mut scope, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&scope)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut scope)?.unwrap();
             Ok(array
                 .elems(&mut scope)?
                 .map(|unit| unit.unwrap_i32() as u16)
@@ -1341,8 +1342,8 @@ fn session_lifecycle_callback_translated_exception_clears_pending_state() {
         let next = session.eval("42.0").unwrap();
         let bits = session
             .inspect(&next, |mut store, value| {
-                let number = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                let fields = number.fields(&mut store)?.collect::<Vec<_>>();
+                let number = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+                let fields = number.rooted_fields(&mut store)?;
                 let [Val::F64(bits)] = fields.as_slice() else {
                     panic!("expected exact Number layout")
                 };
@@ -1481,8 +1482,8 @@ fn session_lifecycle_compiler_build_identity_is_checked_before_any_cells() {
     let keep = session.eval("keep").unwrap();
     let bits = session
         .inspect(&keep, |mut store, value| {
-            let number = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            let fields = number.fields(&mut store)?.collect::<Vec<_>>();
+            let number = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            let fields = number.rooted_fields(&mut store)?;
             let [Val::F64(bits)] = fields.as_slice() else {
                 panic!("Expected ordinary number")
             };

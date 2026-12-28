@@ -2,6 +2,7 @@
 //! the pool when its source function is constructed, before any of its body runs.
 //! Callbacks capture authenticated cells in this Store; no caller-supplied cell,
 //! serialized function representation, or foreign GC reference is accepted.
+use crate::portable_session::gc::*;
 use super::*;
 
 pub(in crate::portable::session) fn initializer(
@@ -50,7 +51,7 @@ pub(in crate::portable::session) fn initializer(
     )?;
     let mut roots = RootScope::new(&mut store);
     let mut result = [Val::null_any_ref()];
-    constructor.call(
+    constructor.call_rooted(
         &mut roots,
         &[
             Val::null_any_ref(),
@@ -60,7 +61,7 @@ pub(in crate::portable::session) fn initializer(
         ],
         &mut result,
     )?;
-    runtime.get_func(&mut roots, "binding-new").unwrap().call(
+    runtime.get_func(&mut roots, "binding-new").unwrap().call_rooted(
         &mut roots,
         &[result[0]],
         &mut result,
@@ -68,7 +69,7 @@ pub(in crate::portable::session) fn initializer(
     let ty = result[0]
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&roots)?
+        .rooted_struct(&mut roots)?
         .unwrap()
         .ty(&roots)?;
     Ok(Global::new(
@@ -91,7 +92,7 @@ impl SessionHost<'_> {
         self.charge_host_work(1)?;
         let value = {
             let mut scope = RootScope::new(&mut self.store);
-            let source = source.get(&mut scope);
+            let source = source.get(&mut scope).to_rooted(&mut scope)?;
             let get = self.runtime.get_func(&mut scope, "binding-get").unwrap();
             call(
                 &mut scope,
@@ -110,8 +111,8 @@ impl SessionHost<'_> {
         let runtime = self.runtime;
         let mut scope = RootScope::new(&mut self.store);
         let result = [value.val(&mut scope.as_context_mut())];
-        let target = target.get(&mut scope);
-        runtime.get_func(&mut scope, "binding-set").unwrap().call(
+        let target = target.get(&mut scope).to_rooted(&mut scope)?;
+        runtime.get_func(&mut scope, "binding-set").unwrap().call_rooted(
             &mut scope,
             &[target, result[0]],
             &mut [],
@@ -134,7 +135,7 @@ impl SessionHost<'_> {
         runtime
             .get_func(&mut scope, "closure-value-test")
             .unwrap()
-            .call(&mut scope, &result, &mut classified)?;
+            .call_rooted(&mut scope, &result, &mut classified)?;
         if classified[0].unwrap_i32() == 0 {
             return Err(wasmtime::Error::msg(
                 "Cannot initialize a metadata-wrapped function constant",
@@ -144,10 +145,10 @@ impl SessionHost<'_> {
         let object = result[0]
             .unwrap_anyref()
             .ok_or_else(|| wasmtime::Error::msg("Missing function constant"))?
-            .as_struct(&scope)?
+            .rooted_struct(&mut scope)?
             .ok_or_else(|| wasmtime::Error::msg("Invalid function constant layout"))?;
         let ty = object.ty(&scope)?;
-        let mut fields = object.fields(&mut scope)?.collect::<Vec<_>>();
+        let mut fields = object.rooted_fields(&mut scope)?;
         // Universal capture-free factories have runtime invocation/arity
         // bookkeeping and a nil environment, rather than lexical captures.
         let universal = fields.len() == runtime_abi::UNIVERSAL_MAX as usize + 1
@@ -169,15 +170,15 @@ impl SessionHost<'_> {
         }
         fields[runtime_abi::CLOSURE_PROPERTIES as usize] = Val::null_any_ref();
         // Fresh closures use the same unassigned UID marker as closure-new.
-        fields[runtime_abi::CLOSURE_UID as usize] = Val::AnyRef(Some(wasmtime::AnyRef::from_i31(
+        fields[runtime_abi::CLOSURE_UID as usize] = Val::from(wasmtime::AnyRef::from_i31(
             &mut scope,
             wasmtime::I31::wrapping_u32(0),
-        )));
+        ));
         let allocator = wasmtime::StructRefPre::new(&mut scope, ty);
         let fresh = wasmtime::StructRef::new(&mut scope, &allocator, &fields)?;
         own(
             &mut scope,
-            Val::AnyRef(Some(fresh.to_anyref())),
+            Val::from(fresh.to_anyref()),
             self.identity,
             &self.handles,
         )

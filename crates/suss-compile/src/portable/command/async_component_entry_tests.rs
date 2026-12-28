@@ -1,5 +1,6 @@
 //! Production driver tests with actual compiled source/runtime and core host
 //! shims. These do not claim canonical late-callback or allocation acceptance.
+use crate::portable_session::gc::*;
 use super::driver;
 use crate::{
     portable::{
@@ -258,24 +259,24 @@ fn rejected_second_entry_preserves_first_context_and_source_owner() {
         .bindings
         .get_global(&mut h.store, &fixture().dependency.import_name())
         .unwrap();
-    let cell = global.get(&mut h.store);
+    let cell = global.get(&mut h.store).to_rooted(&mut h.store)?;
     let mut dependency = [Val::null_any_ref()];
     h.runtime
         .get_func(&mut h.store, "binding-get")
         .unwrap()
-        .call(&mut h.store, &[cell], &mut dependency)
+        .call_rooted(&mut h.store, &[cell], &mut dependency)
         .unwrap();
     let mut number = [Val::null_any_ref()];
     h.runtime
         .get_func(&mut h.store, "number-box")
         .unwrap()
-        .call(&mut h.store, &[Val::F64(42f64.to_bits())], &mut number)
+        .call_rooted(&mut h.store, &[Val::F64(42f64.to_bits())], &mut number)
         .unwrap();
     let mut accepted = [Val::I32(-1)];
     h.bindings
         .get_func(&mut h.store, "future-resolve")
         .unwrap()
-        .call(
+        .call_rooted(
             &mut h.store,
             &[dependency[0].clone(), number[0].clone()],
             &mut accepted,

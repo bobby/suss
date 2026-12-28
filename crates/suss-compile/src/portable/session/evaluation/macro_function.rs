@@ -1,6 +1,7 @@
 //! A caller-side closure for one actual function in the isolated Macro Store.
 //! This uses the existing universal native closure ABI, with no new runtime
 //! import, serialized handle, second body compilation or cross-Store GC value.
+use crate::portable_session::gc::*;
 use super::*;
 use crate::portable::{Diagnostic, ExpansionContext, ExpansionHost};
 use suss_reader::forms::{Form, Kind};
@@ -157,7 +158,7 @@ impl SessionHost<'_> {
         let mut result = [Val::null_any_ref()];
         // The real Macro function checks its exact arities after data transfer.
         // Universal entries provide both fixed calls and the ordinary apply path.
-        constructor.call(
+        constructor.call_rooted(
             &mut roots,
             &[
                 Val::null_any_ref(),
@@ -185,7 +186,7 @@ impl SessionHost<'_> {
             let mut roots = RootScope::new(&mut self.store);
             let array = arguments
                 .unwrap_anyref()
-                .and_then(|value| value.as_array(&roots).ok().flatten())
+                .and_then(|value| value.rooted_array(&mut roots).ok().flatten())
                 .ok_or_else(|| {
                     wasmtime::Error::msg("Native macro call requires the shared argument array")
                 })?;
@@ -195,7 +196,7 @@ impl SessionHost<'_> {
                 .try_reserve(count as usize)
                 .map_err(|error| wasmtime::Error::msg(error.to_string()))?;
             for index in 0..count {
-                let value = array.get(&mut roots, index)?;
+                let value = array.rooted_get(&mut roots, index)?;
                 values.push(own(&mut roots, value, self.identity, &self.handles)?);
             }
         }

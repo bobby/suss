@@ -1,4 +1,5 @@
 //! Value display for the compiled native REPL, without evaluating source again.
+use crate::portable_session::gc::*;
 use crate::portable_session::{Session, SessionHost, SessionError, SessionValue};
 use wasmtime::Val;
 
@@ -63,7 +64,7 @@ fn string_text(
     session.inspect(value, |mut store, value| {
         let Some(array) = value
             .unwrap_anyref()
-            .and_then(|reference| reference.as_array(&store).ok().flatten())
+            .and_then(|reference| reference.rooted_array(&mut store).ok().flatten())
         else {
             return Ok(None);
         };
@@ -106,7 +107,7 @@ fn inspect_display(session: &mut SessionHost<'_>, value: &SessionValue) -> Resul
         let reference = value
             .unwrap_anyref()
             .expect("a non-sentinel value has a reference");
-        if let Some(array) = reference.as_array(&store)? {
+        if let Some(array) = reference.rooted_array(&mut store)? {
             if !matches!(array.ty(&store)?.element_type(), wasmtime::StorageType::I16) {
                 return Ok(Output::Printed);
             }
@@ -134,9 +135,9 @@ fn inspect_display(session: &mut SessionHost<'_>, value: &SessionValue) -> Resul
             return Ok(Output::Text(text));
         }
         let object = reference
-            .as_struct(&store)?
+            .rooted_struct(&mut store)?
             .ok_or_else(|| wasmtime::Error::msg("Unsupported language value display"))?;
-        let fields = object.fields(&mut store)?.collect::<Vec<_>>();
+        let fields = object.rooted_fields(&mut store)?;
         Ok(match fields.as_slice() {
             [Val::F64(bits)] => {
                 let number = f64::from_bits(*bits);

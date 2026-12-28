@@ -1,4 +1,5 @@
 //! Private capability transport; public eval must still use the host compiler.
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 use std::sync::{
     Arc,
@@ -32,7 +33,7 @@ fn evaluation_capability_is_explicit_and_its_gc_payload_stays_in_one_store() {
     let evaluate = runtime.get_func(&mut store, "evaluate-form").unwrap();
     let mut result = [Val::null_any_ref()];
     let error = evaluate
-        .call(&mut store, &[Val::null_any_ref()], &mut result)
+        .call_rooted(&mut store, &[Val::null_any_ref()], &mut result)
         .unwrap_err();
     assert!(error.is::<wasmtime::ThrownException>());
     assert!(store.as_context_mut().take_pending_exception().is_some());
@@ -49,12 +50,12 @@ fn evaluation_capability_is_explicit_and_its_gc_payload_stays_in_one_store() {
     })
     .unwrap();
     install
-        .call(&mut store, &[Val::FuncRef(Some(callback))], &mut [])
+        .call_rooted(&mut store, &[Val::FuncRef(Some(callback))], &mut [])
         .unwrap();
     runtime
         .get_func(&mut store, "number-box")
         .unwrap()
-        .call(&mut store, &[Val::F64(0.5_f64.to_bits())], &mut result)
+        .call_rooted(&mut store, &[Val::F64(0.5_f64.to_bits())], &mut result)
         .unwrap();
     let held = result[0]
         .unwrap_anyref()
@@ -64,23 +65,23 @@ fn evaluation_capability_is_explicit_and_its_gc_payload_stays_in_one_store() {
     store.gc(None).unwrap();
     let input = held.to_rooted(&mut store);
     evaluate
-        .call(&mut store, &[Val::AnyRef(Some(input))], &mut result)
+        .call_rooted(&mut store, &[Val::from(input)], &mut result)
         .unwrap();
     assert!(Rooted::ref_eq(&store, &input, result[0].unwrap_anyref().unwrap()).unwrap());
     assert!(
         matches!(runtime_number(&mut store, &result[0]).unwrap(), Some(RuntimeNumber::Double(value)) if value.to_bits()==0.5_f64.to_bits())
     );
     evaluate
-        .call(&mut store, &[Val::null_any_ref()], &mut result)
+        .call_rooted(&mut store, &[Val::null_any_ref()], &mut result)
         .unwrap();
     assert!(result[0].unwrap_anyref().is_none());
     assert_eq!(calls.load(Ordering::SeqCst), 2);
     install
-        .call(&mut store, &[Val::FuncRef(None)], &mut [])
+        .call_rooted(&mut store, &[Val::FuncRef(None)], &mut [])
         .unwrap();
     assert!(
         evaluate
-            .call(&mut store, &[Val::null_any_ref()], &mut result)
+            .call_rooted(&mut store, &[Val::null_any_ref()], &mut result)
             .is_err()
     );
     assert_eq!(calls.load(Ordering::SeqCst), 2);

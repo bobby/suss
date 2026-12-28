@@ -1,4 +1,5 @@
 //! Check the public comparator and type functions from the shipped core in both stores.
+use suss_compile::portable_session::gc::*;
 use suss_compile::portable_session::sentinel_tag;
 use suss_cli::portable_session::{Session, SessionError, SessionOptions, SessionValue};
 use suss_compile::portable::resolve::Phase;
@@ -46,19 +47,19 @@ fn expect_language_error(
     session.collect().unwrap();
     let (descriptor_id, message) = session
         .inspect(&payload, |mut store, value| {
-            let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+            let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
             let descriptor = object
-                .field(&mut store, 0)?
+                .rooted_field(&mut store, 0)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&store)?
+                .rooted_struct(&mut store)?
                 .unwrap();
-            let descriptor_id = descriptor.field(&mut store, 0)?.unwrap_i64();
+            let descriptor_id = descriptor.rooted_field(&mut store, 0)?.unwrap_i64();
             let text = object
-                .field(&mut store, 1)?
+                .rooted_field(&mut store, 1)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             let message = text
                 .elems(&mut store)?
@@ -219,18 +220,18 @@ fn shipped_type_returns_retained_nominal_constructors_in_both_phases() {
         session.collect().unwrap();
         session
             .inspect(&instance, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 let descriptor = object
-                    .field(&mut store, 0)?
+                    .rooted_field(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)?
+                    .rooted_struct(&mut store)?
                     .unwrap();
                 let name = descriptor
-                    .field(&mut store, 3)?
+                    .rooted_field(&mut store, 3)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap()
                     .elems(&mut store)?
                     .map(|unit| unit.unwrap_i32() as u16)
@@ -241,12 +242,12 @@ fn shipped_type_returns_retained_nominal_constructors_in_both_phases() {
                     "cache leaves the descriptor's type name intact"
                 );
                 let protocols = descriptor
-                    .field(&mut store, 2)?
+                    .rooted_field(&mut store, 2)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
-                let table = protocols.elems(&mut store)?.collect::<Vec<_>>();
+                let table = protocols.rooted_elements(&mut store)?;
                 assert!(!table.is_empty());
                 assert_eq!(table.len() % 2, 0, "protocol table retains key/value pairs");
                 Ok(())

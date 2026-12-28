@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use super::*;
 
 impl Decoder {
@@ -233,7 +234,7 @@ impl Decoder {
             value: &Val,
         ) -> wasmtime::Result<Rooted<wasmtime::ArrayRef>> {
             let array = non_null_ref(value)?
-                .as_array(&*store)?
+                .rooted_array(&mut *store)?
                 .ok_or_else(|| wasmtime::Error::msg("Malformed source array storage"))?;
             if !matches!(
                 array.ty(&*store)?.element_type(),
@@ -244,15 +245,15 @@ impl Decoder {
             Ok(array)
         }
         // An object array (#378): a packed array whose storage holds values.
-        if let Some(packed) = non_null_ref(value)?.as_struct(&*store)? {
-            let fields = packed.fields(&mut *store)?.collect::<Vec<_>>();
+        if let Some(packed) = non_null_ref(value)?.rooted_struct(&mut *store)? {
+            let fields = packed.rooted_fields(&mut *store)?;
             if let [Val::AnyRef(Some(storage)), _] = fields.as_slice() {
-                if let Some(storage) = storage.as_array(&*store)? {
+                if let Some(storage) = storage.rooted_array(&mut *store)? {
                     if matches!(
                         storage.ty(&*store)?.element_type(),
                         StorageType::ValType(wasmtime::ValType::Ref(_))
                     ) {
-                        return Ok(storage.elems(&mut *store)?.collect());
+                        return Ok(storage.rooted_elements(&mut *store)?);
                     }
                 }
             }
@@ -267,7 +268,7 @@ impl Decoder {
                 "Malformed source array backing layout",
             ));
         }
-        let backing = backing.elems(&mut *store)?.collect::<Vec<_>>();
+        let backing = backing.rooted_elements(&mut *store)?;
         let length = uint32(store, &backing[0])?;
         // Host observation is bounded before allocation, independently of the
         // sparse logical length. No guest operations or fabricated nil values.
@@ -276,7 +277,7 @@ impl Decoder {
         }
         let dense = args(store, &backing[2])?;
         let mask = non_null_ref(&backing[3])?
-            .as_array(&*store)?
+            .rooted_array(&mut *store)?
             .ok_or_else(|| wasmtime::Error::msg("Malformed source array presence mask"))?;
         if !matches!(mask.ty(&*store)?.element_type(), StorageType::I16)
             || mask.len(&*store)? != dense.len(&*store)?
@@ -301,15 +302,15 @@ impl Decoder {
                 &allocator,
                 &[Val::I32(suss_compile::runtime_abi::UNDEFINED)],
             )?;
-            Val::AnyRef(Some(placeholder.to_anyref()))
+            Val::from(placeholder.to_anyref())
         };
         let mut result = vec![undefined; length as usize];
         let dense_length = dense.len(&*store)?;
         for index in 0..dense_length {
-            match mask.get(&mut *store, index)?.unwrap_i32() {
+            match mask.rooted_get(&mut *store, index)?.unwrap_i32() {
                 0 => (),
                 // Push growth leaves capacity past the length (#348), absent.
-                1 if index < length => result[index as usize] = dense.get(&mut *store, index)?,
+                1 if index < length => result[index as usize] = dense.rooted_get(&mut *store, index)?,
                 _ => return Err(wasmtime::Error::msg("Malformed source array presence bit")),
             }
         }
@@ -325,7 +326,7 @@ impl Decoder {
             if node.len(&*store)? != 3 {
                 return Err(wasmtime::Error::msg("Malformed source array sparse node"));
             }
-            let node = node.elems(&mut *store)?.collect::<Vec<_>>();
+            let node = node.rooted_elements(&mut *store)?;
             let key = uint32(store, &node[0])?;
             // Strict ordering also rejects every cycle when its key repeats.
             if previous.is_some_and(|prior| key <= prior)

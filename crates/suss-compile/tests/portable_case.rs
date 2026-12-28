@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 use suss_compile::{
     portable::{
@@ -33,7 +34,7 @@ fn scalar_case_fragments_execute_in_runtime_and_macro_phase() {
         instance
             .get_func(&mut store, "eval")
             .unwrap()
-            .call(&mut store, &[], &mut value)
+            .call_rooted(&mut store, &[], &mut value)
             .unwrap();
         store.gc(None).unwrap();
         assert_eq!(

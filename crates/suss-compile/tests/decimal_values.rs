@@ -1,4 +1,5 @@
 //! Execute the pinned no_std formatter and the actual immutable GC Decimal.
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 use suss_test_support::portable_decode;
 use wasmtime::{Instance, Linker, Module, Store, Val};
@@ -55,30 +56,30 @@ fn compiled_decimal_values_keep_unscaled_fields_scale_text_and_double_bits_after
         runtime_abi::verify_artifact(&bytes,&runtime_abi::Manifest::default()).unwrap();
         let fragment=linker.instantiate(&mut store,&Module::new(&engine,bytes).unwrap()).unwrap();
         let mut output=[Val::null_any_ref()];
-        fragment.get_func(&mut store,"eval").unwrap().call(&mut store,&[],&mut output).unwrap();
+        fragment.get_func(&mut store,"eval").unwrap().call_rooted(&mut store,&[],&mut output).unwrap();
         let value=output[0].clone();
         store.gc(None).unwrap();
-        let decimal=value.unwrap_anyref().unwrap().as_struct(&store).unwrap().unwrap();
-        let fields=decimal.fields(&mut store).unwrap().collect::<Vec<_>>();
+        let decimal=value.unwrap_anyref().unwrap().rooted_struct(&mut store).unwrap().unwrap();
+        let fields=decimal.rooted_fields(&mut store).unwrap();
         assert_eq!(fields.len(),2);
         assert_eq!(i64::from(fields[1].unwrap_i32()),scale,"{case}");
-        let integer=fields[0].unwrap_anyref().unwrap().as_struct(&store).unwrap().unwrap();
-        let fields=integer.fields(&mut store).unwrap().collect::<Vec<_>>();
+        let integer=fields[0].unwrap_anyref().unwrap().rooted_struct(&mut store).unwrap().unwrap();
+        let fields=integer.rooted_fields(&mut store).unwrap();
         let sign=fields[0].unwrap_i32();
-        let limbs=fields[1].unwrap_anyref().unwrap().as_array(&store).unwrap().unwrap();
+        let limbs=fields[1].unwrap_anyref().unwrap().rooted_array(&mut store).unwrap().unwrap();
         let used=fields[2].unwrap_i32() as u32;
         assert!(used<=limbs.len(&store).unwrap());
-        let words=(0..used).map(|i|limbs.get(&mut store,i).unwrap().unwrap_i32() as u32).collect::<Vec<_>>();
+        let words=(0..used).map(|i|limbs.rooted_get(&mut store,i).unwrap().unwrap_i32() as u32).collect::<Vec<_>>();
         assert_eq!(sign==0,words.is_empty());
         assert_ne!(words.last(),Some(&0));
         assert!((-1..=1).contains(&sign));
         assert_eq!(portable_decode::integer_decimal(sign,&words),unscaled,"unscaled field: {case}");
-        runtime.get_func(&mut store,"decimal-string").unwrap().call(&mut store,&[value.clone()],&mut output).unwrap();
-        let text=output[0].unwrap_anyref().unwrap().as_array(&store).unwrap().unwrap();
+        runtime.get_func(&mut store,"decimal-string").unwrap().call_rooted(&mut store,&[value.clone()],&mut output).unwrap();
+        let text=output[0].unwrap_anyref().unwrap().rooted_array(&mut store).unwrap().unwrap();
         let units=text.elems(&mut store).unwrap().map(|v|v.unwrap_i32() as u16).collect::<Vec<_>>();
         assert_eq!(String::from_utf16(&units).unwrap(),case["expected"].as_str().unwrap(),"{case}");
         let mut bits=[Val::F64(0)];
-        runtime.get_func(&mut store,"number-unbox").unwrap().call(&mut store,&[value],&mut bits).unwrap();
+        runtime.get_func(&mut store,"number-unbox").unwrap().call_rooted(&mut store,&[value],&mut bits).unwrap();
         assert_eq!(format!("{:016x}",bits[0].unwrap_f64().to_bits()),case["double_bits"].as_str().unwrap(),"{case}");
     }
 }

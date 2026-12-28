@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use super::*;
 
 impl Decoder {
@@ -10,12 +11,12 @@ impl Decoder {
         let index = count_field(store, &data[1])?;
         let backing = non_null_ref(&data[0])?;
         // A packed primitive array: storage and identity UID (#336).
-        let fields = match backing.as_struct(&*store)? {
-            Some(packed) => packed.fields(&mut *store)?.collect::<Vec<_>>(),
+        let fields = match backing.rooted_struct(&mut *store)? {
+            Some(packed) => packed.rooted_fields(&mut *store)?,
             None => Vec::new(),
         };
         let packed = match fields.as_slice() {
-            [Val::AnyRef(Some(storage)), _] => storage.as_array(&*store)?,
+            [Val::AnyRef(Some(storage)), _] => storage.rooted_array(&mut *store)?,
             _ => None,
         };
         // An object array's elements are values (#378).
@@ -32,7 +33,7 @@ impl Decoder {
                 ));
             }
             self.spend(length - index)?;
-            let elements = storage.elems(&mut *store)?.collect::<Vec<_>>();
+            let elements = storage.rooted_elements(&mut *store)?;
             return elements[index..]
                 .iter()
                 .map(|item| self.value(store, item, depth + 1))
@@ -48,7 +49,7 @@ impl Decoder {
                 ));
             }
             self.spend(length - index)?;
-            let elements = storage.elems(&mut *store)?.collect::<Vec<_>>();
+            let elements = storage.rooted_elements(&mut *store)?;
             return elements[index..]
                 .iter()
                 .map(|item| {
@@ -67,7 +68,7 @@ impl Decoder {
                 .collect::<wasmtime::Result<Vec<_>>>()
                 .map(Observation::List);
         }
-        let (array, string) = if let Some(array) = backing.as_array(&*store)? {
+        let (array, string) = if let Some(array) = backing.rooted_array(&mut *store)? {
             let ty = array.ty(&*store)?;
             if !matches!(ty.element_type(), StorageType::I16)
                 || ty.mutability() != wasmtime::Mutability::Var
@@ -83,7 +84,7 @@ impl Decoder {
                     "ABI2 decoder indexed bounds/traversal limit",
                 ));
             }
-            (array.elems(&mut *store)?.collect::<Vec<_>>(), true)
+            (array.rooted_elements(&mut *store)?, true)
         } else {
             (self.raw_array(store, &data[0])?, false)
         };
@@ -456,7 +457,7 @@ impl Decoder {
                     // A realized LazySeq may cache a seqable string itself.
                     // Decode UTF-16 once, without invoking seq or a guest thunk.
                     if let Val::AnyRef(Some(reference)) = &current
-                        && reference.as_array(&*store)?.is_some()
+                        && reference.rooted_array(&mut *store)?.is_some()
                     {
                         let Observation::String(units) = self.value(store, &current, depth + 1)?
                         else {

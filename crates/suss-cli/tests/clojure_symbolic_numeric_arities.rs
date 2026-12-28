@@ -1,4 +1,5 @@
 //! One source function owns symbolic numeric constants across all its arities.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn controls() -> Vec<serde_json::Value> {
@@ -21,7 +22,7 @@ fn symbolic_numeric_constants_share_function_arities_and_keep_nested_boundaries(
             session.collect().unwrap();
             let actual = session
                 .inspect(&value, |mut store, value| {
-                    let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                    let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                     let units = array
                         .elems(&mut store)?
                         .map(|unit| unit.unwrap_i32() as u16)

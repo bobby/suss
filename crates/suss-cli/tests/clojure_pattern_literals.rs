@@ -1,5 +1,6 @@
 //! Actual checked Pattern literals in the compiled Runtime and Macro hosts.
 //! This scope does not claim matching APIs, JVM interop or runtime regex reading.
+use suss_compile::portable_session::gc::*;
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
 
 #[test]
@@ -45,7 +46,7 @@ fn checked_pattern_literal_values_match_primary_in_both_phases() {
                 .and_then(|value| {
                     session.collect()?;
                     session.inspect(&value, |mut store, value| {
-                        let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                        let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                         let units = array
                             .elems(&mut store)?
                             .map(|v| v.unwrap_i32() as u16)
@@ -83,7 +84,7 @@ fn pattern_collection_values_match_all_primary_collection_controls() {
             session.collect().unwrap();
             let printed = session
                 .inspect(&value, |mut store, value| {
-                    let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                    let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                     Ok(String::from_utf16(
                         &array
                             .elems(&mut store)?
@@ -217,9 +218,9 @@ fn actual_pattern_storage_and_macro_transfer_remain_rooted_and_sealed() {
         let anchor = session.eval(r##"#"anchor""##).unwrap();
         let (descriptor, owner_type) = session
             .inspect(&anchor, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 let owner_type = object.ty(&store)?;
-                let fields = object.fields(&mut store)?.collect::<Vec<_>>();
+                let fields = object.rooted_fields(&mut store)?;
                 assert_eq!(fields.len(), 4);
                 Ok((
                     fields[0]
@@ -246,7 +247,7 @@ fn actual_pattern_storage_and_macro_transfer_remain_rooted_and_sealed() {
                 .unwrap();
             let message = session
                 .inspect(&value, |mut store, value| {
-                    let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                    let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                     Ok(String::from_utf16(
                         &array
                             .elems(&mut store)?
@@ -272,9 +273,9 @@ fn actual_pattern_storage_and_macro_transfer_remain_rooted_and_sealed() {
         for value in retained {
             session
                 .inspect(&value, |mut store, value| {
-                    let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                    let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                     assert!(wasmtime::StructType::eq(&object.ty(&store)?, &owner_type));
-                    let fields = object.fields(&mut store)?.collect::<Vec<_>>();
+                    let fields = object.rooted_fields(&mut store)?;
                     assert_eq!(fields.len(), 4);
                     let captured = descriptor.to_rooted(&mut store);
                     assert!(wasmtime::Rooted::ref_eq(
@@ -285,21 +286,21 @@ fn actual_pattern_storage_and_macro_transfer_remain_rooted_and_sealed() {
                     let args = fields[1]
                         .unwrap_anyref()
                         .unwrap()
-                        .as_array(&store)?
+                        .rooted_array(&mut store)?
                         .unwrap();
                     assert_eq!(args.len(&store)?, 2);
                     let source = args
-                        .get(&mut store, 0)?
+                        .rooted_get(&mut store, 0)?
                         .unwrap_anyref()
                         .unwrap()
-                        .as_array(&store)?
+                        .rooted_array(&mut store)?
                         .unwrap();
                     let units = source
                         .elems(&mut store)?
                         .map(|unit| unit.unwrap_i32() as u16)
                         .collect::<Vec<_>>();
                     assert_eq!(units, "(?i)a".encode_utf16().collect::<Vec<_>>());
-                    let flags = args.get(&mut store, 1)?;
+                    let flags = args.rooted_get(&mut store, 1)?;
                     assert!(matches!(
                         runtime_number(&mut store, &flags)?,
                         Some(RuntimeNumber::Long(2))

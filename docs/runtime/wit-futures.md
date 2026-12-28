@@ -107,7 +107,7 @@ handles, other endpoints and other nonnumeric payloads, pass the reader to
 a different component instance or the host. A nonnumeric transfer within
 one instance traps. For local Suss computation use a task future.
 
-### Error-context limitation in Wasmtime 51.0.0-rc.1
+### Error-context limitation in Wasmtime 52.0.1
 
 A native consumer can lift an error context from a future and compare its
 identity. Avoid forwarding that value into another guest. In particular,

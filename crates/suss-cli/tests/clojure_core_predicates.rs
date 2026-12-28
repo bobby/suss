@@ -1,4 +1,5 @@
 //! Portable core predicates follow fresh JVM numeric and collection controls.
+use suss_compile::portable_session::gc::*;
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
 
 fn observed(
@@ -14,7 +15,7 @@ fn observed(
     session.collect().map_err(|e| e.to_string())?;
     session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             let units = array
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)

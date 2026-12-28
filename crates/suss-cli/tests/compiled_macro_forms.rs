@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::{Session, SessionError};
 use suss_compile::portable::resolve::Phase;
 use suss_reader::forms::{Form, Kind, read_forms};
@@ -16,7 +17,7 @@ fn compiled_macro_forms_preserve_utf16_and_binary64_without_source_roundtrip() {
     session.collect().unwrap();
     let units = session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)
@@ -37,8 +38,8 @@ fn compiled_macro_forms_preserve_utf16_and_binary64_without_source_roundtrip() {
         let value = session.eval_forms(vec![form], 200..210).unwrap();
         let actual = session
             .inspect(&value, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                let fields = object.fields(&mut store)?.collect::<Vec<_>>();
+                let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+                let fields = object.rooted_fields(&mut store)?;
                 let [Val::F64(bits)] = fields.as_slice() else {
                     panic!("Expected exact Number layout");
                 };
@@ -228,12 +229,12 @@ fn compiled_macro_forms_reject_cycles_and_charge_large_finite_transport_to_fuel(
     let cycle = macros.eval("(cons 1 nil)").unwrap();
     macros
         .inspect(&cycle, |mut store, value| {
-            let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+            let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
             let data = object
-                .field(&mut store, 1)?
+                .rooted_field(&mut store, 1)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             data.set(&mut store, 2, value)?;
             Ok(())
@@ -269,36 +270,36 @@ fn compiled_macro_forms_reject_cycles_and_charge_large_finite_transport_to_fuel(
     let strings = macros.eval("(list \"a\" \"b\")").unwrap();
     macros
         .inspect(&strings, |mut store, value| {
-            let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+            let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
             let data = object
-                .field(&mut store, 1)?
+                .rooted_field(&mut store, 1)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             let text = data
-                .get(&mut store, 1)?
+                .rooted_get(&mut store, 1)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             let ty = text.ty(&store)?;
             let allocator = wasmtime::ArrayRefPre::new(&mut store, ty);
             let large = wasmtime::ArrayRef::new(&mut store, &allocator, &Val::I32(97), 524_289)?;
-            data.set(&mut store, 1, Val::AnyRef(Some(large.to_anyref())))?;
+            data.set(&mut store, 1, Val::from(large.to_anyref()))?;
             let tail = data
-                .get(&mut store, 2)?
+                .rooted_get(&mut store, 2)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&store)?
+                .rooted_struct(&mut store)?
                 .unwrap();
             let data = tail
-                .field(&mut store, 1)?
+                .rooted_field(&mut store, 1)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
-            data.set(&mut store, 1, Val::AnyRef(Some(large.to_anyref())))?;
+            data.set(&mut store, 1, Val::from(large.to_anyref()))?;
             Ok(())
         })
         .unwrap();

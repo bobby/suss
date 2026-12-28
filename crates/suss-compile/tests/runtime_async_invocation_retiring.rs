@@ -1,5 +1,6 @@
 //! Cancellation-wave metric regressions using real compiled source.
 //! Raw runtime/core bindings only: no bootstrap or Session private handles.
+use suss_compile::portable_session::gc::*;
 include!("support/async_harness.rs");
 
 fn retiring(h: &mut Harness, key: i32) -> i32 {
@@ -65,7 +66,7 @@ fn active_consumed_cancellation_latch_counts_until_trap_recovery_publishes_termi
         .core
         .get_func(&mut h.store, "async-run-invocation")
         .unwrap()
-        .call(&mut h.store, &[Val::I32(i32::MIN)], &mut [Val::I32(0)])
+        .call_rooted(&mut h.store, &[Val::I32(i32::MIN)], &mut [Val::I32(0)])
         .unwrap_err();
     assert!(
         error.downcast_ref::<wasmtime::Trap>().is_some(),
@@ -88,7 +89,7 @@ fn active_consumed_cancellation_latch_counts_until_trap_recovery_publishes_termi
     h.core
         .get_func(&mut h.store, "async-scheduler-recover")
         .unwrap()
-        .call(&mut h.store, &[], &mut [])
+        .call_rooted(&mut h.store, &[], &mut [])
         .unwrap();
     assert_eq!(h.status("parent"), 2);
     let payload = h.source("parent");
@@ -119,7 +120,7 @@ fn active_request_is_counted_before_dispatch_and_deduplicates_ordinary_owner_row
         .core
         .get_func(&mut h.store, "async-run-invocation")
         .unwrap()
-        .call(&mut h.store, &[Val::I32(1)], &mut [Val::I32(0)])
+        .call_rooted(&mut h.store, &[Val::I32(1)], &mut [Val::I32(0)])
         .unwrap_err();
     assert!(error.downcast_ref::<wasmtime::Trap>().is_some());
     assert_eq!(h.counts(1), (1, 1, 1));
@@ -136,7 +137,7 @@ fn active_request_is_counted_before_dispatch_and_deduplicates_ordinary_owner_row
     h.core
         .get_func(&mut h.store, "async-scheduler-recover")
         .unwrap()
-        .call(&mut h.store, &[], &mut [])
+        .call_rooted(&mut h.store, &[], &mut [])
         .unwrap();
     assert_eq!(retiring(&mut h, 1), 0);
     assert_eq!(h.counts(1), (0, 0, 0));
@@ -161,7 +162,7 @@ fn interrupted_scoped_cancellation_publishes_whole_latch_and_retries_without_sco
             .core
             .get_func(&mut h.store, "async-cancel-invocation")
             .unwrap()
-            .call(&mut h.store, &[Val::I32(-1)], &mut [Val::I32(0)]);
+            .call_rooted(&mut h.store, &[Val::I32(-1)], &mut [Val::I32(0)]);
         if outcome.is_err() {
             saw_interrupted = true;
         }

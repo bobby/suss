@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
@@ -119,13 +120,13 @@ fn cached_hash_suppresses_effects_and_recovers_after_a_throw() {
     };
     session
         .inspect(&error, |mut store, value| {
-            let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            let fields = object.fields(&mut store)?.collect::<Vec<_>>();
+            let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            let fields = object.rooted_fields(&mut store)?;
             assert_eq!(fields.len(), 5, "ABI2 Error");
             let text = fields[1]
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             let units = text
                 .elems(&mut store)?

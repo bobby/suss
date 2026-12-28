@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 use suss_cli::portable_session::{Session, SessionError, SessionValue};
@@ -52,8 +53,8 @@ fn assert_language_error(session: &mut Session, source: &str, message: &str) {
     session.collect().unwrap();
     let units = session
         .inspect(&payload, |mut store, value| {
-            let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            let fields = object.fields(&mut store)?.collect::<Vec<_>>();
+            let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            let fields = object.rooted_fields(&mut store)?;
             // A language error (ABI2 Error layout) or an ExceptionInfo object.
             let text_value = if fields.len() == 5 {
                 fields[1]
@@ -62,19 +63,19 @@ fn assert_language_error(session: &mut Session, source: &str, message: &str) {
                 let data = fields[1]
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 assert_eq!(
                     data.len(&store)?,
                     3,
                     "ExceptionInfo message/data/cause fields"
                 );
-                data.get(&mut store, 0)?
+                data.rooted_get(&mut store, 0)?
             };
             let text = text_value
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             Ok(text
                 .elems(&mut store)?

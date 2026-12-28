@@ -1,6 +1,7 @@
 //! Snapshot phase-owned dynamic context without validating an unused binding.
 //! Valid MathContexts transfer scalar fields. Other materialized data use the
 //! existing nominal bridge; unsupported transport is reported only on a read.
+use crate::portable_session::gc::*;
 use super::*;
 
 pub(crate) enum EvaluationMathContext {
@@ -19,7 +20,7 @@ impl SessionHost<'_> {
         let value = {
             let mut scope = RootScope::new(&mut self.store);
             let getter = self.runtime.get_func(&mut scope, "binding-get").unwrap();
-            let input = cell.get(&mut scope);
+            let input = cell.get(&mut scope).to_rooted(&mut scope)?;
             call(
                 &mut scope,
                 self.runtime,
@@ -40,14 +41,14 @@ impl SessionHost<'_> {
                 .get_func(&mut scope, "decimal-context-test")
                 .unwrap();
             let mut valid = [Val::I32(0)];
-            test.call(&mut scope, &[input], &mut valid)?;
+            test.call_rooted(&mut scope, &[input], &mut valid)?;
             if valid[0].unwrap_i32() != 0 {
                 let context = self
                     .runtime
                     .get_func(&mut scope, "decimal-context")
                     .unwrap();
                 let mut values = [Val::I32(0), Val::I32(0)];
-                if let Err(error) = context.call(&mut scope, &[], &mut values) {
+                if let Err(error) = context.call_rooted(&mut scope, &[], &mut values) {
                     return Err(execution_error(
                         &mut scope,
                         self.runtime,
@@ -151,7 +152,7 @@ impl SessionHost<'_> {
             Val::null_any_ref()
         };
         // A dynamic entry is cell, saved value, current value. No root crosses Stores.
-        let input = cell.get(&mut scope);
+        let input = cell.get(&mut scope).to_rooted(&mut scope)?;
         let getter = self
             .runtime
             .get_func(&mut scope, "binding-snapshot")
@@ -175,13 +176,13 @@ impl SessionHost<'_> {
             &self.handles,
         )?;
         let value = entries.val(&mut scope.as_context_mut());
-        let array = value.unwrap_anyref().unwrap().as_array(&scope)?.unwrap();
+        let array = value.unwrap_anyref().unwrap().rooted_array(&mut scope)?.unwrap();
         for (index, value) in [input, old, new].into_iter().enumerate() {
             array.set(&mut scope, index as u32, value)?;
         }
         let push = self.runtime.get_func(&mut scope, "dynamic-push").unwrap();
         let mut result = [Val::null_any_ref()];
-        if let Err(error) = push.call(&mut scope, &[value], &mut result) {
+        if let Err(error) = push.call_rooted(&mut scope, &[value], &mut result) {
             return Err(execution_error(
                 &mut scope,
                 self.runtime,

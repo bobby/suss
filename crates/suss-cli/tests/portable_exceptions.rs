@@ -1,4 +1,5 @@
 //! Executing source exception regressions for the replacement ABI pipeline.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::{Session, SessionError, SessionValue};
 
 /// An exact runtime number: a long, or a double by its bits.
@@ -74,7 +75,7 @@ fn source_throw_keeps_exact_scalar_payloads_and_recovers_after_gc() {
     session.collect().unwrap();
     let units = session
         .inspect(&payload, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array
                 .elems(&mut store)?
                 .map(|unit| unit.unwrap_i32() as u16)

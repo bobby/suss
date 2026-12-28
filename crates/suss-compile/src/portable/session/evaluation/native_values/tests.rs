@@ -1,3 +1,4 @@
+use crate::portable_session::gc::*;
 use super::*;
 
 #[test]
@@ -18,22 +19,22 @@ fn native_function_capability_rejects_forged_metadata_capabilities() {
             .object()
             .unwrap()
             .to_rooted(&mut roots)
-            .as_struct(&roots)
+            .rooted_struct(&mut roots)
             .unwrap()
             .unwrap();
-        let mut fields = object.fields(&mut roots).unwrap().collect::<Vec<_>>();
+        let mut fields = object.rooted_fields(&mut roots).unwrap();
         let external = ExternRef::new(&mut roots, "not a native endpoint").unwrap();
         let allocator = StructRefPre::new(&mut roots, cap_type);
         let cap = StructRef::new(&mut roots, &allocator, &[Val::ExternRef(Some(external))])
             .unwrap()
             .to_anyref();
-        fields[2] = Val::AnyRef(Some(cap));
+        fields[2] = Val::from(cap);
         let ty = object.ty(&roots).unwrap();
         let allocator = StructRefPre::new(&mut roots, ty);
         let object = StructRef::new(&mut roots, &allocator, &fields).unwrap();
         own(
             &mut roots,
-            Val::AnyRef(Some(object.to_anyref())),
+            Val::from(object.to_anyref()),
             target.identity,
             &target.handles,
         )
@@ -154,9 +155,9 @@ fn native_transport_uid_collisions_preserve_distinct_functions_and_repeated_alia
     // but it must never authenticate a different function object.
     {
         let mut roots = RootScope::new(&mut source.store);
-        let a = left.object().unwrap().to_rooted(&mut roots).as_struct(&roots).unwrap().unwrap();
-        let b = right.object().unwrap().to_rooted(&mut roots).as_struct(&roots).unwrap().unwrap();
-        let uid = a.field(&mut roots, runtime_abi::CLOSURE_UID as usize).unwrap();
+        let a = left.object().unwrap().to_rooted(&mut roots).rooted_struct(&mut roots).unwrap().unwrap();
+        let b = right.object().unwrap().to_rooted(&mut roots).rooted_struct(&mut roots).unwrap().unwrap();
+        let uid = a.rooted_field(&mut roots, runtime_abi::CLOSURE_UID as usize).unwrap();
         b.set_field(&mut roots, runtime_abi::CLOSURE_UID as usize, uid).unwrap();
     }
     let original = source.eval("[left right left]").unwrap();
@@ -472,10 +473,10 @@ fn native_function_capability_live_arrays_copy_clone_and_retire_without_fake_sto
     .unwrap();
     target
         .inspect(&elements, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             assert_eq!(array.len(&store)?, 4);
             for (i, expected) in [11, 22, 33, 44].into_iter().enumerate() {
-                let value = array.get(&mut store, i as u32)?;
+                let value = array.rooted_get(&mut store, i as u32)?;
                 assert_eq!(
                     runtime_number(&mut store, &value)?,
                     Some(RuntimeNumber::Long(expected))

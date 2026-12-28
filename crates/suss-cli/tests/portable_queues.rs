@@ -1,5 +1,6 @@
 //! Persistent queues: FIFO, metadata and equality against JVM Clojure, plus
 //! Suss's own storage sharing and iterator.
+use suss_compile::portable_session::gc::*;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 use suss_compile::portable_session::sentinel_tag;
@@ -30,13 +31,13 @@ fn queue_versions_share_front_and_rear_storage_and_sole_handle_survives_gc() {
         session
             .inspect(&storage, |mut store, value| {
                 // An object array (#425): {storage, uid}, its storage the values.
-                let object_array = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let object_array = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 assert_eq!(object_array.fields(&mut store)?.count(), 2);
                 let versions = object_array
-                    .field(&mut store, 0)?
+                    .rooted_field(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 assert_eq!(versions.len(&store)?, 4);
                 let mut fronts = Vec::new();
@@ -44,10 +45,10 @@ fn queue_versions_share_front_and_rear_storage_and_sole_handle_survives_gc() {
                 let mut descriptors = Vec::new();
                 for (index, count) in [3, 3, 3, 4].into_iter().enumerate() {
                     let queue = versions
-                        .get(&mut store, index as u32)?
+                        .rooted_get(&mut store, index as u32)?
                         .unwrap_anyref()
                         .unwrap()
-                        .as_struct(&store)?
+                        .rooted_struct(&mut store)?
                         .unwrap();
                     assert_eq!(
                         queue.fields(&mut store)?.count(),
@@ -56,24 +57,24 @@ fn queue_versions_share_front_and_rear_storage_and_sole_handle_survives_gc() {
                     );
                     descriptors.push(
                         queue
-                            .field(&mut store, 0)?
+                            .rooted_field(&mut store, 0)?
                             .unwrap_anyref()
                             .unwrap()
                             .as_eqref(&mut store)?
                             .unwrap(),
                     );
                     let fields = queue
-                        .field(&mut store, 1)?
+                        .rooted_field(&mut store, 1)?
                         .unwrap_anyref()
                         .unwrap()
-                        .as_array(&store)?
+                        .rooted_array(&mut store)?
                         .unwrap();
                     assert_eq!(fields.len(&store)?, 5, "full upstream queue field layout");
-                    let number = fields.get(&mut store, 1)?;
+                    let number = fields.rooted_get(&mut store, 1)?;
                     assert_eq!(runtime_number(&mut store, &number)?, Some(Long(count)));
                     fronts.push(
                         fields
-                            .get(&mut store, 2)?
+                            .rooted_get(&mut store, 2)?
                             .unwrap_anyref()
                             .unwrap()
                             .as_eqref(&mut store)?
@@ -81,7 +82,7 @@ fn queue_versions_share_front_and_rear_storage_and_sole_handle_survives_gc() {
                     );
                     rears.push(
                         fields
-                            .get(&mut store, 3)?
+                            .rooted_get(&mut store, 3)?
                             .unwrap_anyref()
                             .unwrap()
                             .as_eqref(&mut store)?
@@ -170,19 +171,19 @@ fn queue_iterator_preserves_mutation_exhaustion_and_returned_error_contract() {
             session.collect().unwrap();
             let (descriptor, message) = session
                 .inspect(payload, |mut store, value| {
-                    let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                    let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                     let class = object
-                        .field(&mut store, 0)?
+                        .rooted_field(&mut store, 0)?
                         .unwrap_anyref()
                         .unwrap()
-                        .as_struct(&store)?
+                        .rooted_struct(&mut store)?
                         .unwrap();
-                    let descriptor = class.field(&mut store, 0)?.unwrap_i64();
+                    let descriptor = class.rooted_field(&mut store, 0)?.unwrap_i64();
                     let text = object
-                        .field(&mut store, 1)?
+                        .rooted_field(&mut store, 1)?
                         .unwrap_anyref()
                         .unwrap()
-                        .as_array(&store)?
+                        .rooted_array(&mut store)?
                         .unwrap();
                     let units = text
                         .elems(&mut store)?

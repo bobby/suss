@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
@@ -184,7 +185,7 @@ fn canonical_nan_comparison_is_narrow_and_cache_storage_preserves_both_signs() {
     fn read_bits(session: &mut Session, value: &suss_cli::portable_session::SessionValue) -> u64 {
         session
             .inspect(value, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 Ok(object
                     .fields(&mut store)?
                     .next()

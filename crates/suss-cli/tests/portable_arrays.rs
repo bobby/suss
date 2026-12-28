@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::{Session, SessionValue};
 
 /// An exact runtime number: a long, or a double by its bits.
@@ -46,7 +47,7 @@ fn eval_string(session: &mut Session, source: &str) -> Result<String, String> {
     let value = session.eval(source).map_err(|error| error.to_string())?;
     let units = session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array.elems(&mut store)?.map(|v| v.unwrap_i32() as u16).collect::<Vec<_>>())
         })
         .unwrap();

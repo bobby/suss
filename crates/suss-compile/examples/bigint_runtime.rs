@@ -1,4 +1,5 @@
 //! Production-wrapper instruction/allocation probe; serialized modules are local only.
+use suss_compile::portable_session::gc::*;
 use std::{env, fs, path::Path};
 use suss_compile::runtime_abi as abi;
 use wasm_encoder::*;
@@ -142,7 +143,7 @@ fn call(store: &mut Store<()>, runtime: &Instance, name: &str, args: &[Val]) -> 
     runtime
         .get_func(&mut *store, name)
         .unwrap()
-        .call(&mut *store, args, &mut out)
+        .call_rooted(&mut *store, args, &mut out)
         .unwrap();
     out[0].clone()
 }
@@ -156,7 +157,7 @@ fn integer(store: &mut Store<()>, runtime: &Instance, words: &[u32]) -> Val {
     let array = value
         .unwrap_anyref()
         .unwrap()
-        .as_array(&*store)
+        .rooted_array(&mut *store)
         .unwrap()
         .unwrap();
     for (i, &word) in words.iter().enumerate() {
@@ -252,7 +253,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let a = integer(&mut store, &runtime, &a);
     let b = integer(&mut store, &runtime, &b);
     let mut out = [Val::I64(0)];
-    loops.get_func(&mut store, candidate).unwrap().call(
+    loops.get_func(&mut store, candidate).unwrap().call_rooted(
         &mut store,
         &[a, b, Val::I32(count)],
         &mut out,
@@ -264,16 +265,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let sink = loops
         .get_global(&mut store, "sink")
         .unwrap()
-        .get(&mut store);
-    let object = sink.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+        .get(&mut store).to_rooted(&mut store).unwrap();
+    let object = sink.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
     assert_eq!(
-        object.field(&mut store, 0)?.unwrap_i32(),
+        object.rooted_field(&mut store, 0)?.unwrap_i32(),
         i32::from(used > 0)
     );
-    assert_eq!(object.field(&mut store, 2)?.unwrap_i32() as usize, used);
-    assert_eq!(object.field(&mut store, 3)?.unwrap_i32(), 0);
-    let storage = object.field(&mut store, 1)?;
-    let storage = storage.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+    assert_eq!(object.rooted_field(&mut store, 2)?.unwrap_i32() as usize, used);
+    assert_eq!(object.rooted_field(&mut store, 3)?.unwrap_i32(), 0);
+    let storage = object.rooted_field(&mut store, 1)?;
+    let storage = storage.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
     assert_eq!(
         storage
             .elems(&mut store)?

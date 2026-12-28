@@ -1,6 +1,7 @@
 //! Native form-data compilation in the caller's Store and persistent catalog.
 //! One callback is installed per Store. Its profile is refreshed before owned
 //! entries; borrowed entries retain the caller's fuel, cancellation and roots.
+use crate::portable_session::gc::*;
 use super::*;
 use crate::{
     portable_macro_data::FormBridge,
@@ -63,7 +64,7 @@ impl NamespaceAccess {
             let value = {
                 let mut roots = RootScope::new(&mut session.store);
                 let get = runtime.get_func(&mut roots, "binding-get").unwrap();
-                let cell = cell.get(&mut roots);
+                let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
                 call(
                     &mut roots,
                     runtime,
@@ -82,7 +83,7 @@ impl NamespaceAccess {
         let namespace_slot = {
             let mut roots = RootScope::new(&mut session.store);
             let get = session.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = slot_cell.get(&mut roots);
+            let cell = slot_cell.get(&mut roots).to_rooted(&mut roots)?;
             call(
                 &mut roots,
                 session.runtime,
@@ -112,7 +113,7 @@ impl NamespaceAccess {
         let (namespace, accessor) = {
             let mut roots = RootScope::new(&mut session.store);
             let get = session.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = self.cell.get(&mut roots);
+            let cell = self.cell.get(&mut roots).to_rooted(&mut roots)?;
             let namespace = call(
                 &mut roots,
                 session.runtime,
@@ -121,7 +122,7 @@ impl NamespaceAccess {
                 session.identity,
                 &session.handles,
             )?;
-            let accessor = Val::AnyRef(Some(self.namespace_slot.to_rooted(&mut roots)));
+            let accessor = Val::from(self.namespace_slot.to_rooted(&mut roots));
             let accessor = own(&mut roots, accessor, session.identity, &session.handles)?;
             (namespace, accessor)
         };
@@ -163,7 +164,7 @@ impl NamespaceAccess {
         let namespace = {
             let mut roots = RootScope::new(&mut session.store);
             let get = session.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = self.cell.get(&mut roots);
+            let cell = self.cell.get(&mut roots).to_rooted(&mut roots)?;
             call(&mut roots, session.runtime, get, &[cell], session.identity, &session.handles)?
         };
         self.value_name(session, &namespace)
@@ -180,13 +181,13 @@ impl NamespaceAccess {
         ) -> wasmtime::Result<wasmtime::Rooted<wasmtime::ArrayRef>> {
             fn reference(value: Val) -> wasmtime::Result<wasmtime::Rooted<AnyRef>> {
                 match value {
-                    Val::AnyRef(Some(value)) => Ok(value),
+                    Val::AnyRef(Some(value)) => value.validate_rooted(),
                     _ => Err(wasmtime::Error::msg(
                         "Namespace storage contains a non-reference",
                     )),
                 }
             }
-            let object = reference(value)?.as_struct(&*store)?.ok_or_else(|| {
+            let object = reference(value)?.rooted_struct(&mut *store)?.ok_or_else(|| {
                 wasmtime::Error::msg("Current namespace has an invalid nominal shape")
             })?;
             if object.ty(&*store)?.fields().len() != 4 {
@@ -194,15 +195,15 @@ impl NamespaceAccess {
                     "Current namespace has invalid object storage",
                 ));
             }
-            let actual = reference(object.field(&mut *store, 0)?)?;
+            let actual = reference(object.rooted_field(&mut *store, 0)?)?;
             let expected = expected.to_rooted(&mut *store);
             if !wasmtime::Rooted::ref_eq(&*store, &actual, &expected)? {
                 return Err(wasmtime::Error::msg(
                     "Current namespace has a foreign descriptor",
                 ));
             }
-            let values = reference(object.field(&mut *store, 1)?)?
-                .as_array(&*store)?
+            let values = reference(object.rooted_field(&mut *store, 1)?)?
+                .rooted_array(&mut *store)?
                 .ok_or_else(|| wasmtime::Error::msg("Current namespace has invalid fields"))?;
             if values.len(&*store)? != count {
                 return Err(wasmtime::Error::msg(
@@ -212,12 +213,12 @@ impl NamespaceAccess {
             Ok(values)
         }
         let data = fields(&mut roots.as_context_mut(), namespace, &self.namespace, 2)?;
-        let name = data.get(&mut roots, 0)?;
+        let name = data.rooted_get(&mut roots, 0)?;
         let data = fields(&mut roots.as_context_mut(), name, &self.symbol, 5)?;
         let name = data
-            .get(&mut roots, 1)?
+            .rooted_get(&mut roots, 1)?
             .unwrap_anyref()
-            .and_then(|value| value.as_array(&roots).ok().flatten())
+            .and_then(|value| value.rooted_array(&mut roots).ok().flatten())
             .ok_or_else(|| wasmtime::Error::msg("Namespace name is not a string"))?;
         if !matches!(name.ty(&roots)?.element_type(), wasmtime::StorageType::I16) {
             return Err(wasmtime::Error::msg("Namespace name is not UTF-16").into());
@@ -318,7 +319,7 @@ impl Evaluation {
             let test = view.runtime.get_func(&mut roots, "evaluation-direct-literal-test")
                 .ok_or_else(|| wasmtime::Error::msg("Missing evaluation literal classifier"))?;
             let mut result = [Val::I32(0)];
-            test.call(&mut roots, &[input], &mut result)?;
+            test.call_rooted(&mut roots, &[input], &mut result)?;
             result[0].unwrap_i32() != 0
         };
         if direct_literal {
@@ -327,7 +328,7 @@ impl Evaluation {
             for test in tests {
                 let test = {
                     let mut roots = RootScope::new(&mut view.store);
-                    let value = Val::AnyRef(Some(test.to_rooted(&mut roots)));
+                    let value = Val::from(test.to_rooted(&mut roots));
                     own(&mut roots, value, view.identity, &view.handles)?
                 };
                 let result = view.invoke(&test, &[&value])?;
@@ -392,7 +393,7 @@ impl SessionHost<'_> {
         let function = registry_lock(&state.compiler_helpers).get(name).cloned()
             .ok_or_else(|| wasmtime::Error::msg(format!("Missing original compiled core helper {name}")))?;
         let mut roots = RootScope::new(&mut self.store);
-        let value = Val::AnyRef(Some(function.to_rooted(&mut roots)));
+        let value = Val::from(function.to_rooted(&mut roots));
         own(&mut roots, value, self.identity, &self.handles)
     }
     pub(crate) fn enter_compilation_namespace(&mut self, namespace: &SessionValue) -> Result<DynamicCheckpoint, SessionError> {
@@ -402,14 +403,14 @@ impl SessionHost<'_> {
         let mut scope = RootScope::new(&mut self.store);
         let checkpoint = dynamic_checkpoint(&mut scope, self.runtime)?;
         let result = (|| -> Result<(), SessionError> {
-        let input = cell.get(&mut scope);
+        let input = cell.get(&mut scope).to_rooted(&mut scope)?;
         let mut invoke = |name: &str, args: &[Val]| -> Result<SessionValue, SessionError> {
             let function = self.runtime.get_func(&mut scope, name).ok_or_else(|| wasmtime::Error::msg("Missing namespace frame primitive"))?;
             call(&mut scope, self.runtime, function, args, self.identity, &self.handles)
         };
         let old = invoke("binding-snapshot", &[input])?;
         let entries = invoke("args-new", &[Val::I32(3)])?;
-        let array = entries.object()?.to_rooted(&mut scope).as_array(&scope)?.unwrap();
+        let array = entries.object()?.to_rooted(&mut scope).rooted_array(&mut scope)?.unwrap();
         let old = old.val(&mut scope.as_context_mut());
         let new = namespace.val(&mut scope.as_context_mut());
         for (index, value) in [input, old, new].into_iter().enumerate() { array.set(&mut scope, index as u32, value)?; }
@@ -418,7 +419,7 @@ impl SessionHost<'_> {
         // call() restores its own checkpoint and would immediately undo this
         // frame. The caller owns this explicit checkpoint until leave below.
         let mut result = [Val::null_any_ref()];
-        if let Err(error) = push.call(&mut scope, &[entries], &mut result) {
+        if let Err(error) = push.call_rooted(&mut scope, &[entries], &mut result) {
             return Err(execution_error(&mut scope, self.runtime, error, self.identity, &self.handles));
         }
         Ok(())
@@ -475,7 +476,7 @@ impl SessionHost<'_> {
             .runtime
             .get_global(&mut self.store, "dynamic-frame")
             .ok_or_else(|| wasmtime::Error::msg("Missing dynamic frame checkpoint"))?
-            .get(&mut self.store);
+            .get(&mut self.store).to_rooted(&mut self.store)?;
         let frame = value
             .unwrap_anyref()
             .map(|frame| frame.to_owned_rooted(&mut self.store))
@@ -497,14 +498,14 @@ impl SessionHost<'_> {
             .ok_or_else(|| wasmtime::Error::msg("Missing namespace authority"))?;
         let base = registry_lock(&state.input_base).clone();
         let mut scope = RootScope::new(&mut self.store);
-        let cell = namespace.cell.get(&mut scope);
-        let base = Val::AnyRef(base.map(|frame| frame.to_rooted(&mut scope)));
+        let cell = namespace.cell.get(&mut scope).to_rooted(&mut scope)?;
+        let base = Val::from(base.map(|frame| frame.to_rooted(&mut scope)));
         let function = self
             .runtime
             .get_func(&mut scope, "dynamic-namespace-input-owner")
             .ok_or_else(|| wasmtime::Error::msg("Missing input namespace owner classifier"))?;
         let mut result = [Val::I32(0)];
-        function.call(&mut scope, &[cell, base], &mut result)?;
+        function.call_rooted(&mut scope, &[cell, base], &mut result)?;
         Ok(result[0].unwrap_i32() != 0)
     }
     pub(crate) fn evaluation_namespace(&mut self) -> Result<String, SessionError> {
@@ -551,7 +552,7 @@ impl SessionHost<'_> {
             let check = self.runtime.get_func(&mut roots, "binding-getter-macro?")
                 .ok_or_else(|| wasmtime::Error::msg("Missing Var macro flag reader"))?;
             let mut result = [Val::I32(0)];
-            check.call(&mut roots, &[Val::AnyRef(Some(getter))], &mut result)?;
+            check.call_rooted(&mut roots, &[Val::from(getter)], &mut result)?;
             result[0].unwrap_i32() != 0
         };
         if !root_is_macro { return Ok(Some(false)); }
@@ -574,7 +575,7 @@ impl SessionHost<'_> {
             .ok_or_else(|| wasmtime::Error::msg("Missing native metadata lookup"))?;
         let lookup = {
             let mut roots = RootScope::new(&mut self.store);
-            let lookup = Val::AnyRef(Some(lookup.to_rooted(&mut roots)));
+            let lookup = Val::from(lookup.to_rooted(&mut roots));
             own(&mut roots, lookup, self.identity, &self.handles)?
         };
         let key = bridge.quote(self, suss_reader::forms::Form {
@@ -660,7 +661,7 @@ impl SessionHost<'_> {
             let cell = self.core_cell(name)?;
             let mut roots = RootScope::new(&mut self.store);
             let get = self.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = cell.get(&mut roots);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
             let value = call(&mut roots, self.runtime, get, &[cell], self.identity, &self.handles)?;
             registry_lock(&state.compiler_helpers).insert(name, value.object()?.clone());
         }
@@ -669,7 +670,7 @@ impl SessionHost<'_> {
         let value = {
             let mut roots = RootScope::new(&mut self.store);
             let get = self.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = cell.get(&mut roots);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
             call(
                 &mut roots,
                 self.runtime,
@@ -686,7 +687,7 @@ impl SessionHost<'_> {
             let cell = self.core_cell("VarUnbound")?;
             let mut roots = RootScope::new(&mut self.store);
             let get = self.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = cell.get(&mut roots);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
             call(&mut roots, self.runtime, get, &[cell], self.identity, &self.handles)?
         };
         let descriptor = self.data_descriptor(&unbound_constructor, true)?;
@@ -696,7 +697,7 @@ impl SessionHost<'_> {
             let cell = self.core_cell("Namespace")?;
             let mut roots = RootScope::new(&mut self.store);
             let get = self.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = cell.get(&mut roots);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
             call(&mut roots, self.runtime, get, &[cell], self.identity, &self.handles)?
         };
         registry_lock(&state.compiler_helpers).insert("Namespace", namespace_constructor.object()?.clone());
@@ -705,7 +706,7 @@ impl SessionHost<'_> {
                 let cell = self.core_cell(name)?;
                 let mut roots = RootScope::new(&mut self.store);
                 let get = self.runtime.get_func(&mut roots, "binding-get").unwrap();
-                let cell = cell.get(&mut roots);
+                let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
                 call(&mut roots, self.runtime, get, &[cell], self.identity, &self.handles)?
             };
             let descriptor = self.data_descriptor(&constructor, true)?;
@@ -716,7 +717,7 @@ impl SessionHost<'_> {
         let value = {
             let mut roots = RootScope::new(&mut self.store);
             let get = self.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = cell.get(&mut roots);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
             call(&mut roots, self.runtime, get, &[cell], self.identity, &self.handles)?
         };
         let descriptor = self.data_descriptor(&value, true)?;
@@ -729,7 +730,7 @@ impl SessionHost<'_> {
         let value = {
             let mut roots = RootScope::new(&mut self.store);
             let get = self.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = cell.get(&mut roots);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
             call(
                 &mut roots,
                 self.runtime,
@@ -745,7 +746,7 @@ impl SessionHost<'_> {
             let cell = self.core_cell(name)?;
             let mut roots = RootScope::new(&mut self.store);
             let get = self.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = cell.get(&mut roots);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
             let test = call(&mut roots, self.runtime, get, &[cell], self.identity, &self.handles)?;
             syntax_tests.push(test.object()?.clone());
         }
@@ -756,7 +757,7 @@ impl SessionHost<'_> {
         let value = {
             let mut roots = RootScope::new(&mut self.store);
             let get = self.runtime.get_func(&mut roots, "binding-get").unwrap();
-            let cell = cell.get(&mut roots);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
             call(&mut roots, self.runtime, get, &[cell], self.identity, &self.handles)?
         };
         *registry_lock(&state.exception_info) = Some(value.object()?.clone());
@@ -792,7 +793,7 @@ impl SessionHost<'_> {
         runtime
             .get_func(&mut self.store, "evaluation-source-install")
             .ok_or_else(|| wasmtime::Error::msg("Missing evaluation installer"))?
-            .call(&mut self.store, &[Val::FuncRef(Some(callback))], &mut [])?;
+            .call_rooted(&mut self.store, &[Val::FuncRef(Some(callback))], &mut [])?;
         self.evaluation = Some(state);
         self.refresh_evaluation_profile();
         self.install_native_identity(&self.evaluation.as_ref().unwrap().clone())?;
@@ -810,7 +811,7 @@ impl SessionHost<'_> {
                     .ok_or_else(|| wasmtime::Error::msg("Missing original exception constructor"))?;
                 let factory = {
                     let mut roots = RootScope::new(&mut self.store);
-                    let value = Val::AnyRef(Some(constructor.to_rooted(&mut roots)));
+                    let value = Val::from(constructor.to_rooted(&mut roots));
                     own(&mut roots, value, self.identity, &self.handles).map_err(native_error)?
                 };
                 error.downcast_ref::<crate::portable_macro_data::TransferredException>().unwrap()
@@ -836,7 +837,7 @@ impl SessionHost<'_> {
                 let array = string
                     .object()?
                     .to_rooted(&mut roots)
-                    .as_array(&roots)?
+                    .rooted_array(&mut roots)?
                     .unwrap();
                 for (index, unit) in units.into_iter().enumerate() {
                     array.set(&mut roots, index as u32, Val::I32(i32::from(unit)))?;
@@ -932,16 +933,16 @@ impl SessionHost<'_> {
         let identity = CellIdentity::native_constant(self.phase, self.identity, index);
         let global = {
             let mut roots = RootScope::new(&mut self.store);
-            let value = Val::AnyRef(Some(value.to_rooted(&mut roots)));
+            let value = Val::from(value.to_rooted(&mut roots));
             let mut result = [Val::null_any_ref()];
             self.runtime
                 .get_func(&mut roots, "binding-new")
                 .unwrap()
-                .call(&mut roots, &[value], &mut result)?;
+                .call_rooted(&mut roots, &[value], &mut result)?;
             let ty = result[0]
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&roots)?
+                .rooted_struct(&mut roots)?
                 .unwrap()
                 .ty(&roots)?;
             Global::new(

@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 use suss_cli::portable_session::{Session, SessionValue};
@@ -5,7 +6,7 @@ use suss_cli::portable_session::{Session, SessionValue};
 fn units(session: &mut Session, value: &SessionValue) -> Vec<u16> {
     session
         .inspect(value, |mut store, value| {
-            let text = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let text = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(text
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)
@@ -43,24 +44,24 @@ fn class_id(session: &mut Session, name: &str) -> i64 {
         .inspect(&value, |mut store, value| {
             // A type constructor is a universal closure (ADR-0004): code,
             // properties, UID, then its environment, the descriptor.
-            let constructor = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            let fields = constructor.fields(&mut store)?.collect::<Vec<_>>();
+            let constructor = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            let fields = constructor.rooted_fields(&mut store)?;
             assert_eq!(fields.len(), 7, "Class closure layout");
             // Properties, when present: unused, key/value entries, display name.
             if let Some(storage) = fields[1].unwrap_anyref() {
-                let storage = storage.as_array(&store)?.expect("closure properties are an array");
+                let storage = storage.rooted_array(&mut store)?.expect("closure properties are an array");
                 assert_eq!(storage.len(&store)?, 3, "property entries and source display name");
                 let properties = storage
-                    .get(&mut store, 1)?
+                    .rooted_get(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .expect("closure property entries are an array");
                 assert_eq!(properties.len(&store)? % 2, 0, "key/value property entries");
                 // Type constructors are kernel closures, not named source functions.
                 // Their unavailable display name remains nil; never interpret it as
                 // an anonymous source function or as part of the captured descriptor.
-                let source_name_value = storage.get(&mut store, 2)?;
+                let source_name_value = storage.rooted_get(&mut store, 2)?;
                 assert_eq!(
                     suss_cli::portable_session::sentinel_tag(&mut store, &source_name_value)?
                         .expect("unset constructor source name"),
@@ -71,14 +72,14 @@ fn class_id(session: &mut Session, name: &str) -> i64 {
             let descriptor = fields[3]
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&store)?
+                .rooted_struct(&mut store)?
                 .unwrap();
             assert_eq!(
                 descriptor.fields(&mut store)?.count(),
                 6,
                 "Descriptor layout"
             );
-            Ok(descriptor.field(&mut store, 0)?.unwrap_i64())
+            Ok(descriptor.rooted_field(&mut store, 0)?.unwrap_i64())
         })
         .unwrap()
 }
@@ -108,7 +109,7 @@ fn decode(
         None => {}
     }
     let value = value.unwrap_anyref().unwrap();
-    if let Some(text) = value.as_array(&*store)? {
+    if let Some(text) = value.rooted_array(&mut *store)? {
         assert!(matches!(
             text.ty(&*store)?.element_type(),
             wasmtime::StorageType::I16
@@ -117,24 +118,24 @@ fn decode(
             json!({"tag":"string","units":text.elems(&mut *store)?.map(|v|v.unwrap_i32()as u16).collect::<Vec<_>>()}),
         );
     }
-    let object = value.as_struct(&*store)?.expect("known portable object");
-    let fields = object.fields(&mut *store)?.collect::<Vec<_>>();
+    let object = value.rooted_struct(&mut *store)?.expect("known portable object");
+    let fields = object.rooted_fields(&mut *store)?;
     assert_eq!(fields.len(), 4, "ABI2 Object layout");
     let descriptor = fields[0]
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&*store)?
+        .rooted_struct(&mut *store)?
         .unwrap();
-    let id = descriptor.field(&mut *store, 0)?.unwrap_i64();
+    let id = descriptor.rooted_field(&mut *store, 0)?.unwrap_i64();
     let kind = classes
         .get(&id)
         .unwrap_or_else(|| panic!("unknown nominal descriptor {id}"));
     let data = fields[1]
         .unwrap_anyref()
         .unwrap()
-        .as_array(&*store)?
+        .rooted_array(&mut *store)?
         .unwrap();
-    let data = data.elems(&mut *store)?.collect::<Vec<_>>();
+    let data = data.rooted_elements(&mut *store)?;
     match *kind {
         "Symbol" | "Keyword" => {
             assert_eq!(data.len(), if *kind == "Symbol" { 5 } else { 4 });

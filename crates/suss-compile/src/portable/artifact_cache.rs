@@ -21,6 +21,7 @@ pub struct CacheStats {
 
 #[cfg(all(test, not(suss_generator)))]
 mod tests {
+    use crate::portable_session::gc::*;
     use super::*;
     fn graph(source: &str) -> ir::Function {
         ir::lower(&super::super::analyze(source).unwrap()).unwrap()
@@ -290,8 +291,8 @@ mod tests {
             assert_eq!(session.options().fuel_per_operation, configured);
             session
                 .inspect(&value, |mut store, value| {
-                    let number = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                    assert_eq!(number.field(&mut store, 0)?.unwrap_f64(), 42.0);
+                    let number = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+                    assert_eq!(number.rooted_field(&mut store, 0)?.unwrap_f64(), 42.0);
                     Ok(())
                 })
                 .unwrap();
