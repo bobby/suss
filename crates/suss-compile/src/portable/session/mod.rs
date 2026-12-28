@@ -35,7 +35,7 @@ use wasmtime::{
 mod frontend;
 pub use frontend::{AsyncDispatch, FutureState, FutureStatus};
 mod native_async;
-pub use native_async::{NativeRequest, NativeRequestId, NativeRequestQueue};
+pub use native_async::{InvalidArguments, NativeRequest, NativeRequestId, NativeRequestQueue};
 mod observation;
 mod installation;
 mod compiler_state;

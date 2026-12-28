@@ -259,7 +259,8 @@ resources are extracted under `SUSS_GIT_DIR`, or `~/.suss/git`, and verified on
 reuse. The lock, `--offline` and `--locked` rules match Git libraries. Local
 JARs work through `:local/root` and can have a sibling `lib.pom`. A local
 directory with `:deps/manifest :pom` uses the source and resource directories
-of its `pom.xml`, plus `src/main/clojure`.
+of its `pom.xml`, plus `src/main/clojure`. The lock records which of those
+directories exist. Git omits empty ones, so remove them before locking.
 
 Suss follows compile and runtime dependencies, parents, properties and managed
 versions, scopes and exclusions. A child POM's declarations and properties

@@ -211,6 +211,11 @@ imports in a multi-world project.
   `op` (including the leading colon), `namespace`, `name` and `span`.
   Use the position rules above. Generated expressions may have a null
   span. Inactive branches and quoted data do not produce references.
+  Protocols, their methods, types and `->T` constructors have `:def`
+  entries with the span of the whole form. `#'x` and `binding` targets
+  are `:var` entries. A macro call is recorded only through its
+  expansion, so the index holds no reference to the macro itself. An
+  unresolved name fails the whole index.
 * For a reference, look up the namespace in `targets`. Join its
   `root.path` and `relative-path`, then index that file and find the
   matching `:def`. Git origins include the selected revision. Null means
@@ -241,7 +246,10 @@ For evaluation and navigation from an editor use the
 
 clj-kondo accepts an
 explicit .sus path with the cljc language fallback. clojure-lsp skipped
-the .sus diagnostic fixture, so the CLI rejects this combination. For
+the .sus diagnostic fixture, so the CLI rejects this combination. It
+also rejects a project-relative path with a comma, colon or space, which
+clojure-lsp would split into several files. Both linters cache results
+in the project, in .clj-kondo/.cache and .lsp/.cache. For
 CLJC diagnostics the CLI passes the basis roots to clojure-lsp and
 disables automatic project command discovery for this invocation.
 cljfmt runs in check mode with a pattern including .sus. Both linters

@@ -126,8 +126,11 @@ Namespace completion lists source file candidates. Variable lookup uses
 the active reader branches. Source prints the original definition, path,
 line and revision. The parenthesized forms also accept aliases, referred
 names and a `clojure.repl` prefix, and a Var you define with the same name
-takes precedence. They cover clojure.core and the bundled libraries, but
-not definitions typed at the prompt. There is no `clojure.repl` namespace
+takes precedence. `(apropos "text")` takes part of a name, not a regular
+expression. They cover functions in clojure.core, bundled libraries and
+protocol methods. Core macros such as `when` are built into the compiler
+and have no source or docstring here. Definitions typed at the prompt are
+not covered. There is no `clojure.repl` namespace
 to require.
 
 After editing a library, reload it with `(require 'demo.math :reload)` or
@@ -170,8 +173,8 @@ with a space to keep it off disk. Piped input bypasses history.
 Run `suss -Srepro -A:dev nrepl --port 0` in a trusted project. Supply an
 existing alias or omit `-A:dev`. Port zero selects an ephemeral port.
 Connect to 127.0.0.1 using the printed port or the project .nrepl-port
-file. The server refuses to replace an existing file. On Unix, SIGINT
-and SIGTERM remove the marker on shutdown. After a crash check that the
+file. The server refuses to replace an existing file. On Unix, SIGINT,
+SIGTERM and closing the terminal remove the marker. After a crash check that the
 old server is gone before removing a stale file.
 
 **Anyone who can reach this port can execute code in your project.**
@@ -184,8 +187,9 @@ bencode dictionaries up to 4 MiB. Each connection owns its sessions.
 Clone starts a fresh compiled Runtime and Macro pair with the launch
 basis. Variables and pending work stay local to the original session.
 Use the same connection for eval, load-file, interrupt and close.
-An interrupt targets the running evaluation by interrupt-id. Prior
-effects persist. Disconnect discards queued work and interrupts active
+An interrupt targets a running or waiting request by interrupt-id,
+including a test run. Prior effects persist. Loading a file does not
+change the current namespace. Up to eight clients can connect at once. Disconnect discards queued work and interrupts active
 evaluation. A returned value is the final form's printed result.
 
 For source queries use complete or completions, lookup or info,
@@ -211,7 +215,8 @@ above:
 
 ## Live component imports
 
-On Unix, `suss repl --build c` selects the named provider graph. For a
+On Unix, `suss repl --build c` selects the named provider graph.
+`suss nrepl --build c` does the same for every editor session. For a
 test invocation select `suss -A:test test --build c`. The build must name
 a WIT world, a generated bindings namespace and explicit providers. In
 the interchange example, require demo.host and call
@@ -226,14 +231,19 @@ file, wiring or WIT changes. Live test mode rejects watch. Providers can
 pass resources to each other. Reset discards them without running their
 destructors.
 
-An error names the binding, provider, export and component digest. After
-a trap, exhausted fuel or an interrupt the graph stays stopped until reset.
+An error names the binding, provider, export and component digest.
+Arguments of the wrong type or range throw before the call and can be
+caught, as in a packaged component. A provider trap ends the evaluation
+and cannot be caught. After a trap, exhausted fuel or an interrupt the
+graph stays stopped until reset. If the graph fails to start, the next
+call tries again.
 Ctrl-C and an nREPL interrupt end a provider call in progress.
 
 The live adapter supports synchronous top-level functions of up to
 16 s32, u32 or s64 parameters with one such result. Each call and
 instantiation has a separate Wasmtime fuel ceiling (10 million unless
-overridden with --fuel) and a 64 MiB per-memory limit. It grants no
+overridden with --fuel). One memory can hold 64 MiB, and all memories and
+tables of the graph 256 MiB together. It grants no
 host imports. Use the packaged component path for interfaces, resources,
 async operations or explicit host grants. For example, a provider that
 declares `:host-imports ["wasi:cli/environment@0.2.6"]` sees no variables

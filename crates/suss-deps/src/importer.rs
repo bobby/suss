@@ -141,14 +141,14 @@ fn entry(opts: &Manifest) -> Option<Value> {
     // Every setting that names an entry must agree on a single namespace.
     let mut found = BTreeSet::new();
     if let Some(main) = opts.get(&kw("main")) {
-        found.insert(main.clone());
+        found.insert(main.unmeta().clone());
     }
-    match opts.get(&kw("entries")) {
-        Some(Vector(entries)) => found.extend(entries.iter().cloned()),
+    match opts.get(&kw("entries")).map(Value::unmeta) {
+        Some(Vector(entries)) => found.extend(entries.iter().map(|e| e.unmeta().clone())),
         Some(_) => return None,
         None => (),
     }
-    match opts.get(&kw("init-fn")) {
+    match opts.get(&kw("init-fn")).map(Value::unmeta) {
         Some(Symbol(f)) => {
             let ns = suss_reader::Symbol::parse(f.namespace.as_deref()?);
             found.insert(Symbol(ns));
@@ -684,6 +684,7 @@ mod tests {
         let path = dir.path().join("shadow-cljs.edn");
         for (module, single) in [
             (":entries [app.core] :init-fn app.core/init", true),
+            (":entries [^:dev/always app.core] :init-fn app.core/init", true),
             (":entries [app.preload app.core] :init-fn app.core/init", false),
             (":entries [app.extra] :init-fn app.core/init", false),
         ] {
