@@ -47,6 +47,10 @@ pub struct SussConfig {
 /// Configuration for a single world
 #[derive(Debug, Clone)]
 pub struct WorldConfig {
+    /// Source gen-world identity inherited by a named output.
+    pub source_world: Option<String>,
+    /// Runtime roots apply only to this output.
+    pub link: crate::portable::aot::LinkOptions,
     /// Package this world as a browser module directory.
     pub browser: bool,
     /// Path to the WIT file (relative to base_dir)
@@ -250,6 +254,7 @@ impl SussConfig {
             _ => return Err(CompileError::Config("World config must be a map".into())),
         };
 
+        let mut source_world = None;
         let mut browser = false;
         let mut wit: Option<PathBuf> = None;
         let mut output: Option<PathBuf> = None;
@@ -257,12 +262,41 @@ impl SussConfig {
         let mut wit_world = None;
         let mut exports = Vec::new();
         let mut imports = Vec::new();
+        let mut link = crate::portable::aot::LinkOptions::default();
         let mut wasi_imports = false;
         let mut optimize = None;
 
         for (key, val) in map {
             match key {
                 Edn::Keyword(kw) => match kw.name.as_str() {
+                    "world" => {
+                        let Edn::Keyword(name) = val else {
+                            return Err(CompileError::Config("Build :world must be a keyword".into()));
+                        };
+                        source_world = Some(name.to_string());
+                    }
+                    "tree-shake" => {
+                        let Edn::Bool(enabled) = val else {
+                            return Err(CompileError::Config(":tree-shake must be a boolean".into()));
+                        };
+                        link.tree_shake = Some(*enabled);
+                    }
+                    "keep-vars" | "keep-namespaces" => {
+                        let (Edn::Set(items) | Edn::Vector(items)) = val else {
+                            return Err(CompileError::Config(format!(":{} must be a vector or set of symbols", kw.name)));
+                        };
+                        for item in items {
+                            match item {
+                                Edn::Symbol(name) if kw.name == "keep-vars" && name.namespace.is_some() => {
+                                    link.keep_vars.insert(name.to_string());
+                                }
+                                Edn::Symbol(name) if kw.name == "keep-namespaces" && name.namespace.is_none() => {
+                                    link.keep_namespaces.insert(name.name.clone());
+                                }
+                                _ => return Err(CompileError::Config(format!("Invalid :{} symbol {item}", kw.name))),
+                            }
+                        }
+                    }
                     "target" => match val {
                         Edn::Keyword(k) if k.namespace.is_none() && k.name == "browser" => browser = true,
                         Edn::Keyword(k) if k.namespace.is_none() && k.name == "component" => browser = false,
@@ -312,7 +346,10 @@ impl SussConfig {
         if wasi_imports && !imports.is_empty() {
             return Err(CompileError::Config("Choose either :imports :wasi or an explicit import map".into()));
         }
+        link.validate().map_err(CompileError::Config)?;
         Ok(WorldConfig {
+            source_world,
+            link,
             browser,
             wit: wit.ok_or_else(|| CompileError::Config("World config missing :wit".into()))?,
             output: output
