@@ -150,7 +150,8 @@ impl Worker {
     }
 
     fn start(basis: Arc<Basis>) -> Self {
-        let (tx, rx) = mpsc::sync_channel::<(Reply, Value)>(8);
+        // Editors queue several requests while a new session starts.
+        let (tx, rx) = mpsc::sync_channel::<(Reply, Value)>(64);
         let worker = Self {
             tx,
             active: Arc::default(),
