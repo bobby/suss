@@ -45,7 +45,7 @@ impl Preparation {
         let marker = root.join(&self.marker);
         let target = physical(&marker).map_err(|e| {
             format!(
-                "unmet :deps/prep-lib, run suss --allow-build deps prep in the library project: {e}"
+                "unmet :deps/prep-lib, run suss --allow-build deps prep in a local library project, or publish the output with a Git dependency: {e}"
             )
         })?;
         if !target.starts_with(physical(root)?) || !(target.is_dir() || target.is_file()) {
