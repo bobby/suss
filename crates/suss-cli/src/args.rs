@@ -4,6 +4,7 @@
 //! Follows Clojure CLI conventions.
 
 use lexopt::prelude::*;
+use suss_compile::portable::aot::LinkOptions;
 use suss_compile::portable::aot::optimize::{OptLevel, OptimizeConfig};
 
 #[derive(Debug, Default)]
@@ -42,6 +43,7 @@ pub enum Command {
     RunFile { path: String, fuel: Option<u64>, compile_fuel: Option<u64> },
     /// Compile a source file to a WASM component (file mode with WIT)
     CompileFile {
+        link: LinkOptions,
         browser: bool,
         source: String,
         world_wit: String,
@@ -55,6 +57,7 @@ pub enum Command {
     },
     /// Compile a source file to a CLI command component (main mode)
     CompileMain {
+        link: LinkOptions,
         source: Option<String>,
         namespace: String,
         src_paths: Vec<String>,
@@ -64,6 +67,7 @@ pub enum Command {
     },
     /// Compile from a namespace with multi-file support
     CompileNamespace {
+        link: LinkOptions,
         browser: bool,
         /// Entry namespace (e.g., "myapp.core")
         namespace: String,
@@ -81,6 +85,7 @@ pub enum Command {
     },
     /// Compile a project from deps.sus
     CompileProject {
+        link: LinkOptions,
         browser: bool,
         check: bool,
         /// Optional specific world to compile (if None, compile all)
@@ -320,6 +325,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
 /// 3. Namespace mode: `suss compile -n myapp.core --src src -w world.wit -o out.wasm`
 /// 4. Project mode: `suss compile` or `suss compile --world :app/v1`
 fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, lexopt::Error> {
+    let mut link = LinkOptions::default();
     let mut source: Option<String> = None;
     let mut world_wit: Option<String> = None;
     let mut main_ns: Option<String> = None;
@@ -342,6 +348,16 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
 
     while let Some(arg) = parser.next()? {
         match arg {
+            Long(option @ ("tree-shake" | "no-tree-shake")) => {
+                let value = option == "tree-shake";
+                if link.tree_shake.replace(value).is_some_and(|old| old != value) {
+                    return Err("--tree-shake conflicts with --no-tree-shake".into());
+                }
+            }
+            Long("link-report") => { link.report.get_or_insert_default(); }
+            Long("why-kept") => { link.report.get_or_insert_default().queries.insert(parser.value()?.string()?); }
+            Long("keep-var") => { link.keep_vars.insert(parser.value()?.string()?); }
+            Long("keep-ns") => { link.keep_namespaces.insert(parser.value()?.string()?); }
             Long("target") => {
                 let name = parser.value()?.string()?;
                 if name != "browser" || browser {
@@ -365,9 +381,10 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
                 // --src/--src-path for source directories in namespace mode
                 src_paths.push(parser.value()?.string()?);
             }
-            Long("world") => {
-                // --world for world name in project mode
-                world_target = Some(parser.value()?.string()?);
+            Long("world" | "build") => {
+                if world_target.replace(parser.value()?.string()?).is_some() {
+                    return Err("Select one project --world or --build".into());
+                }
             }
             Long("compile-fuel") => compile_fuel = Some(parser.value()?.parse()?),
             Long("wit-world") => wit_world = Some(parser.value()?.string()?),
@@ -464,6 +481,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
     if !imports.is_empty() && !(world_wit.is_some() && main_ns.is_none() && (source.is_some() || entry_ns.is_some())) {
         return Err(lexopt::Error::Custom("--import requires file or namespace mode with -w/--wit".into()));
     }
+    link.validate().map_err(lexopt::Error::from)?;
     // Determine mode based on arguments
     if entry_ns.is_some() && world_wit.is_some() {
         // Namespace mode: compile from entry namespace with multi-file support
@@ -477,6 +495,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
         });
 
         Ok(Command::CompileNamespace {
+            link,
             browser,
             namespace,
             src_paths,
@@ -494,6 +513,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
             std::path::Path::new(stem).with_extension("wasm").to_string_lossy().into_owned()
         });
         Ok(Command::CompileMain {
+            link,
             source,
             namespace,
             src_paths,
@@ -511,6 +531,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
             return Err("compile output must differ from source".into());
         }
         Ok(Command::CompileFile {
+            link,
             browser,
             source,
             world_wit: world_wit.unwrap(),
@@ -544,6 +565,7 @@ fn parse_compile(parser: &mut lexopt::Parser, check: bool) -> Result<Command, le
             optimize.map(Some)
         };
         Ok(Command::CompileProject {
+            link,
             browser,
             check,
             world: world_target,
@@ -806,6 +828,7 @@ COMMANDS:
         --compile-fuel <N>   Set compilation and macro-expansion fuel
 
     compile - Project mode (reads deps.sus):
+        --build <NAME>       Select a named :suss/builds entry in deps.edn
         --world <NAME>       Compile specific world (e.g., :my-app/v1)
         -c, --config <FILE>  Config file path (default: nearest deps.edn or deps.sus)
 
@@ -813,6 +836,12 @@ COMMANDS:
         --compile-fuel <N>   Set compilation and macro-expansion fuel (default 10000000); artifact execution is unchanged
         -O, --optimize       Merge the component's modules and optimize them with Binaryen 133 or later
                              (wasm-opt and wasm-merge, from SUSS_WASM_OPT or PATH); not yet with --main
+        --link-report        Print JSON retention paths and fragment sizes to stderr
+        --why-kept <NS/VAR>  Filter the report to a qualified Var (repeatable)
+        --tree-shake         Link reachable Runtime definitions across namespaces
+        --no-tree-shake      Disable source and core pruning
+        --keep-var <NS/VAR>  Retain a Runtime Var and its dependencies (repeatable)
+        --keep-ns <NS>       Retain every Runtime definition in a namespace (repeatable)
         --no-optimize        Disable Binaryen optimization (overrides :optimize in deps.sus)
         --opt-level <LEVEL>  Binaryen optimization level: O2, O3 (default), or Os (implies --optimize; not yet with --main)
         --merge-sources      Merge application fragments in imported or async browser worlds (implies --optimize)

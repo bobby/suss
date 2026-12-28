@@ -66,3 +66,55 @@ the median of the next fifteen, divides by 128 and converts to microseconds.
 It launches each host three times, serially in the table order, reverse
 order and a rotation by two. The reported value is the median of those
 three process medians. No samples are removed based on speed.
+
+## Component size and cold execution
+
+Put the native Suss executable under test on PATH. Use a fresh output directory
+and the repository's pinned Binaryen tools for the size variant.
+
+```sh
+python3 experiments/runtime-comparison/compare.py --artifacts full core linked size --output target/artifacts
+```
+
+Each row uses a new compiler process with the build cache disabled. Startup
+includes launching a new CLI, component compilation by Wasmtime, instantiation,
+execution and process exit. The harness checks the returned value before
+recording bytes. Timings include OS cache effects and process overhead. Use
+multiple runs on the same idle machine for timing comparisons.
+
+The full variant disables pruning, core uses only the legacy bootstrap pass,
+linked enables whole-program pruning, and size adds Binaryen Os. Compare empty,
+unused and stdlib with noop to isolate the cost of selecting a library from the
+cost of retaining a function. The module sizes count embedded module payloads.
+Component overhead includes section framing, types, wiring and provenance.
+Merged modules are reported together because their input boundaries are lost.
+Gzip uses level 9 and zero mtime. The JSON receipt includes tool identities.
+
+For a smaller run, append `--fixtures noop empty unused stdlib`. The available
+fixtures are noop, arithmetic, string, map, empty, unused, called, stdlib, async
+and command.
+
+Use `--artifacts linked --fixtures noop empty unused --check-budgets` for
+a focused size check. The linked no-op limits are 2,320,000 raw bytes and
+545,000 bytes with gzip level 9. Adding an unused function must leave the
+runtime, bindings, bootstrap and required library module lengths unchanged
+and must not increase the raw component size. Source fingerprints can change
+compressed lengths. The driver writes the receipt even if a limit fails.
+
+For the separate browser measurements, set `SUSS_TREE_SHAKE=1` or
+`SUSS_TREE_SHAKE=0` to choose an explicit Suss policy across the package and
+counter builds. Leave it unset to measure the browser default.
+
+For a smaller browser comparison using the existing counter package, install
+the test dependencies with `npm ci` and use the browser test environment.
+
+```sh
+SUSS_BROWSERS=chromium node --test --test-name-pattern='explicit tree shaking' tests/browser/package.test.mjs
+```
+
+Set `SUSS_CLI` to the executable under test (default `target/debug/suss`).
+This case measures two cold package builds with explicit policies. It sums
+the raw and individually gzip-compressed Wasm files listed in each package
+manifest, excluding JavaScript and declarations. Browser startup runs from
+ES module import through the first successful tick over local HTTP. It also
+checks fresh-instance isolation and the string and integer exports.
