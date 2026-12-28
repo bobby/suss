@@ -232,6 +232,21 @@ pub fn lint(basis: &Basis, tool: &str, file: &str) -> Result<(), String> {
                     "clojure-lsp cannot check {text}: its path contains a comma, colon or space. Use lint --tool clj-kondo"
                 ));
             }
+            // It also reports nothing for a file outside its source paths.
+            let selected = basis
+                .paths()
+                .iter()
+                .filter_map(|source| source.canonicalize().ok())
+                .any(|source| {
+                    root.join(&path)
+                        .canonicalize()
+                        .is_ok_and(|p| p.starts_with(source))
+                });
+            if !selected {
+                return Err(format!(
+                    "clojure-lsp cannot check {text}: it is outside the selected source paths. Select the alias that adds its directory, or use lint --tool clj-kondo"
+                ));
+            }
             let roots = edn::to_string(&basis.paths()).map_err(|e| e.to_string())?;
             cmd.args([
                 "diagnostics",
