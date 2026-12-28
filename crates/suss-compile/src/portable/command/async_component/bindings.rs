@@ -3,7 +3,7 @@ use super::*;
 
 pub(super) fn prepare(
     fragments: &mut [PreparedFragment],
-    prune: bool,
+    prune: Option<&crate::portable::aot::LinkOptions>,
     imports: &[ImportMapping<'_>],
     exports: &[ExportMapping<'_>],
     sync: Option<&sync_imports::Plan<'_>>,
@@ -69,7 +69,9 @@ pub(super) fn prepare(
         }
     }
     let mut cells = Vec::new();
-    for fragment in fragments.iter() {
+    // Deferred units have verified IR only. Check their sealed bytes below
+    // before binding allocation, after the linker has emitted them.
+    for fragment in fragments.iter().filter(|fragment| fragment.pending.is_none()) {
         artifact_identity::verify(
             &fragment.wasm,
             artifact_identity::Expected {
@@ -105,8 +107,13 @@ pub(super) fn prepare(
             Phase::Runtime,
         )?);
     }
-    if prune {
-        crate::portable::aot::prune::specialize(fragments, &mut schemas, cells.iter())?;
+    if let Some(link) = prune {
+        crate::portable::aot::prune::specialize(fragments, &mut schemas, cells.iter(), link)?;
+        for fragment in fragments.iter().chain(&schemas) {
+            artifact_identity::verify(&fragment.wasm, artifact_identity::Expected {
+                phase: Some(Phase::Runtime), ..Default::default()
+            }).map_err(diagnostic)?;
+        }
     }
     for fragment in fragments.iter().chain(&schemas) {
         cells.extend(fragment.cells.iter().cloned());

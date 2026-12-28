@@ -30,6 +30,36 @@ pub fn compile_with_cells(
     phase: Phase,
     source_cells: &[Global],
 ) -> Result<CoreBindings, Diagnostic> {
+    compile_selected(phase, source_cells, false)
+}
+
+/// Only synchronous worlds without host bindings can use the closed profile.
+/// Keep the complete scheduler for any surviving service or adapter request.
+pub(super) fn synchronous_aot(
+    source_cells: &[Global],
+    fragments: &[super::PreparedFragment],
+) -> Result<CoreBindings, Diagnostic> {
+    use wasmparser::{Parser, Payload};
+    let full = || compile_with_cells(Phase::Runtime, source_cells);
+    if source_cells.iter().any(scheduler_binding) {return full()}
+    for fragment in fragments {
+        for payload in Parser::new(0).parse_all(&fragment.wasm) {
+            if let Payload::ImportSection(section) = payload.map_err(|e|error(e.to_string()))? {
+                for import in section.into_imports() {
+                    let import = import.map_err(|e|error(e.to_string()))?;
+                    if import.module=="suss.bindings.runtime" && !import.name.contains('/')
+                        && !matches!(import.name,"value-display-text"|"core-exception-info"|"core-exception-info-class") {
+                        return full()
+                    }
+                }
+                break;
+            }
+        }
+    }
+    compile_selected(Phase::Runtime, source_cells, true)
+}
+
+fn compile_selected(phase:Phase, source_cells:&[Global], synchronous:bool)->Result<CoreBindings,Diagnostic>{
     if source_cells.iter().any(|cell| cell.phase() != phase) {
         return Err(error(
             "Core binding artifact cannot include a foreign phase cell",
@@ -48,16 +78,6 @@ pub fn compile_with_cells(
         };
         bindings.push((cell, name));
     }
-    let cells = bindings
-        .iter()
-        .map(|(cell, _)| cell.clone())
-        .chain(
-            bindings
-                .iter()
-                .map(|(cell, _)| Environment::bootstrap_link_global(cell)),
-        )
-        .chain(source_cells.iter().cloned())
-        .collect();
     let mut exports = Vec::new();
     let mut ids = (0, 0);
     let mut analyze = |namespace, source: &'static str| {
@@ -84,12 +104,14 @@ pub fn compile_with_cells(
     };
     let mut init = analyze("suss.core", include_str!("stdlib/exceptions.sus"))?;
     if phase == Phase::Runtime {
-        let scheduler = analyze("suss.internal.scheduler", concat!(
+        let scheduler = analyze("suss.internal.scheduler", if synchronous {
+            include_str!("stdlib/synchronous-display.sus")
+        } else { concat!(
             include_str!("stdlib/scheduler.sus"),
             include_str!("stdlib/task-scopes.sus"),
             include_str!("stdlib/scheduler-ownership.sus"),
             include_str!("stdlib/scheduler-service.sus"),
-        ))?;
+        ) })?;
         init = super::hir::Hir {
             source: None,
             span: 0..0,
@@ -100,6 +122,25 @@ pub fn compile_with_cells(
     }
     let ir = super::ir::lower(&init)?;
     super::ir::verify(&ir)?;
+    if synchronous {
+        let mut needed = source_cells.iter().map(Global::import_name).collect();
+        super::ir::world::referenced_cells(&ir, &mut needed);
+        bindings.retain(|(global,_)| needed.contains(&global.import_name()) ||
+            needed.contains(&Environment::bootstrap_link_global(global).import_name()));
+        if bindings.iter().any(|(g,_)|scheduler_binding(g)) {
+            return compile_with_cells(phase,source_cells)
+        }
+    }
+    let cells = bindings
+        .iter()
+        .map(|(cell, _)| cell.clone())
+        .chain(
+            bindings
+                .iter()
+                .map(|(cell, _)| Environment::bootstrap_link_global(cell)),
+        )
+        .chain(source_cells.iter().cloned())
+        .collect();
     let mut plan = Plan {
         bindings,
         cells,

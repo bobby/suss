@@ -438,3 +438,27 @@ fn optimized_project_and_run_cache_entries_are_distinct() {
         assert_eq!(output(root), plain);
     }
 }
+
+#[test]
+fn tree_shaking_relinks_a_changed_keep_set_and_reuses_other_fragments() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let build = seeded(root);
+    project(root);
+    std::fs::write(root.join("project/src/app/core.cljc"),
+        "(ns app.core) (defn calculate [x] (+ x 2)) (defn ignored [xs] (reverse xs))").unwrap();
+    let small = compile(root, Some(&build), &["--tree-shake"]);
+    success(&small);
+    let first = output(root);
+    assert_eq!(calculate(root, &build, "40"), "42");
+    let kept = compile(root, Some(&build), &["--keep-var", "app.core/ignored"]);
+    success(&kept);
+    assert_eq!(count(&kept, "build-manifest miss"), 1);
+    assert!(count(&kept, "fragment hit") > 0, "{:?}", events(&kept));
+    assert!(output(root).len() > first.len());
+    assert_eq!(calculate(root, &build, "40"), "42");
+    let restored = compile(root, Some(&build), &["--tree-shake"]);
+    success(&restored);
+    assert_eq!(count(&restored, "build-manifest hit"), 1);
+    assert_eq!(output(root), first);
+}

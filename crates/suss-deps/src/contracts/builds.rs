@@ -72,48 +72,81 @@ impl Basis {
             let entry = builds
                 .get(&key)
                 .ok_or_else(|| format!("unknown :suss/builds entry :{name}"))?;
-            let mut opts = map(entry, name)?.clone();
-            let world_key = opts.remove(&kw("world")).unwrap_or(key);
-            for field in ["tree-shake", "keep-vars", "keep-namespaces"] {
-                if opts.contains_key(&kw(field)) {
-                    return Err(format!(
-                        ":{name}: explicit :{field} is unsupported by this emitter"
-                    ));
-                }
-            }
-            if let Some(dir) = opts.remove(&kw("build-dir")) {
-                options.insert(kw("build-dir"), dir);
-            }
-            if opts.get(&kw("target")) == Some(&kw("wasi")) {
-                opts.insert(kw("target"), kw("component"));
-            }
-            if opts.get(&kw("target")) == Some(&kw("browser")) {
-                let bound = declarations(&opts, "providers")?;
-                if !bound.is_empty() {
-                    let imports = bound.keys().map(edn::print).collect::<Result<Vec<_>, _>>();
-                    return Err(format!(
-                        ":{name}: browser targets cannot link :providers for {}. Remove them and pass these imports to initialize, or use a native target",
-                        imports.map_err(|e| e.to_string())?.join(", ")
-                    ));
-                }
-            }
-            for field in ["providers", "host-imports", "required-imports"] {
-                opts.remove(&kw(field));
-            }
-            if let Some(value @ Value::Symbol(_)) = opts.get(&kw("wit")) {
-                let path = self.binding_path(&symbol(value, ":wit")?)?;
-                opts.insert(
-                    kw("wit"),
-                    Value::String(path.to_str().ok_or("non-UTF8 WIT path")?.into()),
-                );
-            }
-            Manifest::from([(world_key, Value::Map(opts))])
+            let (opts, dir) = self.build_options(name, map(entry, name)?)?;
+            options.extend(dir.map(|dir| (kw("build-dir"), dir)));
+            Manifest::from([(key, Value::Map(opts))])
         } else {
-            let worlds = self.effective_worlds()?;
-            worlds
+            self.effective_worlds()?
         };
         options.insert(kw("worlds"), Value::Map(worlds));
         Ok(options)
+    }
+
+    /// The outputs of a project compile without a selected build or world:
+    /// every named build, or the worlds of a project that names none.
+    pub fn default_options(&self) -> Result<Manifest, String> {
+        let mut options = self.project_options(None)?;
+        let builds = self.named_builds()?;
+        if builds.is_empty() {
+            return Ok(options);
+        }
+        let shared = options.get(&kw("build-dir")).cloned();
+        let mut worlds = Manifest::new();
+        let mut selected: Option<Option<Value>> = None;
+        for (key, entry) in &builds {
+            let context = edn::print(key).map_err(|e| e.to_string())?;
+            let name = context.trim_start_matches(':');
+            let (opts, dir) = self.build_options(name, map(entry, &context)?)?;
+            let dir = dir.or_else(|| shared.clone());
+            if selected.get_or_insert_with(|| dir.clone()) != &dir {
+                return Err(
+                    "named builds use different :build-dir values, select one with --build".into(),
+                );
+            }
+            worlds.insert(key.clone(), Value::Map(opts));
+        }
+        options.extend(selected.flatten().map(|dir| (kw("build-dir"), dir)));
+        options.insert(kw("worlds"), Value::Map(worlds));
+        Ok(options)
+    }
+
+    /// Convert a build to world settings and its own build directory. The
+    /// inherited :world stays, because it names the source's gen-world target.
+    fn build_options(
+        &self,
+        name: &str,
+        entry: &Manifest,
+    ) -> Result<(Manifest, Option<Value>), String> {
+        let mut opts = entry.clone();
+        let dir = opts.remove(&kw("build-dir"));
+        if opts.get(&kw("target")) == Some(&kw("wasi")) {
+            opts.insert(kw("target"), kw("component"));
+        }
+        if opts.get(&kw("target")) == Some(&kw("browser")) {
+            let bound = declarations(&opts, "providers")?;
+            if !bound.is_empty() {
+                let imports = bound.keys().map(edn::print).collect::<Result<Vec<_>, _>>();
+                return Err(format!(
+                    ":{name}: browser targets cannot link :providers for {}. Remove them and pass these imports to initialize, or use a native target",
+                    imports.map_err(|e| e.to_string())?.join(", ")
+                ));
+            }
+        }
+        for field in ["providers", "host-imports", "required-imports"] {
+            opts.remove(&kw(field));
+        }
+        if let Some(value @ Value::Symbol(_)) = opts.get(&kw("wit")) {
+            let path = self.binding_path(&symbol(value, ":wit")?)?;
+            opts.insert(
+                kw("wit"),
+                Value::String(path.to_str().ok_or("non-UTF8 WIT path")?.into()),
+            );
+        }
+        Ok((opts, dir))
+    }
+
+    pub fn has_build(&self, build: &str) -> Result<bool, String> {
+        Ok(self.named_builds()?.contains_key(&kw(build)))
     }
 
     pub fn needs_composition(&self, build: &str) -> Result<bool, String> {
@@ -163,7 +196,7 @@ fn named_build_overlays_leave_sibling_targets_isolated() {
         let options = basis.project_options(Some(name)).unwrap();
         assert_eq!(options[&kw("build-dir")], Value::String("dev-cache".into()));
         let worlds = map(&options[&kw("worlds")], "worlds").unwrap();
-        let api = map(&worlds[&kw("api")], "api").unwrap();
+        let api = map(&worlds[&kw(name)], name).unwrap();
         assert_eq!(api[&kw("output")], Value::String(output.into()));
         assert_eq!(api[&kw("target")], kw(target));
     }
@@ -177,10 +210,10 @@ fn named_build_overlays_leave_sibling_targets_isolated() {
                 .contains_key(&kw(field))
         );
     }
-    assert!(
-        basis
-            .project_options(Some("future"))
-            .unwrap_err()
-            .contains("unsupported")
-    );
+    let default = basis.default_options().unwrap();
+    let worlds = map(&default[&kw("worlds")], "worlds").unwrap();
+    assert_eq!(worlds.len(), 3);
+    let future = map(&worlds[&kw("future")], "future").unwrap();
+    assert_eq!(future[&kw("tree-shake")], Value::Bool(true));
+    assert_eq!(future[&kw("world")], kw("api"));
 }

@@ -120,7 +120,7 @@ impl State {
             if flags.locked {
                 basis.verify_lock()?;
             }
-            let config = project::edn_config(&basis, Some(name), path)?;
+            let config = project::edn_config(&basis, basis.project_options(Some(name))?, path)?;
             Ok::<_, String>((basis, config))
         });
         self.deps = dependencies;

@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
+import { gzipSync } from "node:zlib";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -645,5 +646,51 @@ test("dev reloads edited exports, preserving the previous instance on errors", {
     await loaded();
     assert.equal(await page.textContent("#error"),"");
     assert.equal(await page.evaluate(()=>sussCall("tick",1)),initial+1);
+  });
+});
+
+if (!optimization.length) test("explicit tree shaking preserves browser exports and instance isolation", { timeout: 900_000 }, async t => {
+  const dir = await stage(t);
+  await cp(join(fixture, "src"), join(dir, "src"), { recursive: true });
+  await copyFile(join(fixture, "world.wit"), join(dir, "world.wit"));
+  const cases = [
+    ["full", "--no-tree-shake"],
+    ["linked", "--tree-shake"],
+  ];
+  const sizes = {};
+  for (const [name, flag] of cases) {
+    const start = performance.now();
+    const args = ["--no-cache", "compile", "--target", "browser", "-n", "counter", flag, "-o", name];
+    execFileSync(cli, args, { cwd: dir, timeout: 420_000 });
+    const compileMs = performance.now() - start;
+    const path = join(dir, name);
+    const manifest = JSON.parse(await readFile(join(path, "suss-package.json")));
+    let raw = 0, gzip = 0;
+    for (const file of Object.keys(manifest.modules)) {
+      const data = await readFile(join(path, file));
+      raw += data.length;
+      gzip += gzipSync(data, { level: 9 }).length;
+    }
+    sizes[name] = raw;
+    t.diagnostic(JSON.stringify({ args, compiler: manifest.compilerSource, compileMs, wasmModules: { raw, gzip } }));
+  }
+  assert.ok(sizes.linked < sizes.full);
+  await browsers(t, await serve(t, dir), async (page, engine) => {
+    for (const [name] of cases) {
+      const { values, startupMs } = await page.evaluate(async name => {
+        const start = performance.now();
+        const pkg = await import("/" + name + "/index.js");
+        const a = await pkg.initialize();
+        try {
+          const first = a.tick();
+          const startupMs = performance.now() - start;
+          const b = await pkg.initialize();
+          try { return { values: [first, a.tick(), b.tick(), a.echo("ok"), Number(b.nextId(41n))], startupMs }; }
+          finally { b._util.stop(); }
+        } finally { a._util.stop(); }
+      }, name);
+      assert.deepEqual(values, [1, 2, 1, "ok", 42]);
+      t.diagnostic(JSON.stringify({ name, engine, startupMs }));
+    }
   });
 });
