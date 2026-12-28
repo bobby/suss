@@ -561,6 +561,105 @@ fn new_projects_run_in_clean_directories() {
 }
 
 #[test]
+fn editor_index_selects_suss_and_missing_tools_leave_settings_alone() {
+    let tmp = tempfile::tempdir().unwrap();
+    // clojure-lsp would split an absolute path here at the comma.
+    let root = &tmp.path().join("a,b");
+    fs::create_dir(root).unwrap();
+    for directory in ["src", ".lsp", ".clj-kondo"] {
+        fs::create_dir(root.join(directory)).unwrap();
+    }
+    for file in ["deps.edn", ".lsp/config.edn", ".clj-kondo/config.edn"] {
+        fs::write(root.join(file), "{}").unwrap();
+    }
+    fs::write(root.join("src/shared.cljc"),
+        "(ns shared)\n(def value #?(:suss 42 :clj missing-on-clj :cljs js/alert))").unwrap();
+    let cli = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .env("PATH", root)
+            .arg("-Srepro")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let index = cli(&["analyze", "-n", "shared", "--index", "edn"]);
+    success(&index);
+    let report = String::from_utf8(index.stdout).unwrap();
+    assert!(report.contains("value") && !report.contains("missing-on-clj"));
+    for tool in ["clj-kondo", "clojure-lsp", "cljfmt"] {
+        let result = cli(&["lint", "--tool", tool, "src/shared.cljc"]);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains(&format!("Install {tool}")));
+    }
+    fs::write(root.join("src/x,y.cljc"), "(ns x)").unwrap();
+    // It would report a file outside the source paths as clean.
+    fs::write(root.join("outside.cljc"), "(ns outside)").unwrap();
+    let result = cli(&["lint", "--tool", "clojure-lsp", "outside.cljc"]);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("outside the selected source paths"));
+    let result = cli(&["lint", "--tool", "clojure-lsp", "src/x,y.cljc"]);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("contains a comma"));
+    for file in [".lsp/config.edn", ".clj-kondo/config.edn"] {
+        assert_eq!(fs::read_to_string(root.join(file)).unwrap(), "{}");
+    }
+}
+
+#[test]
+fn editor_index_records_protocols_types_and_var_targets() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(root.join("deps.edn"), "{}").unwrap();
+    fs::write(
+        root.join("src/lib.cljc"),
+        "(ns lib)
+(defprotocol P (pm [this]))
+(deftype T [a] P (pm [_] a))
+(defrecord R [b])
+(def ^:dynamic *d* 1)",
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/app.cljc"),
+        "(ns app (:require [lib :as l :refer [*d*]]))
+(def own #'l/pm)
+(defn f [] (binding [*d* 2 l/*d* 3] [#'own #'map]))",
+    )
+    .unwrap();
+    let index = |ns: &str| {
+        let output = Command::new(env!("CARGO_BIN_EXE_suss"))
+            .current_dir(root)
+            .args(["-Srepro", "analyze", "-n", ns, "--index", "json"])
+            .output()
+            .unwrap();
+        success(&output);
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        let entries = report["entries"].as_array().unwrap().iter();
+        entries
+            .map(|e| {
+                let text = |key: &str| e[key].as_str().unwrap().to_owned();
+                // Generated expressions have no span.
+                let line = e["span"]["line"].as_u64().unwrap_or(0);
+                format!("{} {}/{} {line}", text("op"), text("namespace"), text("name"))
+            })
+            .collect::<Vec<_>>()
+    };
+    let library = index("lib");
+    for definition in ["P 2", "pm 2", "T 3", "->T 3", "R 4", "->R 4", "*d* 5"] {
+        let entry = format!(":def lib/{definition}");
+        assert!(library.contains(&entry), "{entry}: {library:#?}");
+    }
+    let caller = index("app");
+    for target in ["lib/pm 2", "app/own 3", "suss.core/map 3"] {
+        let entry = format!(":var {target}");
+        assert!(caller.contains(&entry), "{entry}: {caller:#?}");
+    }
+    assert_eq!(caller.iter().filter(|e| *e == ":var lib/*d* 3").count(), 2);
+}
+
+#[test]
 fn prep_cannot_delegate_to_an_ancestor_manifest() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();

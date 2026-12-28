@@ -1005,6 +1005,14 @@ fn project_basis_git_prefetch_and_standalone_command_run_offline() {
         let find = cli(&["--offline", "deps", "find", "example.value"]);
         success(&find);
         assert!(String::from_utf8_lossy(&find.stdout).contains(&sha));
+        if answer == 41 {
+            let report = cli(&["--offline", "--locked", "analyze", "--main", "-n", "example.core", "--index", "json"]);
+            success(&report);
+            let doc: serde_json::Value = serde_json::from_slice(&report.stdout).unwrap();
+            assert_eq!(doc["targets"]["example.value"]["root"]["revision"], sha);
+            assert!(doc["entries"].as_array().unwrap().iter().any(|e|
+                e["namespace"] == "example.value" && e["name"] == "answer" && e["span"]["line"] == 1));
+        }
         let direct = cli(&["--offline", "-M", "-m", "example.core"]);
         assert_eq!(direct.status.code(), Some(answer), "{direct:?}");
         success(&cli(&[

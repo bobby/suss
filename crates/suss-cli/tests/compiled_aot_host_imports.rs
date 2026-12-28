@@ -325,6 +325,12 @@ fn generated_wit_bindings_feed_project_initializers_and_editor_checks() {
     assert!(completion.status.success(), "{completion:?}");
     let candidates = String::from_utf8(completion.stdout).unwrap();
     assert!(candidates.contains("host/step") && !candidates.contains("host/right"));
+    let index = cli(&["analyze", "-n", "app", "--world", "app", "--index", "json"]);
+    assert!(index.status.success(), "{index:?}");
+    let doc: serde_json::Value = serde_json::from_slice(&index.stdout).unwrap();
+    assert!(doc["bindings"].as_array().unwrap().iter().any(|b|
+        b["namespace"] == "host" && b["name"] == "step" && b["import"] == "left"
+        && b["wit"].as_str().unwrap().ends_with("api.wit")));
     let analysis = cli(&["analyze", "-n", "app", "--world", "app"]);
     assert!(
         analysis.status.success(),

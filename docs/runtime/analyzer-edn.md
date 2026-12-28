@@ -196,3 +196,69 @@ Nodes are projected from the analyzer's source facts, which keep each special
 form's operands before lowering, so the output is independent of how
 the compiler lowers forms to Wasm. The shipped core's analysis has 672
 top-level nodes and prints as 13 MB of EDN on one line.
+
+## Editor index
+
+Use `suss -Srepro analyze -n app --index json` or `--index edn` for the
+stable version 1 projection. Both use string keys. Check `version` before
+reading and allow additional fields. Omitting the option still selects the
+full, evolving analyzer document. Add `--world NAME` to resolve generated
+imports in a multi-world project.
+
+* `file` identifies the selected source. `roots` has the same order and
+  provenance fields as `suss basis --format json`.
+* `entries` contains qualified vars in HIR traversal order, each with
+  `op` (including the leading colon), `namespace`, `name` and `span`.
+  Use the position rules above. Generated expressions may have a null
+  span. Inactive branches and quoted data do not produce references.
+  Protocols, their methods, types and `->T` constructors have `:def`
+  entries with the span of the whole form. `#'x` and `binding` targets
+  are `:var` entries. A macro call is recorded only through its
+  expansion, so the index holds no reference to the macro itself. An
+  unresolved name fails the whole index.
+* For a reference, look up the namespace in `targets`. Join its
+  `root.path` and `relative-path`, then index that file and find the
+  matching `:def`. Git origins include the selected revision. Null means
+  no source location was resolved. For virtual bindings, match namespace
+  and name in `bindings` to navigate to the WIT path, world and import.
+  A package directory may contain several WIT files.
+
+## External tools
+
+Run installed tools explicitly from a trusted project. They can load
+their own project settings and hooks. Suss does not write editor
+configuration or install tools.
+
+```sh
+suss lint --tool clj-kondo src/native.sus
+suss lint --tool clojure-lsp src/shared.cljc
+suss lint --tool cljfmt src/shared.cljc
+```
+
+Associate `*.sus` with Clojure syntax in your editor:
+
+* Emacs: `(add-to-list 'auto-mode-alist '("\\.sus\\'" . clojure-mode))`
+* VS Code: `"files.associations": {"*.sus": "clojure"}`
+* Neovim: `vim.filetype.add({extension = {sus = "clojure"}})`
+
+For evaluation and navigation from an editor use the
+[nREPL server](compiled-repl.md#local-nrepl).
+
+clj-kondo accepts an
+explicit .sus path with the cljc language fallback. clojure-lsp skipped
+the .sus diagnostic fixture, so the CLI rejects this combination. It
+also rejects a project-relative path with a comma, colon or space, which
+clojure-lsp would split into several files, and a file outside the
+selected source paths, which it would skip. Add the alias that selects
+the file, such as -A:test. Both linters cache results
+in the project, in .clj-kondo/.cache and .lsp/.cache. For
+CLJC diagnostics the CLI passes the basis roots to clojure-lsp and
+disables automatic project command discovery for this invocation.
+cljfmt runs in check mode with a pattern including .sus. Both linters
+reported a JVM-only unresolved symbol inside an inactive branch. Use the
+Suss index for target-aware navigation and diagnostics. None of these
+commands enables the :cljs reader feature in Suss.
+
+For a command entrypoint use `suss analyze --main -n example.core --index json`.
+This selects the command's `wasi.cli/exit-with-code` declaration instead of a
+world's import table. It grants no runtime capabilities.

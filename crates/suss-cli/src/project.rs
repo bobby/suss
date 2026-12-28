@@ -435,7 +435,8 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
     if let Command::MainMode(args) = cmd {
         *cmd = main_mode(&basis, args)?;
     }
-    if let Command::Analyze { world, imports, .. } = cmd {
+    let mut bindings = Vec::new();
+    if let Command::Analyze { world, imports, .. } = cmd && imports.is_empty() {
         let worlds = config.as_ref().map(|c| &c.worlds);
         let selected = match world {
             Some(name) => Some(
@@ -454,6 +455,12 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
                 .and_then(|ws| ws.values().next()),
         };
         if let Some(selected) = selected {
+            for (path, var) in &selected.imports {
+                bindings.push(serde_json::json!({
+                    "namespace": var.namespace, "name": var.name, "import": path,
+                    "wit": basis.project_root.join(&selected.wit), "world": selected.wit_world,
+                }));
+            }
             imports.extend(selected.imports.iter().map(|(_, var)| var.clone()));
         }
     }
@@ -504,6 +511,12 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
                 basis.render_with_contracts(source.as_ref(), *json, *contracts_only)?
             );
         }
+        _ => (),
+    }
+    match cmd {
+        Command::Analyze { index: Some(json), imports, file, namespace, compile_fuel, .. } =>
+            crate::editor::index(&basis, file.as_deref(), namespace.as_deref(), *compile_fuel, imports, bindings, *json)?,
+        Command::Lint { tool, file } => crate::editor::lint(&basis, tool, file)?,
         _ => (),
     }
     Ok((basis.paths(), resolution_key(&basis)?))

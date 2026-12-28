@@ -6,6 +6,7 @@ mod args;
 mod build_tasks;
 mod test_runner;
 mod compatibility;
+mod editor;
 mod project;
 use std::path::PathBuf;
 #[cfg(not(target_family = "wasm"))]
@@ -116,8 +117,13 @@ fn run_command(mut flags: args::GlobalFlags, mut cmd: args::Command) {
     if !matches!(cmd, args::Command::CompileProject { .. }) {
         configure_cache(&flags, None, std::path::Path::new("."));
     }
+    // These commands also report analysis and tool failures from preparation.
+    let context = match cmd {
+        args::Command::Lint { .. } | args::Command::Analyze { .. } => "Error",
+        _ => "Error loading config",
+    };
     let (paths, resolution) = project::prepare(&flags, &mut cmd).unwrap_or_else(|e| {
-        eprintln!("Error loading config: {e}");
+        eprintln!("{context}: {e}");
         std::process::exit(1)
     });
     match cmd {
@@ -186,7 +192,8 @@ fn run_command(mut flags: args::GlobalFlags, mut cmd: args::Command) {
             compile_project(&link, browser, &flags, build.as_deref(), world.as_deref(), config_path.as_deref(), optimize, compile_fuel, check);
         }
         args::Command::Cache { action } => cache_command(action),
-        args::Command::Analyze { imports, world: _, file, namespace, src_paths: _, emit, pretty, compile_fuel } => {
+        args::Command::Lint { .. } | args::Command::Analyze { index: Some(_), .. } => (),
+        args::Command::Analyze { index: None, imports, world: _, file, namespace, src_paths: _, emit, pretty, compile_fuel } => {
             analyze_command(&imports, file.as_deref(), namespace.as_deref(), &paths, emit, pretty, compile_fuel);
         }
         args::Command::Run { build, component_path, invoke, command_mode, args, grants, http, optimize } => {
