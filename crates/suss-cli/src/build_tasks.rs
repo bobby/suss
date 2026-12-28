@@ -66,7 +66,6 @@ fn name(options: &Manifest, key: &str) -> Result<String, String> {
 
 #[cfg(not(target_family = "wasm"))]
 fn package(from: &Path, to: &Path) -> Result<(), String> {
-    use std::io::Write;
     let data = fs::read(from).map_err(|e| format!("{}: {e}", from.display()))?;
     if !wasmparser::Parser::is_component(&data) {
         return Err("package requires a component".into());
@@ -76,10 +75,9 @@ fn package(from: &Path, to: &Path) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     let dir = to.parent().ok_or("missing package directory")?;
     fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-    file.write_all(&data).map_err(|e| e.to_string())?;
-    file.persist(to).map_err(|e| e.to_string())?;
-    Ok(())
+    // Atomic, with the ordinary output mode. path() already refused symlinks.
+    suss_compile::build_cache::write_output(to, &data)
+        .map_err(|e| format!("{}: {e}", to.display()))
 }
 
 fn step(root: &Path, manifest: &Path, opts: &Manifest) -> Result<(), String> {

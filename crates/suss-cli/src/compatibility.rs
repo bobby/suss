@@ -4,10 +4,12 @@ use serde_json::json;
 use std::collections::BTreeSet;
 use suss_compile::{
     build_cache::inputs,
-    portable_analyze::{Emit, analyze},
+    portable_analyze::{Emit, analyze, analyze_located},
 };
 use suss_deps::Basis;
 use suss_reader::edn::{self, Value};
+
+mod problem;
 
 #[derive(Debug)]
 pub struct Request {
@@ -103,12 +105,13 @@ impl Request {
             report[stage] = json!("passed");
             stage = "analysis";
             let (doc, observations) = inputs::record(|| {
-                analyze(
+                analyze_located(
                     None,
                     Some(&self.name),
                     &paths,
                     Emit::Hir,
                     self.compile_fuel.or(self.fuel),
+                    &[],
                 )
             });
             let mut namespaces = BTreeSet::from([self.name.clone()]);
@@ -147,7 +150,11 @@ impl Request {
             report["discoveredNamespaces"] = json!(namespaces);
             report["sources"] = json!(files);
             report["warnings"] = json!(warnings);
-            let definitions = definitions(&doc?)?;
+            let doc = doc.map_err(|failure| {
+                report["problem"] = problem::describe(&failure, &basis);
+                failure.message
+            })?;
+            let definitions = definitions(&doc)?;
             report["analyzedRuntimeDefinitions"] = json!(definitions);
             report["counts"] = json!({"discoveredNamespaces":namespaces.len(), "analyzedRuntimeDefinitions":definitions.len(), "emittedRuntimeDefinitions":null});
             report[stage] = json!("passed");
@@ -186,7 +193,7 @@ impl Request {
         if let Err(error) = &result {
             report[stage] = json!("failed");
             report["diagnostic"] = json!(error);
-            if matches!(stage, "reading" | "analysis") {
+            if matches!(stage, "reading" | "analysis") && report["problem"].is_null() {
                 report["guidance"] = json!(
                     "Use :suss or :default implementations. Move JVM or JavaScript APIs behind reader conditionals and supply portable compiled macros."
                 );
