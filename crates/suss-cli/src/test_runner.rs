@@ -23,7 +23,7 @@ pub struct Request {
     pub roots: Vec<PathBuf>,
 }
 
-fn simple(name: &str) -> bool {
+pub(crate) fn simple(name: &str) -> bool {
     name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
         && name
             .bytes()
@@ -237,8 +237,7 @@ fn report((cases, output): &Suite, junit: Option<&Path>) -> Result<i32, String> 
         print!("{output}");
         xml.push_str(&format!("<system-out>{}</system-out>\n", escape(output)));
     }
-    // `(fixtures)` and `(namespace)` rows report problems outside tests.
-    let tests = cases.iter().filter(|(id, _, _)| !id.contains("/(")).count();
+    let tests = count(cases);
     println!(
         "Ran {tests} tests containing {} assertions.\n{failures} failures, {errors} errors.",
         passed + failures + errors
@@ -256,6 +255,12 @@ fn report((cases, output): &Suite, junit: Option<&Path>) -> Result<i32, String> 
     } else {
         0
     })
+}
+
+/// Tests that ran. `(fixtures)` and `(namespace)` rows report problems outside
+/// tests.
+pub fn count(cases: &[Case]) -> usize {
+    cases.iter().filter(|(id, _, _)| !id.contains("/(")).count()
 }
 
 fn execute(req: &Request, paths: &[PathBuf], names: &BTreeSet<String>) -> Result<Suite, String> {
@@ -410,4 +415,18 @@ fn watch_tracks_dependencies_and_removed_tests() {
     names.remove("a");
     assert_eq!(refresh(&names), (true, vec![]));
     assert!(!state.runs.contains_key("a"));
+}
+
+pub(crate) fn probe(
+    paths: &[PathBuf],
+    ns: &str,
+    fuel: Option<u64>,
+    compile_fuel: Option<u64>,
+) -> Result<Suite, String> {
+    let request = Request {
+        fuel,
+        compile_fuel,
+        ..Request::default()
+    };
+    execute(&request, paths, &BTreeSet::from([ns.to_string()]))
 }

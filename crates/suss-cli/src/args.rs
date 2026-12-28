@@ -33,6 +33,7 @@ pub struct HttpRequest {
 #[derive(Debug)]
 pub enum Command {
     Migrate { dry_run: bool },
+    Compatibility(crate::compatibility::Request),
     Doctor,
     Test(crate::test_runner::Request),
     MainMode(Vec<String>),
@@ -286,6 +287,7 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
                         }
                         Command::Migrate { dry_run }
                     }
+                    "compatibility" => Command::Compatibility(crate::compatibility::parse(&mut parser)?),
                     "compose" => Command::Deps(DependencyAction::Compose(compose::parse(&mut parser)?)),
                     "test" => Command::Test(crate::test_runner::parse(&mut parser)?),
                     "wit" => Command::Deps(DependencyAction::Wit(wit::parse(&mut parser)?)),
@@ -881,6 +883,7 @@ COMMANDS:
     compile         Compile Suss source to WASM components
     run             Run a compiled WASM component
     check           Validate project components without writing them (project compile options)
+    compatibility -n NS [--test]   Report portable analysis and optional test evidence as JSON
     doctor          Check the pinned WASI worlds against the native host
     cache [info|clean]  Show the build directory and its size, or remove its cached state
     analyze         Print a file's forms or analysis as EDN (unstable shape)

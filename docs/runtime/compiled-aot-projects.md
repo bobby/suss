@@ -381,6 +381,48 @@ includes its unrelated data and reports conflicting keys. Migration never
 replaces an existing manifest. With both files present, discovery selects
 `deps.edn`. Use `suss compile --config deps.sus` to compare the old build.
 
+### Checking a portable namespace
+
+```sh
+suss -Srepro --offline deps check
+suss -Srepro --offline compatibility -n example.core
+suss -Srepro --offline -A:test compatibility -n example.core-test --test --fuel 1000000000
+```
+
+The compatibility command prints JSON. Save the report alongside the
+selected revision and the upstream license. Use a separate report for a
+patched library. The reader selects the first matching `:suss` or
+`:default` branch before source discovery. No JVM or JavaScript branch
+is enabled by a file extension.
+
+Source observations include dependency files. The definition list covers
+the requested namespace's analyzed Runtime declarations, including unused
+definitions. Emitted counts stay null without linker evidence. Analysis
+can execute compiled macros. Only `--test` runs the suite, including
+Runtime initializers. A completed suite reports compilation and execution
+separately from assertion outcomes. A session failure before results leaves
+both stages unknown. An empty selection, a failed stage or failing tests
+produce a nonzero exit.
+
+When analysis fails, `problem` identifies the failing source. It gives the
+library, revision, path, line, column, form and a suggested alternative. Its
+`kind` is one of these.
+
+| Kind | Cause |
+| --- | --- |
+| `java-interop`, `java-import` | An active form uses a Java class |
+| `javascript-api`, `npm-module` | An active form uses a JavaScript global or module |
+| `jvm-only-macro`, `jvm-only-namespace` | The namespace exists only as a `.clj` file, given in `jvmSource` |
+| `missing-namespace` | No source root contains the namespace |
+| `unresolved-name` | A name has no definition for `:suss` or `:default` |
+| `unsupported-form` | Any other analysis error |
+
+The kind is inferred from the name and only selects the suggestion. An
+undefined portable type with a capitalized name is also reported as
+`java-interop`. A method call such as `(.getTime x)`
+has no static receiver, so analysis accepts it and running the tests finds
+the missing method.
+
 ### Named project builds
 
 Use `suss check --build app` to compile and validate without publishing,
