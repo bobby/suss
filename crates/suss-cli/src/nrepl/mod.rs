@@ -532,6 +532,7 @@ mod tests {
                 "endless",
                 Some(u64::MAX / 4),
                 None,
+                None,
                 Some(&|handles| {
                     let ready = worker.active.lock().unwrap().attach(handles);
                     assert_eq!(ready, late);

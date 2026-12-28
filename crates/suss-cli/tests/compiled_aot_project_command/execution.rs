@@ -593,6 +593,11 @@ fn editor_index_selects_suss_and_missing_tools_leave_settings_alone() {
         assert!(String::from_utf8_lossy(&result.stderr).contains(&format!("Install {tool}")));
     }
     fs::write(root.join("src/x,y.cljc"), "(ns x)").unwrap();
+    // It would report a file outside the source paths as clean.
+    fs::write(root.join("outside.cljc"), "(ns outside)").unwrap();
+    let result = cli(&["lint", "--tool", "clojure-lsp", "outside.cljc"]);
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("outside the selected source paths"));
     let result = cli(&["lint", "--tool", "clojure-lsp", "src/x,y.cljc"]);
     assert!(!result.status.success());
     assert!(String::from_utf8_lossy(&result.stderr).contains("contains a comma"));
