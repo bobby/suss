@@ -57,12 +57,12 @@ pub fn component(
     import: ImportMapping<'_>,
     export: ExportMapping<'_>,
 ) -> Result<Vec<u8>, Diagnostic> {
-    component_impl(&mut fragments.to_vec(), false, false, resolve, None, &[import], &[export])
+    component_impl(&mut fragments.to_vec(), None, false, resolve, None, &[import], &[export])
 }
 
 pub(crate) fn component_in_world(
     fragments: &mut [PreparedFragment],
-    prune: bool,
+    prune: Option<&crate::portable::aot::LinkOptions>,
     merge_sources: bool,
     resolve: &Resolve,
     world: wit_parser::WorldId,
@@ -73,7 +73,7 @@ pub(crate) fn component_in_world(
 }
 fn component_impl(
     fragments: &mut [PreparedFragment],
-    prune: bool,
+    prune: Option<&crate::portable::aot::LinkOptions>,
     merge_sources: bool,
     resolve: &Resolve,
     world: Option<wit_parser::WorldId>,
