@@ -565,6 +565,9 @@ fn compile_project(
             for world in config.worlds.values_mut() {
                 world.browser = true;
             }
+            if let Some(graph) = &composition {
+                graph.check_browser()?;
+            }
         }
         Ok::<_, String>((config, resolution, composition))
     };
@@ -588,7 +591,7 @@ fn compile_project(
             let worlds = suss_cli::portable_project::compile_project_with_link_options(
                 &config, world, compile_fuel, optimize, prune_core, link,
             )?;
-            let worlds = project::compose_outputs(composition.as_ref(), worlds)?;
+            let worlds = project::compose_outputs(composition.as_ref(), &config, worlds)?;
             if worlds.is_empty() {
                 return Err("No project worlds to check".into());
             }
@@ -664,7 +667,7 @@ fn compile_project(
             composition = wiring;
             suss_cli::portable_project::compile_project_with_link_options(&config, world, compile_fuel, optimize, prune_core, link)
         })
-        .and_then(|(outputs, _)| project::compose_outputs(composition.as_ref(), outputs))
+        .and_then(|(outputs, _)| project::compose_outputs(composition.as_ref(), &config, outputs))
     })();
     #[cfg(target_family = "wasm")]
     let result: Result<std::collections::BTreeMap<String, Vec<u8>>, String> = Err(

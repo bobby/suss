@@ -45,6 +45,15 @@ fn names(options: &Manifest, key: &str) -> Result<BTreeSet<String>, String> {
         .collect()
 }
 
+fn selected<'a>(builds: &'a Manifest, build: &str) -> Result<(String, &'a Manifest), String> {
+    let key = Value::keyword(build.trim_start_matches(':'));
+    let name = edn::print(&key).map_err(|e| e.to_string())?;
+    let entry = builds
+        .get(&key)
+        .ok_or_else(|| format!("unknown build {name}"))?;
+    Ok((name.clone(), map(entry, &name)?))
+}
+
 struct Linker<'a> {
     graph: CompositionGraph<'static>,
     validator: wasmparser::Validator,
@@ -195,35 +204,69 @@ impl Basis {
         self.compose_checked(build, application, None)
     }
 
+    /// The bytes to package for a build. A browser package keeps the application
+    /// component, whose imports `initialize` supplies, so it has nothing to link.
+    pub fn link_output(
+        &self,
+        build: &str,
+        application: Vec<u8>,
+        browser: bool,
+    ) -> Result<Vec<u8>, String> {
+        if browser {
+            let builds = self.named_builds()?;
+            let (name, opts) = selected(&builds, build)?;
+            let host = names(opts, "host-imports")?;
+            let requirements = self.requirements(&name, opts, &application)?;
+            if let Some(import) = requirements.imports.difference(&host).next() {
+                return Err(format!(
+                    "{name}: browser import {import} is missing from :host-imports"
+                ));
+            }
+            return Ok(application);
+        }
+        self.compose(build, application).map(|(_, bytes)| bytes)
+    }
+
     pub fn compose_checked(
         &self,
         build: &str,
         application: Vec<u8>,
         expected: Option<&Requirements>,
     ) -> Result<(Plan, Vec<u8>), String> {
-        let key = Value::keyword(build.trim_start_matches(':'));
-        let name = edn::print(&key).map_err(|e| e.to_string())?;
         let builds = self.named_builds()?;
-        let opts = map(
-            builds
-                .get(&key)
-                .ok_or_else(|| format!("unknown build {name}"))?,
-            &name,
-        )?;
-        let path = self.build_wit_path(opts, &name)?;
+        let (name, opts) = selected(&builds, build)?;
+        let requirements = self.requirements(&name, opts, &application)?;
+        if let Some(reported) = expected {
+            if reported != &requirements {
+                return Err(format!(
+                    "{name}: compiler requirements {reported:?} differ from application {requirements:?}"
+                ));
+            }
+        }
+        self.link(&name, opts, application, requirements)
+    }
+
+    /// Check an application against its contract and mandatory imports.
+    fn requirements(
+        &self,
+        name: &str,
+        opts: &Manifest,
+        application: &[u8],
+    ) -> Result<Requirements, String> {
+        let path = self.build_wit_path(opts, name)?;
         let (package, contract) = load(path)?;
-        let world = contract.select(opts, &name)?;
-        if !wasmparser::Parser::is_component(&application) {
+        let world = contract.select(opts, name)?;
+        if !wasmparser::Parser::is_component(application) {
             return Err(format!("{name}: expected an application component"));
         }
-        wit_component::targets(&contract.graph, world, &application).map_err(|e| {
+        wit_component::targets(&contract.graph, world, application).map_err(|e| {
             format!(
                 "{name}: application does not match {}: {e:#}",
                 package.path.display()
             )
         })?;
         let wit_component::DecodedWasm::Component(graph, id) =
-            wit_component::decode(&application).map_err(|e| e.to_string())?
+            wit_component::decode(application).map_err(|e| e.to_string())?
         else {
             return Err("expected component implementation".into());
         };
@@ -242,18 +285,10 @@ impl Basis {
                 return Err(format!("{name}: omitted mandatory import {mandatory}"));
             }
         }
-        let requirements = Requirements {
+        Ok(Requirements {
             imports,
-            exports: public.clone(),
-        };
-        if let Some(reported) = expected {
-            if reported != &requirements {
-                return Err(format!(
-                    "{name}: compiler requirements {reported:?} differ from application {requirements:?}"
-                ));
-            }
-        }
-        self.link(&name, opts, application, requirements)
+            exports: public,
+        })
     }
 
     fn link(

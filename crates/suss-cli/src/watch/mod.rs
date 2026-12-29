@@ -166,7 +166,7 @@ impl State {
         let entry = &self.compiled.as_ref().unwrap().1;
         self.live = !world.browser && basis.needs_composition(name)?;
         let bytes = if basis.needs_composition(name)? {
-            let (_, bytes) = basis.compose(name, entry.clone())?;
+            let bytes = basis.link_output(name, entry.clone(), world.browser)?;
             eprintln!("Linked {name}");
             bytes
         } else {

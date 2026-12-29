@@ -470,7 +470,8 @@ on the build to assert an import must survive compilation.
 Every remaining import needs explicit `:host-imports ["name"]` on the
 consuming build or provider. This only leaves the import for a host to
 supply. It grants no access to files, environment variables or the network.
-The usual runtime grants still apply. Composition uses the Rust
+The usual runtime grants still apply. For a browser build, JavaScript passes
+these imports to [`initialize`](browser.md#compile-a-library). Composition uses the Rust
 `wasm-compose` library with the same parser version as the compiler.
 The [Component Model composition guide](https://component-model.bytecodealliance.org/composing-and-distributing/composing.html)
 describes the corresponding WAC workflow.

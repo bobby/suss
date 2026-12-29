@@ -191,7 +191,7 @@ pub(super) fn add_sources(
         serde_json::from_slice(&files["suss-package.json"]).map_err(|e| e.to_string())?;
     if manifest["imports"] != json!([]) {
         return Err(format!(
-            "dev requires a self-contained browser world. Supply providers for {:?} or use a custom host.",
+            "dev serves only browser builds without imports, and this one needs {}. Use suss watch with a page that passes them to initialize.",
             manifest["imports"]
         ));
     }

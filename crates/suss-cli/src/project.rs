@@ -305,7 +305,7 @@ fn resolution_key(basis: &Basis) -> Result<String, String> {
 
 pub struct Composition {
     basis: Basis,
-    /// Builds whose output must be linked to providers.
+    /// Builds whose output must be checked against its import policy and linked.
     builds: Vec<String>,
 }
 
@@ -327,25 +327,34 @@ impl Composition {
     /// Link the single build selected for a run.
     pub fn link(&self, application: Vec<u8>) -> Result<Vec<u8>, String> {
         let name = self.builds.first().ok_or("missing runtime build")?;
-        self.link_build(name, application)
+        self.link_build(name, application, false)
     }
 
-    fn link_build(&self, name: &str, application: Vec<u8>) -> Result<Vec<u8>, String> {
+    /// Reject providers when `--target browser` overrides the builds' targets.
+    pub fn check_browser(&self) -> Result<(), String> {
+        self.builds
+            .iter()
+            .try_for_each(|name| self.basis.check_browser_build(name))
+    }
+
+    fn link_build(&self, name: &str, application: Vec<u8>, browser: bool) -> Result<Vec<u8>, String> {
         self.basis
-            .compose(name, application)
-            .map(|(_, bytes)| bytes)
+            .link_output(name, application, browser)
             .map_err(|e| format!("build {name}: {e}"))
     }
 }
 
 pub fn compose_outputs(
     composition: Option<&Composition>,
+    config: &SussConfig,
     mut outputs: std::collections::BTreeMap<String, Vec<u8>>,
 ) -> Result<std::collections::BTreeMap<String, Vec<u8>>, String> {
     if let Some(c) = composition {
         for name in &c.builds {
-            if let Some(bytes) = outputs.get_mut(&format!(":{name}")) {
-                *bytes = c.link_build(name, std::mem::take(bytes))?;
+            let output = format!(":{name}");
+            if let Some(bytes) = outputs.get_mut(&output) {
+                let browser = config.worlds[&output].browser;
+                *bytes = c.link_build(name, std::mem::take(bytes), browser)?;
             }
         }
     }
