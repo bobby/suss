@@ -61,7 +61,7 @@ pub(super) fn universal(b: &mut Builder) -> Universal {
         LocalGet(0), Call(b.names["not-callable"]), Unreachable, End,
         LocalGet(1), RefTestNonNull(args), I32Eqz, If(BlockType::Empty),
     ]);
-    throw_error(&mut invoke, "Invalid argument array");
+    throw_described(&mut invoke, 3, "Invalid argument array");
     invoke.push(End);
     // Any other closure takes its spread entry, with no unrealized rest.
     invoke.extend([
