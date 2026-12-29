@@ -435,6 +435,7 @@ pub fn evaluate_script_with_display(
     super::registry_lock(&runtime.compiler).input = Some(origin.clone());
     let mut forms = read_script_forms(source)?;
     reload_required(runtime, macros, &mut forms)?;
+    let recorded = crate::portable::ExpansionHost::helper_revision(macros);
     let ((prepared, completed, catalog), preparation) = runtime.prepare_source_input(macros, |snapshot, expander| {
         let (prepared, completed) = prepare_script_module(snapshot.clone(), expander, forms, source.len(), &origin)?;
         let mut namespaces = std::collections::BTreeSet::new();
@@ -449,6 +450,7 @@ pub fn evaluate_script_with_display(
     runtime.reserve_source_identities(&completed.environment);
     let mut catalog = Some(catalog);
     let mut preparation = Some(preparation);
+    let definitions = runtime.new_definitions(macros, recorded);
     // All runtime compilation succeeds before any input/dependency initializer.
     let mut linked = false;
     let outcome = (|| {
@@ -506,6 +508,7 @@ pub fn evaluate_script_with_display(
         Some(preparation) => runtime.finish_source_input(preparation, macros, outcome.is_ok()),
         None => Ok(()),
     };
+    runtime.settle_definitions(macros, definitions, outcome.is_err())?;
     match outcome { Err(error) => Err(error), Ok(value) => { cleanup?; Ok(value) } }
 }
 

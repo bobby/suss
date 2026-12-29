@@ -337,7 +337,8 @@ fn macro_helpers_follow_the_repl_and_are_evaluated_only_when_used() {
     assert_eq!(enter(&mut session, &mut macros, "[lib/at-load (lib/stepped 5)]"), "[0 4]");
     for (source, message) in [
         ("(do (def config (atom nil)) (defn port [] (:port (or @config (throw (ex-info \"no config\" {}))))) (def fixed (port)))", "no config"),
-        ("(defmacro use-fixed [] fixed)", "app/fixed can't be used by a macro: "),
+        // It has no value, and is no name in Clojure either.
+        ("(defmacro use-fixed [] fixed)", "Unresolved Macro name fixed"),
         ("(defmacro too-early [] (defined-later))", "Unresolved Macro name defined-later"),
     ] {
         let error = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source).unwrap_err();
@@ -378,6 +379,24 @@ fn unusable_definitions_leave_other_macros_alone() {
         // What an input redefined before it failed stays, for macros too.
         ("(do (def width 4) (throw (ex-info \"later\" {})))", Err("later")),
         ("[width (width-of)]", Ok("[4 4]")),
+        // What it did not reach keeps its value, or has none.
+        ("(do (throw (ex-info \"early\" {})) (def width 5))", Err("early")),
+        ("(width-of)", Ok("4")),
+        ("(defonce once (throw (ex-info \"first\" {})))", Err("first")),
+        ("(defonce once 5)", Ok("#'user/once")),
+        ("(defmulti kind (throw (ex-info \"first\" {})))", Err("first")),
+        ("(defmulti kind identity)", Ok("#'user/kind")),
+        ("(defmethod kind 1 [_] :one)", Ok("#object[suss.core.MultiFn 0x1 \"suss.core.MultiFn@1\"]")),
+        ("(defmacro once-and-kind [] [once (kind 1)])", Ok("#'user/once-and-kind")),
+        ("(once-and-kind)", Ok("[5 :one]")),
+        // A parameter is not the definition of the same name, and the text of
+        // an error doesn't look like Ctrl-C.
+        ("(def width (or @box (throw (ex-info \"Interrupted\" {}))))", Ok("#'user/width")),
+        ("(defmacro local-width [width] (inc width))", Ok("#'user/local-width")),
+        ("(local-width 1)", Ok("2")),
+        ("(width-of)", Err("user/width can't be used by a macro: ")),
+        ("(def width 4)", Ok("#'user/width")),
+        ("(width-of)", Ok("4")),
         // A method that macros can't use doesn't hide the others.
         ("(def limit (or @box (throw (ex-info \"empty\" {}))))", Ok("#'user/limit")),
         ("(defmulti rate identity)", Ok("#'user/rate")),
@@ -441,6 +460,12 @@ fn macros_keep_the_state_of_a_library_they_used_in_parts() {
         (defmacro number [] (next!))").unwrap();
     std::fs::write(root.path().join("user_of.cljc"), "(ns user-of (:require [counter]))
         (defmacro totals [] [(counter/next!) (counter/total)])").unwrap();
+    std::fs::write(root.path().join("registry.cljc"), "(ns registry)
+        (def known (atom {}))
+        (swap! known assoc :a 1)
+        (defn find-known [k] (get @known k :none))").unwrap();
+    std::fs::write(root.path().join("registry_user.cljc"), "(ns registry-user (:require [registry]))
+        (defmacro found [k] (registry/find-known k))").unwrap();
     std::fs::write(root.path().join("plain.cljc"), "(ns plain) (defn answer [] 1)").unwrap();
     let mut session = Session::new_repl_with_options(SessionOptions {
         source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
@@ -461,10 +486,22 @@ fn macros_keep_the_state_of_a_library_they_used_in_parts() {
         ("(defn answer [] 2)", "#'plain/answer"),
         ("(ns user)", "nil"),
         ("(answered)", "2"),
+        // Reloading runs the whole file for macros too.
+        ("(require 'registry-user)", "nil"),
+        ("(registry-user/found :a)", "1"),
+        ("(require 'registry :reload)", "nil"),
+        ("(registry-user/found :a)", "1"),
     ] {
         let shown = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source);
         assert_eq!(shown.map_err(|error| error.to_string()).as_deref(), Ok(expected), "{source}");
     }
+    // Macros keep what the program has when a reload fails.
+    std::fs::write(root.path().join("registry.cljc"), "(ns registry)
+        (def known (atom {:a (/ 1 0)}))
+        (defn find-known [k] :never)").unwrap();
+    assert!(suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, "(require 'registry :reload)").is_err());
+    let shown = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, "[(registry-user/found :b) (registry/find-known :b)]");
+    assert_eq!(shown.unwrap(), "[:none :none]");
 }
 
 /// Collisions between referred names, core names and the namespace's own

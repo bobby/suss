@@ -308,6 +308,11 @@ pub(crate) struct CompilationSnapshot {
 }
 /// Declaration journals belong to one preparation through its linking result.
 /// The operation excludes other threads without retaining a Macro Store lease.
+/// What an input defines, with the values from before it ran.
+pub(crate) struct NewDefinitions {
+    recorded: u64,
+    names: Vec<(Option<SessionValue>, (String, String), bool)>,
+}
 pub(crate) struct SourcePreparation {
     authority: Option<crate::portable_macros::MacroAuthority>,
     _operation: Option<crate::portable_macros::MacroOperation>,

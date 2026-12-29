@@ -175,12 +175,12 @@ pub trait ExpansionHost {
     /// The last definition that macros know of.
     #[doc(hidden)]
     fn helper_revision(&self) -> u64 { 0 }
-    /// What inputs after `revision` redefined.
+    /// What inputs after `revision` give a value, and whether it is a multimethod.
     #[doc(hidden)]
-    fn redefined(&self, _revision: u64) -> Vec<(String, String)> { vec![] }
-    /// An input failed before it redefined these.
+    fn redefined(&self, _revision: u64) -> Vec<((String, String), bool)> { vec![] }
+    /// An input finished. If it failed, `kept` names what it did not reach.
     #[doc(hidden)]
-    fn withdraw_helpers(&mut self, _revision: u64, _keys: &[(String, String)]) {}
+    fn settle_helpers(&mut self, _revision: u64, _kept: Option<&[(String, String)]>) {}
     /// Why a method that the macro `target` could need is missing.
     #[doc(hidden)]
     fn missing_extension(&mut self, _target: &(String, String), _runtime: &resolve::Environment) -> Option<String> { None }

@@ -52,7 +52,7 @@ impl MacroHost<'_> {
             let SessionError::Compile(diagnostic) = &error else { return Err(error) };
             let Some(name) = crate::portable::resolve::unresolved_name(phase, &diagnostic.message) else { return Err(error) };
             if !supplied.insert(name.to_string()) || !self.supply(&name, &namespace, runtime)? { return Err(error); }
-            if catalog(&self.catalog).helpers.limit.is_none() { self.follow_changes(runtime)?; }
+            if catalog(&self.catalog).helpers.limit.is_none() { self.follow_changes(None, runtime)?; }
         }
     }
 
@@ -138,7 +138,7 @@ impl MacroHost<'_> {
         }
         let limit = catalog(&self.catalog).helpers.limits().first;
         self.extend_until(limit, runtime, |helpers, extension| (extension.concerns(key) || extension.hierarchy && definition.multimethod)
-            && (definition.multimethod || extension.hierarchy || extension.definition.revision > definition.revision)
+            && (extension.hierarchy || extension.definition.revision > definition.revision)
             && helpers.ready.contains_key(key)).map(|()| true)
     }
     /// Apply the extensions before `limit` that `concerns` picks.
@@ -159,40 +159,63 @@ impl MacroHost<'_> {
 
     /// Evaluate again what changed since a macro used it. A change that can't
     /// be used concerns only the macros that use it.
-    pub(in crate::portable::macros::host) fn follow_changes(&mut self, runtime: &Environment) -> Result<(), SessionError> {
+    pub(in crate::portable::macros::host) fn follow_changes(&mut self, target: Option<&Key>, runtime: &Environment) -> Result<(), SessionError> {
+        let mut reached = None;
         loop {
+            let reread = {
+                let state = catalog(&self.catalog);
+                if !state.helpers.changed || state.helpers.limit.is_some() { return Ok(()); }
+                state.helpers.rereads.first().map(|reread| (reread.namespace.clone(), reread.origin.clone(), reread.complete))
+            };
+            // The whole file runs again once Runtime has it. Until then only
+            // what `target` needs of it follows.
+            if let Some((namespace, origin, complete)) = reread {
+                if complete {
+                    self.run_module(&namespace, &origin, runtime)?;
+                    catalog(&self.catalog).helpers.rereads.remove(0);
+                    continue;
+                }
+                if reached.is_none() {
+                    let keys = std::cell::RefCell::new(BTreeSet::new());
+                    if let Some(target) = target {
+                        self.explain(target, runtime, |_, key| { keys.borrow_mut().insert(key.clone()); None::<()> })?;
+                    }
+                    reached = Some(keys.into_inner());
+                }
+            }
             let next = {
                 let mut state = catalog(&self.catalog);
                 if !state.helpers.changed || state.helpers.limit.is_some() { return Ok(()); }
-                let next = state.helpers.next_change();
-                state.helpers.changed = next.is_some();
+                let next = state.helpers.next_change(reached.as_ref());
+                state.helpers.changed = next.is_some() || reached.is_some();
                 next
             };
             let Some((key, definition, extension)) = next else { return Ok(()) };
             if let Err(error) = self.evaluate_change(&key, &definition, None, runtime) { self.set_aside(key, &definition, extension, error)?; }
         }
     }
-    /// Remember why a change can't be used, unless the work was cut short. It
-    /// is then tried again.
+    /// Remember why a change can't be used. When the work was cut short, only a
+    /// macro that needs the change tries again.
     fn set_aside(&mut self, key: Key, definition: &Definition, extension: bool, error: SessionError) -> Result<(), SessionError> {
-        if self.interrupts(&error) {
-            catalog(&self.catalog).helpers.changed = true;
-            return Err(error);
-        }
-        let reason = transformer::reason(&error);
+        let interrupted = self.interrupts(&error);
+        let reason = (!interrupted).then(|| transformer::reason(&error));
         let mut state = catalog(&self.catalog);
         if extension {
+            state.helpers.applied.insert(definition.revision);
             state.helpers.failed.insert(definition.revision, reason);
         } else {
             if let Some(ready) = state.helpers.ready.get_mut(&key) { ready.revision = definition.revision; }
             state.helpers.broken.insert(key, (definition.revision, reason));
         }
-        Ok(())
+        state.helpers.changed = true;
+        if interrupted { Err(error) } else { Ok(()) }
     }
     /// Whether the work ran out of fuel or was cancelled.
     fn interrupts(&self, error: &SessionError) -> bool {
-        let message = error.to_string();
-        message.contains("fuel consumed") || message.contains("Interrupted") || self.session.operation_fuel_remaining().is_ok_and(|fuel| fuel == 0)
+        if error.is_interrupt() || out_of_fuel(error) || self.session.operation_fuel_remaining().is_ok_and(|fuel| fuel == 0) { return true; }
+        // Analysis keeps only the text of either.
+        matches!(error, SessionError::Compile(diagnostic) if !diagnostic.message.contains(UNUSABLE)
+            && (diagnostic.message.ends_with("fuel consumed by WebAssembly") || diagnostic.message.ends_with("Interrupted")))
     }
 
     /// Bring a namespace to the state it has in Runtime when a macro has used
@@ -200,63 +223,128 @@ impl MacroHost<'_> {
     fn complete_modules(&mut self, modules: &[PreparedModule], runtime: &Environment) -> Result<bool, SessionError> {
         let partial: Vec<_> = {
             let state = catalog(&self.catalog);
-            modules.iter().filter(|module| {
+            modules.iter().filter_map(|module| {
                 let namespace = module.identity.namespace();
-                state.helpers.ready.range((namespace.to_owned(), String::new())..).next().is_some_and(|((owner, name), _)| owner == namespace
-                    && state.helpers.definitions.get(&(owner.clone(), name.clone())).and_then(|versions| versions.last())
-                        .is_some_and(|version| version.origin.text() == module.source))
-            }).map(|module| (module.identity.namespace().to_owned(), module.source.clone(), format!("{:?}:{}", module.dependencies, module.source))).collect()
+                let origin = state.helpers.origins.values().find(|origin| origin.path().is_some() && origin.text() == module.source)?;
+                let used = state.helpers.ready.range((namespace.to_owned(), String::new())..).take_while(|(key, _)| key.0 == namespace)
+                    .any(|(key, _)| state.helpers.definitions.get(key).is_some_and(|versions| versions.iter()
+                        .any(|version| Arc::ptr_eq(&version.origin, origin))));
+                used.then(|| (namespace.to_owned(), origin.clone(), format!("{:?}:{}", module.dependencies, module.source)))
+            }).collect()
         };
-        for (namespace, source, identity) in &partial {
-            self.complete_module(namespace, source, runtime)?;
+        for (namespace, origin, identity) in &partial {
+            self.run_module(namespace, origin, runtime)?;
             self.session.charge_host_work(identity.len() as u64 + 1)?;
             catalog(&self.catalog).loaded_sources.insert(namespace.clone(), crate::portable::bootstrap::sha256(identity.as_bytes()));
             self.session.initialized_source_namespace(namespace)?;
         }
         Ok(!partial.is_empty())
     }
-    fn complete_module(&mut self, namespace: &str, source: &str, runtime: &Environment) -> Result<(), SessionError> {
-        let Some(origin) = catalog(&self.catalog).helpers.origins.values().find(|origin| origin.path().is_some() && origin.text() == source).cloned()
-            else { return Ok(()) };
-        let forms = self.source_forms(&origin)?;
+    /// Run the top-level forms of a file that the Macro session has not run, in
+    /// order. Its macros are defined as Runtime reads them.
+    fn run_module(&mut self, namespace: &str, origin: &Arc<SourceOrigin>, runtime: &Environment) -> Result<(), SessionError> {
+        let forms = self.source_forms(origin)?;
+        // What each part of the file defined or extended, by where it starts.
+        let (mut recorded, unchanged) = {
+            let mut state = catalog(&self.catalog);
+            let helpers = &mut state.helpers;
+            let effects = helpers.effects.entry(namespace.to_owned()).or_insert_with(|| (origin.clone(), BTreeSet::new()));
+            if !Arc::ptr_eq(&effects.0, origin) { *effects = (origin.clone(), BTreeSet::new()); }
+            let within = |definition: &Definition| Arc::ptr_eq(&definition.origin, origin);
+            let mut recorded = Vec::new();
+            let mut unchanged = true;
+            for (key, versions) in &helpers.definitions {
+                let before = recorded.len();
+                recorded.extend(versions.iter().filter(|version| within(version)).map(|version| (version.clone(), Some(key.clone()))));
+                unchanged &= recorded.len() == before || within(&versions[versions.len() - 1]);
+            }
+            recorded.extend(helpers.extensions.iter().filter(|extension| within(&extension.definition))
+                .map(|extension| (extension.definition.clone(), None)));
+            (recorded, unchanged)
+        };
+        self.session.charge_host_work((forms.len() + recorded.len()) as u64 + 1)?;
+        recorded.sort_by_key(|(definition, _): &(Definition, Option<Key>)| (definition.span.start, definition.revision));
+        let mut recorded = recorded.into_iter().peekable();
+        let mut pending = Vec::new();
         let mut before = 0;
         for form in forms.iter() {
-            self.session.charge_host_work(1)?;
-            if matches!(head(form), "" | "ns" | "defmacro" | "comment") { continue; }
-            let inside = |definition: &Definition| Arc::ptr_eq(&definition.origin, &origin)
-                && form.span.start <= definition.span.start && definition.span.end <= form.span.end;
-            let (found, last) = {
+            let mut found: Option<(Definition, Option<Key>)> = None;
+            let revision = before;
+            while let Some((definition, key)) = recorded.next_if(|(definition, _)| definition.span.start < form.span.end) {
+                before = before.max(definition.revision);
+                if key.is_some() || found.is_none() { found = Some((definition, key)); }
+            }
+            let done = {
                 let state = catalog(&self.catalog);
-                let helpers = &state.helpers;
-                let defined = helpers.definitions.iter().filter_map(|(key, versions)| Some((key, versions.iter().rev().find(|version| inside(version))?)));
-                let mut last = before;
-                let mut found = None;
-                for (key, version) in defined {
-                    last = last.max(version.revision);
-                    found = Some((key.clone(), version.clone(), helpers.ready.contains_key(key)));
-                }
-                for extension in helpers.extensions.iter().filter(|extension| inside(&extension.definition)) {
-                    last = last.max(extension.definition.revision);
-                    if found.is_none() {
-                        let done = helpers.applied.contains(&extension.definition.revision);
-                        found = Some(((namespace.to_owned(), String::new()), extension.definition.clone(), done));
-                    }
-                }
-                (found, last)
-            };
-            let result = match found {
-                Some((_, _, true)) => Ok(()),
-                Some((key, definition, false)) => self.evaluate_change(&key, &definition, None, runtime),
-                None => {
-                    let effect = Definition { revision: before, origin: origin.clone(), span: form.span.clone(), multimethod: false, declared: false };
-                    self.evaluate_change(&(namespace.to_owned(), String::new()), &effect, Some(Unit { first: before + 1, last: before }), runtime)
+                match &found {
+                    Some((definition, Some(key))) => state.helpers.ready.get(key).is_some_and(|ready| ready.revision >= definition.revision),
+                    Some((definition, None)) => state.helpers.applied.contains(&definition.revision),
+                    None => matches!(head(form), "" | "ns" | "defmacro" | "comment")
+                        || state.helpers.effects[namespace].1.contains(&form.span.start),
                 }
             };
-            before = last;
-            // A name that has no value now is supplied, or explained, when a macro uses it.
-            if let Err(error) = result && self.interrupts(&error) { return Err(error); }
+            if done { continue; }
+            pending.push((form, found, Unit { first: revision + 1, last: before }));
         }
+        let ran = |host: &mut Self, form: &Form| {
+            catalog(&host.catalog).helpers.effects.get_mut(namespace).expect("effects of the module").1.insert(form.span.start);
+        };
+        while !pending.is_empty() {
+            // Many at once if macros can use all of them. One very long
+            // initializer would take much longer to compile.
+            let batch: Vec<_> = pending.drain(..pending.len().min(32)).collect();
+            if unchanged && batch.len() > 1 {
+                let unit = Unit { first: batch[0].2.first, last: batch[batch.len() - 1].2.last };
+                match self.run_forms(namespace, origin, batch.iter().map(|(form, ..)| *form), unit, runtime) {
+                    Ok(()) => {
+                        for (form, ..) in &batch { ran(self, form); }
+                        catalog(&self.catalog).helpers.have(unit, "");
+                        continue;
+                    }
+                    Err(error) if self.interrupts(&error) => return Err(error),
+                    Err(_) => {}
+                }
+            }
+            for (form, found, unit) in batch {
+                let result = match found {
+                    Some((definition, Some(key))) => self.evaluate_change(&key, &definition, None, runtime),
+                    Some((definition, None)) => {
+                        let key = (namespace.to_owned(), String::new());
+                        match self.evaluate_change(&key, &definition, None, runtime) {
+                            Err(error) => self.set_aside(key, &definition, true, error),
+                            result => result,
+                        }
+                    }
+                    None => {
+                        let effect = Definition { revision: unit.last, origin: origin.clone(), span: form.span.clone(), multimethod: false, declared: false };
+                        let result = self.evaluate_change(&(namespace.to_owned(), String::new()), &effect, Some(unit), runtime);
+                        if !result.as_ref().is_err_and(|error| self.interrupts(error)) { ran(self, form); }
+                        result
+                    }
+                };
+                // A name that has no value now is supplied, or explained, when a macro uses it.
+                if let Err(error) = result && self.interrupts(&error) { return Err(error); }
+            }
+        }
+        let text = crate::portable::bootstrap::sha256(origin.text().as_bytes());
+        catalog(&self.catalog).helpers.loaded.insert(namespace.to_owned(), text);
         Ok(())
+    }
+    /// Evaluate forms of a file together.
+    fn run_forms<'a>(
+        &mut self, namespace: &str, origin: &Arc<SourceOrigin>, forms: impl Iterator<Item = &'a Form>, unit: Unit, runtime: &Environment,
+    ) -> Result<(), SessionError> {
+        let forms = forms.map(|form| self.copy(form)).collect::<Result<Vec<_>, _>>()?;
+        let hierarchy = forms.iter().any(|form| uses_hierarchy(&used_names(form)));
+        let caller = self.session.current_namespace().to_owned();
+        let limit = catalog(&self.catalog).helpers.limit.replace(Scope { unit, deferred: false });
+        let result = self.enter_namespace(namespace).and_then(|()| self.evaluate_helper(forms, Some(origin), runtime, true));
+        let mut state = catalog(&self.catalog);
+        state.helpers.limit = limit;
+        state.helpers.hierarchy |= hierarchy;
+        drop(state);
+        self.enter_namespace(&caller)?;
+        result
     }
     /// Prepare source whose imports may be namespaces that macros used parts of.
     pub(in crate::portable::macros::host) fn prepare_imports(
@@ -275,19 +363,46 @@ impl MacroHost<'_> {
         Ok(())
     }
 
+    /// Try again what `target` needs and was cut short before.
+    pub(in crate::portable::macros::host) fn retry_helpers(&mut self, target: &Key, runtime: &Environment) -> Result<(), SessionError> {
+        loop {
+            {
+                let state = catalog(&self.catalog);
+                if !state.helpers.broken.values().any(|(_, reason)| reason.is_none()) && !state.helpers.failed.values().any(Option::is_none) { return Ok(()); }
+            }
+            let again = self.explain(target, runtime, |helpers, key| match helpers.broken.get(key) {
+                Some((_, None)) => Some(Err(key.clone())),
+                _ => helpers.extensions.iter().filter(|extension| extension.concerns(key)).map(|extension| extension.definition.revision)
+                    .find(|revision| matches!(helpers.failed.get(revision), Some(None))).map(Ok),
+            })?;
+            let Some(again) = again else { return Ok(()) };
+            {
+                let mut state = catalog(&self.catalog);
+                let helpers = &mut state.helpers;
+                match again {
+                    Ok(revision) => { helpers.failed.remove(&revision); helpers.applied.remove(&revision); }
+                    Err(key) => if let Some((revision, _)) = helpers.broken.remove(&key) && let Some(ready) = helpers.ready.get_mut(&key) {
+                        ready.revision = ready.revision.min(revision - 1);
+                    },
+                }
+                helpers.changed = true;
+            }
+            self.follow_changes(Some(target), runtime)?;
+        }
+    }
     /// Why the macro `target` can't run, if something that it uses changed to
     /// what no macro can use.
     pub(in crate::portable::macros::host) fn unusable_helper(&mut self, target: &Key, runtime: &Environment) -> Result<Option<String>, SessionError> {
         if catalog(&self.catalog).helpers.broken.is_empty() { return Ok(None); }
-        self.explain(target, runtime, |helpers, key| helpers.broken.get(key).map(|(_, reason)| reason.clone()))
+        self.explain(target, runtime, |helpers, key| helpers.broken.get(key).and_then(|(_, reason)| reason.clone()))
     }
     /// Why a method or an extension of something that `target` uses is missing.
     pub(in crate::portable::macros::host) fn missing_extension(&mut self, target: &Key, runtime: &Environment) -> Result<Option<String>, SessionError> {
         if catalog(&self.catalog).helpers.failed.is_empty() { return Ok(None); }
         self.explain(target, runtime, |helpers, key| helpers.extensions.iter().filter(|extension| extension.concerns(key))
-            .find_map(|extension| helpers.failed.get(&extension.definition.revision).cloned()))
+            .find_map(|extension| helpers.failed.get(&extension.definition.revision).cloned().flatten()))
     }
-    fn explain(&mut self, target: &Key, runtime: &Environment, reason: impl Fn(&Helpers, &Key) -> Option<String>) -> Result<Option<String>, SessionError> {
+    fn explain<T>(&mut self, target: &Key, runtime: &Environment, reason: impl Fn(&Helpers, &Key) -> Option<T>) -> Result<Option<T>, SessionError> {
         let mut seen = BTreeSet::from([target.clone()]);
         let mut pending = vec![target.clone()];
         while let Some(key) = pending.pop() {
@@ -357,7 +472,8 @@ impl MacroHost<'_> {
                 self.supply(protocol, &key.0, runtime)?;
             }
         }
-        self.supply_earlier(&form, &key.0, unit, runtime)?;
+        // A function's body runs later, with the values of that time.
+        if !matches!(head(&form), "defn" | "defn-" | "defmethod") { self.supply_earlier(&form, &key.0, unit, runtime)?; }
         // As at the top level, each form of a `do` is evaluated by itself. What
         // Runtime defined before one of them failed is defined here too.
         let forms = match &mut form.kind {
@@ -380,17 +496,8 @@ impl MacroHost<'_> {
         let source = crate::portable::bootstrap::sha256(text.as_bytes());
         let mut state = catalog(&self.catalog);
         let helpers = &mut state.helpers;
-        // One form can define several names, as defrecord does.
-        for (name, versions) in &mut helpers.definitions {
-            let Some(version) = versions.iter().rev().find(|version| (unit.first..=unit.last).contains(&version.revision)) else { continue };
-            helpers.ready.insert(name.clone(), Ready { revision: version.revision, multimethod: version.multimethod, source: source.clone() });
-            helpers.broken.remove(name);
-        }
+        helpers.have(unit, &source);
         helpers.failed.remove(&definition.revision);
-        for extension in &helpers.extensions {
-            let revision = extension.definition.revision;
-            if (unit.first..=unit.last).contains(&revision) { helpers.applied.insert(revision); }
-        }
         Ok(())
     }
 
@@ -478,9 +585,16 @@ impl MacroHost<'_> {
             SessionError::Compile(diagnostic) => diagnostic.message.clone(),
             _ => crate::portable_repl::error_display(&mut self.session, &error),
         };
+        let defined = catalog(&self.catalog).helpers.definitions.get(key).is_some_and(|versions| versions.iter()
+            .any(|version| version.revision == definition.revision));
+        let what = match (defined, key.1.as_str()) {
+            (true, name) => format!("{}/{name}", key.0),
+            (false, "") => format!("A form of {}", key.0),
+            (false, name) => format!("An extension of {}/{name}", key.0),
+        };
         SessionError::Compile(Diagnostic {
             span: definition.span.clone(),
-            message: format!("{}/{}{UNUSABLE}: {reason}", key.0, key.1),
+            message: format!("{what}{UNUSABLE}: {reason}"),
         })
     }
 
@@ -524,8 +638,4 @@ fn enclosing<'a>(forms: &'a [Form], span: &std::ops::Range<usize>) -> Option<&'a
 /// Whether a form only defines functions, which use most names later.
 fn is_deferred(form: &Form) -> bool {
     matches!(head(form), "defn" | "defn-" | "defmethod" | "extend-type" | "extend-protocol" | "deftype" | "defrecord")
-}
-/// Whether `origin` is the file that `namespace` is loaded from.
-fn is_module_file(origin: &SourceOrigin, namespace: &str) -> bool {
-    origin.path().is_some_and(|path| path.with_extension("").ends_with(namespace.replace('-', "_").replace('.', "/")))
 }

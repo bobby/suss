@@ -159,7 +159,7 @@ impl MacroHost<'_> {
             .unwrap_or_else(|| crate::portable::SourceOrigin::new("", None))
             .for_macro_definition(self.session.native_owner(), staged);
         if let Some(runtime) = runtime {
-            self.follow_changes(runtime)?;
+            self.follow_changes(None, runtime)?;
         }
         // A definition prepared for this one, or a module it loads, has its own.
         let outer = catalog(&self.catalog).expanded_parameters.take();

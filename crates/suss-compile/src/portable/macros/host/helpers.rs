@@ -54,7 +54,14 @@ struct Scope {
     /// It only defines functions, which use most names later.
     deferred: bool,
 }
-/// Undoes what one rejected input recorded.
+/// A file that is read again after the Macro session loaded it whole.
+struct Reread {
+    namespace: String,
+    origin: Arc<SourceOrigin>,
+    /// Whether Runtime has run it.
+    complete: bool,
+}
+/// What an input recorded, to take back what it did not do.
 #[derive(Default)]
 pub(super) struct Journal {
     definitions: Vec<(Key, Vec<Definition>)>,
@@ -75,10 +82,11 @@ pub(super) struct Helpers {
     applied: BTreeSet<u64>,
     /// Whether something that is ready has changed since.
     changed: bool,
-    /// The version of a ready name that can't be used, and why.
-    broken: BTreeMap<Key, (u64, String)>,
-    /// The extensions that can't be used, and why.
-    failed: BTreeMap<u64, String>,
+    /// The version of a ready name that can't be used, and why. Without a
+    /// reason the work was cut short. A macro that needs it tries again.
+    broken: BTreeMap<Key, (u64, Option<String>)>,
+    /// The extensions that can't be used, likewise.
+    failed: BTreeMap<u64, Option<String>>,
     /// Whether macros use the global hierarchy.
     hierarchy: bool,
     /// The form being evaluated.
@@ -89,6 +97,12 @@ pub(super) struct Helpers {
     parsed: Option<(Arc<SourceOrigin>, Arc<Vec<Form>>)>,
     /// Namespaces that the Macro session loaded whole, by the hash of their text.
     loaded: BTreeMap<String, String>,
+    /// Files of those that the Macro session has to run again, in order.
+    rereads: Vec<Reread>,
+    /// The other top-level forms of a file that the Macro session has run.
+    effects: BTreeMap<String, (Arc<SourceOrigin>, BTreeSet<usize>)>,
+    /// What the input that is running recorded.
+    recent: Journal,
     /// Whether that is the text of this origin.
     adopted: Option<(Arc<SourceOrigin>, bool)>,
     /// Names in the source of each macro.
@@ -140,54 +154,130 @@ fn uses_hierarchy(names: &std::collections::HashSet<Symbol>) -> bool {
 }
 /// Whether an expansion changes how later definitions are recorded: a call of
 /// `defmulti`, or a macro that expands to an extension, which its source hides.
-pub(super) fn is_extending(form: &Form, expanded: Option<&Form>) -> bool {
-    match expanded {
-        Some(expanded) => EXTENSIONS.contains(&head(expanded)) || matches!(head(expanded), "derive" | "underive"),
-        None => head(form) == "defmulti",
+pub(super) fn is_extending(form: &Form, expanded: Option<&Form>, namespace: &str) -> bool {
+    let Some(expanded) = expanded else { return head(form) == "defmulti" };
+    let mut extended = Extended::default();
+    extended.add(expanded, namespace);
+    !extended.is_empty()
+}
+/// Locals around a form.
+struct Locals {
+    names: BTreeSet<String>,
+    outer: Option<std::rc::Rc<Locals>>,
+}
+impl Locals {
+    fn has(mut self: &std::rc::Rc<Self>, name: &str) -> bool {
+        loop {
+            if self.names.contains(name) { return true; }
+            match &self.outer { Some(outer) => self = outer, None => return false }
+        }
+    }
+}
+/// Add the names that a parameter or a destructuring pattern binds.
+fn bound_names(pattern: &Form, names: &mut BTreeSet<String>) {
+    let mut pending = vec![pattern];
+    while let Some(pattern) = pending.pop() {
+        match &pattern.kind {
+            Kind::Symbol(name) => { names.insert(name.name.clone()); }
+            Kind::Vector(items) => pending.extend(items),
+            // `{name key}`, `{:keys [name]}` and `{:as name}`.
+            Kind::Map(items) => pending.extend(items.chunks_exact(2).map(|pair| match &pair[0].kind {
+                Kind::Keyword(_) => &pair[1],
+                _ => &pair[0],
+            })),
+            _ => {}
+        }
     }
 }
 /// Names that the evaluation of a form can use. A template's names belong to
-/// the code it produces.
+/// the code it produces, and a local isn't the definition of the same name.
 fn used_names(form: &Form) -> std::collections::HashSet<Symbol> {
+    use std::rc::Rc;
     let mut names = std::collections::HashSet::new();
-    let mut pending = vec![(form, false)];
-    while let Some((form, quoted)) = pending.pop() {
+    let mut pending: Vec<(&Form, bool, Option<Rc<Locals>>)> = vec![(form, false, None)];
+    while let Some((form, quoted, locals)) = pending.pop() {
         match &form.kind {
-            Kind::Symbol(symbol) if !quoted => { names.insert(symbol.clone()); }
+            Kind::Symbol(symbol) if !quoted => {
+                let local = symbol.namespace.is_none() && locals.is_some_and(|locals| locals.has(&symbol.name));
+                if !local { names.insert(symbol.clone()); }
+            }
             Kind::List(items) => {
-                let quoted = match head(form) {
+                let head = head(form);
+                let quoted = match head {
                     "quote" if !quoted => continue,
                     "syntax-quote" => true,
                     "unquote" | "unquote-splicing" => false,
                     _ => quoted,
                 };
-                pending.extend(items.iter().map(|item| (item, quoted)));
+                let mut bound = BTreeSet::new();
+                let mut rest = &items[..];
+                if !quoted {
+                    // The parameters of a function or of one of its arities.
+                    let arity = matches!(items.first().map(|item| &item.kind), Some(Kind::Vector(_)));
+                    if arity || matches!(head, "fn" | "fn*" | "defn" | "defn-" | "defmacro" | "defmethod") {
+                        let patterns = items.iter().skip(if head == "defmethod" { 3 } else { 0 });
+                        if let Some(parameters) = patterns.into_iter().find(|item| matches!(item.kind, Kind::Vector(_))) {
+                            bound_names(parameters, &mut bound);
+                        }
+                    } else if matches!(head, "let" | "let*" | "loop" | "loop*" | "if-let" | "when-let" | "if-some" | "when-some"
+                        | "for" | "doseq" | "dotimes" | "with-open")
+                        && let Some(Kind::Vector(pairs)) = items.get(1).map(|item| &item.kind) {
+                        // Each value sees the names before it.
+                        let mut scope = locals.clone();
+                        let mut pairs = pairs.chunks_exact(2).collect::<Vec<_>>();
+                        pairs.reverse();
+                        while let Some(pair) = pairs.pop() {
+                            match (&pair[0].kind, &pair[1].kind) {
+                                (Kind::Keyword(key), Kind::Vector(inner)) if key.name == "let" => pairs.extend(inner.chunks_exact(2).rev()),
+                                (Kind::Keyword(_), _) => pending.push((&pair[1], false, scope.clone())),
+                                _ => {
+                                    pending.push((&pair[1], false, scope.clone()));
+                                    let mut names = BTreeSet::new();
+                                    bound_names(&pair[0], &mut names);
+                                    scope = Some(Rc::new(Locals { names, outer: scope }));
+                                }
+                            }
+                        }
+                        pending.extend(items[2..].iter().map(|item| (item, false, scope.clone())));
+                        rest = &items[..1];
+                    }
+                }
+                let locals = if bound.is_empty() { locals } else { Some(Rc::new(Locals { names: bound, outer: locals })) };
+                pending.extend(rest.iter().map(|item| (item, quoted, locals.clone())));
             }
-            Kind::Vector(items) | Kind::Map(items) | Kind::Set(items) => pending.extend(items.iter().map(|item| (item, quoted))),
+            Kind::Vector(items) | Kind::Map(items) | Kind::Set(items) => pending.extend(items.iter().map(|item| (item, quoted, locals.clone()))),
             _ => {}
         }
     }
     names
 }
 impl Helpers {
-    fn shared_origin(&mut self, origin: &SourceOrigin, journal: Option<&mut Journal>) -> Arc<SourceOrigin> {
+    fn shared_origin(&mut self, namespace: &str, origin: &SourceOrigin, journal: Option<&mut Journal>) -> Arc<SourceOrigin> {
         let path = origin.path().map(std::path::Path::to_owned);
-        if let Some(shared) = self.origins.get(&path).filter(|shared| shared.same_input(origin)) {
+        let known = self.origins.get(&path);
+        if let Some(shared) = known.filter(|shared| shared.same_input(origin)) {
             return shared.clone();
         }
-        // A file read again replaces what its earlier text extended.
+        let shared = Arc::new(origin.clone());
         if path.is_some() {
+            // Macros that have the whole file get all of it again.
+            if known.is_some() && self.loaded.contains_key(namespace) && is_module_file(origin, namespace) {
+                self.rereads.retain(|reread| reread.namespace != namespace);
+                self.rereads.push(Reread { namespace: namespace.to_owned(), origin: shared.clone(), complete: false });
+                self.changed = true;
+            }
+            // A file read again replaces what its earlier text extended.
             let (replaced, kept) = std::mem::take(&mut self.extensions).into_iter()
                 .partition(|extension| extension.definition.origin.path() == origin.path());
             self.extensions = kept;
             if let Some(journal) = journal { journal.replaced.extend::<Vec<_>>(replaced); }
         }
-        let shared = Arc::new(origin.clone());
         self.origins.insert(path, shared.clone());
         shared
     }
     fn is_adopted(&mut self, namespace: &str, origin: &Arc<SourceOrigin>) -> bool {
         let Some(hash) = self.loaded.get(namespace).filter(|_| origin.path().is_some()) else { return false };
+        if self.rereads.iter().any(|reread| reread.namespace == namespace) { return false; }
         if let Some((known, adopted)) = &self.adopted && Arc::ptr_eq(known, origin) { return *adopted; }
         let adopted = *hash == crate::portable::bootstrap::sha256(origin.text().as_bytes());
         self.adopted = Some((origin.clone(), adopted));
@@ -203,22 +293,22 @@ impl Helpers {
         self.revision += 1;
         let multimethod = head == "defmulti" || self.multimethod.as_ref()
             .is_some_and(|span| span.start <= form.span.start && form.span.end <= span.end);
-        let declared = matches!(&form.kind, Kind::List(items) if head == "declare" || head == "def" && items.len() == 2);
+        let declared = !multimethod && matches!(&form.kind, Kind::List(items) if head == "declare" || head == "def" && items.len() == 2);
         let definition = Definition {
-            revision: self.revision, origin: self.shared_origin(origin, journal.as_deref_mut()), span: form.span.clone(), multimethod, declared,
+            revision: self.revision, origin: self.shared_origin(namespace, origin, journal.as_deref_mut()), span: form.span.clone(), multimethod, declared,
         };
         let adopted = self.is_adopted(namespace, &definition.origin);
         for global in defined {
             if global.namespace() != namespace { continue; }
             let key = (namespace.to_owned(), global.name().to_owned());
             // These leave an existing value as it is.
-            if (multimethod || head == "defonce") && self.definitions.get(&key).is_some_and(|versions| versions.iter()
-                .any(|version| if multimethod { version.multimethod } else { !version.declared })) { continue; }
+            if (multimethod || declared || head == "defonce") && self.definitions.get(&key).and_then(|versions| versions.last())
+                .is_some_and(|version| if multimethod { version.multimethod } else { declared || !version.declared }) { continue; }
             let versions = self.definitions.entry(key.clone()).or_default();
             if let Some(journal) = &mut journal { journal.definitions.push((key.clone(), versions.clone())); }
             // What failed can work with the new definition.
             if !versions.is_empty() && !self.failed.is_empty() {
-                for revision in std::mem::take(&mut self.failed).into_keys() { self.applied.remove(&revision); }
+                self.failed.retain(|revision, reason| reason.is_none() || !self.applied.remove(revision));
                 self.changed = true;
             }
             // A file read again defines everything again.
@@ -236,6 +326,17 @@ impl Helpers {
             if let Some(journal) = journal { journal.extensions.push(self.revision); }
             self.extensions.push(extension);
         }
+    }
+    /// The Macro session has what `unit` defined and extended. One form can
+    /// define several names, as defrecord does.
+    fn have(&mut self, unit: Unit, source: &str) {
+        for (name, versions) in &self.definitions {
+            let Some(version) = versions.iter().rev().find(|version| (unit.first..=unit.last).contains(&version.revision)) else { continue };
+            self.ready.insert(name.clone(), Ready { revision: version.revision, multimethod: version.multimethod, source: source.to_owned() });
+            self.broken.remove(name);
+        }
+        self.applied.extend(self.extensions.iter().map(|extension| extension.definition.revision)
+            .filter(|revision| (unit.first..=unit.last).contains(revision)));
     }
     /// The Macro session loaded the whole file of `namespace`. Everything in it
     /// is ready, so that later changes follow.
@@ -261,6 +362,10 @@ impl Helpers {
     pub(super) fn undo(&mut self, journal: Journal) {
         self.multimethod = None;
         self.expanded = Extended::default();
+        self.rereads.clear();
+        self.take_back(journal);
+    }
+    fn take_back(&mut self, journal: Journal) {
         for (key, previous) in journal.definitions.into_iter().rev() { self.restore(key, previous); }
         self.extensions.retain(|extension| !journal.extensions.contains(&extension.definition.revision));
         self.extensions.extend(journal.replaced);
@@ -279,17 +384,35 @@ impl Helpers {
             self.first.remove(&key);
         } else { self.definitions.insert(key, previous); }
     }
-    /// What inputs after `revision` redefined.
-    pub(super) fn redefined(&self, revision: u64) -> Vec<Key> {
+    /// An input is accepted, and is about to run.
+    pub(super) fn accept(&mut self, journal: Journal) { self.recent.append(journal); }
+    /// What inputs after `revision` gave a value.
+    /// For a multimethod it is true; its name is nil at first.
+    pub(super) fn redefined(&self, revision: u64) -> Vec<(Key, bool)> {
         self.definitions.iter()
-            .filter(|(_, versions)| versions.last().is_some_and(|last| last.revision > revision) && versions[0].revision <= revision)
-            .map(|(key, _)| key.clone()).collect()
+            .filter(|(_, versions)| versions.last().is_some_and(|last| last.revision > revision && !last.declared))
+            .map(|(key, versions)| (key.clone(), versions[versions.len() - 1].multimethod)).collect()
     }
-    /// An input failed before it redefined these. They keep their values.
-    pub(super) fn withdraw(&mut self, revision: u64, keys: &[Key]) {
-        for key in keys {
-            let Some(versions) = self.definitions.get(key) else { continue };
-            let previous = versions.iter().filter(|version| version.revision <= revision).cloned().collect();
+    /// An input finished. It failed before it reached the definitions `kept`,
+    /// which keep the values they had.
+    pub(super) fn settle(&mut self, revision: u64, kept: Option<&[Key]>) {
+        let recent = std::mem::take(&mut self.recent);
+        let Some(kept) = kept else {
+            for reread in &mut self.rereads { reread.complete = true; self.changed = true; }
+            return;
+        };
+        self.rereads.clear();
+        // Forms run in order, so nothing after the first of them ran either.
+        let last = |key: &Key| self.definitions.get(key).and_then(|versions| versions.last()).map(|last| last.revision);
+        let reached = self.redefined(revision).iter().map(|(key, _)| key).filter(|key| !kept.contains(key)).filter_map(last).max().unwrap_or(revision);
+        if let Some(stopped) = kept.iter().filter_map(last).filter(|version| *version > reached).min() {
+            self.extensions.retain(|extension| extension.definition.revision < stopped);
+        }
+        for key in kept {
+            let previous = match recent.definitions.iter().find(|(changed, _)| changed == key) {
+                Some((_, previous)) => previous.clone(),
+                None => self.definitions.get(key).into_iter().flatten().filter(|version| version.revision <= revision).cloned().collect(),
+            };
             self.restore(key.clone(), previous);
         }
     }
@@ -333,16 +456,21 @@ impl Helpers {
     fn uses(&self, extension: &Extension) -> Option<Key> {
         if extension.hierarchy && self.hierarchy { return Some((extension.namespace.clone(), String::new())); }
         self.ready.iter().find(|(key, ready)| ready.multimethod && extension.hierarchy
-            || extension.concerns(key) && (ready.multimethod || extension.definition.revision > ready.revision))
+            || extension.concerns(key) && extension.definition.revision > ready.revision)
             .map(|(key, _)| if extension.hierarchy { (extension.namespace.clone(), String::new()) } else { key.clone() })
     }
-    /// The oldest change to something the Macro session has.
-    fn next_change(&self) -> Option<(Key, Definition, bool)> {
+    /// The oldest change to something the Macro session has. Of files that are
+    /// being read again, only `reached` counts.
+    fn next_change(&self, reached: Option<&BTreeSet<Key>>) -> Option<(Key, Definition, bool)> {
+        let counts = |definition: &Definition, uses: &dyn Fn(&BTreeSet<Key>) -> bool| reached.is_none_or(|reached|
+            uses(reached) || !self.rereads.iter().any(|reread| Arc::ptr_eq(&reread.origin, &definition.origin)));
         let definitions = self.ready.iter().filter_map(|(key, ready)| {
             let version = self.definitions.get(key)?.iter().find(|version| version.revision > ready.revision)?;
+            if !counts(version, &|reached| reached.contains(key)) { return None; }
             Some((key.clone(), version.clone(), false))
         });
-        let extensions = self.extensions.iter().filter(|extension| !self.applied.contains(&extension.definition.revision))
+        let extensions = self.extensions.iter().filter(|extension| !self.applied.contains(&extension.definition.revision)
+                && counts(&extension.definition, &|reached| extension.hierarchy || reached.iter().any(|key| extension.concerns(key))))
             .filter_map(|extension| Some((self.uses(extension)?, extension.definition.clone(), true)));
         definitions.chain(extensions).min_by_key(|(_, definition, _)| definition.revision)
     }
@@ -358,6 +486,10 @@ impl Journal {
     }
 }
 
+/// Whether `origin` is the file that `namespace` is loaded from.
+fn is_module_file(origin: &SourceOrigin, namespace: &str) -> bool {
+    origin.path().is_some_and(|path| path.with_extension("").ends_with(namespace.replace('-', "_").replace('.', "/")))
+}
 /// Leave out imports of namespaces that `loaded` has, as they are loaded already.
 /// Macros get those names when they use them.
 pub(super) fn without_imports(declaration: &mut Form, loaded: &[String]) {

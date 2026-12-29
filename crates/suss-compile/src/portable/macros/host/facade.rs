@@ -499,11 +499,11 @@ impl ExpansionHost for CompiledMacros {
     fn helper_revision(&self) -> u64 {
         self.read_host(|host| catalog(&host.catalog).helpers.revision())
     }
-    fn redefined(&self, revision: u64) -> Vec<(String, String)> {
+    fn redefined(&self, revision: u64) -> Vec<((String, String), bool)> {
         self.read_host(|host| catalog(&host.catalog).helpers.redefined(revision))
     }
-    fn withdraw_helpers(&mut self, revision: u64, keys: &[(String, String)]) {
-        self.with_host_mut(|host| catalog(&host.catalog).helpers.withdraw(revision, keys));
+    fn settle_helpers(&mut self, revision: u64, kept: Option<&[(String, String)]>) {
+        self.with_host_mut(|host| catalog(&host.catalog).helpers.settle(revision, kept));
     }
     fn defined(&mut self, form: &Form, defined: &[crate::portable::resolve::Global], namespace: &str,
         origin: &crate::portable::SourceOrigin) -> Result<(), Diagnostic> {

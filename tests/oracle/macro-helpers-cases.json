@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "d21666ace487b99716e400b9c7ad34715b9c78762cd1a9128e6f2dc7869566d3",
+  "cases-sha256": "29e1146556071ed0e325a7c01963bd836898b0e2df7b86198675239923e09998",
   "cases": [
     {
       "id": "value-and-private",
@@ -137,6 +137,21 @@
       "id": "replaces-a-used-core-name",
       "source": "[shown-last-before (read-last)]",
       "expected": "[[5 3] [[:own 1] 5 3]]"
+    },
+    {
+      "id": "multimethod-defined-anew",
+      "source": "[renewed-before (read-renewed {:shape :square}) (read-renewed {:form :round})]",
+      "expected": "[:old :none :new]"
+    },
+    {
+      "id": "extended-by-a-macro-in-a-let",
+      "source": "(read-routed :a)",
+      "expected": "1"
+    },
+    {
+      "id": "older-function-sees-the-newest-state",
+      "source": "(read-registered)",
+      "expected": "[{:v 2, :a 1} 1]"
     }
   ]
 }

@@ -308,8 +308,7 @@ impl SessionHost<'_> {
         let recorded = expander.helper_revision();
         let (prepared, preparation) = self.prepare_source_input(expander, prepare)?;
         let mut preparation = Some(preparation);
-        let redefined: Vec<_> = expander.redefined(recorded).into_iter()
-            .map(|key| (self.runtime_root(&key), key)).collect();
+        let definitions = self.new_definitions(expander, recorded);
         let definition = prepared.last().and_then(|step| step.input.fragment.definition.clone());
         let outcome = self.eval_inputs(prepared, |session| {
             session.finish_source_input(preparation.take().expect("source preparation"), expander, true)
@@ -318,21 +317,38 @@ impl SessionHost<'_> {
             Some(preparation) => self.finish_source_input(preparation, expander, false),
             None => Ok(()),
         };
-        if outcome.is_err() && !redefined.is_empty() {
-            // Macros keep what the input did not get to redefine.
-            let mut kept = Vec::new();
-            for (before, key) in redefined {
-                if let (Some(before), Some(after)) = (before, self.runtime_root(&key))
-                    && !self.identical_values(&before, &after)? { continue; }
-                kept.push(key);
-            }
-            expander.withdraw_helpers(recorded, &kept);
-        }
+        self.settle_definitions(expander, definitions, outcome.is_err())?;
         match outcome { Err(error) => Err(error), Ok(value) => { cleanup?; Ok((value, definition)) } }
     }
-    fn runtime_root(&mut self, (namespace, name): &(String, String)) -> Option<SessionValue> {
+    /// What an accepted input is about to define, for macros that use it.
+    pub(crate) fn new_definitions(&mut self, expander: &dyn portable::ExpansionHost, recorded: u64) -> NewDefinitions {
+        let names = expander.redefined(recorded).into_iter().map(|(key, multimethod)| (self.bound_root(&key), key, multimethod)).collect();
+        NewDefinitions { recorded, names }
+    }
+    /// An input finished. Macros keep what a failed one did not get to define.
+    pub(crate) fn settle_definitions(&mut self, expander: &mut dyn portable::ExpansionHost, definitions: NewDefinitions, failed: bool)
+        -> Result<(), SessionError> {
+        let mut kept = Vec::new();
+        for (before, key, multimethod) in if failed { definitions.names } else { vec![] } {
+            let after = self.bound_root(&key).filter(|value| !multimethod || value.value.is_some());
+            let ran = match (before, after) {
+                (Some(before), Some(after)) => !self.identical_values(&before, &after)?,
+                (before, after) => before.is_none() && after.is_some(),
+            };
+            if !ran { kept.push(key); }
+        }
+        expander.settle_helpers(definitions.recorded, failed.then_some(&kept[..]));
+        Ok(())
+    }
+    fn bound_root(&mut self, (namespace, name): &(String, String)) -> Option<SessionValue> {
         let global = portable::resolve::Environment::default().declare_cell(self.phase, namespace, name).ok()?;
-        self.binding_root_value(&global).ok()
+        let cell = registry_lock(&self.compiler).cells.get(&global).copied()?;
+        let bound = {
+            let mut roots = RootScope::new(&mut self.store);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots).ok()?.unwrap_anyref()?.rooted_struct(&mut roots).ok()??;
+            cell.rooted_field(&mut roots, 1).ok()?.unwrap_i32() & runtime_abi::CELL_BOUND != 0
+        };
+        if bound { self.binding_root_value(&global).ok() } else { None }
     }
     pub(crate) fn prepare_source_input<T>(
         &mut self,

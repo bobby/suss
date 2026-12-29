@@ -528,7 +528,7 @@ impl MacroHost<'_> {
                     }
                     _ => error.to_string(),
                 };
-                let detail = if !out_of_fuel(&error)
+                let detail = if ["No method in multimethod", "No implementation of method"].iter().any(|missing| detail.contains(missing))
                     && let Some(reason) = runtime.and_then(|runtime| ExpansionHost::missing_extension(self, &target, runtime)) {
                     format!("{detail} ({reason})")
                 } else { detail };

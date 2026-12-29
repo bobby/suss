@@ -106,8 +106,12 @@ impl ExpansionHost for MacroHost<'_> {
             let mut state = catalog(&self.catalog);
             if !commit {
                 state.helpers.undo(recorded);
-            } else if let Some(outer) = state.declaration_transactions.last_mut() {
-                outer.helpers.append(recorded);
+            } else {
+                let state = &mut *state;
+                match state.declaration_transactions.last_mut() {
+                    Some(outer) => outer.helpers.append(recorded),
+                    None => state.helpers.accept(recorded),
+                }
             }
         }
         let local = if !commit {
@@ -240,7 +244,7 @@ impl ExpansionHost for MacroHost<'_> {
         }
     }
     fn expanded(&mut self, form: &Form, expanded: Option<&Form>, namespace: &str) {
-        if !helpers::is_extending(form, expanded) { return; }
+        if !helpers::is_extending(form, expanded, namespace) { return; }
         match &self.fallback {
             Some(service) => { let _ = service.preparation_cleanup(|host| { host.expanded(form, expanded, namespace); Ok(()) }); }
             None => self.record_expansion(form, expanded, namespace),
@@ -260,11 +264,13 @@ impl ExpansionHost for MacroHost<'_> {
     }
     fn update_helpers(&mut self, target: &(String, String), runtime: &crate::portable::resolve::Environment,
         span: std::ops::Range<usize>) -> Result<(), Diagnostic> {
-        if !self.helpers_changed() { return Ok(()); }
+        // The language's own macros use nothing of a program.
+        if target.0 == "suss.core" || !self.helpers_changed() { return Ok(()); }
         if self.fallback.is_some() {
             return self.fallback_step(span.clone(), true, |host| host.update_helpers(target, runtime, span));
         }
-        let unusable = self.follow_changes(runtime).and_then(|()| self.unusable_helper(target, runtime));
+        let unusable = self.follow_changes(Some(target), runtime).and_then(|()| self.retry_helpers(target, runtime))
+            .and_then(|()| self.unusable_helper(target, runtime));
         match unusable.map_err(|error| super::transformer::reason(&error)) {
             Ok(None) => Ok(()),
             Ok(Some(reason)) | Err(reason) => Err(Diagnostic { span, message: format!("Compiled macro expansion failed: {reason}") }),
@@ -443,7 +449,7 @@ impl ExpansionHost for MacroHost<'_> {
     ) -> Result<Option<Form>, Diagnostic> {
         // Only a top-level expansion can extend something now.
         let namespace = (context.phase == crate::portable::resolve::Phase::Runtime
-            && context.function_scopes.is_empty() && context.locals.is_empty())
+            && context.function_scopes.is_empty())
             .then(|| context.environment.current_namespace(context.phase).to_owned());
         if let Some(namespace) = &namespace { self.expanded(form, None, namespace); }
         let expanded = self.expand_form(form, context, on_throw)?;

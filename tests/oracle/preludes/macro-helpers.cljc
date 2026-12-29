@@ -184,3 +184,28 @@
 (def shown-last-before (read-last-before))
 (defn last [x] [:own x])
 (defmacro read-last [] [(last 1) (last-of [4 5]) last-before])
+
+;; A multimethod defined anew, without its earlier methods.
+(defmulti renewed :shape)
+(defmethod renewed :square [_] :old)
+(defmacro read-renewed [k] (renewed k))
+(def renewed-before (read-renewed {:shape :square}))
+(def renewed nil)
+(defmulti renewed :form)
+(defmethod renewed :round [_] :new)
+(defmethod renewed :default [_] :none)
+
+;; A macro that expands to a method inside a `let`.
+(defmulti routed identity)
+(defmacro defroute [k v] `(let [v# ~v] (defmethod routed ~k [_#] v#)))
+(defroute :a 1)
+(defmacro read-routed [k] (routed k))
+
+;; A function older than the newest value, and a parameter of its name.
+(def registered (atom {}))
+(defn view-registered [] @registered)
+(defn count-registered [registered] (count registered))
+(def registered (atom {:v 2}))
+(defmacro register [k] (swap! registered assoc k 1) k)
+(def registered-name (register :a))
+(defmacro read-registered [] [(view-registered) (count-registered {:b 1})])
