@@ -297,6 +297,8 @@ pub(super) fn initialize(b: &mut Builder, numeric_stack_top: i32, inputs: Inputs
     nil_root(&mut globals);
     b.function("exception-info-install", &[VALUE], &[VALUE], &[LocalGet(0), Call(b.names["constructor-descriptor"]), GlobalSet(MAP_ENTRY_DESCRIPTOR_GLOBAL + 10), sentinel_value(NIL)]);
     throw_observer::append(b, &mut globals, throw_observer_type);
+    nil_root(&mut globals);
+    missing_methods::append(b, &globals);
 
     globals
 }

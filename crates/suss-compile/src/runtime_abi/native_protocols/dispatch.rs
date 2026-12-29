@@ -21,6 +21,21 @@ fn default_if_missing(body: &mut Vec<Instruction<'static>>, bound: u32, implemen
     ]);
 }
 
+/// Throw for a value that does not implement the method. Its key has its name.
+fn missing(b: &Builder, body: &mut Vec<Instruction<'static>>, environment: u32, receiver: u32) {
+    use Instruction::*;
+    cast_array(body, environment);
+    body.extend([
+        I32Const(0),
+        ArrayGet(ARGS),
+        RefCastNonNull(HeapType::Concrete(DESCRIPTOR)),
+        StructGet { struct_type_index: DESCRIPTOR, field_index: 3 },
+        LocalGet(receiver),
+        Call(b.names["missing-method"]),
+        Unreachable,
+    ]);
+}
+
 /// The environment holds the method key and the binding to consult on a
 /// native miss. The caller has already evaluated and packed the operands.
 pub(super) fn ordinary(b: &mut Builder, invoke: u32, method_get: u32, native_invoke: u32, kind: u32, base_kind: u32, property_get: u32) -> u32 {
@@ -107,7 +122,7 @@ pub(super) fn ordinary(b: &mut Builder, invoke: u32, method_get: u32, native_inv
         I32Eqz,
         If(BlockType::Empty),
     ]);
-    error(&mut body);
+    missing(b, &mut body, ENVIRONMENT, RECEIVER);
     body.extend([End, LocalGet(METHOD), LocalGet(ARGUMENTS)]);
     body.push(Call(native_invoke));
     let dispatch = b.count;
@@ -258,7 +273,7 @@ pub(super) fn fixed(b: &mut Builder, method_get: u32, kind: u32, base_kind: u32,
             LocalSet(implementation),
         ]);
         tail_entry_checked(&mut body, implementation, typed, k);
-        error(&mut body);
+        missing(b, &mut body, environment, 1);
         let index = b.typed(
             CALL + k,
             &[(2, VALUE), (1, ValType::Ref(RefType { nullable: true, heap_type: HeapType::Concrete(CLOSURE) })), (1, VALUE), (1, ValType::I32), (1, VALUE)],

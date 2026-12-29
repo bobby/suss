@@ -8,7 +8,7 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "2b723c6d78d562a37ecf9a724a90fe7e6a9063d489f15a9c458cacd866a42a57",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "5286c3186683bb37520575e84f85865ff5efa79c44917a7e49689bca6851ead5",
+  "recipe-sha256": "ac804328aaf5fdca2916425ef4b0f0697fb0bf78a720da45fa847e6663add64c",
   "reviews-sha256": "18fa261090686f8b9de2f63c583db55f3d8f561d30b08abfaf9920f95ba48ad4",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
@@ -17573,7 +17573,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "bf0ed38cc3d4c73d896a2fb6b0071054e2725a1bc1531e10154e6b5d54347567"
+      "sha256": "7fd106a29ef32095d09792f6b5519327bd7c10994600ad8cfa2b70fa51580635"
     },
     "instants": {
       "path": "docs/compatibility/bootstrap/instants.sus",
@@ -17589,7 +17589,7 @@
     },
     "text": {
       "path": "docs/compatibility/bootstrap/text-io.sus",
-      "sha256": "1b753d8ab9ccef7c314fd4b5f141e031f3acb8c1b943d49db4fbfc1a199e1813"
+      "sha256": "2509c79a698121c4f32226b4062b49007d43b068f81c5e87d1cfc5aa37aa55b8"
     },
     "scopes": {
       "path": "docs/compatibility/bootstrap/portable-scopes.sus",
@@ -18165,6 +18165,6 @@
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
     "extracted/0564.cljs": "5713a69f40bf65acb1f9a5a9074a95ae5a75032911f2910b2aa2c77692eb550e",
     "extracted/0565.cljs": "7607c8a899af02821ea659d637afca288dee0bf3ca1453ee9ebd790a5fe952cf",
-    "suss/core.sus": "24e88c327214fd87c450557df082c5b555ba54a90f9ed2590b33693240c44f47"
+    "suss/core.sus": "8aee8c1faffc43912490b7899c0b64a452cc4f1094fa582d53ea2884b60da47b"
   }
 }

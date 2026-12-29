@@ -212,7 +212,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "bf0ed38cc3d4c73d896a2fb6b0071054e2725a1bc1531e10154e6b5d54347567"
+      "sha256": "7fd106a29ef32095d09792f6b5519327bd7c10994600ad8cfa2b70fa51580635"
     },
     "tasks": {
       "path": "docs/compatibility/bootstrap/portable-tasks.sus",
@@ -220,7 +220,7 @@
     },
     "text": {
       "path": "docs/compatibility/bootstrap/text-io.sus",
-      "sha256": "1b753d8ab9ccef7c314fd4b5f141e031f3acb8c1b943d49db4fbfc1a199e1813"
+      "sha256": "2509c79a698121c4f32226b4062b49007d43b068f81c5e87d1cfc5aa37aa55b8"
     },
     "scopes": {
       "path": "docs/compatibility/bootstrap/portable-scopes.sus",

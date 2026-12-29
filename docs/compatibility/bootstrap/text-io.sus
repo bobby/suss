@@ -138,11 +138,22 @@
                 (seq (dissoc (if writing (dissoc options :append) options) :encoding)))
         (throw (ex-info "Unsupported text options" options)))
       options)))
+;; Clojure opens a string as a file name or URL. A Suss program has only the
+;; files its host grants.
+(def ^:private check-file-access
+  (fn [operation target]
+    (if (string? target)
+      (throw (ex-info (str operation " cannot open " (pr-str target)
+                           ". Suss has no access to files by name. Use suss.io.wasi in a component that its host grants a directory")
+                      {}))
+      nil)))
 (def slurp
   (fn [source & opts]
     (text-options opts false)
+    (check-file-access "slurp" source)
     (-slurp source)))
 (def spit
   (fn [sink content & opts]
     (let [options (text-options opts true)]
+      (check-file-access "spit" sink)
       (-spit sink (str content) (:append options false)))))

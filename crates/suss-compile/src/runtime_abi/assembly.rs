@@ -89,6 +89,7 @@ fn register_functions(b: &mut Builder, numeric_info: numeric::Info) -> (globals:
     chunks::functions(b);
     transient_vectors::functions(b);
     transient_maps::functions(b);
+    missing_methods::function(b, generic_invoke);
     declared_functions.extend(nominal::functions(b, generic_invoke));
 
     bindings::metadata_define(b);

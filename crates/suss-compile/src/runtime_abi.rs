@@ -31,6 +31,7 @@ mod bigints;
 mod ratios;
 mod decimals;
 mod maps;
+mod missing_methods;
 mod chunks;
 mod transient_vectors;
 mod transient_maps;

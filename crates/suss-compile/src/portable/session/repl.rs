@@ -324,7 +324,18 @@ pub fn display_compiled_value(
     display: &mut NativeDisplay,
 ) -> Result<String, SessionError> {
     match value {
-        CompiledValue::Runtime(value) => display.display(runtime, value),
+        CompiledValue::Runtime(value) => {
+            let result = display.display(runtime, value);
+            // Printing can realize an infinite sequence until the heap is
+            // full. The history would keep it, and no later input could run.
+            if matches!(&result, Err(SessionError::Host(error)) if error.is::<wasmtime::GcHeapOutOfMemory<()>>())
+                && runtime.bootstrap_core
+            {
+                let forget = runtime.data_core_root("forget-repl-values!")?;
+                runtime.invoke(&forget, &[])?;
+            }
+            result
+        }
         CompiledValue::Macro(value) => macros.display_value(value),
         CompiledValue::Var(text) => Ok(text.clone()),
     }

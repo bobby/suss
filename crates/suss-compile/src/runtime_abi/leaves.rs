@@ -123,6 +123,7 @@ leaves! {
     ApplyToSeq: "apply-to-seq" => "apply-to-seq" (2) -> Value, false;
     ApplyFixed: "apply-fixed" => "apply-fixed" (2) -> Value, false;
     ExceptionInfoInstall: => "exception-info-install" (1) -> Value, false;
+    MissingMethodInstall: "missing-method-install" => "missing-method-install" (1) -> Value, false;
     IsTypeConstructor: "type-constructor?" => "class-value-is" (1) -> Bool, true;
     ValueConstructor: "value-constructor" => "value-constructor" (1) -> Value, false;
     /// Type value -> its name string, or nil (#304).
