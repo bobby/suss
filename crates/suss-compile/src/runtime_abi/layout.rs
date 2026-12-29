@@ -29,6 +29,10 @@ pub(crate) const CELL_IMPORT_INITIALIZING: i32 = 256;
 /// Source declaration permission, independent of frame history (CELL_DYNAMIC)
 /// and of the current metadata map on the public Var.
 pub(crate) const CELL_BINDABLE: i32 = 512;
+/// An input that is running is about to define the root. A definition clears
+/// it, so that what a failed input did not reach is known. The temporary roots
+/// of with-redefs and alter-var-root leave it as it was.
+pub(crate) const CELL_AWAITED: i32 = 1024;
 pub(crate) const DESCRIPTOR: u32 = 6;
 /// A source object: `{descriptor, fields, native metadata, uid}`.
 pub(crate) const OBJECT: u32 = 7;

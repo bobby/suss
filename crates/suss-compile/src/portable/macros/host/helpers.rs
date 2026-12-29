@@ -60,6 +60,10 @@ struct Reread {
     origin: Arc<SourceOrigin>,
     /// Whether Runtime has run it.
     complete: bool,
+    /// Where Runtime stopped, if it failed.
+    until: Option<usize>,
+    /// The revision before its first form.
+    since: u64,
 }
 /// What an input recorded, to take back what it did not do.
 #[derive(Default)]
@@ -67,6 +71,8 @@ pub(super) struct Journal {
     definitions: Vec<(Key, Vec<Definition>)>,
     extensions: Vec<u64>,
     replaced: Vec<Extension>,
+    /// Files that were still to be read again when they changed once more.
+    rereads: Vec<Reread>,
 }
 #[derive(Default)]
 pub(super) struct Helpers {
@@ -252,7 +258,7 @@ fn used_names(form: &Form) -> std::collections::HashSet<Symbol> {
     names
 }
 impl Helpers {
-    fn shared_origin(&mut self, namespace: &str, origin: &SourceOrigin, journal: Option<&mut Journal>) -> Arc<SourceOrigin> {
+    fn shared_origin(&mut self, namespace: &str, origin: &SourceOrigin, mut journal: Option<&mut Journal>) -> Arc<SourceOrigin> {
         let path = origin.path().map(std::path::Path::to_owned);
         let known = self.origins.get(&path);
         if let Some(shared) = known.filter(|shared| shared.same_input(origin)) {
@@ -262,8 +268,10 @@ impl Helpers {
         if path.is_some() {
             // Macros that have the whole file get all of it again.
             if known.is_some() && self.loaded.contains_key(namespace) && is_module_file(origin, namespace) {
-                self.rereads.retain(|reread| reread.namespace != namespace);
-                self.rereads.push(Reread { namespace: namespace.to_owned(), origin: shared.clone(), complete: false });
+                let (earlier, others) = std::mem::take(&mut self.rereads).into_iter().partition(|reread| reread.namespace == namespace);
+                self.rereads = others;
+                if let Some(journal) = &mut journal { journal.rereads.extend::<Vec<_>>(earlier); }
+                self.rereads.push(Reread { namespace: namespace.to_owned(), origin: shared.clone(), complete: false, until: None, since: self.revision - 1 });
                 self.changed = true;
             }
             // A file read again replaces what its earlier text extended.
@@ -362,14 +370,34 @@ impl Helpers {
     pub(super) fn undo(&mut self, journal: Journal) {
         self.multimethod = None;
         self.expanded = Extended::default();
-        self.rereads.clear();
-        self.take_back(journal);
-    }
-    fn take_back(&mut self, journal: Journal) {
+        self.rereads.retain(|reread| reread.complete);
+        self.put_back(journal.rereads);
         for (key, previous) in journal.definitions.into_iter().rev() { self.restore(key, previous); }
-        self.extensions.retain(|extension| !journal.extensions.contains(&extension.definition.revision));
-        self.extensions.extend(journal.replaced);
+        self.withdraw(|revision| journal.extensions.contains(&revision), journal.replaced);
+    }
+    /// Files that a later change replaced have to run after all.
+    fn put_back(&mut self, mut earlier: Vec<Reread>) {
+        earlier.retain(|reread| reread.complete);
+        self.changed |= !earlier.is_empty();
+        self.rereads.append(&mut earlier);
+        self.rereads.sort_by_key(|reread| reread.since);
+    }
+    /// Forget extensions that did not run, and remember those they replaced.
+    fn withdraw(&mut self, withdrawn: impl Fn(u64) -> bool, replaced: Vec<Extension>) {
+        let (gone, kept) = std::mem::take(&mut self.extensions).into_iter().partition::<Vec<_>, _>(|extension| withdrawn(extension.definition.revision));
+        self.extensions = kept;
+        self.extensions.extend(replaced);
         self.extensions.sort_by_key(|extension| extension.definition.revision);
+        for gone in gone {
+            if !self.applied.remove(&gone.definition.revision) { continue; }
+            // The Macro session has it. What it replaced there applies again.
+            for extension in &self.extensions {
+                if extension.namespace == gone.namespace && (extension.hierarchy && gone.hierarchy || extension.names.iter().any(|name| gone.names.contains(name))) {
+                    self.applied.remove(&extension.definition.revision);
+                    self.changed = true;
+                }
+            }
+        }
     }
     fn restore(&mut self, key: Key, previous: Vec<Definition>) {
         let last = previous.last().map_or(0, |last| last.revision);
@@ -393,21 +421,35 @@ impl Helpers {
             .filter(|(_, versions)| versions.last().is_some_and(|last| last.revision > revision && !last.declared))
             .map(|(key, versions)| (key.clone(), versions[versions.len() - 1].multimethod)).collect()
     }
-    /// An input finished. It failed before it reached the definitions `kept`,
-    /// which keep the values they had.
-    pub(super) fn settle(&mut self, revision: u64, kept: Option<&[Key]>) {
+    /// An input finished. Names that a failed one did not define keep the
+    /// values they had.
+    pub(super) fn settle(&mut self, revision: u64, failed: Option<&crate::portable::FailedInput>) {
         let recent = std::mem::take(&mut self.recent);
-        let Some(kept) = kept else {
+        let Some(failed) = failed else {
             for reread in &mut self.rereads { reread.complete = true; self.changed = true; }
             return;
         };
-        self.rereads.clear();
+        let kept = &failed.kept[..];
         // Forms run in order, so nothing after the first of them ran either.
         let last = |key: &Key| self.definitions.get(key).and_then(|versions| versions.last()).map(|last| last.revision);
         let reached = self.redefined(revision).iter().map(|(key, _)| key).filter(|key| !kept.contains(key)).filter_map(last).max().unwrap_or(revision);
-        if let Some(stopped) = kept.iter().filter_map(last).filter(|version| *version > reached).min() {
-            self.extensions.retain(|extension| extension.definition.revision < stopped);
+        let stopped = kept.iter().filter_map(|key| self.definitions.get(key)?.last()).filter(|version| version.revision > reached)
+            .min_by_key(|version| version.revision).cloned();
+        let modules = &failed.modules;
+        // Runtime did not come to the other files.
+        self.rereads.retain(|reread| reread.complete || modules.finished.contains(&reread.namespace) || modules.running.as_ref() == Some(&reread.namespace));
+        for reread in self.rereads.iter_mut().filter(|reread| !reread.complete) {
+            // Runtime ran the file until it failed.
+            if !modules.finished.contains(&reread.namespace) {
+                reread.until = Some(stopped.as_ref().filter(|stopped| Arc::ptr_eq(&stopped.origin, &reread.origin))
+                    .map_or(usize::MAX, |stopped| stopped.span.start));
+            }
+            reread.complete = true;
+            self.changed = true;
         }
+        self.put_back(recent.rereads.into_iter().filter(|reread| !modules.finished.contains(&reread.namespace)).collect());
+        // The methods of a file's earlier text stay until it replaces them.
+        self.withdraw(|version| stopped.as_ref().is_some_and(|stopped| version >= stopped.revision), recent.replaced);
         for key in kept {
             let previous = match recent.definitions.iter().find(|(changed, _)| changed == key) {
                 Some((_, previous)) => previous.clone(),
@@ -483,6 +525,7 @@ impl Journal {
         self.definitions.extend(later.definitions);
         self.extensions.extend(later.extensions);
         self.replaced.extend(later.replaced);
+        self.rereads.extend(later.rereads);
     }
 }
 

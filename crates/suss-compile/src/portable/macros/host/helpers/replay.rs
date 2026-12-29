@@ -165,13 +165,13 @@ impl MacroHost<'_> {
             let reread = {
                 let state = catalog(&self.catalog);
                 if !state.helpers.changed || state.helpers.limit.is_some() { return Ok(()); }
-                state.helpers.rereads.first().map(|reread| (reread.namespace.clone(), reread.origin.clone(), reread.complete))
+                state.helpers.rereads.first().map(|reread| (reread.namespace.clone(), reread.origin.clone(), reread.complete, reread.until, reread.since))
             };
             // The whole file runs again once Runtime has it. Until then only
             // what `target` needs of it follows.
-            if let Some((namespace, origin, complete)) = reread {
+            if let Some((namespace, origin, complete, until, since)) = reread {
                 if complete {
-                    self.run_module(&namespace, &origin, runtime)?;
+                    self.run_module(&namespace, &origin, until, Some(since), runtime)?;
                     catalog(&self.catalog).helpers.rereads.remove(0);
                     continue;
                 }
@@ -233,7 +233,7 @@ impl MacroHost<'_> {
             }).collect()
         };
         for (namespace, origin, identity) in &partial {
-            self.run_module(namespace, origin, runtime)?;
+            self.run_module(namespace, origin, None, None, runtime)?;
             self.session.charge_host_work(identity.len() as u64 + 1)?;
             catalog(&self.catalog).loaded_sources.insert(namespace.clone(), crate::portable::bootstrap::sha256(identity.as_bytes()));
             self.session.initialized_source_namespace(namespace)?;
@@ -241,11 +241,13 @@ impl MacroHost<'_> {
         Ok(!partial.is_empty())
     }
     /// Run the top-level forms of a file that the Macro session has not run, in
-    /// order. Its macros are defined as Runtime reads them.
-    fn run_module(&mut self, namespace: &str, origin: &Arc<SourceOrigin>, runtime: &Environment) -> Result<(), SessionError> {
+    /// order. Its macros are defined as Runtime reads them. When Runtime failed,
+    /// only forms before `until` count. If that is not known, the first effect that
+    /// fails here too ends it. Names from before `since` are there from the start.
+    fn run_module(&mut self, namespace: &str, origin: &Arc<SourceOrigin>, until: Option<usize>, since: Option<u64>, runtime: &Environment) -> Result<(), SessionError> {
         let forms = self.source_forms(origin)?;
         // What each part of the file defined or extended, by where it starts.
-        let (mut recorded, unchanged) = {
+        let (mut recorded, unchanged, newest) = {
             let mut state = catalog(&self.catalog);
             let helpers = &mut state.helpers;
             let effects = helpers.effects.entry(namespace.to_owned()).or_insert_with(|| (origin.clone(), BTreeSet::new()));
@@ -260,14 +262,14 @@ impl MacroHost<'_> {
             }
             recorded.extend(helpers.extensions.iter().filter(|extension| within(&extension.definition))
                 .map(|extension| (extension.definition.clone(), None)));
-            (recorded, unchanged)
+            (recorded, unchanged, helpers.revision)
         };
         self.session.charge_host_work((forms.len() + recorded.len()) as u64 + 1)?;
         recorded.sort_by_key(|(definition, _): &(Definition, Option<Key>)| (definition.span.start, definition.revision));
+        let mut before = since.unwrap_or_else(|| recorded.iter().map(|(definition, _)| definition.revision - 1).min().unwrap_or(newest));
         let mut recorded = recorded.into_iter().peekable();
         let mut pending = Vec::new();
-        let mut before = 0;
-        for form in forms.iter() {
+        for form in forms.iter().take_while(|form| until.is_none_or(|until| form.span.start < until)) {
             let mut found: Option<(Definition, Option<Key>)> = None;
             let revision = before;
             while let Some((definition, key)) = recorded.next_if(|(definition, _)| definition.span.start < form.span.end) {
@@ -291,8 +293,10 @@ impl MacroHost<'_> {
         };
         while !pending.is_empty() {
             // Many at once if macros can use all of them. One very long
-            // initializer would take much longer to compile.
-            let batch: Vec<_> = pending.drain(..pending.len().min(32)).collect();
+            // initializer would take much longer to compile. If one fails, each
+            // runs again by itself, so an effect is never part of a batch.
+            let count = pending.iter().take(32).take_while(|(form, ..)| only_defines(form)).count().max(1);
+            let batch: Vec<_> = pending.drain(..count).collect();
             if unchanged && batch.len() > 1 {
                 let unit = Unit { first: batch[0].2.first, last: batch[batch.len() - 1].2.last };
                 match self.run_forms(namespace, origin, batch.iter().map(|(form, ..)| *form), unit, runtime) {
@@ -306,6 +310,7 @@ impl MacroHost<'_> {
                 }
             }
             for (form, found, unit) in batch {
+                let ends = until == Some(usize::MAX) && !matches!(found, Some((_, Some(_))));
                 let result = match found {
                     Some((definition, Some(key))) => self.evaluate_change(&key, &definition, None, runtime),
                     Some((definition, None)) => {
@@ -323,9 +328,13 @@ impl MacroHost<'_> {
                     }
                 };
                 // A name that has no value now is supplied, or explained, when a macro uses it.
-                if let Err(error) = result && self.interrupts(&error) { return Err(error); }
+                if let Err(error) = result {
+                    if self.interrupts(&error) { return Err(error); }
+                    if ends { return Ok(()); }
+                }
             }
         }
+        if until.is_some() { return Ok(()); }
         let text = crate::portable::bootstrap::sha256(origin.text().as_bytes());
         catalog(&self.catalog).helpers.loaded.insert(namespace.to_owned(), text);
         Ok(())
@@ -483,8 +492,12 @@ impl MacroHost<'_> {
         let mut defined = false;
         for form in forms {
             if let Some(scope) = &mut catalog(&self.catalog).helpers.limit { scope.deferred = is_deferred(&form); }
-            let defines = matches!(&form.kind, Kind::List(items) if head(&form).starts_with("def") && head(&form) != "defmethod"
-                && matches!(items.get(1).map(|name| &name.kind), Some(Kind::Symbol(name)) if name.name == key.1));
+            let defines = match head(&form) {
+                "defrecord" | "deftype" => occurrences(&form, key.1.strip_prefix("map->").or(key.1.strip_prefix("->")).unwrap_or(&key.1)) > 0,
+                "defprotocol" => occurrences(&form, &key.1) > 0,
+                head => head.starts_with("def") && head != "defmethod" && matches!(&form.kind, Kind::List(items)
+                    if matches!(items.get(1).map(|name| &name.kind), Some(Kind::Symbol(name)) if name.name == key.1)),
+            };
             if let Err(error) = self.evaluate_helper(vec![form], Some(&definition.origin), runtime, true) {
                 if defined && !self.interrupts(&error) { break; }
                 return Err(self.unusable(key, definition, error));
@@ -634,6 +647,16 @@ fn enclosing<'a>(forms: &'a [Form], span: &std::ops::Range<usize>) -> Option<&'a
     let mut found = forms.iter().find(around)?;
     while head(found) == "do" && let Kind::List(items) = &found.kind && let Some(inner) = items[1..].iter().find(around) { found = inner; }
     Some(found)
+}
+/// Whether a form can run twice without a difference.
+fn only_defines(form: &Form) -> bool {
+    if matches!(&form.kind, Kind::List(items) if matches!(items.first().map(|head| &head.kind), Some(Kind::Symbol(head)) if head.namespace.is_some())) { return false; }
+    match head(form) {
+        "defn" | "defn-" | "defmethod" | "extend-type" | "extend-protocol" | "deftype" | "defrecord" | "defprotocol" | "declare" => true,
+        "def" => matches!(&form.kind, Kind::List(items) if !matches!(items[items.len() - 1].kind,
+            Kind::List(_) | Kind::Vector(_) | Kind::Map(_) | Kind::Set(_))),
+        _ => false,
+    }
 }
 /// Whether a form only defines functions, which use most names later.
 fn is_deferred(form: &Form) -> bool {

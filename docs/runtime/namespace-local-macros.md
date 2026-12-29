@@ -53,6 +53,16 @@ These differences from Clojure follow from the separate session:
   exception: macros load its whole file, and again when it is reloaded.
 - A macro doesn't see what `eval` defined, nor methods that a function adds when
   it is called, as in `(register! :key handler)`.
+- When an input fails, Suss knows which definitions it reached, but not always
+  which methods, extensions and other effects. After
+  `(do (check!) (defmethod area :sq [_] 1))` fails in `check!`, macros have the
+  method although the program doesn't. A definition that was not evaluated, also
+  one in a condition that was false, counts as the place where the input
+  stopped: macros don't have the methods of the same `do`, or what a reloaded
+  file did after it.
+- If a namespace is reloaded several times before a macro uses it, macros run
+  only its last text. This shows if the file changes something that a reload
+  keeps, such as a `defonce` atom.
 - When a macro's code needs a definition that is not there yet, Suss prepares the
   code again after it supplies the definition. A macro that the code calls can
   then expand more than once, which shows if it counts its calls.

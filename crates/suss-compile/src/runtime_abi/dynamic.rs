@@ -251,7 +251,7 @@ fn set_binding(lookup: u32, restore: bool, check: u32) -> Vec<Instruction<'stati
     body
 }
 fn root_set() -> Vec<Instruction<'static>> {
-    root_store(!(CELL_MACRO | CELL_STAGED_ROOT))
+    root_store(!(CELL_MACRO | CELL_STAGED_ROOT | CELL_AWAITED))
 }
 pub(super) fn import_initialization_guard(cell: u32, value: u32) -> Vec<Instruction<'static>> {
     use Instruction::*;
@@ -292,7 +292,7 @@ pub(super) fn binding_set(b: &mut Builder, lookup: u32) -> u32 {
     // A definition owns only a root enrolled by its native compiler boundary.
     // Preserve that ownership across the store and metadata evaluation; actual
     // language root writes (including alterRoot) always clear it.
-    let mut define = root_store(!CELL_MACRO);
+    let mut define = root_store(!(CELL_MACRO | CELL_AWAITED));
     define.push(LocalGet(1));
     b.function("binding-root-define", &[VALUE, VALUE], &[VALUE], &define);
     b.function("binding-import-initialization", &[VALUE, ValType::I32], &[], &[

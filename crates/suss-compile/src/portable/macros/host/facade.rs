@@ -502,8 +502,8 @@ impl ExpansionHost for CompiledMacros {
     fn redefined(&self, revision: u64) -> Vec<((String, String), bool)> {
         self.read_host(|host| catalog(&host.catalog).helpers.redefined(revision))
     }
-    fn settle_helpers(&mut self, revision: u64, kept: Option<&[(String, String)]>) {
-        self.with_host_mut(|host| catalog(&host.catalog).helpers.settle(revision, kept));
+    fn settle_helpers(&mut self, revision: u64, failed: Option<&crate::portable::FailedInput>) {
+        self.with_host_mut(|host| catalog(&host.catalog).helpers.settle(revision, failed));
     }
     fn defined(&mut self, form: &Form, defined: &[crate::portable::resolve::Global], namespace: &str,
         origin: &crate::portable::SourceOrigin) -> Result<(), Diagnostic> {

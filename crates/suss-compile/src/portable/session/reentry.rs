@@ -57,6 +57,7 @@ impl ReentryProfile {
     /// Form transport/invocation reuse the owned-session implementation.
     pub(crate) fn bind<'a>(&self, store: StoreContextMut<'a, ()>) -> SessionHost<'a> {
         SessionHost {
+            module_progress: Default::default(),
             evaluation: self.evaluation.as_ref().and_then(std::sync::Weak::upgrade),
             engine: self.engine.clone(),
             phase: self.phase,
