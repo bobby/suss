@@ -1,5 +1,5 @@
-{:src-paths ["."]
- :worlds
+{:paths ["."]
+ :suss/worlds
  {:engine
   {:namespace pricing
    :wit "api.wit"

@@ -1,6 +1,6 @@
 # 5-Minute Quickstart
 
-Once `suss` is on your `PATH` (see [Installation](installation.md)), you can evaluate expressions, use the persistent compiled REPL, compile a WIT library for Rust, and run a WASI 0.3.1 HTTP component.
+Once `suss` is on your `PATH` (see [Installation](installation.md)), you can evaluate expressions, use the persistent compiled REPL, compile a WIT library, create a project, and run a WASI 0.3.1 HTTP component.
 
 ## 1. Evaluate an Expression
 
@@ -64,7 +64,22 @@ suss run math.wasm --invoke add 40 2
 
 Add `--optimize` (with Binaryen 133+ installed) to merge and optimize the component with `wasm-opt -O3`.
 
-## 4. Run the Full Flagship Demo
+## 4. Create a Project
+
+`suss new` creates a project with a `deps.edn`, shared `.cljc` source and a test.
+
+```sh
+suss new app demo/hello
+cd hello
+suss -M:run
+# => 42
+suss -A:test test
+```
+
+Continue with [Projects & Dependencies](projects.md) to add libraries, build
+components and connect your editor, or [Browser Packages](browser.md) to build for the web.
+
+## 5. Run the Full Flagship Demo
 
 The repository includes a complete end-to-end flagship demo in `examples/flagship/` covering:
 1. A persistent compiled REPL session (`repl-demo.sus`).

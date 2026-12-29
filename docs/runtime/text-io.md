@@ -61,7 +61,7 @@ processing and a typed WIT stream for data too large to hold in memory.
 
 ## Granted files
 
-Use [the filesystem world](../../examples/wasi/filesystem/deps.sus) with
+Use [the filesystem world](../../examples/wasi/filesystem/deps.edn) with
 the shown `descriptor` import names and require `[suss.io.wasi :as io]`.
 Inside a `suss.async/future` with `await` imported as a macro, given an
 open directory descriptor, use the following pattern.

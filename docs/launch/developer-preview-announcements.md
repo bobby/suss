@@ -15,6 +15,11 @@ both as a library and as a WASI 0.3.1 HTTP handler. You can inspect how WIT
 records become Clojure records, how optional values interact with `nil` and
 how to turn a failed result into an exception.
 
+Suss projects use an ordinary `deps.edn`, with local, Git and Maven source
+libraries, `clojure.test` and nREPL. The same code can target the
+[browser](https://bobby.github.io/suss/browser.html), and an application can import
+[components written in other languages](https://bobby.github.io/suss/projects.html#use-components-in-other-languages).
+
 The [quickstart](https://bobby.github.io/suss/quickstart.html) walks through
 a smaller example. The [compatibility guide](https://bobby.github.io/suss/compatibility.html)
 covers differences you might encounter when porting code. I’d especially
@@ -29,6 +34,7 @@ welcome small examples that behave differently on JVM Clojure and Suss.
 I’m looking for feedback on the first Suss Developer Preview. A good place
 to start is the [five-minute quickstart](https://bobby.github.io/suss/quickstart.html).
 You can try the REPL, compile a small WIT library, and invoke it without a JVM.
+Libraries come from your `deps.edn`, as long as their source is portable.
 
 For a larger example, the [pricing demo](https://github.com/bobby/suss/tree/main/examples/flagship)
 shares Clojure code between a Rust application and an HTTP component.

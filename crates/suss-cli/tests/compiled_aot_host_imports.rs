@@ -110,7 +110,7 @@ fn cli_import_flags_and_project_configuration_select_providers_and_invalidate_ca
 fn official_wasi_application_resumes_timer_and_observes_arguments_and_random_bytes() {
     let root = tempfile::tempdir().unwrap();
     let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/wasi/clock");
-    for file in ["app.sus", "api.wit", "deps.sus"] {
+    for file in ["app.sus", "api.wit", "deps.edn"] {
         std::fs::copy(example.join(file), root.path().join(file)).unwrap();
     }
     let invoke = |args: &[&str]| {
@@ -121,7 +121,7 @@ fn official_wasi_application_resumes_timer_and_observes_arguments_and_random_byt
             .output()
             .unwrap()
     };
-    let build = || invoke(&["compile", "--config", "deps.sus"]);
+    let build = || invoke(&["compile"]);
     let output = build();
     assert!(output.status.success(), "{output:?}");
     for (argument, expected) in [("short", "4"), ("normal", "16")] {
@@ -130,7 +130,7 @@ fn official_wasi_application_resumes_timer_and_observes_arguments_and_random_byt
         assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), expected);
     }
 
-    let config = root.path().join("deps.sus");
+    let config = root.path().join("deps.edn");
     let original = std::fs::read_to_string(&config).unwrap();
     let wait = "\"wasi:clocks/monotonic-clock@0.3.1#wait-for\" host/wait-for";
     std::fs::write(&config, original.replace(wait, "")).unwrap();

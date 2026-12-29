@@ -16,8 +16,9 @@ to WebAssembly GC and the Component Model with zero JVM dependency:
    serves `/health`, `/quote`, and 404 responses via `suss run --http`.
 
 The service selects `wasi:http/service@0.3.1` in [api.wit](http-service/api.wit).
-With `:imports :wasi` in [deps.sus](http-service/deps.sus), Suss derives the
-bindings for that world, including `fields/make` and `response/new`.
+With `:imports :wasi` in [deps.edn](http-service/deps.edn), Suss derives the
+bindings for that world, including `fields/make` and `response/new`. The service
+uses the pricing library as a `:local/root` dependency.
 
 ## Current Limitations (Developer Preview)
 
@@ -50,7 +51,7 @@ suss repl < examples/flagship/repl-demo.sus
 ### 2. Suss WIT Library Called from Rust
 
 ```sh
-(cd examples/flagship/pricing && suss compile --config deps.sus)
+(cd examples/flagship/pricing && suss compile)
 cargo run --profile test --locked -p suss-flagship-host -- examples/flagship/pricing/pricing.wasm
 ```
 
@@ -69,7 +70,7 @@ cargo run --profile test --locked -p suss-flagship-host -- --sync-only examples/
 ### 3. WASI 0.3.1 HTTP Component
 
 ```sh
-(cd examples/flagship/http-service && suss compile --config deps.sus)
+(cd examples/flagship/http-service && suss compile)
 suss run --http /health examples/flagship/http-service/service.wasm
 suss run --http /quote examples/flagship/http-service/service.wasm
 suss run --http /missing examples/flagship/http-service/service.wasm

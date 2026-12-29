@@ -57,17 +57,13 @@ for alternatives.
 ;; unresolved locking
 ```
 
-## Planned features
-
-The [browser beta](https://github.com/bobby/suss/milestone/9) covers ES modules
-and DOM, fetch and Promise integration. The [CSP extension](https://github.com/bobby/suss/milestone/10)
-covers channels, buffers and `go` blocks. See the
-[roadmap](https://github.com/bobby/suss/blob/main/ROADMAP.md) and
-[GitHub milestones](https://github.com/bobby/suss/milestones) for current scope.
-
 ## Current Limitations
 
-- **`--optimize` restrictions:** Binaryen `--optimize` (requires Binaryen 133+ on `PATH` or `SUSS_WASM_OPT`) is not yet supported with `--main` command components, synchronous WIT imports/resources, or async WIT imports; async WIT exports currently run on the unoptimized continuation profile. `suss run -O` optimizes embedded core modules individually without cross-module merging.
-- **Verified host ecosystem:** End-to-end WIT hosting is currently tested on **Rust with Wasmtime**. Other Component Model hosts (Go, Python, JavaScript) require host support for both WasmGC and Component Model async and have not yet been verified.
+- **Libraries need portable source:** Suss reads `.cljc`, `.cljs` and `.sus` files and selects `:suss` or `:default` reader branches. It has no Java or JavaScript interop. Check a library with `suss compatibility -n NAMESPACE`. No unmodified Maven Central library has been verified yet ([#917](https://github.com/bobby/suss/issues/917)).
+- **Tree-shaking is opt-in for components:** without `--tree-shake`, a component includes all of Clojure's core. Some unused definitions are still kept with it. See [Ship Less Code](projects.md#ship-less-code).
+- **`--optimize` restrictions:** for components, Binaryen `--optimize` (requires Binaryen 133+ on `PATH` or `SUSS_WASM_OPT`) does not support `--main`, WIT imports or resources. Async exports work with it only when they return without suspending. Browser packages with imports or async exports are optimized one module at a time. `suss run -O` also optimizes embedded core modules individually, without merging.
+- **Async components and providers:** native builds with async imports or exports cannot use `:providers`, `:host-imports` or `:required-imports` ([#921](https://github.com/bobby/suss/issues/921)).
+- **Browser boundary:** exports accept and return scalars, strings and byte lists. See the [browser limits](browser.md#limits).
+- **Verified host ecosystem:** End-to-end WIT hosting is currently tested on **Rust with Wasmtime**. Browsers are supported through [Suss's own ES module packages](browser.md). Other Component Model hosts (Go, Python, JavaScript) require host support for both WasmGC and Component Model async and have not yet been verified.
 - **Optional WASI timezone:** The pinned Wasmtime host does not yet provide `wasi:clocks/timezone@0.3.1`; `suss doctor` reports this explicitly.
 - **Wasmtime WasmGC maturity:** Suss pins Wasmtime `51.0.0-rc.1` with `Collector::Copying`; host-driven cancellation of individual concurrent tasks awaits upstream Wasmtime support (`wasmtime#11833`).

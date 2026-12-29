@@ -29,7 +29,7 @@ printf '%s\n' "$REPL_OUT" | grep -q 'true'
 printf '%s\n' "$REPL_OUT" | grep -q '1N'
 
 echo "==> 2. Compiling Suss WIT pricing library (unoptimized)"
-(cd "$DIR/pricing" && "$SUSS" compile --config deps.sus)
+(cd "$DIR/pricing" && "$SUSS" compile)
 
 echo "==> 2a. Running Rust host against unoptimized pricing.wasm (sync + async)"
 "$HOST" "$DIR/pricing/pricing.wasm"
@@ -47,7 +47,7 @@ else
 fi
 
 echo "==> 3. Compiling WASI 0.3.1 HTTP quoting service"
-(cd "$DIR/http-service" && "$SUSS" compile --config deps.sus)
+(cd "$DIR/http-service" && "$SUSS" compile)
 
 echo "==> 3a. Invoking /health"
 HEALTH_OUT="$("$SUSS" run --http /health "$DIR/http-service/service.wasm")"

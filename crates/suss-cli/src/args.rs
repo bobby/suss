@@ -94,7 +94,7 @@ pub enum Command {
         optimize: Option<OptimizeConfig>,
         compile_fuel: Option<u64>,
     },
-    /// Compile a project from deps.sus
+    /// Compile a project from its manifest
     CompileProject {
         build: Option<String>,
         link: LinkOptions,
@@ -102,9 +102,9 @@ pub enum Command {
         check: bool,
         /// Optional specific world to compile (if None, compile all)
         world: Option<String>,
-        /// Optional config file path (defaults to deps.sus)
+        /// Optional config file path (defaults to the nearest manifest)
         config_path: Option<String>,
-        /// Optional CLI override: `None` inherits `deps.sus`, `Some(None)` disables (`--no-optimize`),
+        /// Optional CLI override: `None` inherits the manifest, `Some(None)` disables (`--no-optimize`),
         /// `Some(Some(cfg))` overrides all worlds with `cfg`.
         optimize: Option<Option<OptimizeConfig>>,
         compile_fuel: Option<u64>,
@@ -950,8 +950,8 @@ GLOBAL OPTIONS (before the command):
     --clojure-user      Also include ~/.clojure/deps.edn
     --config <FILE>     Select deps.edn or a legacy project before the command
     --build-dir <DIR>   Persistent build directory (default: SUSS_BUILD_DIR, then a
-                        project's :build-dir, then target/suss beside the nearest
-                        deps.sus, then the user cache directory)
+                        project's :suss/build-dir, then target/suss beside the
+                        nearest manifest, then the user cache directory)
     --expansion-fuel <N>  Cap compiled macro calls and transport per command or REPL input
     --no-cache          Neither read nor write the build directory (also SUSS_NO_CACHE=1)
 
@@ -995,7 +995,7 @@ COMMANDS:
         --no-tree-shake      Disable source and core pruning
         --keep-var <NS/VAR>  Retain a Runtime Var and its dependencies (repeatable)
         --keep-ns <NS>       Retain every Runtime definition in a namespace (repeatable)
-        --no-optimize        Disable Binaryen optimization (overrides :optimize in deps.sus)
+        --no-optimize        Disable Binaryen optimization (overrides the project setting)
         --opt-level <LEVEL>  Binaryen optimization level: O2, O3 (default), or Os (implies --optimize; not yet with --main)
         --merge-sources      Merge application fragments in imported or async browser worlds (implies --optimize)
         --closed-world       Enable Binaryen closed-world passes (--closed-world --type-ssa --gufa --type-refining;
@@ -1041,7 +1041,7 @@ EXAMPLES:
     suss -e '(+ 1 2)'              Evaluate an expression
     suss script.sus                Run a file
     suss compile                   Compile every named build, or every world
-    suss compile --world :app/v1   Compile specific world from deps.sus
+    suss compile --world :app/v1   Compile a specific world of the project
     suss compile src.sus -w world.wit --export add=app/add -o out.wasm
     suss compile -n myapp.core -w world.wit --export add=myapp.core/add
     suss run app.wasm hello world                   (run CLI command with args)

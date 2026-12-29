@@ -60,7 +60,7 @@ async function build(dir) {
           await cp(join(fixture, "src/trace", part + ".sus"), join(cwd, "src/trace", part + ".cljs"));
         }
       } else if (!counter) {
-        for (const file of ["src", "wit", "deps.sus", "site/main.js"]) {
+        for (const file of ["src", "wit", "deps.edn", "site/main.js"]) {
           await cp(join(fixture, file), join(cwd, file), { recursive: true, dereference: true });
         }
       }
