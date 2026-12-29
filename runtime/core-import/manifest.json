@@ -8,7 +8,7 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "2b723c6d78d562a37ecf9a724a90fe7e6a9063d489f15a9c458cacd866a42a57",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "7532246da5749dfe945a8cde4a86b9d550f85559c3b4251a115f1c31e6b03ef8",
+  "recipe-sha256": "f9baf77b58d97a99a43ae3c12e09afe0e58dfb509288bf9951c476023340c285",
   "reviews-sha256": "18fa261090686f8b9de2f63c583db55f3d8f561d30b08abfaf9920f95ba48ad4",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
@@ -11682,8 +11682,8 @@
       "extracted": "extracted/0376.cljs",
       "extracted-sha256": "cdc08b5c9eafaa9ca8018c15e4a3ade8772da8b23bc2b5bfbb5bf79dcb9c2b99",
       "patch": "docs/compatibility/patches/comparator-compare.json",
-      "patch-sha256": "d72d943e15ad8ebcb815769aea4a5db0020f14de2b07f292623e6f51fb67fba4",
-      "adapted-form-sha256": "c9a046089f61d77c8feea9df83eeed3e0f4d7b969e91d2e2c07b4f853738516e",
+      "patch-sha256": "f7fbc21f1e5e15ce380cbe51856446c3249b9755ba6f254fa07a51ffe4b54e67",
+      "adapted-form-sha256": "2c7e08fce9e0ccd5e03ffc169605375f644f4c67acd97d952c1496aa565b8b79",
       "notice-sha256": "ef94b9f22bd17f9dd4119023a9896a922952defdd99dda00dcf39a34884a71df",
       "review-classification": ":adapted",
       "review-status": ":implemented",
@@ -17573,7 +17573,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "5df16bd1beb22873c4b01627828ec3c898808c37862a6cbf02c29d5a6422caec"
+      "sha256": "9e0e24856c8b0ba032bd0b7edd9d144efdc7d699456d71789e1b73090f6dcdc1"
     },
     "instants": {
       "path": "docs/compatibility/bootstrap/instants.sus",
@@ -18165,6 +18165,6 @@
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
     "extracted/0564.cljs": "5713a69f40bf65acb1f9a5a9074a95ae5a75032911f2910b2aa2c77692eb550e",
     "extracted/0565.cljs": "7607c8a899af02821ea659d637afca288dee0bf3ca1453ee9ebd790a5fe952cf",
-    "suss/core.sus": "59eb2789c20a128e986b08c7662c9a605c54595fec9143a76b6026b230c82391"
+    "suss/core.sus": "529caeac78f447cfb8d824272887fb0f8c20fb4a283e9206d6e94011a63f6586"
   }
 }

@@ -22,7 +22,23 @@ impl Analyzer<'_> {
         for arg in &args[1..] {
             arguments.push(self.form(arg)?);
         }
-        let invoke = self.nominal(form, Nominal::ObjectInvoke, arguments);
+        // A user's call names a missing method in its error. The arguments are
+        // evaluated first, as for a call that succeeds.
+        let mut operands = Vec::new();
+        let absent = if self.privileged { None } else {
+            let member = self.literal_form(form, Literal::String(format!(".{name}").encode_utf16().collect()));
+            self.core_helper_call(form, "missing-member", vec![member, read.clone()]).ok()
+        };
+        if absent.is_some() {
+            for argument in &mut arguments[2..] {
+                let ty = argument.ty;
+                let binding = self.fresh_binding(form, argument.clone());
+                *argument = self.local(form, binding.id);
+                argument.ty = ty;
+                operands.push(binding);
+            }
+        }
+        let mut invoke = self.nominal(form, Nominal::ObjectInvoke, arguments);
         let expr = |kind| Hir {
             source: None,
             span: form.span.clone(),
@@ -30,6 +46,18 @@ impl Analyzer<'_> {
             ty: Type::Value,
             kind: std::sync::Arc::new(kind),
         };
+        if let Some(absent) = absent {
+            let mut test = expr(Expression::NilTest(Box::new(self.local(form, method.id))));
+            test.ty = Type::Bool;
+            invoke = expr(Expression::Let {
+                bindings: operands,
+                body: Box::new(expr(Expression::If {
+                    condition: Box::new(test),
+                    consequent: Box::new(absent),
+                    alternative: Box::new(invoke),
+                })),
+            });
+        }
         // Check the actual value, even for an inferred string. A once closure
         // may have cleared the capture. Nil must take the ordinary catchable
         // method-error path, and user types can supply their own methods.
