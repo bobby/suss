@@ -83,6 +83,9 @@ pub(super) struct Model {
     source: Option<String>,
     resources: Vec<Resource>,
     pub identity: String,
+    /// Skip and record what Suss does not support, instead of failing.
+    lenient: bool,
+    skipped: Vec<String>,
 }
 impl Model {
     fn expand(&self, input: &str) -> Result<String, String> {
@@ -102,7 +105,7 @@ impl Model {
         }
         Err("recursive POM properties".into())
     }
-    pub fn read(ctx: &Context<'_>, input: &str, depth: usize) -> Result<Self, String> {
+    pub fn read(ctx: &Context<'_>, input: &str, lenient: bool, depth: usize) -> Result<Self, String> {
         if depth > 12 {
             return Err("POM parent chain too deep".into());
         }
@@ -111,11 +114,12 @@ impl Model {
         if root.tag_name().name() != "project" {
             return Err("expected Maven project".into());
         }
-        if elements(root, "profiles").any(|p| {
+        let profiles = elements(root, "profiles").any(|p| {
             child(p, "activation").is_some()
                 || child(p, "dependencies").is_some()
                 || child(p, "dependencyManagement").is_some()
-        }) {
+        });
+        if profiles && !lenient {
             return Err("unsupported Maven dependency profiles".into());
         }
         let parent = child(root, "parent");
@@ -123,7 +127,7 @@ impl Model {
             let id = format!("{}/{}", required(p, "groupId")?, required(p, "artifactId")?);
             let version = required(p, "version")?;
             let xml = ctx.download(&id, &version, "pom")?;
-            let parent = Self::read(ctx, std::str::from_utf8(&xml).map_err(err)?, depth + 1)?;
+            let parent = Self::read(ctx, std::str::from_utf8(&xml).map_err(err)?, lenient, depth + 1)?;
             if parent.identity != format!("{id}@{version}") {
                 return Err("Maven parent identity mismatch".into());
             }
@@ -131,6 +135,10 @@ impl Model {
         } else {
             Self::default()
         };
+        model.lenient = lenient;
+        if profiles {
+            model.skipped.push(format!("unsupported Maven dependency profiles of {}", required(root, "artifactId")?));
+        }
         for field in elements(root, "properties") {
             let name = field.tag_name().name().to_owned();
             model.properties.insert(name, content(field));
@@ -188,17 +196,39 @@ impl Model {
     }
 
     /// Compile and runtime dependencies with managed values applied.
-    fn deps(&self) -> Result<Manifest, String> {
+    fn deps(&self) -> Result<(Manifest, Vec<String>), String> {
+        let mut skipped = self.skipped.clone();
         let mut managed = BTreeMap::new();
         for dep in &self.managed {
-            let key = self.key(&dep.key)?;
+            let key = match self.key(&dep.key) {
+                Err(_) if self.lenient => continue,
+                key => key?,
+            };
             if dep.scope.as_deref() == Some("import") {
-                return Err(format!("unsupported imported BOM {}/{}", key[0], key[1]));
+                let error = format!("unsupported imported BOM {}/{}", key[0], key[1]);
+                if self.lenient {
+                    skipped.push(error);
+                    continue;
+                }
+                return Err(error);
             }
             managed.insert(key, dep);
         }
         let mut deps = Manifest::new();
         for dep in &self.dependencies {
+            match self.dependency(dep, &managed) {
+                Ok(Some((name, coord))) => {
+                    deps.insert(name, coord);
+                }
+                Ok(None) => (),
+                Err(error) if self.lenient => skipped.push(format!("{}/{}: {error}", dep.key[0], dep.key[1])),
+                Err(error) => return Err(error),
+            }
+        }
+        Ok((deps, skipped))
+    }
+
+    fn dependency(&self, dep: &Declaration, managed: &BTreeMap<Key, &Declaration>) -> Result<Option<(Value, Value)>, String> {
             let key = self.key(&dep.key)?;
             let defaults = managed.get(&key).copied();
             let choose = |own: &Option<String>, inherited: Option<&Option<String>>| {
@@ -207,12 +237,12 @@ impl Model {
             };
             let scope = choose(&dep.scope, defaults.map(|d| &d.scope))?;
             match scope.as_deref().unwrap_or("compile") {
-                "test" | "provided" => continue,
+                "test" | "provided" => return Ok(None),
                 "compile" | "runtime" => (),
                 scope => return Err(format!("unsupported Maven scope {scope}")),
             }
             match choose(&dep.optional, None)?.as_deref().unwrap_or("false") {
-                "true" => continue,
+                "true" => return Ok(None),
                 "false" => (),
                 _ => return Err("unsupported Maven optional value".into()),
             }
@@ -223,6 +253,9 @@ impl Model {
             }
             let version = choose(&dep.version, defaults.map(|d| &d.version))?
                 .ok_or_else(|| format!("missing managed version for {id}"))?;
+            if self.lenient {
+                super::pinned(group, artifact, &version)?;
+            }
             let mut coord = Manifest::from([(kw("mvn/version"), Value::String(version))]);
             let exclusions = match defaults {
                 Some(defaults) if dep.exclusions.is_empty() => &defaults.exclusions,
@@ -239,9 +272,7 @@ impl Model {
             if !excluded.is_empty() {
                 coord.insert(kw("exclusions"), Value::Vector(excluded));
             }
-            deps.insert(Value::Symbol(Symbol::parse(&id)), Value::Map(coord));
-        }
-        Ok(deps)
+            Ok(Some((Value::Symbol(Symbol::parse(&id)), Value::Map(coord))))
     }
 
     /// Source and resource roots, as tools.deps selects them. Conventional
@@ -286,13 +317,18 @@ impl Model {
         if paths.iter().any(escapes) {
             return Err("POM path escapes project".into());
         }
-        let data = Manifest::from([
-            (kw("deps"), Value::Map(self.deps()?)),
+        let (deps, skipped) = self.deps()?;
+        let mut data = Manifest::from([
+            (kw("deps"), Value::Map(deps)),
             (
                 kw("paths"),
                 Value::Vector(paths.into_iter().map(Value::String).collect()),
             ),
         ]);
+        if !skipped.is_empty() {
+            let skipped = skipped.into_iter().map(Value::String).collect();
+            data.insert(kw("suss/skipped"), Value::Vector(skipped));
+        }
         edn::print(&Value::Map(data)).map_err(err)
     }
 }

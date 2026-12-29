@@ -130,14 +130,7 @@ impl Context<'_> {
 
     fn download(&self, id: &str, version: &str, ext: &str) -> Result<Vec<u8>, String> {
         let (group, artifact) = id.split_once('/').ok_or("expected Maven group/artifact")?;
-        if ![group, artifact, version].into_iter().all(safe)
-            || version.ends_with("-SNAPSHOT")
-            || matches!(version, "RELEASE" | "LATEST")
-        {
-            return Err(format!(
-                "unsupported Maven coordinate {id} {version}, use a pinned release"
-            ));
-        }
+        pinned(group, artifact, version)?;
         let cache = self.cache.ok_or("Maven resolution needs a cache")?;
         let key = format!(
             "{}/{artifact}/{version}/{artifact}-{version}.{ext}",
@@ -194,30 +187,26 @@ impl Context<'_> {
 
     pub fn acquire(&self, id: &str, version: &str) -> Result<Source, String> {
         let pom = self.download(id, version, "pom")?;
-        let pom = std::str::from_utf8(&pom).map_err(err)?;
-        let manifest = pom::Model::read(self, pom, 0).and_then(|model| {
-            if model.identity != format!("{id}@{version}") {
-                return Err(format!("POM identity mismatch for {id}"));
-            }
-            model.manifest(None)
-        });
         let data = self.download(id, version, "jar")?;
-        let manifest = match manifest {
-            // Suss compiles nothing from a JVM-only library, so it can stop
-            // there when the POM needs a Maven feature Suss does not have.
-            // Other failures, such as a missing parent, can change on retry.
-            Err(error) if error.starts_with("unsupported ") && !portable(&open(&data)?) => LEAF.into(),
-            manifest => manifest?,
-        };
+        let model = self.model(std::str::from_utf8(&pom).map_err(err)?, &data)?;
+        if model.identity != format!("{id}@{version}") {
+            return Err(format!("POM identity mismatch for {id}"));
+        }
+        let manifest = model.manifest(None)?;
         let mut source = self.extract(data, manifest)?;
         source.version = Some(version.into());
         Ok(source)
+    }
+    /// Suss compiles nothing from a JVM-only library. When its POM needs a
+    /// Maven feature that Suss does not have, skip only what needs it.
+    fn model(&self, pom: &str, jar: &[u8]) -> Result<pom::Model, String> {
+        pom::Model::read(self, pom, !portable(&open(jar)?), 0)
     }
     pub fn local(&self, path: &Path) -> Result<Source, String> {
         let bytes = fs::read(path).map_err(err)?;
         let pom = path.with_extension("pom");
         let manifest = if pom.try_exists().map_err(err)? {
-            pom::Model::read(self, &fs::read_to_string(pom).map_err(err)?, 0)?.manifest(None)?
+            self.model(&fs::read_to_string(pom).map_err(err)?, &bytes)?.manifest(None)?
         } else {
             LEAF.into()
         };
@@ -225,7 +214,7 @@ impl Context<'_> {
     }
     pub fn pom(&self, root: PathBuf) -> Result<Source, String> {
         let input = fs::read_to_string(root.join("pom.xml")).map_err(err)?;
-        let model = pom::Model::read(self, &input, 0)?;
+        let model = pom::Model::read(self, &input, false, 0)?;
         let manifest = model.manifest(Some(&root))?;
         Ok(Source {
             root,
@@ -255,9 +244,6 @@ impl Context<'_> {
         let portable = portable(&archive);
         // File systems may ignore case, so compare names without it.
         let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
-        if portable && archive.len() > 50000 {
-            return Err("too many JAR entries".into());
-        }
         archive.validate_header_consistency().map_err(err)?;
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).map_err(err)?;
@@ -308,6 +294,9 @@ impl Context<'_> {
             }
             folders.extend(parents.into_iter().map(String::from));
             files.insert(folded);
+            if files.len() > 50000 {
+                return Err("too many JAR entries".into());
+            }
             let dest = src.join(name.as_ref());
             remaining = remaining
                 .checked_sub(file.size())
@@ -337,6 +326,15 @@ impl Context<'_> {
     }
 }
 
+fn pinned(group: &str, artifact: &str, version: &str) -> Result<(), String> {
+    if ![group, artifact, version].into_iter().all(safe)
+        || version.ends_with("-SNAPSHOT")
+        || matches!(version, "RELEASE" | "LATEST")
+    {
+        return Err(format!("unsupported Maven coordinate {group}/{artifact} {version}, use a pinned release"));
+    }
+    Ok(())
+}
 /// The manifest of a library with no dependencies.
 const LEAF: &str = "{:paths [\"src\"]}";
 
