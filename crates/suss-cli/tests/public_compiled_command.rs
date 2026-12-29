@@ -27,6 +27,7 @@ fn engine() -> &'static Engine {
             .wasm_exceptions(true)
             .wasm_component_model(true)
             .wasm_component_model_async(true)
+            .wasm_component_model_more_async_builtins(true)
             .wasm_component_model_implements(true)
             .cranelift_opt_level(wasmtime::OptLevel::None);
         Engine::new(&config).unwrap()

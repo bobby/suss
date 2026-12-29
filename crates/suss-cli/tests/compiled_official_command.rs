@@ -44,6 +44,8 @@ fn main_emits_official_async_result_and_normal_number_completion_succeeds() {
         .wasm_exceptions(true)
         .wasm_component_model(true)
         .wasm_component_model_async(true)
+        // Reporting an exception writes to a stream.
+        .wasm_component_model_more_async_builtins(true)
         .wasm_component_model_implements(true)
         .cranelift_opt_level(wasmtime::OptLevel::None);
     let engine = Engine::new(&config).unwrap();
