@@ -475,7 +475,7 @@ impl MacroHost<'_> {
                         for unit in &prepared.modules {
                             let work = unit.dependencies.iter().fold(
                                 unit.source.len().saturating_mul(2)
-                                    .saturating_add(unit.source_path.as_os_str().len().saturating_mul(4))
+                                    .saturating_add(256)
                                     .saturating_add(256),
                                 |work, dependency| work.saturating_add(dependency.namespace().len().saturating_mul(4)).saturating_add(64),
                             );

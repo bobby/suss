@@ -358,7 +358,7 @@ impl<P: AsRef<Path>> Discovery<'_, '_, '_, P> {
                     for root in self.roots {
                         charge_discovery(
                             self.meter,
-                            root.as_ref().as_os_str().len() as u64,
+                            64,
                             &identity,
                             origin.as_deref(),
                             span.clone(),
@@ -507,7 +507,7 @@ impl<P: AsRef<Path>> Discovery<'_, '_, '_, P> {
                         if seen.insert(dependency.clone()) {
                             charge_discovery(
                                 self.meter,
-                                unit.path.as_os_str().len() as u64,
+                                64,
                                 &unit.identity,
                                 Some(&unit.path),
                                 span.clone(),
