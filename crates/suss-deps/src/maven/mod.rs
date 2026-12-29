@@ -194,12 +194,22 @@ impl Context<'_> {
 
     pub fn acquire(&self, id: &str, version: &str) -> Result<Source, String> {
         let pom = self.download(id, version, "pom")?;
-        let model = pom::Model::read(self, std::str::from_utf8(&pom).map_err(err)?, 0)?;
-        if model.identity != format!("{id}@{version}") {
-            return Err(format!("POM identity mismatch for {id}"));
-        }
+        let pom = std::str::from_utf8(&pom).map_err(err)?;
+        let manifest = pom::Model::read(self, pom, 0).and_then(|model| {
+            if model.identity != format!("{id}@{version}") {
+                return Err(format!("POM identity mismatch for {id}"));
+            }
+            model.manifest(None)
+        });
         let data = self.download(id, version, "jar")?;
-        let mut source = self.extract(data, model.manifest(None)?)?;
+        let manifest = match manifest {
+            // Suss compiles nothing from a JVM-only library, so it can stop
+            // there when the POM needs a Maven feature Suss does not have.
+            // Other failures, such as a missing parent, can change on retry.
+            Err(error) if error.starts_with("unsupported ") && !portable(&open(&data)?) => LEAF.into(),
+            manifest => manifest?,
+        };
+        let mut source = self.extract(data, manifest)?;
         source.version = Some(version.into());
         Ok(source)
     }
@@ -209,7 +219,7 @@ impl Context<'_> {
         let manifest = if pom.try_exists().map_err(err)? {
             pom::Model::read(self, &fs::read_to_string(pom).map_err(err)?, 0)?.manifest(None)?
         } else {
-            "{:paths [\"src\"]}".into()
+            LEAF.into()
         };
         self.extract(bytes, manifest)
     }
@@ -238,14 +248,11 @@ impl Context<'_> {
         let src = tmp.path().join("src");
         fs::create_dir(&src).map_err(err)?;
         fs::write(tmp.path().join("deps.edn"), manifest).map_err(err)?;
-        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data)).map_err(err)?;
+        let mut archive = open(&data)?;
         let mut remaining = 128 * 1024 * 1024u64;
         // A JVM-only library keeps just its Clojure sources, so that requiring
         // one can say why Suss has nothing to compile.
-        let portable = archive.file_names().flatten().any(|name| {
-            let extension = name.rsplit_once('.').map(|(_, extension)| extension);
-            matches!(extension, Some("cljc" | "sus" | "cljs"))
-        });
+        let portable = portable(&archive);
         // File systems may ignore case, so compare names without it.
         let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
         if portable && archive.len() > 50000 {
@@ -330,6 +337,21 @@ impl Context<'_> {
     }
 }
 
+/// The manifest of a library with no dependencies.
+const LEAF: &str = "{:paths [\"src\"]}";
+
+type Archive<'a> = zip::ZipArchive<std::io::Cursor<&'a [u8]>>;
+
+fn open(data: &[u8]) -> Result<Archive<'_>, String> {
+    zip::ZipArchive::new(std::io::Cursor::new(data)).map_err(err)
+}
+/// Whether the JAR has source that Suss can compile.
+fn portable(archive: &Archive<'_>) -> bool {
+    archive.file_names().flatten().any(|name| {
+        let extension = name.rsplit_once('.').map(|(_, extension)| extension);
+        matches!(extension, Some("cljc" | "sus" | "cljs"))
+    })
+}
 fn lock(path: &Path) -> Result<fs::File, String> {
     let lock = fs::OpenOptions::new()
         .create(true)

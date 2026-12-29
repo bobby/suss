@@ -280,6 +280,8 @@ These fail with an error:
 A dependency without portable source resolves, so a project can share its
 `deps.edn` with the JVM. Suss code cannot require it: the error names the
 library and its `.clj` file. Require such a namespace only in a `:clj` branch.
+If the POM of a JAR without portable source needs one of the unsupported
+features above, Suss keeps the library and skips its dependencies.
 `suss deps list` marks these libraries "(no portable source)", and `suss deps
 check` lists them.
 

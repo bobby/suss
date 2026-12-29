@@ -232,7 +232,7 @@ impl Model {
             for [group, artifact] in exclusions {
                 let name = self.expand(&format!("{group}/{artifact}"))?;
                 if name.contains('*') {
-                    return Err("wildcard exclusions unsupported".into());
+                    return Err("unsupported wildcard exclusions".into());
                 }
                 excluded.push(Value::Symbol(Symbol::parse(&name)));
             }

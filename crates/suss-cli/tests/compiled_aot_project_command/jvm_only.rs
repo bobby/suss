@@ -26,7 +26,9 @@ fn jvm_only_dependencies_resolve_and_explain_themselves() {
     let root = root.path();
     let repository = root.join("repository");
     publish(&repository, "json", "", &[("demo/json_reader.clj", "(ns demo.json-reader)"), ("LICENSE", "text"), ("license/a", "text")]);
-    publish(&repository, "java", "", &[("demo/Main.class", "bytecode")]);
+    // Suss does not apply Maven profiles, and here nothing depends on them.
+    let profile = "<profiles><profile><dependencies/></profile></profiles>";
+    publish(&repository, "java", profile, &[("demo/Main.class", "bytecode")]);
     let dependencies = ["json", "java"].map(|name| format!(
         "<dependency><groupId>org.demo</groupId><artifactId>{name}</artifactId><version>1</version></dependency>")).concat();
     publish(&repository, "portable", &format!("<dependencies>{dependencies}</dependencies>"),
@@ -47,6 +49,10 @@ fn jvm_only_dependencies_resolve_and_explain_themselves() {
     assert_eq!(text(&output.stdout), "42\n", "{output:?}");
 
     // Transitive, then from the lock and cache alone.
+    publish(&repository, "profiled", profile, &[("profiled.cljc", "(ns profiled)")]);
+    project("org.demo/profiled {:mvn/version \"1\"}");
+    let output = suss(&["deps", "list"]);
+    assert!(text(&output.stderr).contains("unsupported Maven dependency profiles"), "{output:?}");
     project("org.demo/portable {:mvn/version \"1\"}");
     let output = suss(&["deps", "lock"]);
     assert!(output.status.success(), "{output:?}");
