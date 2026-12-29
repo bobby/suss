@@ -138,7 +138,8 @@ with a regular expression, its functions and macros look at the loaded Vars
 instead of source files, so `doc` also describes functions typed at the prompt.
 `source` needs a file and the prompt. `(pst)` prints the root cause of `*e` to
 `*err*`, and `(pst e)` prints an exception and its causes. Suss keeps no stack
-traces. `suss -e` accepts a single helper call without a `require` too. In a
+traces. `suss -e` answers a single helper call from source files too. Searching
+the loaded Vars in a longer `-e` expression needs a larger `--fuel`. In a
 component only `doc`, `pst` and `root-cause` work, because a component has no
 list of its namespaces.
 

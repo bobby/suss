@@ -189,7 +189,7 @@ fn run_command(mut flags: args::GlobalFlags, mut cmd: args::Command) {
             }
         }
         args::Command::Eval { expr, fuel, compile_fuel } => {
-            run_eval(paths, &expr, fuel, compile_fuel);
+            run_eval(paths, &expr, fuel, compile_fuel, repl_basis.as_ref());
         }
         args::Command::RunFile { path, argv, fuel, compile_fuel } => {
             run_file(paths, &path, argv.as_deref(), fuel, compile_fuel);
@@ -282,8 +282,9 @@ fn analyze_command(
 }
 
 /// Evaluate a single expression using WASM compilation and wasmtime
-fn run_eval(paths: Vec<PathBuf>, expr: &str, fuel: Option<u64>, compile_fuel: Option<u64>) {
-    match run_eval_compiled(paths, expr, None, fuel, compile_fuel, true, None) {
+fn run_eval(paths: Vec<PathBuf>, expr: &str, fuel: Option<u64>, compile_fuel: Option<u64>, project: Option<&suss_deps::Basis>) {
+    let result = evaluate_source(paths, expr, None, fuel, compile_fuel, None, true, None, None, project);
+    match result.map(|result| println!("{result}")) {
         Ok(()) => {}
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -302,7 +303,7 @@ fn run_eval_compiled(
     print_result: bool,
     argv: Option<&[String]>,
 ) -> Result<(), String> {
-    let result = evaluate_source(paths, source, path, fuel, compile_fuel, argv, print_result, None, None)?;
+    let result = evaluate_source(paths, source, path, fuel, compile_fuel, argv, print_result, None, None, None)?;
     if print_result { println!("{result}"); }
     Ok(())
 }
@@ -321,6 +322,7 @@ fn evaluate_source(
     print_result: bool,
     graph: Option<&live::Graph>,
     started: Option<Started<'_>>,
+    project: Option<&suss_deps::Basis>,
 ) -> Result<String, String> {
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
     let mut runtime = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).map_err(|error| error.to_string())?;
@@ -344,6 +346,13 @@ fn evaluate_source(
         runtime.eval_with_macros(&init, &mut macros).map_err(|e| e.to_string())?;
     }
     let expression = path.is_none();
+    // As at the prompt, sources answer a lone helper such as `(doc map)`.
+    if let Some(basis) = project {
+        let forms = suss_compile::portable::memory::read_forms(source, None).unwrap_or_default();
+        if let Some(text) = repl_sources::answer(basis, &runtime, &forms)? {
+            return Ok(format!("{text}\nnil"));
+        }
+    }
     let qualified = if expression {
         repl_sources::prepare(&mut runtime, &mut macros, source).map_err(|error| error.to_string())?
     } else {

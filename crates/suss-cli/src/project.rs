@@ -614,7 +614,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         Command::Lint { tool, file } => crate::editor::lint(&basis, tool, file)?,
         _ => (),
     }
-    Ok((basis.paths(), resolution_key(&basis)?, matches!(cmd, Command::Repl { .. } | Command::Nrepl { .. }).then_some(basis)))
+    Ok((basis.paths(), resolution_key(&basis)?, matches!(cmd, Command::Repl { .. } | Command::Nrepl { .. } | Command::Eval { .. }).then_some(basis)))
 }
 
 fn inspect(
@@ -673,8 +673,11 @@ fn inspect(
                     .map_err(|e|format!("{}: unsupported reader {} for #{tag}: {e}",reader.manifest.display(),reader.handler))?;
             }
             println!("Checked {} dependencies", graph.libraries.len());
-            for (name, _) in graph.libraries.iter().filter(|(_, entry)| !entry.usable()) {
+            for (name, entry) in graph.libraries.iter().filter(|(_, entry)| !entry.usable()) {
                 println!("{name} has no portable source. Suss code cannot require it.");
+                for skipped in &entry.skipped {
+                    println!("  skipped {skipped}");
+                }
             }
         }
         Outdated => {
