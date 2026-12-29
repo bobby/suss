@@ -108,7 +108,7 @@ For a deeper multi-component walkthrough (persistent REPL + Rust-hosted WIT pric
 - **Cross-Language Example:** [`examples/interchange/`](examples/interchange/README.md) (C and Rust components used from Suss, and Suss from C)
 - **Compatibility & Migration:** [Migration examples](docs/runtime/core-migration.md) · [Compatibility report commands](docs/compatibility/CORE-IMPORT.md#reproduce-the-compatibility-report) · [Known limitations](website/src/compatibility.md)
 - **Performance Benchmarks:** [Five Clojure runtimes](website/src/benchmarks.md#five-clojure-runtimes) · [JVM comparisons and WasmGC experiments](website/src/benchmarks.md)
-- **Roadmap & Status:** [Roadmap](ROADMAP.md) · [GitHub Milestones](https://github.com/bobby/suss/milestones) · [Specification](docs/design/suss-0.3.1.md)
+- **Roadmap & Status:** [GitHub Milestones](https://github.com/bobby/suss/milestones) · [Specification](docs/design/suss-0.3.1.md)
 
 ## Status
 

@@ -1,9 +1,8 @@
 # Suss 0.3.1 specification
 
 Status: accepted target design, 2026-09-29. **This describes the intended system,
-not features already implemented.** Implementation status lives in
-[GitHub milestones and issues](https://github.com/bobby/suss/milestones); the plan is
-[the roadmap](../../ROADMAP.md). Execution evidence,
+not features already implemented.** The plan and implementation status live in
+[GitHub milestones and issues](https://github.com/bobby/suss/milestones). Execution evidence,
 current progress and next work belong on the relevant GitHub issues and PRs.
 
 [ADR-0001](../adr/0001-result-option-and-panic.md), which proposed moving away
@@ -420,7 +419,7 @@ skipped and unassessed counts separately.
 
 ## 12. Session protocol and decisions
 
-Read this spec, ROADMAP, inventory and the relevant GitHub issue before
+Read this spec, the milestone, inventory and the relevant GitHub issue before
 implementation. Select an unblocked issue; add a regression before fixing behavior. Implement a bounded
 vertical slice, validate it, then update known failures and post evidence and the
 next concrete step on the GitHub issue. Every milestone closes only when its acceptance evidence exists.

@@ -37,9 +37,9 @@ retained below for historical reference.
 The [accepted design](../design/suss-0.3.1.md) targets Clojure semantics,
 including `nil`, truthiness and language exceptions, porting ClojureScript's
 portable core. Its WIT boundary
-maps results and options to tagged vectors. The [roadmap](../../ROADMAP.md) plan,
-[GitHub milestones and issues](https://github.com/bobby/suss/milestones) (status and
-evidence), and the [compatibility inventory](../compatibility/README.md) remain the
+maps results and options to tagged vectors. The
+[GitHub milestones and issues](https://github.com/bobby/suss/milestones) (plan, status
+and evidence), and the [compatibility inventory](../compatibility/README.md) remain the
 implementation authorities.
 Existing shared-runtime code uses nil/Boolean sentinels and language exception
 tags; this proposal does not establish a replacement runtime.
