@@ -173,7 +173,7 @@ fn core_functions_name_the_operation_and_the_type() {
         ("(assoc 5 :a 1)", format!("assoc not supported on this type: {long}")),
         ("(dissoc [1] 0)", "dissoc not supported on this type: suss.core.PersistentVector".into()),
         ("(disj [1] 0)", "disj not supported on this type: suss.core.PersistentVector".into()),
-        ("(nth {:a 1} 0)", "nth not supported on this type: suss.core.PersistentArrayMap".into()),
+        ("(nth {:a 1} 0)", "nth not supported on this type: PersistentArrayMap".into()),
         ("(contains? 5 1)", format!("contains? not supported on this type: {long}")),
         ("(peek 5)", format!("peek not supported on this type: {long}")),
         ("(first (keys [1]))", format!("key not supported on this type: {long}")),

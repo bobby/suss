@@ -27,6 +27,7 @@ pub(super) enum ScopeChange {
     Refer(String, Global, bool),
     MacroRefer(String, (String, String), bool),
     Exclude(String),
+    Unrefer(String),
 }
 #[derive(Clone, Debug)]
 pub(super) enum Change {
@@ -124,13 +125,12 @@ impl Publication {
                             ScopeChange::Alias(alias, target, macros) => { if *macros { &mut scope.macro_aliases } else { &mut scope.aliases }.insert(alias.clone(), target.clone()); }
                             ScopeChange::Aliases(aliases) => scope.aliases = aliases.clone(),
                             ScopeChange::Refer(local, global, renamed) => {
-                                scope.refers.insert(local.clone(), global.clone());
-                                if *renamed { &mut scope.renamed_refers } else { &mut scope.used_refers }.insert(local.clone());
+                                scope.refer(local, global.clone(), *renamed);
                             }
                             ScopeChange::MacroRefer(local, target, renamed) => {
-                                scope.macro_refers.insert(local.clone(), target.clone());
-                                if *renamed { &mut scope.renamed_macro_refers } else { &mut scope.used_macro_refers }.insert(local.clone());
+                                scope.refer_macro(local, target.clone(), *renamed);
                             }
+                            ScopeChange::Unrefer(name) => scope.unrefer(name),
                             ScopeChange::Exclude(name) => { scope.excluded_core.insert(name.clone()); }
                         }
                     }

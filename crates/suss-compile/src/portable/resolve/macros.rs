@@ -79,24 +79,29 @@ impl Environment {
         {
             return Err(error(format!("Unknown macro binding {namespace}/{name}")));
         }
-        let target = (namespace.into(), name.into());
-        let scope = self.scope_mut(phase);
-        if scope
-            .macro_refers
-            .get(local)
-            .is_some_and(|old| *old != target)
-        {
-            return Err(error(format!("Ambiguous macro binding {local}")));
-        }
-        scope.macro_refers.insert(local.into(), target.clone());
-        if renamed {
-            &mut scope.renamed_macro_refers
-        } else {
-            &mut scope.used_macro_refers
-        }
-        .insert(local.into());
+        if self.keeps_own(phase, local, (namespace, name)) { return Ok(()); }
+        let target = (namespace.to_owned(), name.to_owned());
+        self.scope_mut(phase).refer_macro(local, target.clone(), renamed);
         self.record_scope_publication(phase, || publication::ScopeChange::MacroRefer(local.into(), target, renamed));
         Ok(())
+    }
+    /// A namespace's own definition replaces what it referred under that name.
+    pub(crate) fn replace_refer(&mut self, phase: Phase, namespace: &str, name: &str) {
+        let namespace = canonical(namespace);
+        let Some(scope) = self.scopes.get(&(phase, namespace.to_owned())) else { return };
+        let other = |owner: &str, target: &str| owner != namespace || target != name;
+        if !scope.refers.get(name).is_some_and(|global| other(&global.namespace, &global.name))
+            && !scope.macro_refers.get(name).is_some_and(|(owner, target)| other(owner, target)) { return; }
+        self.source_changed();
+        self.scopes.get_mut(&(phase, namespace.to_owned())).expect("the scope above").unrefer(name);
+        self.record_publication(|| publication::Change::Scope(phase, namespace.to_owned(), publication::ScopeChange::Unrefer(name.into())));
+    }
+    /// Referring a name that the namespace itself defines leaves it as it is.
+    pub(super) fn keeps_own(&self, phase: Phase, local: &str, target: (&str, &str)) -> bool {
+        let namespace = &self.scope(phase).namespace;
+        if (namespace.as_str(), local) == target { return false; }
+        self.bindings.contains_key(&Global { phase, namespace: namespace.as_str().into(), name: local.into() })
+            || self.macro_exports.contains(&(phase, namespace.clone(), local.to_owned()))
     }
     pub fn resolve_source_macro(&self, phase: Phase, symbol: &Symbol) -> Option<(String, String)> {
         let scope = self.scope(phase);
@@ -199,17 +204,8 @@ impl Environment {
                 && BOOTSTRAP_MACROS.contains(&symbol.name.as_str()))
             .then_some(symbol.name.as_str())
         } else if let Some(global) = scope.refers.get(&symbol.name) {
-            if &*global.namespace == "suss.core"
-                && BOOTSTRAP_MACROS.contains(&&*global.name)
-            {
-                Some(&*global.name)
-            } else if matches!(symbol.name.as_str(), "<" | "<=" | ">" | ">=" | "==") {
-                // A referred non-core function owns this call site.
-                None
-            } else {
-                (BOOTSTRAP_MACROS.contains(&symbol.name.as_str()) && !scope.excluded_core.contains(&symbol.name))
-                .then_some(symbol.name.as_str())
-            }
+            // Another namespace's function owns its name here.
+            (&*global.namespace == "suss.core" && BOOTSTRAP_MACROS.contains(&&*global.name)).then_some(&*global.name)
         } else {
             (BOOTSTRAP_MACROS.contains(&symbol.name.as_str()) && !scope.excluded_core.contains(&symbol.name))
             .then_some(symbol.name.as_str())

@@ -152,7 +152,9 @@ fn indexing_macros_resolve_aliases_exclusions_shadowing_and_both_phases() {
         RuntimeNumber::Long(9)
     );
     assert!(eval_bool(&mut session, "(c/neg? (c/dec 0))"));
-    session.eval("(def inc (fn [x] (+ x 100)))").unwrap_err(); // Explicit refer conflicts with a local declaration.
+    // An own definition replaces an explicit refer, as in Clojure (#949).
+    session.eval("(def inc (fn [x] (+ x 100)))").unwrap();
+    assert_eq!(eval_number(&mut session, "(inc 1)"), RuntimeNumber::Long(101));
     session.eval("(ns indexing.shadow) (def inc (fn [x] (+ x 100))) (def dec (fn [x] (+ x 200))) (def neg? (fn [x] (+ x 300)))").unwrap();
     assert_eq!(
         eval_number(&mut session, "(+ (inc 1) (dec 2) (neg? 3))"),

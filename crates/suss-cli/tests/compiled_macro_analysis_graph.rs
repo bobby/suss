@@ -515,14 +515,14 @@ fn native_analysis_graph_namespace_maps_preserve_actual_imports_and_renames_in_b
     std::fs::write(root.path().join("graph/empty.sus"), "(ns graph.empty)").unwrap();
     std::fs::write(root.path().join("graph/lib.sus"), "(ns graph.lib) (def one 1) (def two 2)").unwrap();
     std::fs::write(root.path().join("graph/macempty.sus"), "(ns graph.macempty)").unwrap();
-    std::fs::write(root.path().join("graph/tools.sus"), "(ns graph.tools) (defmacro one [] 41) (defmacro two [] 42)").unwrap();
+    std::fs::write(root.path().join("graph/tools.sus"), "(ns graph.tools) (defmacro three [] 41) (defmacro four [] 42)").unwrap();
     std::fs::write(root.path().join("graph/blank.sus"), "(ns graph.blank (:require-macros [graph.tools :as m])) (def observed 42)").unwrap();
     let query = r#"(fn [env] (let [ns (get env :ns)]
       [(get ns :name) (get ns :requires) (get ns :uses) (get ns :renames)
        (get ns :require-macros) (get ns :use-macros) (get ns :rename-macros)
        [(contains? ns :requires) (contains? ns :uses) (contains? ns :renames)
         (contains? ns :require-macros) (contains? ns :use-macros) (contains? ns :rename-macros)]]))"#;
-    let source = "(ns graph.app (:require graph.empty [graph.lib :as g :refer [one two] :rename {one renamed}] [graph.lib :refer [one] :rename {one one}] [graph.lib :refer [one]]) (:require-macros graph.macempty [graph.tools :as m :refer [one two] :rename {one renamed-macro}] [graph.tools :refer [one] :rename {one one}] [graph.tools :refer [one]])) (inspect-graph)";
+    let source = "(ns graph.app (:require graph.empty [graph.lib :as g :refer [one two] :rename {one renamed}] [graph.lib :refer [one] :rename {one one}] [graph.lib :refer [one]]) (:require-macros graph.macempty [graph.tools :as m :refer [three four] :rename {three renamed-macro}] [graph.tools :refer [three] :rename {three three}] [graph.tools :refer [three]])) (inspect-graph)";
     let sources = [source,
         "(ns graph.blank (:require-macros [graph.tools :as m])) (inspect-graph)",
         "(ns graph.nomac (:require graph.blank)) (inspect-graph)"];
@@ -569,7 +569,7 @@ fn native_analysis_graph_namespace_maps_preserve_actual_imports_and_renames_in_b
                 has(1, "g", "graph.lib");
                 has(4, "m", "graph.tools");
                 has(3, "renamed", "graph.lib/one");
-                has(6, "renamed-macro", "graph.tools/one");
+                has(6, "renamed-macro", "graph.tools/three");
             } else if index == 1 {
                 has(4, "m", "graph.tools");
             } else {
