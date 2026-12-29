@@ -583,7 +583,7 @@ fn project_repl_reloads_macros_and_explains_library_sources() {
     core("(defn bad [] (missing))");
     say("(require 'lib.core :reload-all)");
     let message = error();
-    assert!(message.contains("lib/core.cljc:5:1: ") && message.contains("missing"), "{message}");
+    assert!(message.contains("lib/core.cljc:5:15: ") && message.contains("missing"), "{message}");
     assert_eq!(say("(l/value)"), "210");
     core(r#"(throw (ex-info "init failed" {}))"#);
     say("(require 'lib.core :reload-all)");
