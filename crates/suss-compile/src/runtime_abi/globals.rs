@@ -46,8 +46,6 @@ pub(super) fn initialize(b: &mut Builder, numeric_stack_top: i32, inputs: Inputs
             ]),
         );
     }
-    // Add an export of the existing root, without adding or relocating globals.
-    b.exports.export(NOT_CALLABLE_DESCRIPTOR_EXPORT, ExportKind::Global, 2);
     i32_root(&mut globals, numeric_stack_top);
     assert_eq!(globals.len(), FALSE_GLOBAL);
     for (name, tag) in SENTINEL_EXPORTS {

@@ -198,7 +198,6 @@ fn emit_utf16_literal(
     function.instruction(&GlobalGet(global)).instruction(&LocalSet(local));
     Ok(())
 }
-const NOT_CALLABLE: &str = "Not callable";
 pub fn emit(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
     ir::verify(ir)?;
     emit_verified(ir, None)
@@ -285,7 +284,6 @@ struct Context<'a> {
     /// Cached protocol method lookup sites: their first global; the epoch.
     method_sites: &'a std::collections::HashMap<(usize, u32), u32>,
     epoch_global: u32,
-    not_callable_global: Option<u32>,
     primitive: &'a primitive::Types,
     primitive_sites: &'a std::collections::HashMap<(usize, u32), u32>,
 }

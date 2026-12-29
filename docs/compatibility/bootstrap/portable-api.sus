@@ -345,16 +345,18 @@
       (str "No protocol method " proto " defined for type " (class-name obj) ": " obj))))
 
 ;; Word the error for a value without a protocol method or named member. The
-;; runtime passes ".name", "protocol method" or nil, and the value (#935).
+;; runtime passes ".name", "protocol method", nil, or true for a call of the
+;; value itself, and the value (#935).
 (def ^:private missing-method-error
   (fn [member value]
-    (let [kind (if (nil? value) "nil" (type->str (type value)))
-          space (if (nil? member) -1 (suss.bootstrap/string-index-of member " "))
+    (let [kind (cond (nil? value) "nil" (fn? value) "function" :else (class-name value))
+          space (if (not (string? member)) -1 (suss.bootstrap/string-index-of member " "))
           protocol (if (< space 0) nil (suss.bootstrap/string-slice member 0 space))
           method (if (< space 0) member (suss.bootstrap/string-slice member (inc space) (count member)))
           core? (and protocol (= 0 (suss.bootstrap/string-index-of protocol "suss.core/")))]
       (suss.bootstrap/error
         (cond
+          (true? member) (str "Not callable: " kind)
           (nil? member) (str "No such method on this type: " kind)
           (nil? protocol) (str "No field or method " member " on this type: " kind)
           core? (str (case method

@@ -5,7 +5,6 @@ pub(super) struct Imports {
     pub globals: BTreeSet<crate::portable::resolve::Global>,
     pub rest_site_used: bool,
     pub throws: bool,
-    pub callee_guard: bool,
 }
 
 pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&FutureBody]) -> Imports {
@@ -26,7 +25,6 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
     // Whether a variadic fn here builds a rest seq (#466).
     let mut rest_site_used = false;
     let mut throws = !futures.is_empty();
-    let mut callee_guard = false;
     if !futures.is_empty() { names.extend(r#async::IMPORTS.iter().copied()); }
     if futures.iter().any(|body| !body.continuation.backedges.is_empty()) { names.insert("async-task-yield"); }
     let mut globals = BTreeSet::new();
@@ -167,7 +165,7 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
                         Nominal::ApplySpread => { names.insert("apply"); }
                         Nominal::NumericClass(_) => { names.insert("numeric-class-value"); }
                         Nominal::CheckCallee => {
-                            callee_guard = true;
+                            names.insert("not-callable");
                             names.insert("callable-marker-test");
                         }
                         Nominal::CurrentThis => { names.insert("current-this"); }
@@ -315,5 +313,5 @@ pub(super) fn collect(ir: &IrFunction, bodies: &[&ClosureBody], futures: &[&Futu
         }
     }
     if throws { names.insert("throw-value"); }
-    Imports { names, globals, rest_site_used, throws, callee_guard }
+    Imports { names, globals, rest_site_used, throws }
 }

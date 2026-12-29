@@ -108,8 +108,10 @@ pub(super) fn functions(b: &mut Builder, equal: u32) -> Vec<u32> {
     );
 
     // args are private invocation buffers; prepend the anchored physical this.
-    let mut body = vec![];
-    guard(&mut body, 0, 4);
+    let mut body = vec![
+        LocalGet(0), RefTestNonNull(HeapType::Concrete(CLOSURE)), I32Eqz, If(BlockType::Empty),
+        sentinel_value(NIL), LocalGet(1), Call(b.names["missing-method"]), Unreachable, End,
+    ];
     guard(&mut body, 2, ARGS);
     body.extend([
         LocalGet(0),
