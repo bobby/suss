@@ -56,7 +56,7 @@ suss -Srepro --locked -P
 suss -Srepro --offline --locked deps check
 suss -Srepro --offline --locked wit bind --package demo/api --world application --namespace demo.host -o target/views.edn
 suss -Srepro --offline --locked wit bind --package demo/api --world application --namespace demo.host -o target/views.edn --check
-suss -Srepro --offline --locked compile --build app --compile-fuel 1000000000
+suss -Srepro --offline --locked compile --build app
 for impl in c rust; do
   suss -Srepro --offline --locked compose target/app.wasm --build "$impl" -o "target/$impl-app.wasm"
   for x in 41 4294967295; do
@@ -89,7 +89,7 @@ component as a local dependency. Alias selections have separate bases.
 The resulting component calls Suss from the C client's `run` export.
 
 ```sh
-suss -Srepro --offline --locked compile --build provider --compile-fuel 1000000000
+suss -Srepro --offline --locked compile --build provider
 suss -Srepro --offline -A:inverse compose target/client.wasm --build inverse -o target/inverse.wasm
 suss -Srepro --offline run target/inverse.wasm --invoke run 41
 ```
@@ -102,7 +102,7 @@ directory for its lock because aliases participate in the lock identity.
 ```sh
 clojure -Srepro -M:test -e "(require 'demo.math-test) (clojure.test/run-tests 'demo.math-test)"
 suss -Srepro --offline -A:test deps update
-suss -Srepro --offline --locked -A:test test --compile-fuel 1000000000
+suss -Srepro --offline --locked -A:test test
 ```
 
 The shared tests cover the dependency and the pure Suss implementation.
