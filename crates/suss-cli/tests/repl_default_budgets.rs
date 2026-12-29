@@ -151,3 +151,18 @@ fn reading_the_environment_is_cheap_in_a_namespace_with_functions() {
     let output = Command::new(env!("CARGO_BIN_EXE_suss")).arg(&file).args(["--compile-fuel", "25000000"]).output().unwrap();
     assert!(String::from_utf8_lossy(&output.stdout).starts_with("true :local\n"), "{output:?}");
 }
+
+/// `suss test` evaluates without a limit unless it is given one, as a script does.
+#[test]
+fn tests_run_without_an_evaluation_limit() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("deps.edn"), "{:paths [\"test\"]}").unwrap();
+    std::fs::create_dir(root.path().join("test")).unwrap();
+    std::fs::write(root.path().join("test/busy_test.cljc"), "(ns busy-test (:require [clojure.test :refer [deftest is]]))
+        (deftest busy (is (= 3000000 (loop [i 0] (if (< i 3000000) (recur (inc i)) i)))))").unwrap();
+    let run = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root.path()).arg("test").args(args).output().unwrap();
+    let output = run(&[]);
+    assert!(output.status.success() && String::from_utf8_lossy(&output.stdout).contains("1 assertions"), "{output:?}");
+    let output = run(&["--fuel", "100000", "--compile-fuel", "1000000000"]);
+    assert!(!output.status.success(), "{output:?}");
+}

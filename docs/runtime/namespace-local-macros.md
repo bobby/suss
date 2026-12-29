@@ -24,19 +24,32 @@ Macros run in a separate session. When a macro first uses a name of its
 namespace, Suss compiles that definition again for the macro, with the
 definitions it needs in turn. This works for `def`, `defn`, `defmulti` with its
 methods, `defrecord`, `deftype` and `defprotocol` with their extensions, and
-`declare`. A definition that no macro uses is never compiled for macros. At the
-REPL, a macro uses the newest definition.
+`declare`. A definition that no macro uses is never compiled for macros.
 
-Three differences from Clojure follow from the separate session:
+Each definition gets the values that names had where it stands, and later changes
+follow in the order of the source, as in Clojure. After `(def n 1)`,
+`(def m (inc n))` and `(def n 10)`, a macro that uses both sees 2 for `m` and 10
+for `n`. At the REPL, a macro uses the newest definition, and one that macros
+can't use affects only the macros that need it.
+
+These differences from Clojure from Clojure follow from the separate session:
 
 - A macro has its own copy of a namespace's values. If a macro changes an atom,
   the running program doesn't see it, and the reverse.
 - An initializer with an effect runs again when a macro uses the definition. If
   the initializer needs something macros don't have, such as a file, the error
   names the definition: `app/config can't be used by a macro: …`.
-- A macro sees only names that its code mentions, so `resolve` with a computed
-  symbol doesn't find others. It also doesn't see methods that the namespace adds
-  to another namespace's multimethod or protocol.
+- A macro sees only names that its code mentions, so `resolve` with a quoted or
+  computed symbol doesn't find others. It also doesn't see methods that the
+  namespace adds to another namespace's multimethod or protocol.
+- A macro doesn't see other changes to a definition than new definitions,
+  methods, protocol extensions, `derive` and `prefer-method`. For example, a
+  top-level `(swap! registry assoc :k 1)` or `alter-var-root` changes only the
+  running program.
+- A macro doesn't see what `eval` defined.
+- When a macro's code needs a definition that is not there yet, Suss prepares the
+  code again after it supplies the definition. A macro that the code calls can
+  then expand more than once, which shows if it counts its calls.
 
 A definition that a macro uses is compiled twice and counts twice against the
 [compilation limit](compilation-fuel.md).

@@ -346,6 +346,76 @@ fn macro_helpers_follow_the_repl_and_are_evaluated_only_when_used() {
     }
 }
 
+/// A definition that macros can't use concerns only the macros that use it,
+/// and a rejected one leaves the earlier definition in use (#962).
+#[test]
+fn unusable_definitions_leave_other_macros_alone() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("shapes.cljc");
+    let source = "(ns shapes) (defmulti size identity) (defmethod size :a [_] 1) (defmacro sized [x] (size x))";
+    std::fs::write(&file, source).unwrap();
+    let mut session = Session::new_repl_with_options(SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+    }).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    // `Err` is part of the message.
+    for (source, expected) in [
+        ("(def width 1)", Ok("#'user/width")),
+        ("(defmacro width-of [] width)", Ok("#'user/width-of")),
+        ("(defn unrelated [] :ok)", Ok("#'user/unrelated")),
+        ("(defmacro other [] (unrelated))", Ok("#'user/other")),
+        ("[(width-of) (other)]", Ok("[1 :ok]")),
+        // Macros have their own atom, so this one fails for them only.
+        ("(def box (atom nil))", Ok("#'user/box")),
+        ("(reset! box 2)", Ok("2")),
+        ("(def width (or @box (throw (ex-info \"empty\" {}))))", Ok("#'user/width")),
+        ("(other)", Ok(":ok")),
+        ("(width-of)", Err("user/width can't be used by a macro: ")),
+        ("(def width 3)", Ok("#'user/width")),
+        ("(width-of)", Ok("3")),
+        ("(def width (throw (ex-info \"rejected\" {})))", Err("rejected")),
+        ("[(width-of) (other)]", Ok("[3 :ok]")),
+        // Aliases and refers of the prompt, in templates too.
+        ("(require '[clojure.set :as set :refer [union]])", Ok("nil")),
+        ("(defn template [x] `[union set/union ::set/key ~x])", Ok("#'user/template")),
+        ("(defmacro templated [x] (list 'quote (template x)))", Ok("#'user/templated")),
+        ("(templated 1)", Ok("[clojure.set/union clojure.set/union :clojure.set/key 1]")),
+        ("(require 'shapes)", Ok("nil")),
+        ("(shapes/sized :a)", Ok("1")),
+    ] {
+        match (suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source), expected) {
+            (Ok(shown), Ok(expected)) => assert_eq!(shown, expected, "{source}"),
+            (Err(error), Err(expected)) => {
+                let error = suss_cli::portable_repl::error_display(&mut session, &error);
+                assert!(error.contains(expected), "{source}: {error}");
+            }
+            (shown, _) => panic!("{source}: {shown:?}"),
+        }
+    }
+    // A failed reload keeps the methods that macros use.
+    std::fs::write(&file, format!("{source} (absent)")).unwrap();
+    assert!(suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, "(require 'shapes :reload)").is_err());
+    std::fs::write(&file, format!("{source} (defmethod size :b [_] 2)")).unwrap();
+    enter(&mut session, &mut macros, "(require 'shapes :reload)");
+    assert_eq!(enter(&mut session, &mut macros, "[(shapes/sized :a) (shapes/sized :b)]"), "[1 2]");
+}
+
+/// A later namespace of a file uses the earlier ones, which have no file (#962).
+#[test]
+fn macros_use_earlier_namespaces_of_their_file() {
+    let mut session = Session::new_repl().unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    let shown = suss_cli::portable_repl::evaluate_script_compiled(&mut session, &mut macros, "
+        (ns first.part)
+        (defn step [x] (inc x))
+        (defmacro stepped [x] (step x))
+        (ns second.part (:require [first.part :as part :refer [step]]))
+        (defn twice [x] (step (part/step x)))
+        (defmacro both [x] [(twice x) (part/step x) (part/stepped 5) (list 'quote `step)])
+        (both 1)", None).unwrap();
+    assert_eq!(shown, "[3 2 6 first.part/step]");
+}
+
 /// Collisions between referred names, core names and the namespace's own
 /// definitions follow Clojure 1.12.6, which also prints a warning (#949).
 #[test]

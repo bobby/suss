@@ -166,6 +166,16 @@ pub trait ExpansionHost {
     #[doc(hidden)]
     fn defined(&mut self, _form: &suss_reader::forms::Form, _defined: &[resolve::Global],
         _namespace: &str, _origin: &SourceOrigin) -> Result<(), Diagnostic> { Ok(()) }
+    /// A macro call at the top level of `namespace` was expanded.
+    #[doc(hidden)]
+    fn expanded(&mut self, _form: &suss_reader::forms::Form, _expanded: Option<&suss_reader::forms::Form>, _namespace: &str) {}
+    /// Whether macros use a definition that changed since they last ran.
+    #[doc(hidden)]
+    fn helpers_changed(&self) -> bool { false }
+    /// Bring what the macro `target` uses up to date before it runs.
+    #[doc(hidden)]
+    fn update_helpers(&mut self, _target: &(String, String), _runtime: &resolve::Environment,
+        _span: Range<usize>) -> Result<(), Diagnostic> { Ok(()) }
     fn declared_macro_exports(&self, _namespace: &str) -> Option<Vec<String>> { None }
     /// The native Store holding the actual transformer root, if known. This
     /// is compiler authority, never a serialized GC reference or source token.

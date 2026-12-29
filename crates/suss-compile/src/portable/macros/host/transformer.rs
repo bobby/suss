@@ -273,12 +273,7 @@ impl MacroHost<'_> {
             }
         }
         if context.phase == crate::portable::resolve::Phase::Runtime {
-            let unusable = self.follow_changes(context.environment)
-                .and_then(|()| self.unusable_helper(&target, context.environment))
-                .map_err(|error| Diagnostic { span: form.span.clone(), message: format!("Compiled macro expansion failed: {}", reason(&error)) })?;
-            if let Some(reason) = unusable {
-                return Err(Diagnostic { span: form.span.clone(), message: format!("Compiled macro expansion failed: {reason}") });
-            }
+            self.update_helpers(&target, context.environment, form.span.clone())?;
         }
         let native_owner = context.origin.and_then(|origin| origin.native_owner());
         let before = native.then(|| self.session.compilation_snapshot().environment);

@@ -74,3 +74,80 @@
 (defn peek "Not core's." [x] [:mine x])
 
 (defmacro peeked [x] (peek x))
+
+;; A definition keeps the values that names had where it stands.
+(def options {:a 1})
+
+(def option-names (vec (keys options)))
+
+(def options (assoc options :b 2))
+
+(defmacro read-options [] options)
+
+(defmacro read-option-names [] option-names)
+
+(def start 1)
+
+(def finish (inc start))
+
+(def start 10)
+
+(defmacro span [] [start finish])
+
+(defn wrap [x] [:original x])
+
+(def wrap (let [original wrap] (fn [x] [:wrapped (original x)])))
+
+(defmacro wrapped [x] (wrap x))
+
+(defonce once-only 1)
+
+(defonce once-only 2)
+
+(defmacro read-once [] once-only)
+
+(defn replaced-template [x] `(peek ~x))
+
+(defmacro peeked-later [x] (replaced-template x))
+
+(defn first-of [x] (first x))
+
+(defmacro read-first [x] (first-of x))
+
+(defprotocol Width (width [this]))
+
+(defrecord Column [size] Width (width [_] size))
+
+(defmacro column-width [size] (width (->Column size)))
+
+(defmulti size-of identity)
+
+(defmethod size-of :small [_] 1)
+
+(defmacro measured [size] (size-of size))
+
+(doseq [[size value] {:medium 2 :large 3}] (defmethod size-of size [_] value))
+
+(defmacro define-size [size value] `(defmethod size-of ~size [_#] ~value))
+
+(define-size :huge 4)
+
+(derive ::square ::shape)
+
+(defmulti sides identity)
+
+(defmethod sides ::shape [_] :some)
+
+(defmacro sides-of [shape] (sides shape))
+
+(derive ::circle ::shape)
+
+(defmacro define-all [& forms] `(do ~@forms))
+
+(define-all (def one 1) (def two (inc one)))
+
+(defmacro counted [] [one two])
+
+(def ^{:doc "Replaced."} documented "Kept." 4)
+
+(defmacro read-documented [] documented)

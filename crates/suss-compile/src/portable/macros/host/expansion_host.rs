@@ -239,6 +239,31 @@ impl ExpansionHost for MacroHost<'_> {
             None => { self.record_helpers(form, defined, namespace, origin); Ok(()) }
         }
     }
+    fn expanded(&mut self, form: &Form, expanded: Option<&Form>, namespace: &str) {
+        if !helpers::is_extending(form, expanded) { return; }
+        match &self.fallback {
+            Some(service) => { let _ = service.preparation_cleanup(|host| { host.expanded(form, expanded, namespace); Ok(()) }); }
+            None => self.record_expansion(form, expanded, namespace),
+        }
+    }
+    fn helpers_changed(&self) -> bool {
+        match &self.fallback {
+            Some(service) => service.preparation_read(|host| host.helpers_changed()),
+            None => catalog(&self.catalog).helpers.need_update(),
+        }
+    }
+    fn update_helpers(&mut self, target: &(String, String), runtime: &crate::portable::resolve::Environment,
+        span: std::ops::Range<usize>) -> Result<(), Diagnostic> {
+        if !self.helpers_changed() { return Ok(()); }
+        if self.fallback.is_some() {
+            return self.fallback_step(span.clone(), true, |host| host.update_helpers(target, runtime, span));
+        }
+        let unusable = self.follow_changes(runtime).and_then(|()| self.unusable_helper(target, runtime));
+        match unusable.map_err(|error| super::transformer::reason(&error)) {
+            Ok(None) => Ok(()),
+            Ok(Some(reason)) | Err(reason) => Err(Diagnostic { span, message: format!("Compiled macro expansion failed: {reason}") }),
+        }
+    }
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> {
         let mut names: BTreeSet<_> = catalog(&self.catalog).definitions.keys()
             .filter(|(ns, _)| ns == namespace).map(|(_, name)| name.clone()).collect();
@@ -411,12 +436,12 @@ impl ExpansionHost for MacroHost<'_> {
         on_throw: Option<&mut dyn FnMut(String)>,
     ) -> Result<Option<Form>, Diagnostic> {
         // Only a top-level expansion can extend something now.
-        let namespace = (self.fallback.is_none() && context.phase == crate::portable::resolve::Phase::Runtime
+        let namespace = (context.phase == crate::portable::resolve::Phase::Runtime
             && context.function_scopes.is_empty() && context.locals.is_empty())
             .then(|| context.environment.current_namespace(context.phase).to_owned());
-        if namespace.is_some() { self.record_multimethod(form); }
+        if let Some(namespace) = &namespace { self.expanded(form, None, namespace); }
         let expanded = self.expand_form(form, context, on_throw)?;
-        if let (Some(expanded), Some(namespace)) = (&expanded, namespace) { self.record_expansion(expanded, &namespace); }
+        if let (Some(expanded), Some(namespace)) = (&expanded, namespace) { self.expanded(form, Some(expanded), &namespace); }
         // Release the catalog before scanning, which takes it again.
         let seen = catalog(&self.catalog).expanded_parameters;
         if let (Some(expanded), Some(mut seen)) = (&expanded, seen) {

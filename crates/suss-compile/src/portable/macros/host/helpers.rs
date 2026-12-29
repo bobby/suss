@@ -115,6 +115,14 @@ fn head(form: &Form) -> &str {
     let Kind::List(items) = &form.kind else { return "" };
     match items.first().map(|head| &head.kind) { Some(Kind::Symbol(head)) => &head.name, _ => "" }
 }
+/// Whether an expansion changes how later definitions are recorded: a call of
+/// `defmulti`, or a macro that expands to an extension, which its source hides.
+pub(super) fn is_extending(form: &Form, expanded: Option<&Form>) -> bool {
+    match expanded {
+        Some(expanded) => EXTENSIONS.contains(&head(expanded)) || matches!(head(expanded), "derive" | "underive"),
+        None => head(form) == "defmulti",
+    }
+}
 /// Names that the evaluation of a form can use. A template's names belong to
 /// the code it produces.
 fn used_names(form: &Form) -> std::collections::HashSet<Symbol> {
@@ -217,6 +225,7 @@ impl Helpers {
             .collect();
         for (key, previous) in failed { self.restore(key, previous); }
     }
+    pub(super) fn need_update(&self) -> bool { self.changed || !self.broken.is_empty() }
     pub(super) fn revision(&self) -> u64 { self.revision }
     pub(super) fn sources(&self) -> impl Iterator<Item = (String, String)> + '_ {
         self.ready.iter().map(|((namespace, name), ready)| (format!("helper:{namespace}/{name}"), ready.source.clone()))
@@ -284,13 +293,12 @@ impl MacroHost<'_> {
         let journal = state.declaration_transactions.last_mut().map(|transaction| &mut transaction.helpers);
         state.helpers.record(form, defined, namespace, origin, journal);
     }
-    /// An expansion can extend a definition that the source doesn't show.
-    pub(super) fn record_expansion(&mut self, expanded: &Form, namespace: &str) {
-        if !EXTENSIONS.contains(&head(expanded)) && !matches!(head(expanded), "derive" | "underive") { return; }
-        catalog(&self.catalog).helpers.expanded.add(expanded, namespace);
-    }
-    pub(super) fn record_multimethod(&mut self, form: &Form) {
-        if head(form) == "defmulti" { catalog(&self.catalog).helpers.multimethod = Some(form.span.clone()); }
+    pub(super) fn record_expansion(&mut self, form: &Form, expanded: Option<&Form>, namespace: &str) {
+        let mut state = catalog(&self.catalog);
+        match expanded {
+            Some(expanded) => state.helpers.expanded.add(expanded, namespace),
+            None => state.helpers.multimethod = Some(form.span.clone()),
+        }
     }
     pub(super) fn record_macro_names(&mut self, form: &Form, name: Key) {
         catalog(&self.catalog).helpers.macros.insert(name, used_names(form));

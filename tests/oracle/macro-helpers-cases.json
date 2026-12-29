@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "f2d42053ca6c74c2ecfe1b46d44ea30368d268105d922f7e39e49dfcd42dc56e",
+  "cases-sha256": "8efb04647221c3154c0de4e971a902eb63c14256b029b19e748bad8e28b2480f",
   "cases": [
     {
       "id": "value-and-private",
@@ -62,6 +62,56 @@
       "id": "local-of-the-same-name",
       "source": "(let [shift 100] (+ shift (shifted 1)))",
       "expected": "111"
+    },
+    {
+      "id": "keeps-earlier-values",
+      "source": "[(read-option-names) (read-options) (span)]",
+      "expected": "[[:a] {:a 1, :b 2} [10 2]]"
+    },
+    {
+      "id": "wraps-itself",
+      "source": "(wrapped 1)",
+      "expected": "[:wrapped [:original 1]]"
+    },
+    {
+      "id": "defined-once",
+      "source": "(read-once)",
+      "expected": "1"
+    },
+    {
+      "id": "own-name-in-a-template",
+      "source": "(peeked-later 1)",
+      "expected": "[:mine 1]"
+    },
+    {
+      "id": "inline-protocol",
+      "source": "(column-width 7)",
+      "expected": "7"
+    },
+    {
+      "id": "extended-in-a-loop",
+      "source": "[(measured :small) (measured :medium) (measured :large)]",
+      "expected": "[1 2 3]"
+    },
+    {
+      "id": "extended-by-a-macro",
+      "source": "(measured :huge)",
+      "expected": "4"
+    },
+    {
+      "id": "hierarchy",
+      "source": "[(sides-of ::square) (sides-of ::circle)]",
+      "expected": "[:some :some]"
+    },
+    {
+      "id": "generated-definitions",
+      "source": "(counted)",
+      "expected": "[1 2]"
+    },
+    {
+      "id": "docstring-replaces-metadata",
+      "source": "[(read-documented) (:doc (meta #'documented))]",
+      "expected": "[4 \"Kept.\"]"
     }
   ]
 }
