@@ -376,7 +376,10 @@ pub(crate) fn prepare_selected_fragment_with_origin(
         span.clone(),
     )?;
     let mut analysis_forms = Vec::with_capacity(forms.len());
+    let reported = origin.filter(|origin| environment.report_load && phase == resolve::Phase::Runtime && !origin.is_privileged());
+    let place = reported.map(|origin| load_file(environment.current_namespace(phase), origin));
     for form in &forms {
+        if let Some(note) = reported.zip(place.as_deref()).and_then(|(origin, place)| load_note(form, origin, place)) { analysis_forms.push(note); }
         analysis_forms.push(clone_form_metered(form, &mut |work| {
             request.charge_expansion_work(work, span.clone())
         })?);
@@ -421,6 +424,33 @@ pub(crate) fn prepare_selected_fragment_with_origin(
     Ok(PreparedFragment { wasm, pending, environment,
         cells: analyzed.cells, namespace_directive: analyzed.namespace_directive,
         definition: hir::result_definition(&analyzed.hir) })
+}
+
+/// The file of a namespace below its source directory, such as `app/main.cljc`.
+/// A component must not contain the directory it was built in.
+fn load_file(namespace: &str, origin: &SourceOrigin) -> String {
+    let Some(path) = origin.path() else { return "input".into() };
+    let names: Vec<_> = path.iter().map(|name| name.to_string_lossy()).collect();
+    names[names.len().saturating_sub(namespace.split('.').count())..].join("/")
+}
+/// `(suss.core/--loading "file:line")`, to run before a form that may throw.
+fn load_note(form: &suss_reader::forms::Form, origin: &SourceOrigin, file: &str) -> Option<suss_reader::forms::Form> {
+    use suss_reader::forms::{Form, Kind};
+    let Kind::List(items) = &form.kind else { return None };
+    if let Some(Kind::Symbol(head)) = items.first().map(|item| &item.kind) {
+        match head.name.as_str() {
+            "ns" | "declare" | "comment" | "defn" | "defn-" | "defmacro" | "deftype" | "defrecord" | "defprotocol" => return None,
+            "def" if !matches!(items.last().map(|item| &item.kind), Some(Kind::List(_))) => return None,
+            _ => {}
+        }
+    }
+    let line = origin.position(form.span.start)?.line;
+    let place = format!("{file}:{line}");
+    let node = |kind| Form { kind, span: form.span.clone(), metadata: Vec::new() };
+    Some(node(Kind::List(vec![
+        node(Kind::Symbol(suss_reader::Symbol::namespaced("suss.core", "--loading"))),
+        node(Kind::String(place.encode_utf16().collect())),
+    ])))
 }
 
 pub(crate) struct AnalyzedFragment {

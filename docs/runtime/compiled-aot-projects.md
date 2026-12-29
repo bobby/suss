@@ -281,9 +281,10 @@ A dependency without portable source resolves, so a project can share its
 `deps.edn` with the JVM. Suss code cannot require it: the error names the
 library and its `.clj` file. Require such a namespace only in a `:clj` branch.
 If the POM of a JAR without portable source needs one of the unsupported
-features above, Suss keeps the library and skips its dependencies.
+features above, Suss keeps the library and skips the dependencies that need it.
 `suss deps list` marks these libraries "(no portable source)", and `suss deps
-check` lists them.
+check` lists them, with each dependency that it skipped. Add a skipped
+dependency to your own `:deps` if Suss code needs it.
 
 Requests for `org.clojure/clojure` and `org.clojure/clojurescript` appear in
 `-Strace` as `platform-provided`. They never replace the bootstrap, enable a

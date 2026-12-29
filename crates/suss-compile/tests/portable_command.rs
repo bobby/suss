@@ -14,6 +14,8 @@ fn engine() -> wasmtime::Engine {
                 .wasm_exceptions(true)
                 .wasm_component_model(true)
                 .wasm_component_model_async(true)
+                // The report of an uncaught exception writes without waiting.
+                .wasm_component_model_more_async_builtins(true)
                 .wasm_component_model_implements(true)
                 .consume_fuel(true)
                 .cranelift_opt_level(wasmtime::OptLevel::None);
@@ -39,6 +41,7 @@ fn official_command_executes_normal_and_exception_completion_in_fresh_stores() {
             portable::command::component(&[fragment], &Symbol::namespaced("app", "-main")).unwrap();
         let component = Component::new(&engine, bytes).unwrap();
         let mut linker = Linker::<()>::new(&engine);
+        accept_error_output(&mut linker);
         linker
             .instance("wasi:cli/environment@0.3.1")
             .unwrap()
@@ -88,6 +91,7 @@ fn command_strings_retained_in_source_cells_survive_canonical_reuse_and_gc() {
             .unwrap();
     let component = Component::new(&engine, bytes).unwrap();
     let mut linker = Linker::<Vec<String>>::new(&engine);
+    accept_error_output(&mut linker);
     linker
         .instance("wasi:cli/environment@0.3.1")
         .unwrap()
@@ -116,6 +120,29 @@ fn command_strings_retained_in_source_cells_survive_canonical_reuse_and_gc() {
         store.data_mut()[1] = "wrong".to_owned();
         assert_eq!(block_on(run.call_async(&mut store, ())).unwrap().0, Err(()));
     }
+}
+
+/// Commands report an uncaught exception to standard error.
+fn accept_error_output<T: Send>(linker: &mut wasmtime::component::Linker<T>) {
+    use wasmtime::component::{FutureReader, StreamReader};
+    #[derive(Clone, Copy, wasmtime::component::ComponentType, wasmtime::component::Lift, wasmtime::component::Lower)]
+    #[component(enum)]
+    #[repr(u8)]
+    #[allow(dead_code)]
+    enum ErrorCode {
+        #[component(name = "io")]
+        Io,
+        #[component(name = "illegal-byte-sequence")]
+        IllegalByteSequence,
+        #[component(name = "pipe")]
+        Pipe,
+    }
+    linker.instance("wasi:cli/stderr@0.3.1").unwrap()
+        .func_wrap("write-via-stream", |mut store: wasmtime::StoreContextMut<'_, T>, (mut data,): (StreamReader<u8>,)| {
+            data.close(&mut store)?;
+            Ok((FutureReader::new(&mut store, async { wasmtime::error::Ok(Ok::<(), ErrorCode>(())) })?,))
+        })
+        .unwrap();
 }
 
 fn block_on<T>(future: impl std::future::Future<Output = T>) -> T {
@@ -241,6 +268,7 @@ fn command_uses_live_main_and_initializes_fragments_once_in_order() {
     let engine = engine();
     let component = Component::new(&engine, bytes).unwrap();
     let mut linker = Linker::<Vec<String>>::new(&engine);
+    accept_error_output(&mut linker);
     linker
         .instance("wasi:cli/environment@0.3.1")
         .unwrap()
@@ -302,7 +330,7 @@ fn public_command_retains_values_and_does_not_replay_initializers_across_calls_a
         .collect::<Vec<_>>();
     assert_eq!(
         imports.len(),
-        2,
+        3,
         "no hidden language printing import: {imports:?}"
     );
     assert!(
@@ -312,6 +340,7 @@ fn public_command_retains_values_and_does_not_replay_initializers_across_calls_a
     );
     assert!(imports.iter().any(|name| name == "wasi:cli/exit@0.3.1"));
     let mut linker = Linker::<Vec<String>>::new(&engine);
+    accept_error_output(&mut linker);
     linker
         .instance("wasi:cli/environment@0.3.1")
         .unwrap()
@@ -374,6 +403,7 @@ fn public_command_initializer_failure_preserves_the_actual_language_payload() {
     let engine = engine();
     let component = Component::new(&engine, bytes).unwrap();
     let mut linker = Linker::<()>::new(&engine);
+    accept_error_output(&mut linker);
     linker
         .instance("wasi:cli/environment@0.3.1")
         .unwrap()

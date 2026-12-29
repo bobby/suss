@@ -618,6 +618,7 @@ impl<Out: Write, Err: Write> FrontendHost for NativeReplHost<Out, Err> {
             let value = self.nil()?;
             return self.complete_submission(value);
         }
+        portable_repl::locate_input(&mut self.session, source);
         // Complete reader validation precedes macro expansion, native factories
         // and all source effects. The evaluator resolves reader conditionals.
         match suss_compile::portable::memory::read_forms(source, None) {
@@ -881,10 +882,12 @@ impl<Out: Write, Err: Write> FrontendHost for NativeReplHost<Out, Err> {
             HostReport::Reset => writeln!(self.output, "nil"),
             HostReport::IncompleteEof(source) => {
                 // Reader-only diagnostic; never execute an incomplete EOF buffer.
-                let message = suss_compile::portable::memory::read_forms(&source, None)
-                    .err()
-                    .map(|error| error.message)
-                    .unwrap_or_else(|| "Incomplete input at EOF".into());
+                portable_repl::locate_input(&mut self.session, &source);
+                let message = match suss_compile::portable::memory::read_forms(&source, None) {
+                    Err(error) => portable_repl::error_display(&mut self.session, &SessionError::Compile(
+                        suss_compile::portable::Diagnostic { span: error.span, message: error.message })),
+                    Ok(_) => "Incomplete input at EOF".into(),
+                };
                 writeln!(self.errors, "Error: {message}")
             }
         };
