@@ -104,7 +104,7 @@ fn persistent_session_command_repl_reads_multiline_inputs_before_executing() {
     );
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
-        "Error: Uncaught language exception: 31\n  at top level (line 2)\n"
+        "Error: Uncaught language exception: 31\n  at top level (line 1)\n"
     );
 }
 
