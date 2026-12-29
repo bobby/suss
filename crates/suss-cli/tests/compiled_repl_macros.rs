@@ -555,9 +555,12 @@ fn project_repl_reloads_macros_and_explains_library_sources() {
         }
     };
     let mut error = || {
-        let mut line = String::new();
-        errors.read_line(&mut line).unwrap();
-        line
+        // An error's location follows it on lines of their own.
+        loop {
+            let mut line = String::new();
+            assert!(errors.read_line(&mut line).unwrap() > 0);
+            if !line.starts_with("  at ") { return line; }
+        }
     };
     say("(require '[lib.core :as l] '[app.main :as main])");
     say("(swap! l/state inc)");
