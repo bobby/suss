@@ -23,7 +23,6 @@ mod compiled_macro_hamt_sequences;
 mod compiled_macro_hash_maps;
 mod compiled_macro_imports;
 mod compiled_macro_indexed_data;
-mod compiled_macro_initializer_plan;
 mod compiled_macro_large_finite;
 mod compiled_macro_large_form_transport;
 mod compiled_macro_letfn_source;

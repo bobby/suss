@@ -615,6 +615,16 @@ fn auto_resolved_map_keys_await_namespace_resolution() {
         let error = read_forms(source).and_then(resolve_conditionals).unwrap_err();
         assert_eq!((error.message.as_str(), error.span.start), (message, 0), "{source}");
     }
+    // As metadata and with metadata, also with entries that await selection.
+    for source in ["^#:a{:b 'c} [1]", "^#:a{:b `c :d @e} [1]", "^#:a{:b #inst \"2020\"} [1]", "^#:a{:b #?(:default 1)} [1]",
+        "^#::{#?(:default :b) 1} [1]"] {
+        let form = read_forms(source).and_then(resolve_conditionals).unwrap_or_else(|e| panic!("{source}: {e:?}")).remove(0);
+        assert!(matches!(&form.metadata[0].kind, Kind::Map(_)), "{source}: {form:?}");
+    }
+    let form = read_forms("^:m #:a{:b #?(:default 1)}").and_then(resolve_conditionals).unwrap().remove(0);
+    assert!(matches!(&form.kind, Kind::Map(_)) && form.metadata.len() == 1, "{form:?}");
+    // The REPL waits for the map.
+    assert_eq!(read_forms("#:a\n").unwrap_err().expected, ["more input"]);
     let error = read_forms("#:a{#?(:cljs :b) 1}").and_then(resolve_conditionals).unwrap_err();
     assert_eq!((error.message.as_str(), error.span), ("Conditional leaves an incomplete map entry", 3..19));
 }

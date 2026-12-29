@@ -28,7 +28,7 @@ impl Reader<'_, '_, '_> {
         if matches!(
             metadata.kind,
             Kind::Conditional(_) | Kind::SplicingConditional(_) | Kind::Discard(_)
-        ) {
+        ) || super::namespaced_map::awaits_selection(&metadata.kind) {
             // A splice can also supply the target, invalidating the last captured site.
             if let Some(capture) = &mut self.capture {
                 capture.unsupported();
@@ -59,6 +59,7 @@ impl Reader<'_, '_, '_> {
         }
         let mut target = self.required()?;
         if !metadata_target(&target.kind)
+            && !super::namespaced_map::awaits_selection(&target.kind)
             && !matches!(
                 target.kind,
                 Kind::Conditional(_)

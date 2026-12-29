@@ -9,10 +9,16 @@ pub fn auto_symbol_alias(symbol: &Symbol) -> Option<&str> {
     symbol.namespace.as_deref()?.strip_prefix(AUTO)
 }
 
-/// Whether the map's entries are known only once conditionals are selected.
-pub(super) fn unselected(items: &[Form]) -> bool {
-    items.iter().any(|item| matches!(item.kind, Kind::Conditional(_) | Kind::SplicingConditional(_)
-        | Kind::Prefix { .. } | Kind::Tagged { .. } | Kind::Discard(_)))
+/// Whether an entry of the map is known only once conditionals are selected.
+fn unselected(items: &[Form], meter: &mut WorkMeter<'_>) -> Result<bool, ParseError> {
+    for item in items {
+        if pending_prefix(&item.kind, meter, item.span.clone())? { return Ok(true); }
+    }
+    Ok(false)
+}
+/// Whether this is a namespaced map with such an entry.
+pub(super) fn awaits_selection(kind: &Kind) -> bool {
+    matches!(kind, Kind::Tagged { tag, .. } if MapNamespace::of(tag).is_some())
 }
 
 pub(super) enum MapNamespace {
@@ -85,12 +91,15 @@ impl Reader<'_, '_, '_> {
         // Space may come before the map, but not a comment.
         while self.peek().is_some_and(|c| c.is_whitespace() || c == ',') { self.take(); }
         let map = self.offset;
+        if self.peek().is_none() {
+            return Err(self.incomplete(start, "Namespaced map must specify a map"));
+        }
         if self.take() != Some('{') {
             return Err(self.fail(start, "Namespaced map must specify a map"));
         }
         let mut items = self.items(start, '}')?;
         let namespace = if auto { MapNamespace::Auto((!name.is_empty()).then_some(name)) } else { MapNamespace::Named(name) };
-        if unselected(&items) {
+        if unselected(&items, self.meter)? {
             let form = Form { span: map..self.offset, metadata: Vec::new(), kind: Kind::Map(items) };
             return Ok(Kind::Tagged { tag: namespace.tag(), form: Box::new(form) });
         }

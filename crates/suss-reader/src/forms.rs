@@ -972,7 +972,18 @@ impl Reader<'_, '_, '_> {
             '[' => Kind::Vector(self.items(start, ']')?),
             '{' => {
                 let items = self.items(start, '}')?;
-                if items.len() % 2 != 0 && !namespaced_map::unselected(&items) {
+                if items.len() % 2 != 0
+                    && !items.iter().any(|item| {
+                        matches!(
+                            item.kind,
+                            Kind::Conditional(_)
+                                | Kind::SplicingConditional(_)
+                                | Kind::Prefix { .. }
+                                | Kind::Tagged { .. }
+                                | Kind::Discard(_)
+                        )
+                    })
+                {
                     return Err(self.fail(start, "Map requires an even number of forms"));
                 }
                 Kind::Map(items)
