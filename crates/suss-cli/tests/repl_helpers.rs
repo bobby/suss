@@ -43,6 +43,7 @@ doc
     assert_eq!(output.matches("[x]\nMakes a sprocket.\nnil\n").count(), 2, "{output}");
     assert_eq!(output.matches("-------------------------\nuser/typed\n([x])\n  Typed here.\nnil\n").count(), 2, "{output}");
     assert!(!output.contains("secret") && output.ends_with("7\n"), "{output}");
+    assert!(output.contains("->Gear\nGear\nlater\nmap->Gear\n") && output.contains("\n(app.tools/sprocket)\n"), "{output}");
     assert!(errors.contains("no source for user/typed") && errors.lines().count() == 1, "{errors}");
 }
 
@@ -63,7 +64,7 @@ fn expressions_and_programs_use_loaded_vars() {
     let (output, errors) = run(root.path(), &["-e", "(doc map)"], "");
     assert!(output.starts_with("suss.core/map ("), "{output}{errors}");
     // A lone search reads the sources, so it fits the default limits.
-    for (search, found) in [("(apropos \"sproc\")", "app.tools/sprocket ("), ("(find-doc \"Makes a sprocket\")", "Makes a sprocket.")] {
+    for (search, found) in [("(apropos \"sproc\")", "app.tools/sprocket\nnil\n"), ("(find-doc \"Makes a sprocket\")", "Makes a sprocket.")] {
         let (output, errors) = run(root.path(), &["-e", search], "");
         assert!(output.contains(found), "{output}{errors}");
     }
