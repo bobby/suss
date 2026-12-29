@@ -20,6 +20,16 @@ Precedence, highest first:
 5. The user cache directory: `$XDG_CACHE_HOME/suss`, else `~/.cache/suss`. On
    macOS it is `~/Library/Caches/suss`; on Windows, `%LOCALAPPDATA%\suss`.
 
+Under rules 3 and 4, native code for Clojure's core goes to the user cache
+directory instead, since programs share it (#936). If Suss can't write there, or
+other users can, the code stays in the project's directory. The first source
+command of a Suss version compiles the core, and so does the first `suss run`,
+which uses another form of it. A component built with `--tree-shake` has a
+smaller core of its own. On a terminal, Suss says when it compiles a core. The
+installer runs both kinds of command to compile it. The release archive does not
+include it, because it depends on the machine's CPU features and would
+roughly double the download. `suss cache clean` in a project leaves it in place.
+
 Relative directories resolve once against the starting working directory.
 
 Library embedders (`Session`, `CompiledMacros`, `portable_aot`) get no

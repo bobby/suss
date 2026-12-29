@@ -47,6 +47,12 @@ pub(crate) fn missing_source(namespace: &str, roots: &[impl AsRef<Path>]) -> Str
     let namespace = canonical(namespace);
     let file = namespace.replace('.', "/").replace('-', "_") + ".clj";
     let missing = format!("No source for namespace {namespace}");
+    match namespace {
+        "clojure.core.async" => return format!("{missing}. Suss's channels and go blocks are in suss.core.async"),
+        "clojure.spec.alpha" | "clojure.spec.gen.alpha" | "clojure.spec.test.alpha" | "clojure.core.specs.alpha" =>
+            return format!("{missing}. Suss does not have clojure.spec yet"),
+        _ => {}
+    }
     let Some(root) = roots.iter().map(AsRef::as_ref).find(|root| root.join(&file).is_file()) else {
         return missing;
     };

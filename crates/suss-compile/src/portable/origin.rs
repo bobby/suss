@@ -10,6 +10,8 @@ pub(crate) use form_metadata::clone_form_metered;
 pub struct SourceOrigin {
     text: Arc<str>,
     path: Option<PathBuf>,
+    /// The path below the source directory, once the namespace is known.
+    file: Option<String>,
     line_starts: Arc<[usize]>,
     metadata_forms: Arc<OnceLock<Result<form_metadata::MetadataSnapshot, String>>>,
     // Private, immutable correspondence installed only by verified reader
@@ -79,6 +81,7 @@ impl SourceOrigin {
         Self {
             text,
             path,
+            file: None,
             line_starts: starts.into(),
             metadata_forms: Arc::new(OnceLock::new()),
             reader_forms: None,
@@ -128,6 +131,35 @@ impl SourceOrigin {
     }
     pub fn path(&self) -> Option<&Path> {
         self.path.as_deref()
+    }
+    /// The `:file` of source metadata. As in Clojure, a namespace's is relative
+    /// to its source directory. It must not depend on where a project is, since
+    /// macros spend compile fuel on it (#914).
+    pub(crate) fn file(&self) -> Option<&str> {
+        self.file.as_deref().or_else(|| self.path.as_ref()?.to_str())
+    }
+    /// `file`, for a component. It must not contain the directory it was built in.
+    pub(crate) fn artifact_file(&self) -> Option<&str> {
+        let file = Path::new(self.file()?);
+        if file.is_absolute() { file.file_name()?.to_str() } else { file.to_str() }
+    }
+    /// The source of a namespace that was found by its name. The path can't say
+    /// so when it is the target of a symbolic link.
+    pub(crate) fn located(mut self, namespace: &str) -> Self {
+        let expected = namespace.replace('.', "/").replace('-', "_");
+        self.file = self.path.as_ref().and_then(|path| path.extension()?.to_str())
+            .map(|extension| format!("{expected}.{extension}"));
+        self
+    }
+    /// The source of a namespace, which may not be at the path for its name.
+    pub(crate) fn in_namespace(mut self, namespace: &str) -> Self {
+        let expected = namespace.replace('.', "/").replace('-', "_");
+        self.file = self.path.as_ref().and_then(|path| {
+            let names: Vec<_> = path.iter().map(|name| name.to_str()).collect::<Option<_>>()?;
+            let file = names[names.len().checked_sub(namespace.split('.').count())?..].join("/");
+            (Path::new(&file).with_extension("") == Path::new(&expected)).then_some(file)
+        });
+        self
     }
     /// Position of a source symbol token, excluding its metadata prefixes.
     /// Expansion declarations without matching source syntax remain unknown.

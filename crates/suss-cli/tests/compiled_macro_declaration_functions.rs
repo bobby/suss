@@ -28,7 +28,7 @@ fn compiled_argument_lists_preserve_quoted_data_and_actual_file_positions() {
         )
     );
     std::fs::write(&file, source).unwrap();
-    let actual_path = file.canonicalize().unwrap().to_str().unwrap().to_owned();
+    let actual_path = "app.sus"; // relative to the source directory
     for phase in [Phase::Runtime, Phase::Macro] {
         let mut session = Session::with_options_in(
             SessionOptions {
@@ -72,7 +72,7 @@ fn compiled_argument_lists_preserve_quoted_data_and_actual_file_positions() {
                 _ => {}
             }
         }
-        check_file(&actual, &actual_path);
+        check_file(&actual, actual_path);
         let Kind::Vector(fields) = &actual.kind else { panic!("function facts") };
         let Kind::Vector(arglists) = &fields[4].kind else { panic!("arglists") };
         assert_eq!(arglists[0].kind, Kind::Bool(true));

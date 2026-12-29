@@ -34,7 +34,9 @@ suss --expansion-fuel 1000000 repl --compile-fuel 10000000
 The global flag goes before the command. The limit covers one build (including
 its selected worlds), or one complete interactive input. It survives REPL
 reset. Omitting it leaves the existing compilation allowance in force.
-Transformer definition and code generation spend compilation fuel. Invoking a
+Transformer definition and code generation spend compilation fuel. A project's
+directory does not change the amount (#914). A script given by a longer path can
+spend slightly more, since macros can read that path. Invoking a
 transformer, preparing its arguments, realizing and decoding its result and
 copying inspection data also spend the expansion allowance. That allowance
 can tighten the parent budget. It can never replenish it. Runtime evaluation
@@ -121,7 +123,8 @@ promises. See [staging](../../crates/suss-compile/src/portable/session/repl.rs) 
 
 ## Defaults, configuration and limits
 
-Shipped evaluation and compilation defaults remain 10,000,000 each. REPL `--fuel`
+Shipped evaluation and compilation defaults remain 10,000,000 each, except that
+the REPL and source files have no default evaluation limit. REPL `--fuel`
 sets both; explicit `--compile-fuel` overrides compilation independently of flag
 order. AOT `compile --compile-fuel` configures source compilation, not subsequent
 artifact execution. See [compiled REPL configuration](compiled-repl.md).

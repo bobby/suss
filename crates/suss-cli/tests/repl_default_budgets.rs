@@ -99,3 +99,18 @@ fn eval_reports_and_accepts_operation_limits() {
     assert!(output.status.success(), "{output:?}");
     assert_eq!(output.stdout, b"10000\n");
 }
+
+/// Scripts run to completion, as compiled programs do (#943).
+#[test]
+fn scripts_have_no_default_evaluation_limit() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("sum.cljc");
+    std::fs::write(&file, "(println (reduce + (range 3000000)))").unwrap();
+    let run = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_suss")).arg(&file).args(args).output().unwrap();
+    let output = run(&[]);
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with("4499998500000\n"), "{output:?}");
+    let output = run(&["--fuel", "100000", "--compile-fuel", "10000000"]);
+    assert!(!output.status.success());
+    assert_eq!(String::from_utf8(output.stderr).unwrap().trim(),
+        "Error: Evaluation fuel exhausted (limit 100000 per input); raise it with --fuel");
+}

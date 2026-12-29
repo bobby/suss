@@ -160,3 +160,52 @@ fn memory_admission_rejects_a_finite_source_before_replacing_a_command() {
         .unwrap();
     assert_eq!(ran.status.code(), Some(19), "{ran:?}");
 }
+
+/// A checkout's directory must not decide whether it compiles (#914).
+#[test]
+fn compile_fuel_does_not_depend_on_the_length_of_the_project_path() {
+    let root = tempfile::tempdir().unwrap();
+    let project = |directory: std::path::PathBuf| {
+        std::fs::create_dir_all(directory.join("src/app")).unwrap();
+        let write = |name: &str, text: &str| std::fs::write(directory.join(name), text).unwrap();
+        write("src/app/tools.sus", "(ns app.tools)\n(defmacro place [] (list 'quote (meta &form)))\n(def ^:private one 1)\n(defn add [x] (+ x one))\n");
+        write("src/app/core.sus", "(ns app.core (:require [app.tools :as t]) (:require-macros [app.tools :as t]))\n(def at (t/place))\n(defn calculate [] (if (= \"app/core.sus\" (:file at)) (t/add 41) 0))\n");
+        write("api.wit", "package test:place; world api { export calculate: func() -> s64; }");
+        directory
+    };
+    let compile = |directory: &std::path::Path, fuel: u64| {
+        Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(directory)
+            .args(["--no-cache", "compile", "-n", "app.core", "--src", "src", "-w", "api.wit", "--wit-world", "api",
+                "--export", "calculate=app.core/calculate", "-o", "out.wasm", "--compile-fuel", &fuel.to_string()])
+            .output().unwrap()
+    };
+    let short = project(root.path().join("a"));
+    let long = project(root.path().join("a-long-directory-name/".repeat(8)));
+    let (mut fails, mut works) = (0, 10_000_000);
+    let output = compile(&short, works);
+    assert!(output.status.success(), "{output:?}");
+    while works - fails > 1 {
+        let middle = (fails + works) / 2;
+        if compile(&short, middle).status.success() { works = middle } else { fails = middle }
+    }
+    let output = compile(&long, works);
+    assert!(output.status.success(), "{works}: {output:?}");
+    assert!(!compile(&long, fails).status.success());
+    // Nor does a component contain its directory.
+    let component = |directory: &std::path::Path| std::fs::read(directory.join("out.wasm")).unwrap();
+    assert!(component(&short) == component(&long));
+    #[cfg(unix)]
+    {
+        let linked = root.path().join("linked");
+        std::fs::create_dir_all(linked.join("src")).unwrap();
+        std::fs::copy(long.join("api.wit"), linked.join("api.wit")).unwrap();
+        std::fs::rename(long.join("src/app"), long.join("src/other")).unwrap();
+        std::os::unix::fs::symlink(long.join("src/other"), linked.join("src/app")).unwrap();
+        let output = compile(&linked, works);
+        assert!(output.status.success(), "{works}: {output:?}");
+        assert!(component(&short) == component(&linked));
+    }
+    let output = Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(&long)
+        .args(["run", "out.wasm", "--invoke", "calculate"]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "42\n", "{output:?}");
+}

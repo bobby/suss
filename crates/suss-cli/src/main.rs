@@ -59,6 +59,17 @@ fn configure_cache(
             .as_ref()
             .map(|directory| build_cache::Settings::Directory(directory.into()))
     };
+    // An explicit choice holds everything. A project keeps only its own code.
+    if flag.is_none() && build_cache::environment_settings().is_none()
+        && let Some(directory) = build_cache::user_directory()
+    {
+        build_cache::share_runtime(directory);
+    }
+    if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
+        build_cache::before_runtime_compilation(|| {
+            eprintln!("Preparing the Suss runtime. This can take a minute, and later commands reuse it.");
+        });
+    }
     build_cache::configure(build_cache::cli_settings(flag, project_build_dir, start));
 }
 
@@ -323,7 +334,10 @@ fn evaluate_source(
     {
         return Err("Interrupted".into());
     }
-    if let Some(limit) = fuel {
+    let expression = path.is_none();
+    // A script runs until it finishes, as a compiled program does. An
+    // expression keeps the bounded default.
+    if let Some(limit) = fuel.or((!expression).then_some(u64::MAX)) {
         runtime.set_operation_fuel(limit);
     }
     if let Some(limit) = compile_fuel.or(fuel) {
@@ -334,7 +348,6 @@ fn evaluate_source(
         let init = format!("(alter-var-root #'suss.core/*command-line-args* (constantly (seq {data})))");
         runtime.eval_with_macros(&init, &mut macros).map_err(|e| e.to_string())?;
     }
-    let expression = path.is_none();
     // As at the prompt, sources answer a lone helper such as `(doc map)`.
     if let Some(basis) = project {
         let forms = suss_compile::portable::memory::read_forms(source, None).unwrap_or_default();
@@ -349,11 +362,7 @@ fn evaluate_source(
     };
     let source = qualified.as_deref().unwrap_or(source);
     let result = portable_repl::evaluate_script_with_display(&mut runtime, &mut macros, source, path, print_result)
-        .map_err(|error| if expression {
-            portable_repl::eval_error_display(&mut runtime, &macros, &error)
-        } else {
-            portable_repl::error_display(&mut runtime, &error)
-        })?;
+        .map_err(|error| portable_repl::eval_error_display(&mut runtime, &macros, &error))?;
     Ok(result)
 }
 

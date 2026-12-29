@@ -792,9 +792,10 @@ impl SourceOrigin {
         &self,form:&Form,meter:&mut WorkMeter<'_>,
     )->Result<Option<MacroFormSource<'_>>,Diagnostic> {
         if self.metadata_forms.get().is_none() {
-            let file=self.path.as_ref().map(|path| {
-                    charge(meter,path.as_os_str().len(),&form.span)?;
-                    path.to_str().map(str::to_owned).ok_or_else(||Diagnostic{span:form.span.clone(),message:"Source metadata path is not Unicode".into()})
+            let file=self.path.as_ref().map(|_| {
+                    let file=self.file().ok_or_else(||Diagnostic{span:form.span.clone(),message:"Source metadata path is not Unicode".into()})?;
+                    charge(meter,file.len(),&form.span)?;
+                    Ok(file.to_owned())
                 }).transpose()?;
             let result=(|| -> Result<MetadataSnapshot,Diagnostic> {
                 charge(meter,2,&form.span)?;
@@ -802,7 +803,7 @@ impl SourceOrigin {
                 // Keep the old second read (including anonymous reader IDs) for
                 // unsupported mappings, before original index construction.
                 let located_forms=if source.requires_eager() {
-                    let path=self.path.as_ref().and_then(|p|p.to_str());
+                    let path=self.file();
                     Some(demand_read(meter,|meter|suss_reader::forms::read_forms_with_source_metadata_metered(&self.text,path,meter)).map_err(|error|Diagnostic{span:form.span.clone(),message:format!("Unable to construct source metadata snapshot: {}",error.message)})?)
                 } else {None};
                 let index=FormIndex::new_metered(source.forms(),meter)?;
@@ -820,7 +821,7 @@ impl SourceOrigin {
         if node.is_caret_prefix() && snapshot.located.get().is_none() {
             // Legacy span-index selection can see generated metadata maps at
             // these same spans. Preserve that exact behavior through fallback.
-            let path=self.path.as_ref().and_then(|p|p.to_str());
+            let path=self.file();
             let forms=demand_read(meter,|meter|suss_reader::forms::read_forms_with_source_metadata_metered(&self.text,path,meter))?;
             let located=IndexedForms::new_metered(forms,meter)?;
             let _=snapshot.located.set(located);

@@ -125,7 +125,7 @@ fn declaration_provenance_metered(
     charge(std::mem::size_of::<Writer<'_>>() as u64 + 1)?;
     let mut writer = Writer { digest: Sha256::new(), charge, failure: None };
     let formatted = write!(&mut writer, "{form:?}:{}:{:?}",
-        origin.map_or("", |origin| origin.text()), origin.and_then(|origin| origin.path()));
+        origin.map_or("", |origin| origin.text()), origin.and_then(|origin| origin.file()));
     let Writer { digest, failure, .. } = writer;
     if let Some(error) = failure {
         return Err(error);
@@ -178,12 +178,15 @@ fn failure(form: &Form, message: &str) -> SessionError {
         message: message.into(),
     })
 }
+fn out_of_fuel(error: &SessionError) -> bool {
+    matches!(error, SessionError::Trap(trap)
+        if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel))
+}
 // Canonical binding accessors execute guest code before transformer invocation.
 // Exhausting fuel there still belongs to this call's expansion stage. Keep
 // other diagnostics unchanged, including cancellation and owned exceptions.
 fn binding_diagnostic(form: &Form, error: SessionError) -> Diagnostic {
-    let exhausted = matches!(&error, SessionError::Trap(trap)
-        if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel));
+    let exhausted = out_of_fuel(&error);
     Diagnostic {
         span: form.span.clone(),
         message: if exhausted {
@@ -475,13 +478,13 @@ impl MacroHost<'_> {
                         for unit in &prepared.modules {
                             let work = unit.dependencies.iter().fold(
                                 unit.source.len().saturating_mul(2)
-                                    .saturating_add(unit.source_path.as_os_str().len().saturating_mul(4))
+                                    .saturating_add(256)
                                     .saturating_add(256),
                                 |work, dependency| work.saturating_add(dependency.namespace().len().saturating_mul(4)).saturating_add(64),
                             );
                             self.session.charge_host_work(u64::try_from(work).unwrap_or(u64::MAX))?;
                             let identity = crate::portable::bootstrap::sha256(
-                                format!("{:?}:{:?}:{}", unit.source_path, unit.dependencies, unit.source).as_bytes(),
+                                format!("{:?}:{}", unit.dependencies, unit.source).as_bytes(),
                             );
                             sources.push((unit.identity.clone(), identity));
                         }
@@ -727,12 +730,12 @@ impl MacroHost<'_> {
                 reading = Some((unit.identity.namespace().to_owned(), unit.path.clone()));
                 self.session.charge_host_work(unit.source.len() as u64)?;
                 let source_identity = crate::portable::bootstrap::sha256(
-                    format!("{:?}:{:?}:{}", unit.path, unit.dependencies, unit.source).as_bytes(),
+                    format!("{:?}:{}", unit.dependencies, unit.source).as_bytes(),
                 );
                 let origin = crate::portable::SourceOrigin::new(
                     unit.source.as_str(),
                     Some(unit.path.clone()),
-                );
+                ).located(unit.identity.namespace());
                 // Source snapshots are already selected and dependency-first. Each
                 // form executes once in Macro phase; definitions compile to the
                 // same native function pipeline and become available to later forms.
@@ -933,7 +936,11 @@ impl MacroHost<'_> {
     fn fallback_step<T>(&mut self, span: std::ops::Range<usize>, context: bool,
         operation: impl FnOnce(&mut dyn ExpansionHost) -> Result<T, Diagnostic>) -> Result<T, Diagnostic> {
         let service = self.fallback.clone().expect("native fallback service");
-        let math = if context { Some(self.session.evaluation_math_context().map_err(|e| Diagnostic { span: span.clone(), message: e.to_string() })?) } else { None };
+        let math = if context { Some(self.session.evaluation_math_context().map_err(|e| {
+            // Reading the caller's context runs guest code before the call.
+            let label = if out_of_fuel(&e) { "Compiled macro expansion failed during caller context: " } else { "" };
+            Diagnostic { span: span.clone(), message: format!("{label}{e}") }
+        })?) } else { None };
         let allowance = self.session.operation_fuel_remaining().map_err(|e| Diagnostic { span: span.clone(), message: e.to_string() })?;
         let interrupt = self.session.host_work_interrupt();
         let (result, spent) = crate::portable_session::suspended::scope(&mut self.session, || service.preparation_step(allowance, math, interrupt, operation))

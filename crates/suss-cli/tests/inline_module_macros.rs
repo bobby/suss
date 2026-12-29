@@ -202,7 +202,7 @@ fn source_namespace_local_macros_execute_in_actual_aot_with_original_positions()
     );
     // Write first so the exact filename asserted by guest data is canonical.
     std::fs::write(&file, source).unwrap();
-    let path = serde_json::to_string(file.canonicalize().unwrap().to_str().unwrap()).unwrap();
+    let path = "\"app.sus\""; // relative to the source directory, as in Clojure
     let check = format!(r#"(def check (fn [unused] (if (and
       (= result [1.25M #uuid "1-2-3-4-5"])
       (= @state/effects 1) (= location [5 15 {path}])) 1 0)))"#);

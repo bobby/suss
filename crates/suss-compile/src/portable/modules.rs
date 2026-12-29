@@ -169,7 +169,7 @@ fn source_paths_metered<P: AsRef<Path>>(
     let mut paths = Vec::new();
     for root in roots {
         let path = root.as_ref();
-        expander.charge_expansion_work(path.as_os_str().len() as u64, 0..0)?;
+        expander.charge_expansion_work(64, 0..0)?;
         paths.push(path.to_path_buf());
     }
     Ok(paths)
@@ -358,7 +358,7 @@ impl<P: AsRef<Path>> Discovery<'_, '_, '_, P> {
                     for root in self.roots {
                         charge_discovery(
                             self.meter,
-                            root.as_ref().as_os_str().len() as u64,
+                            64,
                             &identity,
                             origin.as_deref(),
                             span.clone(),
@@ -507,7 +507,7 @@ impl<P: AsRef<Path>> Discovery<'_, '_, '_, P> {
                         if seen.insert(dependency.clone()) {
                             charge_discovery(
                                 self.meter,
-                                unit.path.as_os_str().len() as u64,
+                                64,
                                 &unit.identity,
                                 Some(&unit.path),
                                 span.clone(),
@@ -671,7 +671,8 @@ fn compile_snapshot_declarations(
         expander
             .charge_expansion_work(unit.source.len() as u64, 0..unit.source.len())
             .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
-        let origin = super::SourceOrigin::new(unit.source.as_str(), Some(unit.path.clone()));
+        let origin = super::SourceOrigin::new(unit.source.as_str(), Some(unit.path.clone()))
+            .located(&unit.identity.namespace);
         expander.begin_source_module(&unit.forms, &origin)
             .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
         // Linking publishes the protected names before initialization.

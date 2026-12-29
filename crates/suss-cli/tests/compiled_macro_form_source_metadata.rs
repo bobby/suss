@@ -173,14 +173,8 @@ fn compiled_source_macro_file_metadata_uses_the_loaded_source_path() {
             assert_eq!(fields.len(), if index == 1 { 5 } else { 6 });
             assert_eq!(
                 fields[4].kind,
-                Kind::String(
-                    app.canonicalize()
-                        .unwrap()
-                        .to_str()
-                        .unwrap()
-                        .encode_utf16()
-                        .collect()
-                ),
+                // Relative to the source directory, as in Clojure (#914).
+                Kind::String("app.sus".encode_utf16().collect()),
                 "loaded file provenance missing at row {index}"
             );
         }

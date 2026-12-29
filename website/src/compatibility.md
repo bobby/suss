@@ -60,6 +60,23 @@ for alternatives.
 ## Current Limitations
 
 - **Libraries need portable source:** Suss reads `.cljc`, `.cljs` and `.sus` files and selects `:suss` or `:default` reader branches. It has no Java or JavaScript interop. Check a library with `suss compatibility -n NAMESPACE`. No unmodified Maven Central library has been verified yet ([#917](https://github.com/bobby/suss/issues/917)).
+- **No `clojure.spec`:** `clojure.spec.alpha` and the libraries that need it do not load.
+- **core.async has a Suss name:** channels and `go` blocks are in `suss.core.async`, not `clojure.core.async`:
+
+  ```clojure
+  (ns example
+    (:require [suss.core.async :as async])
+    (:require-macros [suss.core.async :refer [go <! >!]]))
+  ;; => nil
+  ```
+
+  ```clojure
+  (let [c (async/chan 1)]
+    (go (>! c (inc (<! c))))
+    (async/offer! c 41))
+  ;; => true
+  ```
+
 - **Tree-shaking is opt-in for components:** without `--tree-shake`, a component includes all of Clojure's core. Some unused definitions are still kept with it. See [Ship Less Code](projects.md#ship-less-code).
 - **`--optimize` restrictions:** for components, Binaryen `--optimize` (requires Binaryen 133+ on `PATH` or `SUSS_WASM_OPT`) does not support `--main`, WIT imports or resources. Async exports work with it only when they return without suspending. Browser packages with imports or async exports are optimized one module at a time. `suss run -O` also optimizes embedded core modules individually, without merging.
 - **Async components and providers:** native builds with async imports or exports cannot use `:providers`, `:host-imports` or `:required-imports` ([#921](https://github.com/bobby/suss/issues/921)).

@@ -43,7 +43,6 @@ fn source_macro_and_runtime_dependency_feed_the_same_component_pipeline() {
     let root = tempfile::tempdir().unwrap();
     let math_source = "(ns math) (def bias 2)";
     std::fs::write(root.path().join("math.sus"), math_source).unwrap();
-    let math_path = root.path().join("math.sus").canonicalize().unwrap();
     let source = "(ns app (:require [math :as m])) (def seen 0) (defmacro twice [x] `(+ ~x ~x)) (def calculate (fn [x] (twice (do (def seen (+ seen 1)) (+ x m/bias))))) (def effects (fn [] seen)) (def seen (+ seen 1))";
     let path = root.path().join("app.sus");
     let fragments =
@@ -53,7 +52,7 @@ fn source_macro_and_runtime_dependency_feed_the_same_component_pipeline() {
         .map(|fragment| portable::artifact_identity::read(&fragment.wasm).unwrap())
         .collect::<Vec<_>>();
     assert!(identities.iter().any(|identity| {
-        identity.source_path.as_deref() == path.to_str()
+        identity.source_path.as_deref() == Some("app.sus")
             && identity
                 .macro_dependencies
                 .as_ref()
@@ -61,7 +60,7 @@ fn source_macro_and_runtime_dependency_feed_the_same_component_pipeline() {
     }));
     assert!(
         identities.iter().any(
-            |identity| identity.source_path.as_deref() == math_path.to_str()
+            |identity| identity.source_path.as_deref() == Some("math.sus")
                 && identity.source_sha256.as_deref()
                     == Some(portable::bootstrap::sha256(math_source.as_bytes()).as_str())
         )
@@ -235,14 +234,7 @@ fn source_preparation_deduplicates_diamond_dependencies_and_isolates_macro_state
         .collect::<Vec<_>>();
     assert_eq!(
         module_paths,
-        ["common", "left", "right"].map(|name| root
-            .path()
-            .join(format!("{name}.sus"))
-            .canonicalize()
-            .unwrap()
-            .to_str()
-            .unwrap()
-            .to_owned())
+        ["common.sus", "left.sus", "right.sus"]
     );
     let component = component(
         &fragments,
