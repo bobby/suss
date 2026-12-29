@@ -466,9 +466,11 @@ impl MacroHost<'_> {
             let index = module.declarations.partition_point(|declaration| declaration.span.start <= form.span.start);
             if let Some(index) = index.checked_sub(1) {
                 if module.active_declaration != Some(index) {
-                    let declaration = crate::portable::clone_form_metered(&module.declarations[index], &mut |work| {
+                    let mut declaration = crate::portable::clone_form_metered(&module.declarations[index], &mut |work| {
                         self.session.charge_host_work(work).map_err(|error| Diagnostic { span: form.span.clone(), message: error.to_string() })
                     }).map_err(SessionError::Compile)?;
+                    let earlier: Vec<_> = module.declarations[..index].iter().filter_map(helpers::declared_namespace).collect();
+                    if !earlier.is_empty() { helpers::without_imports(&mut declaration, &earlier); }
                     // Required Macro dependencies that initialize successfully
                     // keep their existing once-only loading contract even when
                     // the caller's later declaration preparation fails.

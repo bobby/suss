@@ -15,22 +15,50 @@ impl Environment {
     pub(crate) fn track_definitions(&mut self) { self.defined = Some(Vec::new()); }
     pub(crate) fn take_definitions(&mut self) -> Option<Vec<Global>> { self.defined.as_mut().map(std::mem::take) }
     pub(crate) fn untrack_definitions(&mut self) { self.defined = None; }
-    /// Report these names as unresolved in `namespace` instead of finding
-    /// core's, unless the namespace has them itself.
-    pub(crate) fn reserve_names(&mut self, namespace: &str, names: BTreeSet<String>) {
-        self.reserved = (!names.is_empty()).then(|| std::sync::Arc::new((namespace.to_owned(), names)));
+    /// Give names in `namespace` the meaning that Runtime code gives them,
+    /// for source that this environment compiles for a macro. `missing` are its
+    /// own definitions that this phase hasn't got, and `later` those that
+    /// follow the source. Returns the work that this took.
+    pub(crate) fn follow_runtime(&mut self, phase: Phase, namespace: &str, runtime: &Self,
+        missing: BTreeSet<String>, later: BTreeSet<String>) -> u64 {
+        let mut meanings = Meanings { namespace: namespace.to_owned(), missing, later, ..Default::default() };
+        if let (Some(source), Some(scope)) = (runtime.scopes.get(&(Phase::Runtime, namespace.to_owned())), self.scopes.get(&(phase, namespace.to_owned()))) {
+            let targets = source.refers.iter().map(|(name, global)| (name, (global.namespace().to_owned(), global.name().to_owned())))
+                .chain(source.macro_refers.iter().map(|(name, target)| (name, target.clone())));
+            for (name, target) in targets {
+                if scope.refers.contains_key(name) || scope.macro_refers.contains_key(name) { continue; }
+                meanings.refers.insert(name.clone(), target);
+            }
+            for (alias, target) in source.aliases.iter().chain(&source.macro_aliases) {
+                if !scope.aliases.contains_key(alias) { meanings.aliases.insert(alias.clone(), target.clone()); }
+            }
+        }
+        let work = [meanings.missing.len(), meanings.later.len(), meanings.refers.len(), meanings.aliases.len(), 1].iter().sum::<usize>() as u64;
+        self.meanings = Some(std::sync::Arc::new(meanings));
+        work
     }
-    pub(crate) fn release_names(&mut self) { self.reserved = None; }
-    pub(super) fn is_reserved(&self, own: &Global) -> bool {
-        self.reserved.as_ref().is_some_and(|reserved| *reserved.0 == *own.namespace && reserved.1.contains(&*own.name))
+    pub(crate) fn release_names(&mut self) { self.meanings = None; }
+    fn meanings(&self, namespace: &str) -> Option<&Meanings> {
+        self.meanings.as_deref().filter(|meanings| meanings.namespace == namespace)
     }
-    pub(crate) fn referred_names(&self, phase: Phase, namespace: &str) -> impl Iterator<Item = &str> {
-        self.scopes.get(&(phase, namespace.to_owned())).into_iter().flat_map(|scope| scope.refers.keys().map(String::as_str))
+    /// Whether `own` is something else than core's, but not here yet. It is
+    /// then unresolved, and the macro's helpers supply it.
+    pub(super) fn is_missing(&self, own: &Global) -> bool {
+        self.meanings(&own.namespace).is_some_and(|meanings| meanings.missing.contains(&*own.name) || meanings.refers.contains_key(&*own.name))
     }
-    pub(crate) fn refers_to(&self, phase: Phase, namespace: &str, name: &str) -> bool {
-        self.scopes.get(&(phase, namespace.to_owned())).is_some_and(|scope| scope.refers.contains_key(name))
+    /// Whether the namespace has the name where this source is.
+    pub(super) fn owns(&self, own: &Global) -> bool {
+        self.bindings.contains_key(own) && !self.meanings(&own.namespace).is_some_and(|meanings| meanings.later.contains(&*own.name))
     }
-    /// The namespace and name that `symbol` has in the code of `namespace`.
+    /// What syntax quote makes of a name that this phase hasn't got.
+    pub(crate) fn runtime_meaning(&self, namespace: &str, name: &str) -> Option<(String, String)> {
+        let meanings = self.meanings(namespace)?;
+        meanings.refers.get(name).cloned()
+            .or_else(|| meanings.missing.contains(name).then(|| (namespace.to_owned(), name.to_owned())))
+    }
+    pub(crate) fn runtime_alias(&self, namespace: &str, alias: &str) -> Option<&str> {
+        self.meanings(namespace)?.aliases.get(alias).map(String::as_str)
+    }
     pub(crate) fn meaning(&self, phase: Phase, namespace: &str, symbol: &Symbol) -> Option<(String, String)> {
         let scope = self.scopes.get(&(phase, namespace.to_owned()))?;
         Some(match &symbol.namespace {
@@ -42,4 +70,13 @@ impl Environment {
             },
         })
     }
+}
+/// See [`Environment::follow_runtime`].
+#[derive(Debug, Default)]
+pub(super) struct Meanings {
+    namespace: String,
+    missing: BTreeSet<String>,
+    later: BTreeSet<String>,
+    refers: BTreeMap<String, (String, String)>,
+    aliases: BTreeMap<String, String>,
 }

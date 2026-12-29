@@ -32,6 +32,7 @@ mod nominal;
 mod quotes;
 pub(crate) use quotes::position_name;
 mod vars;
+pub(in crate::portable) use vars::set_docstring;
 mod primitive_returns;
 mod source_tags;
 use super::{

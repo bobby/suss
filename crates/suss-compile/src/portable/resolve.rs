@@ -369,8 +369,8 @@ pub struct Environment {
     publication: Option<publication::Log>,
     /// What the top-level form under analysis has defined, for a Runtime source.
     defined: Option<Vec<Global>>,
-    /// Core names that mean something else in this namespace's Runtime code.
-    reserved: Option<std::sync::Arc<(String, BTreeSet<String>)>>,
+    /// What names mean in the Runtime code of a macro's namespace.
+    meanings: Option<std::sync::Arc<helpers::Meanings>>,
     pub(crate) reader_state: super::syntax_quote::ReaderState,
     namespaces: BTreeSet<(Phase, String)>,
     bindings: BTreeMap<Global, Binding>,
@@ -571,7 +571,7 @@ impl Environment {
         let mut env = Self {
             publication: None,
             defined: None,
-            reserved: None,
+            meanings: None,
             reader_state: super::syntax_quote::ReaderState::default(),
             namespaces: BTreeSet::new(),
             bindings: BTreeMap::new(),
@@ -751,7 +751,8 @@ impl Environment {
     }
     /// The namespace `alias` names in the current namespace, for `::alias/name`.
     pub(crate) fn aliased_namespace(&self, phase: Phase, alias: &str) -> Option<&str> {
-        self.scope(phase).aliases.get(alias).map(String::as_str)
+        let scope = self.scope(phase);
+        scope.aliases.get(alias).map(String::as_str).or_else(|| self.runtime_alias(&scope.namespace, alias))
     }
     fn source_changed(&mut self) {
         self.source_generation = self
@@ -1549,9 +1550,9 @@ impl Environment {
                 namespace: scope.namespace.as_str().into(),
                 name: symbol.name.as_str().into(),
             };
-            if self.bindings.contains_key(&own) {
+            if self.owns(&own) {
                 own
-            } else if !scope.excluded_core.contains(&symbol.name) && !self.is_reserved(&own) {
+            } else if !scope.excluded_core.contains(&symbol.name) && !self.is_missing(&own) {
                 Global {
                     phase,
                     namespace: "suss.core".into(),

@@ -273,10 +273,12 @@ impl MacroHost<'_> {
             }
         }
         if context.phase == crate::portable::resolve::Phase::Runtime {
-            self.refresh_helpers(&target.0, context.environment).map_err(|error| Diagnostic {
-                span: form.span.clone(),
-                message: format!("Compiled macro expansion failed: {}", reason(&error)),
-            })?;
+            let unusable = self.follow_changes(context.environment)
+                .and_then(|()| self.unusable_helper(&target, context.environment))
+                .map_err(|error| Diagnostic { span: form.span.clone(), message: format!("Compiled macro expansion failed: {}", reason(&error)) })?;
+            if let Some(reason) = unusable {
+                return Err(Diagnostic { span: form.span.clone(), message: format!("Compiled macro expansion failed: {reason}") });
+            }
         }
         let native_owner = context.origin.and_then(|origin| origin.native_owner());
         let before = native.then(|| self.session.compilation_snapshot().environment);
@@ -669,7 +671,7 @@ fn restore_written_positions(
     Ok(())
 }
 /// An error to quote in another one, which has its own position.
-fn reason(error: &SessionError) -> String {
+pub(super) fn reason(error: &SessionError) -> String {
     match error {
         SessionError::Compile(diagnostic) => diagnostic.message.clone(),
         _ => error.to_string(),

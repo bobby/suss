@@ -413,6 +413,14 @@ impl CompiledMacros {
     ) -> Result<SessionValue, SessionError> {
         self.with_host_mut(|host| host.define_form_with_origin(form, span, origin, runtime))
     }
+    /// The last definition that macros know of.
+    pub(crate) fn helper_revision(&self) -> u64 {
+        self.read_host(|host| catalog(&host.catalog).helpers.revision())
+    }
+    /// An input failed when it ran. What it was to redefine stays as it was.
+    pub(crate) fn withdraw_helpers(&mut self, revision: u64) {
+        self.with_host_mut(|host| catalog(&host.catalog).helpers.withdraw(revision));
+    }
     pub(crate) fn replacement(&self) -> Result<Self, SessionError> {
         let mut replacement = Self::from_host(self.read_host(MacroHost::replacement)?);
         replacement.repl_expansion_fuel = self.repl_expansion_fuel;

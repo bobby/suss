@@ -410,7 +410,13 @@ impl ExpansionHost for MacroHost<'_> {
         &mut self, form: &Form, context: ExpansionContext<'_>,
         on_throw: Option<&mut dyn FnMut(String)>,
     ) -> Result<Option<Form>, Diagnostic> {
+        // Only a top-level expansion can extend something now.
+        let namespace = (self.fallback.is_none() && context.phase == crate::portable::resolve::Phase::Runtime
+            && context.function_scopes.is_empty() && context.locals.is_empty())
+            .then(|| context.environment.current_namespace(context.phase).to_owned());
+        if namespace.is_some() { self.record_multimethod(form); }
         let expanded = self.expand_form(form, context, on_throw)?;
+        if let (Some(expanded), Some(namespace)) = (&expanded, namespace) { self.record_expansion(expanded, &namespace); }
         // Release the catalog before scanning, which takes it again.
         let seen = catalog(&self.catalog).expanded_parameters;
         if let (Some(expanded), Some(mut seen)) = (&expanded, seen) {

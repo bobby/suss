@@ -159,8 +159,7 @@ impl MacroHost<'_> {
             .unwrap_or_else(|| crate::portable::SourceOrigin::new("", None))
             .for_macro_definition(self.session.native_owner(), staged);
         if let Some(runtime) = runtime {
-            let namespace = self.session.current_namespace().to_owned();
-            self.refresh_helpers(&namespace, runtime)?;
+            self.follow_changes(runtime)?;
         }
         // A definition prepared for this one, or a module it loads, has its own.
         let outer = catalog(&self.catalog).expanded_parameters.take();
@@ -200,6 +199,9 @@ impl MacroHost<'_> {
             })?
             .global
             .clone();
+        if runtime.is_some() {
+            self.record_macro_names(form, (binding.namespace().to_owned(), binding.name().to_owned()));
+        }
         Ok(PendingMacroDefinition {
             prepared,
             template,

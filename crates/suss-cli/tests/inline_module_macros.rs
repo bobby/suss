@@ -343,6 +343,7 @@ fn macro_helpers_follow_the_repl_and_are_evaluated_only_when_used() {
         let error = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source).unwrap_err();
         let error = suss_cli::portable_repl::error_display(&mut session, &error);
         assert!(error.contains(message), "{source}: {error}");
+    }
 }
 
 /// Collisions between referred names, core names and the namespace's own
