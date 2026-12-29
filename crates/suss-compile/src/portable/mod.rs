@@ -378,8 +378,7 @@ pub(crate) fn prepare_selected_fragment_with_origin(
     )?;
     let mut analysis_forms = Vec::with_capacity(forms.len());
     let reported = origin.filter(|origin| environment.report_load && phase == resolve::Phase::Runtime && !origin.is_privileged());
-    // A component must not contain the directory it was built in.
-    let place = reported.map(|origin| origin.file().filter(|file| !std::path::Path::new(file).is_absolute()).unwrap_or("input"));
+    let place = reported.map(|origin| origin.artifact_file().unwrap_or("input"));
     for form in &forms {
         if let Some(note) = reported.zip(place).and_then(|(origin, place)| load_note(form, origin, place)) { analysis_forms.push(note); }
         analysis_forms.push(clone_form_metered(form, &mut |work| {

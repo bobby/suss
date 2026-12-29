@@ -138,6 +138,20 @@ impl SourceOrigin {
     pub(crate) fn file(&self) -> Option<&str> {
         self.file.as_deref().or_else(|| self.path.as_ref()?.to_str())
     }
+    /// `file`, for a component. It must not contain the directory it was built in.
+    pub(crate) fn artifact_file(&self) -> Option<&str> {
+        let file = Path::new(self.file()?);
+        if file.is_absolute() { file.file_name()?.to_str() } else { file.to_str() }
+    }
+    /// The source of a namespace that was found by its name. The path can't say
+    /// so when it is the target of a symbolic link.
+    pub(crate) fn located(mut self, namespace: &str) -> Self {
+        let expected = namespace.replace('.', "/").replace('-', "_");
+        self.file = self.path.as_ref().and_then(|path| path.extension()?.to_str())
+            .map(|extension| format!("{expected}.{extension}"));
+        self
+    }
+    /// The source of a namespace, which may not be at the path for its name.
     pub(crate) fn in_namespace(mut self, namespace: &str) -> Self {
         let expected = namespace.replace('.', "/").replace('-', "_");
         self.file = self.path.as_ref().and_then(|path| {

@@ -256,9 +256,15 @@ pub(super) fn protocol_descriptor_function(b: &mut Builder) {
 /// Native scalar classes decide first. Source classes compare descriptors.
 pub(super) fn instance_site_test(b: &mut Builder) {
     use Instruction::*;
-    let mut reject = vec![LocalGet(0), RefTestNonNull(HeapType::Concrete(CLOSURE)), I32Eqz, If(BlockType::Empty)];
+    // A type is a closure over its descriptor.
+    let mut reject = vec![
+        LocalGet(0), Call(b.names["numeric-class-index"]), I32Const(0), I32LtS, If(BlockType::Empty),
+        LocalGet(0), RefTestNonNull(HeapType::Concrete(CLOSURE)), If(BlockType::Result(ValType::I32)),
+        LocalGet(0), Call(b.names["closure-environment"]), RefTestNonNull(HeapType::Concrete(DESCRIPTOR)),
+        Else, I32Const(0), End,
+        I32Eqz, If(BlockType::Empty)];
     throw_error(&mut reject, "instance? requires a type as its first operand");
-    reject.push(End);
+    reject.extend([End, End]);
     let mut body = vec![
             LocalGet(0), LocalGet(1), Call(b.names["numeric-class-instance"]),
             LocalTee(2), I32Const(0), I32GeS, If(BlockType::Result(ValType::I32)),

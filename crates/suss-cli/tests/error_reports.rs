@@ -176,8 +176,8 @@ fn core_functions_name_the_operation_and_the_type() {
         ("(nth {:a 1} 0)", "nth not supported on this type: suss.core.PersistentArrayMap".into()),
         ("(contains? 5 1)", format!("contains? not supported on this type: {long}")),
         ("(peek 5)", format!("peek not supported on this type: {long}")),
-        ("(keys [1])", format!("key not supported on this type: {long}")),
-        ("(vals [1])", format!("val not supported on this type: {long}")),
+        ("(first (keys [1]))", format!("key not supported on this type: {long}")),
+        ("(first (vals [1]))", format!("val not supported on this type: {long}")),
         ("(deref nil)", "deref not supported on this type: nil".into()),
         ("(swap! {} inc)", "swap! not supported on this type: suss.core.PersistentArrayMap".into()),
         ("(with-meta 5 {})", format!("with-meta not supported on this type: {long}")),
@@ -185,9 +185,23 @@ fn core_functions_name_the_operation_and_the_type() {
         ("(type inc)", "type not supported on this type: function".into()),
         ("(5 1)", format!("Not callable: {long}")),
         ("(nil 1)", "Not callable: nil".into()),
+        ("(apply 5 [1])", format!("Not callable: {long}")),
+        ("({} 1 2 3)", "Wrong number of args (3) passed to: suss.core.PersistentArrayMap".into()),
+        ("(:a)", "Wrong number of args (0) passed to: suss.core.Keyword".into()),
+        ("(do (deftype Fi [] IFn (-invoke [_ a] a)) ((Fi.) 1 2))", "Wrong number of args (2) passed to: user.Fi".into()),
+        ("(compare 1 inc)", format!("Cannot compare values: {long} and function")),
+        ("(sort [inc dec])", "Cannot compare values: function and function".into()),
+        ("(compare (int-array 1) (int-array 1))", "Cannot compare values: [I and [I".into()),
+        ("(compare true false)", "no error".into()),
+        ("(disj! 5 1)", format!("disj! not supported on this type: {long}")),
+        ("(subseq 5 > 1)", format!("subseq not supported on this type: {long}")),
+        ("(.length (int-array 1))", "No field or method .length on this type: [I".into()),
+        ("(.foo {} 1)", "No field or method .foo on this type: suss.core.PersistentArrayMap".into()),
         ("(.nope \"s\")", "No field or method .nope on this type: java.lang.String".into()),
-        ("(inc \"a\")", "inc requires number operands".into()),
+        ("(inc \"a\")", "+ requires number operands".into()),
         ("(instance? 5 1)", "instance? requires a type as its first operand".into()),
+        ("(instance? inc 1)", "instance? requires a type as its first operand".into()),
+        ("(apply instance? [inc 1])", "instance? requires a type as its first operand".into()),
         ("(do (defprotocol P (m [x])) (m nil))", "No implementation of method: :m of protocol: #'user/P found for type: nil".into()),
         ("(slurp \"a.txt\")", "slurp cannot open \"a.txt\". Suss has no access to files by name. Use suss.io.wasi in a component that its host grants a directory".into()),
     ];
@@ -200,17 +214,52 @@ fn core_functions_name_the_operation_and_the_type() {
     assert_eq!(messages, cases.iter().map(|(_, message)| message.as_str()).collect::<Vec<_>>(), "{output:?}");
 }
 
-/// Printing an infinite sequence fills the heap. The REPL must then let go of
+/// Evaluating or printing an infinite sequence fills the heap. The REPL must then let go of
 /// it, or every later input fails too (#944).
 #[test]
-fn the_repl_recovers_after_printing_an_infinite_sequence() {
+fn the_repl_recovers_after_an_infinite_sequence_fills_the_heap() {
+    let source = "(def kept 41)\n(iterate inc 1)\n*1\n(inc kept)\n\
+        (do (alter-var-root (var *print-length*) (constantly 2)) (iterate inc 1))\n(count *1)\n(inc kept)\n\
+        (throw (ex-info \"x\" {:all (iterate inc 1)}))\n(alter-var-root (var *print-length*) (constantly nil))\n*e\n*e\n(reduce + (vec (range 100000)))\n";
     let root = project(&[]);
     let mut repl = Command::new(env!("CARGO_BIN_EXE_suss")).args(["-Srepro", "repl"]).current_dir(root.path())
         .env("SUSS_GC_INITIAL_MIB", "32").env("SUSS_GC_MAX_MIB", "64")
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
-    repl.stdin.take().unwrap().write_all(b"(def kept 41)\n(iterate inc 1)\n*1\n(inc kept)\n(reduce + (range 100000))\n").unwrap();
+    repl.stdin.take().unwrap().write_all(source.as_bytes()).unwrap();
     let output = repl.wait_with_output().unwrap();
     let (out, errors) = (String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
-    assert!(out.ends_with("nil\n42\n4999950000\n"), "{}\n{errors}", &out[out.len().saturating_sub(200)..]);
-    assert!(errors.contains("SUSS_GC_MAX_MIB"), "{errors}");
+    assert!(out.ends_with("nil\n42\n(1 2 ...)\n42\nnil\nnil\n4999950000\n"), "{}\n{errors}", &out[out.len().saturating_sub(200)..]);
+    assert_eq!(errors.matches("SUSS_GC_MAX_MIB").count(), 3, "{errors}");
+}
+
+#[test]
+fn nrepl_recovers_after_an_infinite_sequence_fills_the_heap() {
+    let root = project(&[]);
+    let mut server = Command::new(env!("CARGO_BIN_EXE_suss")).args(["-Srepro", "nrepl", "--port", "0"]).current_dir(root.path())
+        .env("SUSS_GC_INITIAL_MIB", "32").env("SUSS_GC_MAX_MIB", "64")
+        .stdout(Stdio::null()).spawn().unwrap();
+    let started = std::time::Instant::now();
+    let port = loop {
+        match std::fs::read_to_string(root.path().join(".nrepl-port")) {
+            Ok(port) if !port.is_empty() => break port,
+            _ => assert!(started.elapsed().as_secs() < 300, "no server"),
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    };
+    let mut socket = std::net::TcpStream::connect(format!("127.0.0.1:{port}")).unwrap();
+    socket.set_read_timeout(Some(std::time::Duration::from_secs(300))).unwrap();
+    // Every request uses the server's one default session.
+    for (code, expected) in [("(iterate inc 1)", "SUSS_GC_MAX_MIB"), ("(+ 1 2)", "5:value1:3")] {
+        write!(socket, "d4:code{}:{code}2:op4:evale", code.len()).unwrap();
+        let mut reply = String::new();
+        while !reply.contains("6:status") {
+            let mut bytes = [0; 4096];
+            let count = std::io::Read::read(&mut socket, &mut bytes).unwrap();
+            assert_ne!(count, 0, "{reply}");
+            reply += &String::from_utf8_lossy(&bytes[..count]);
+        }
+        assert!(reply.contains(expected), "{code}: {reply}");
+    }
+    server.kill().unwrap();
+    server.wait().unwrap();
 }

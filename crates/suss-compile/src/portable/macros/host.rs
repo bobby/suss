@@ -481,7 +481,7 @@ impl MacroHost<'_> {
                             );
                             self.session.charge_host_work(u64::try_from(work).unwrap_or(u64::MAX))?;
                             let identity = crate::portable::bootstrap::sha256(
-                                format!("{:?}:{:?}:{}", unit.source_path, unit.dependencies, unit.source).as_bytes(),
+                                format!("{:?}:{}", unit.dependencies, unit.source).as_bytes(),
                             );
                             sources.push((unit.identity.clone(), identity));
                         }
@@ -727,12 +727,12 @@ impl MacroHost<'_> {
                 reading = Some((unit.identity.namespace().to_owned(), unit.path.clone()));
                 self.session.charge_host_work(unit.source.len() as u64)?;
                 let source_identity = crate::portable::bootstrap::sha256(
-                    format!("{:?}:{:?}:{}", unit.path, unit.dependencies, unit.source).as_bytes(),
+                    format!("{:?}:{}", unit.dependencies, unit.source).as_bytes(),
                 );
                 let origin = crate::portable::SourceOrigin::new(
                     unit.source.as_str(),
                     Some(unit.path.clone()),
-                ).in_namespace(unit.identity.namespace());
+                ).located(unit.identity.namespace());
                 // Source snapshots are already selected and dependency-first. Each
                 // form executes once in Macro phase; definitions compile to the
                 // same native function pipeline and become available to later forms.

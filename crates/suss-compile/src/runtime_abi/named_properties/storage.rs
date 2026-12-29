@@ -190,7 +190,7 @@ pub(super) fn properties(b: &mut Builder, equal: u32, normalize: u32, find: u32)
             Call(b.names["packed-array?"]),
             If(BlockType::Empty),
         ]);
-        nominal::error(&mut body);
+        missing(b, &mut body);
         body.push(End);
         // A string provides its UTF-16 length.
         body.extend([

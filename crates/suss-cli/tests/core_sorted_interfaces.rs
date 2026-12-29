@@ -266,7 +266,7 @@ fn sorted_protocol_aliases_retained_values_reload_and_method_arities() {
         }
         for (method, source) in [
             ("sorted-seq", "(cljs.core/-sorted-seq unsorted-interface-probe true)"),
-            ("sorted-seq-from", "(cljs.core/-sorted-seq-from unsorted-interface-probe 5 false)"),
+            ("subseq", "(cljs.core/-sorted-seq-from unsorted-interface-probe 5 false)"),
             ("entry-key", "(cljs.core/-entry-key unsorted-interface-probe 8)"),
             ("comparator", "(cljs.core/-comparator unsorted-interface-probe)"),
             ("compare", "(cljs.core/-compare unsorted-interface-probe 20)"),

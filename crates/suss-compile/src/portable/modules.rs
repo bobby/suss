@@ -672,7 +672,7 @@ fn compile_snapshot_declarations(
             .charge_expansion_work(unit.source.len() as u64, 0..unit.source.len())
             .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
         let origin = super::SourceOrigin::new(unit.source.as_str(), Some(unit.path.clone()))
-            .in_namespace(&unit.identity.namespace);
+            .located(&unit.identity.namespace);
         expander.begin_source_module(&unit.forms, &origin)
             .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
         // Linking publishes the protected names before initialization.

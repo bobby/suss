@@ -191,6 +191,20 @@ fn compile_fuel_does_not_depend_on_the_length_of_the_project_path() {
     let output = compile(&long, works);
     assert!(output.status.success(), "{works}: {output:?}");
     assert!(!compile(&long, fails).status.success());
+    // Nor does a component contain its directory.
+    let component = |directory: &std::path::Path| std::fs::read(directory.join("out.wasm")).unwrap();
+    assert!(component(&short) == component(&long));
+    #[cfg(unix)]
+    {
+        let linked = root.path().join("linked");
+        std::fs::create_dir_all(linked.join("src")).unwrap();
+        std::fs::copy(long.join("api.wit"), linked.join("api.wit")).unwrap();
+        std::fs::rename(long.join("src/app"), long.join("src/other")).unwrap();
+        std::os::unix::fs::symlink(long.join("src/other"), linked.join("src/app")).unwrap();
+        let output = compile(&linked, works);
+        assert!(output.status.success(), "{works}: {output:?}");
+        assert!(component(&short) == component(&linked));
+    }
     let output = Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(&long)
         .args(["run", "out.wasm", "--invoke", "calculate"]).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&output.stdout), "42\n", "{output:?}");

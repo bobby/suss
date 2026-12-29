@@ -67,7 +67,7 @@ fn configure_cache(
     }
     if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
         build_cache::before_runtime_compilation(|| {
-            eprintln!("Preparing the Suss runtime. This happens once for each version and can take a minute.");
+            eprintln!("Preparing the Suss runtime. This can take a minute, and later commands reuse it.");
         });
     }
     build_cache::configure(build_cache::cli_settings(flag, project_build_dir, start));
