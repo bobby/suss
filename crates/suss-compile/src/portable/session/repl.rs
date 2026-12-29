@@ -228,17 +228,20 @@ fn operation_error_display(
     let exhausted = |budget: &str, limit: u64, flag: &str| {
         format!("{budget} fuel exhausted (limit {limit} per input); raise it with {flag}{hint}")
     };
+    let compiling = match error {
+        SessionError::Compile(diagnostic) => Some(&diagnostic.message),
+        SessionError::Module(diagnostic) => Some(&diagnostic.message),
+        _ => None,
+    };
     match error {
-        SessionError::Compile(diagnostic)
-            if diagnostic.message.contains("Expansion fuel exhausted") => error_display(runtime, error),
+        _ if compiling.is_some_and(|message| message.contains("Expansion fuel exhausted")) => error_display(runtime, error),
         SessionError::Trap(trap)
             if evaluation != u64::MAX
                 && trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel) =>
         {
             exhausted("Evaluation", evaluation, "--fuel")
         }
-        SessionError::Compile(diagnostic)
-            if compilation != u64::MAX && compilation_budget_spent(&diagnostic.message) =>
+        _ if compilation != u64::MAX && compiling.is_some_and(|message| compilation_budget_spent(message)) =>
         {
             exhausted("Compilation", compilation, "--compile-fuel")
         }
