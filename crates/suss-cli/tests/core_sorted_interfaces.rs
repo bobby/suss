@@ -272,7 +272,7 @@ fn sorted_protocol_aliases_retained_values_reload_and_method_arities() {
             ("compare", "(cljs.core/-compare unsorted-interface-probe 20)"),
         ] {
             let error = session.eval(source).unwrap_err();
-            expect_language_error(&mut session, error, 7, &format!("{method} not supported on this type: UNSORTED"), source);
+            expect_language_error(&mut session, error, 7, &format!("{method} not supported on this type: user.UnsortedInterfaceProbe"), source);
             session.collect().unwrap();
             expect_number(
                 &mut session,

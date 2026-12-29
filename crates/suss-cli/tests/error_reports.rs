@@ -1,5 +1,5 @@
 //! What the command line says about an uncaught exception or a compile error (#932).
-use std::{path::Path, process::{Command, Output}};
+use std::{io::Write, path::Path, process::{Command, Output, Stdio}};
 
 fn suss(root: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root).args(args).output().unwrap()
@@ -165,7 +165,7 @@ fn missing_clojure_libraries_suggest_an_alternative() {
 fn core_functions_name_the_operation_and_the_type() {
     let long = "java.lang.Long";
     let cases = [
-        ("(map inc 5)", format!("Don't know how to create ISeq from: {long}")),
+        ("(doall (map inc 5))", format!("Don't know how to create ISeq from: {long}")),
         ("(first :a)", "Don't know how to create ISeq from: suss.core.Keyword".into()),
         ("(reduce + 5)", format!("Don't know how to create ISeq from: {long}")),
         ("(count 5)", format!("count not supported on this type: {long}")),
