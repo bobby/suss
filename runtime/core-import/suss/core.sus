@@ -14357,6 +14357,10 @@ reduces them without incurring seq initialization"
 (def ^:private missing-method-error
   (fn [member value]
     (let [kind (kind-name value)
+          ;; The JVM's nth names a class without its package.
+          short-kind (fn [] (loop [kind kind]
+                              (let [dot (suss.bootstrap/string-index-of kind ".")]
+                                (if (< dot 0) kind (recur (suss.bootstrap/string-slice kind (inc dot) (count kind)))))))
           space (if (not (string? member)) -1 (suss.bootstrap/string-index-of member " "))
           protocol (if (< space 0) nil (suss.bootstrap/string-slice member 0 space))
           method (if (< space 0) member (suss.bootstrap/string-slice member (inc space) (count member)))
@@ -14381,7 +14385,7 @@ reduces them without incurring seq initialization"
                        (if (= 0 (suss.bootstrap/string-index-of method "-"))
                          (suss.bootstrap/string-slice method 1 (count method))
                          method))
-                     " not supported on this type: " kind)
+                     " not supported on this type: " (if (= method "-nth") (short-kind) kind))
           :else (str "No implementation of method: :" method " of protocol: #'" protocol
                      " found for type: " kind))))))
 (suss.bootstrap/missing-method-install missing-method-error)
