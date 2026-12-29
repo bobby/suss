@@ -121,7 +121,8 @@ promises. See [staging](../../crates/suss-compile/src/portable/session/repl.rs) 
 
 ## Defaults, configuration and limits
 
-Shipped evaluation and compilation defaults remain 10,000,000 each. REPL `--fuel`
+Shipped evaluation and compilation defaults remain 10,000,000 each, except that
+the REPL and source files have no default evaluation limit. REPL `--fuel`
 sets both; explicit `--compile-fuel` overrides compilation independently of flag
 order. AOT `compile --compile-fuel` configures source compilation, not subsequent
 artifact execution. See [compiled REPL configuration](compiled-repl.md).

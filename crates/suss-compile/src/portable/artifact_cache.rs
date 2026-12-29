@@ -784,7 +784,9 @@ fn artifact_key(
             meter(chunk.len() as u64)?;
             hash.update(chunk);
         }
-        debug_field(&mut hash, &origin.path(), meter, &function.span)?;
+        // A fixed charge, so that fuel does not depend on the project's place.
+        meter(64)?;
+        field(&mut hash, format!("{:?}", origin.path()).as_bytes());
     } else {
         field(&mut hash, b"unknown-source-origin");
     }
