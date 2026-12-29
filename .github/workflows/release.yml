@@ -130,10 +130,10 @@ jobs:
             env -i HOME="$work/home" ./suss "$@" > /dev/null
             end="$(date +%s%N 2>/dev/null)"
             case "$end" in *N) end="$(perl -MTime::HiRes=time -e 'printf "%d", time * 1e9')" ;; esac
-            echo "| $label | $(( (end - start) / 1000000 )) ms |" >> "$GITHUB_STEP_SUMMARY"
+            echo "| $label | $(( (end - start) / 1000000 )) ms |" | tee -a "$GITHUB_STEP_SUMMARY"
           }
           mkdir home
-          printf '| ${{ matrix.target }} | Time |\n| --- | --- |\n' >> "$GITHUB_STEP_SUMMARY"
+          printf '| ${{ matrix.target }} | Time |\n| --- | --- |\n' | tee -a "$GITHUB_STEP_SUMMARY"
           measure 'First `suss -e`' -Srepro -e nil
           measure 'Later `suss -e`' -Srepro -e nil
           measure 'First `suss compile`' compile hello.sus --main hello -o hello.wasm
