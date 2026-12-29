@@ -198,8 +198,7 @@ pub fn annotate_source(
     manifest.phase = Some(bootstrap::phase_name(phase).into());
     manifest.source_sha256 = origin.map(|origin| bootstrap::sha256(origin.text().as_bytes()));
     manifest.source_path = origin
-        .and_then(|origin| origin.path())
-        .and_then(|path| path.to_str())
+        .and_then(|origin| origin.artifact_file())
         .map(str::to_owned);
     manifest.macro_dependencies = dependencies.map(|dependencies| {
         let mut dependencies = dependencies.to_vec();

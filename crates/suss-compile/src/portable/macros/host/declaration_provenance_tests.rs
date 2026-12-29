@@ -3,7 +3,7 @@ use crate::portable::SourceOrigin;
 
 fn legacy(form: &Form, origin: Option<&SourceOrigin>) -> String {
     crate::portable::bootstrap::sha256(format!("{form:?}:{}:{:?}",
-        origin.map_or("", |origin| origin.text()), origin.and_then(|origin| origin.path()))
+        origin.map_or("", |origin| origin.text()), origin.and_then(|origin| origin.file()))
         .as_bytes())
 }
 fn small() -> Form { Form { span: 2..7, metadata: vec![], kind: Kind::Nil } }

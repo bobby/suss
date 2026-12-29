@@ -54,7 +54,10 @@ phases. Its prelude, `tests/oracle/preludes/macro-metadata.cljc`, defines the
 
 Metadata keys written in the source, including `:line`, `:column` and
 `:file`, survive quotation and ordinary literal evaluation. The reader's
-own indexing annotations remain available to macros. Metadata expressions
+own indexing annotations remain available to macros. As in Clojure, the
+`:file` of a namespace found on the source path is relative to its root,
+such as `app/core.cljc`, and a script's is the path it was run with (#915).
+Error reports give the full path. Metadata expressions
 on an empty list literal are evaluated like those on a vector. Quoted
 metadata remains data.
 

@@ -34,7 +34,9 @@ suss --expansion-fuel 1000000 repl --compile-fuel 10000000
 The global flag goes before the command. The limit covers one build (including
 its selected worlds), or one complete interactive input. It survives REPL
 reset. Omitting it leaves the existing compilation allowance in force.
-Transformer definition and code generation spend compilation fuel. Invoking a
+Transformer definition and code generation spend compilation fuel. A project's
+directory does not change the amount (#914). A script given by a longer path can
+spend slightly more, since macros can read that path. Invoking a
 transformer, preparing its arguments, realizing and decoding its result and
 copying inspection data also spend the expansion allowance. That allowance
 can tighten the parent budget. It can never replenish it. Runtime evaluation

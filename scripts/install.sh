@@ -127,6 +127,7 @@ else
 fi
 
 mkdir -p "$INSTALL_DIR"
+INSTALL_DIR="$(cd "$INSTALL_DIR" && pwd)"
 tar -xzf "$archive_path" -C "$tmp"
 staging="${INSTALL_DIR}/.suss.tmp.$$"
 cp "${tmp}/suss" "$staging"
@@ -135,7 +136,10 @@ mv -f "$staging" "${INSTALL_DIR}/suss"
 
 echo "Installed suss to ${INSTALL_DIR}/suss"
 echo "Preparing the Suss runtime. This can take a minute..."
-(cd "$tmp" && "${INSTALL_DIR}/suss" -e nil >/dev/null) \
+# Source commands and compiled programs each use their own form of the core.
+echo '(ns prepare) (defn -main [& _] nil)' > "${tmp}/prepare.sus"
+(cd "$tmp" && suss="${INSTALL_DIR}/suss" && "$suss" -e nil >/dev/null \
+  && "$suss" compile prepare.sus --main prepare -o prepare.wasm >/dev/null && "$suss" run prepare.wasm) \
   || echo "Could not prepare the runtime. The first suss command will do it instead." >&2
 case ":${PATH}:" in
   *":${INSTALL_DIR}:"*) ;;

@@ -882,7 +882,12 @@ fn prepare_inputs_with_hints(
         }
         let mut origin = portable::SourceOrigin::new(source.source.as_str(), source.path.clone());
         if let Some(namespace) = source.namespace.clone().or_else(|| declared_namespace(&source.forms)) {
-            origin = origin.in_namespace(&namespace);
+            let named = portable::resolve::locate_source_if_present(&namespace, source_paths, 0..0);
+            origin = if named.is_ok_and(|path| path.is_some() && path == source.path) {
+                origin.located(&namespace)
+            } else {
+                origin.in_namespace(&namespace)
+            };
         }
         let (prepared, completed) = prepare_script_compiled_batch(
             snapshot,
