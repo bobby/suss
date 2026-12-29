@@ -80,6 +80,13 @@ fn compile_errors_give_a_line_and_column() {
     }
     let error = failure(&suss(root.path(), &["script.cljc"]));
     assert_eq!(error, "Error: script.cljc:4:10: Unresolved Runtime name missing\n");
+    // A macro that fails in a loaded file is located there.
+    let root = project(&[
+        ("script.cljc", "(ns script (:require [app.uses]))\n(println (+ 1 2) \"a script longer than the file it loads\")\n"),
+        ("src/app/uses.cljc", "(ns app.uses)\n(defmacro fail [] (throw (ex-info \"boom\" {})))\n(def x\n  (fail))\n"),
+    ]);
+    let error = failure(&suss(root.path(), &["script.cljc"]));
+    assert!(error.ends_with("src/app/uses.cljc:4:3: Compiled macro expansion failed during compiled macro invocation: boom (app.uses)\n"), "{error}");
 }
 
 #[test]

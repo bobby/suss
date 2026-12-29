@@ -213,8 +213,8 @@ def check_compatibility(suss_bin: str) -> list[str]:
             return ["Compatibility example lacks a source form"]
         if result.startswith(";; => "):
             expected.append(result.removeprefix(";; => "))
-        elif result.startswith(";; unresolved "):
-            unresolved.append(result.removeprefix(";; unresolved "))
+        elif match := re.match(r";; Unresolved Runtime name ([^\s.]+)\. ", result):
+            unresolved.append(match[1])
         else:
             return [f"Missing compatibility expectation for {source}"]
         forms.append(source)
@@ -224,7 +224,7 @@ def check_compatibility(suss_bin: str) -> list[str]:
                           capture_output=True, text=True)
     diagnostics = []
     for line in proc.stderr.splitlines():
-        match = re.fullmatch(r"Error: Unresolved Runtime name (\S+) at bytes \d+\.\.\d+", line)
+        match = re.fullmatch(r"Error: Unresolved Runtime name (\S+?)\.? .*\(line \d+, column \d+\).*", line)
         if not match:
             return [f"Unexpected compatibility error: {line}"]
         diagnostics.append(match.group(1))

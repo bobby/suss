@@ -442,7 +442,7 @@ fn interface_authority_and_selected_types_reject_before_source_macro_effects() {
             },
         ).unwrap_err();
         assert!(witness.contains("Compiled macro expansion failed during compiled macro invocation: Uncaught language exception")
-            && witness.contains(&format!("at bytes {}..{}", SOURCE.find("(defn run").unwrap(), SOURCE.len())),
+            && witness.contains(&format!("at bytes {}..{}", SOURCE.rfind("(effect)").unwrap(), SOURCE.len() - 1)),
             "supported declaration must reach the actual Macro witness: {witness}");
         println!("interface-authority positive-profile={index} actual-Macro-exception=true diagnostic={witness}");
     }
