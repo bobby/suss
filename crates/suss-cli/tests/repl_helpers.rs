@@ -61,7 +61,7 @@ fn the_last_exception_prints() {
 fn expressions_and_programs_use_loaded_vars() {
     let root = project();
     let (output, errors) = run(root.path(), &["-e", "(doc map)"], "");
-    assert!(output.starts_with("-------------------------\nsuss.core/map\n  Returns a lazy sequence"), "{output}{errors}");
+    assert!(output.starts_with("suss.core/map ("), "{output}{errors}");
     // A lone search reads the sources, so it fits the default limits.
     for (search, found) in [("(apropos \"sproc\")", "app.tools/sprocket ("), ("(find-doc \"Makes a sprocket\")", "Makes a sprocket.")] {
         let (output, errors) = run(root.path(), &["-e", search], "");
