@@ -43,7 +43,7 @@ impl Analyzer<'_> {
     ) -> Result<Hir, Diagnostic> {
         let expanded;
         let args = if bootstrap_macro {
-            expanded = self.destructured_function_arguments(form, args)?;
+            expanded = self.destructured_function_arguments(form, args, true)?;
             expanded.as_slice()
         } else {
             args
@@ -372,7 +372,7 @@ impl Analyzer<'_> {
         // only a nested future may introduce a new suspendable context.
         let expanded;
         let args = if bootstrap_macro {
-            expanded = self.destructured_function_arguments(form, args)?;
+            expanded = self.destructured_function_arguments(form, args, !method_receiver)?;
             expanded.as_slice()
         } else {
             args
@@ -416,25 +416,6 @@ impl Analyzer<'_> {
                 params.span.clone(),
                 "Object method requires a receiver",
             ));
-        }
-        // Pinned cljs.core/fn reads conditions from signature metadata as well
-        // as a leading body map. fn* receives already-expanded syntax instead.
-        if bootstrap_macro {
-            for metadata in &params.metadata {
-                let condition_key = |form: &Form| {
-                    matches!(&form.kind, Kind::Keyword(key)
-                        if key.namespace.is_none() && matches!(key.name.as_str(), "pre" | "post"))
-                };
-                if condition_key(metadata)
-                    || matches!(&metadata.kind, Kind::Map(entries)
-                        if entries.chunks_exact(2).any(|entry| condition_key(&entry[0])))
-                {
-                    return Err(fail(
-                        params.span.clone(),
-                        "Function pre/post conditions are not lowered yet",
-                    ));
-                }
-            }
         }
         let method_environment = SourceMethodEnvironment {
             scope: self.capture_source_namespace(),

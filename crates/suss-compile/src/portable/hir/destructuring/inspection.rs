@@ -13,7 +13,7 @@ impl Analyzer<'_> {
         use ControlForm::*;
         let resolved = self.environment.resolve_bootstrap_macro(self.phase, name);
         if matches!(resolved, Some(ResolvedBinding::BootstrapFn(_))) {
-            let mut methods = self.destructured_function_arguments(form, args)?;
+            let mut methods = self.destructured_function_arguments(form, args, true)?;
             let offset = usize::from(matches!(
                 methods.first().map(|f| &f.kind),
                 Some(Kind::Symbol(_))

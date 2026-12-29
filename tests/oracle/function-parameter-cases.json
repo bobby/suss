@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "cde68f6fdd7fc07030bce2277e8f70324f2662cbdcf539acc52d37a7ab922d5d",
+  "cases-sha256": "7faff9da49557cc49b2c5e5e9142faf154c84f03d96947a16b55715532a13cff",
   "cases": [
     {
       "id": "vector-missing",
@@ -553,6 +553,126 @@
       "source": "(let [{:syms! [x] :or {x 1}} {}] x)",
       "clojure": "1.13.0-alpha12",
       "threw": "java.lang.Exception: Can't supply default value for required key: (quote x)"
+    },
+    {
+      "id": "condition-pre-passes",
+      "source": "((fn [x] {:pre [(pos? x)]} (inc x)) 1)",
+      "expected": "2"
+    },
+    {
+      "id": "condition-pre-fails",
+      "source": "(try ((fn [x] {:pre [(pos? x)]} (inc x)) -1) (catch Throwable e (ex-message e)))",
+      "expected": "\"Assert failed: (pos? x)\""
+    },
+    {
+      "id": "condition-post-binds-result",
+      "source": "((fn [x] {:post [(= % 2)]} (inc x)) 1)",
+      "expected": "2"
+    },
+    {
+      "id": "condition-post-fails",
+      "source": "(try ((fn [x] {:post [(= % 2)]} (inc x)) 5) (catch Throwable e (ex-message e)))",
+      "expected": "\"Assert failed: (= % 2)\""
+    },
+    {
+      "id": "condition-order",
+      "source": "(let [log (atom []) f (fn [x] {:pre [(swap! log conj :pre-1) (swap! log conj :pre-2)] :post [(swap! log conj [:post %])]} (swap! log conj :body) x)] [(f 7) @log])",
+      "expected": "[7 [:pre-1 :pre-2 :body [:post 7]]]"
+    },
+    {
+      "id": "condition-pre-stops-body",
+      "source": "(let [log (atom [])] [(try ((fn [x] {:pre [(pos? x)]} (swap! log conj :body) x) -1) (catch Throwable e (ex-message e))) @log])",
+      "expected": "[\"Assert failed: (pos? x)\" []]"
+    },
+    {
+      "id": "condition-only-map-is-result",
+      "source": "((fn [x] {:pre [false] :value x}) 3)",
+      "expected": "{:pre [false], :value 3}"
+    },
+    {
+      "id": "condition-map-then-map",
+      "source": "((fn [] {} {:pre [false]} 3))",
+      "expected": "3"
+    },
+    {
+      "id": "condition-map-is-not-evaluated",
+      "source": "(let [log (atom [])] [((fn [] {:other (swap! log conj 1)} 3)) @log])",
+      "expected": "[3 []]"
+    },
+    {
+      "id": "condition-defn-arities",
+      "source": "(do (defn condition-arities ([x] {:pre [(pos? x)]} :one) ([x y] {:post [(= % :two)]} :two)) [(condition-arities 1) (condition-arities -1 0) (try (condition-arities -1) (catch Throwable e (ex-message e)))])",
+      "expected": "[:one :two \"Assert failed: (pos? x)\"]"
+    },
+    {
+      "id": "condition-defn-private",
+      "source": "(do (defn- condition-private [x] {:pre [(some? x)]} x) (try (condition-private nil) (catch Throwable e (ex-message e))))",
+      "expected": "\"Assert failed: (some? x)\""
+    },
+    {
+      "id": "condition-variadic-destructured",
+      "source": "(let [f (fn [[a b] & {:keys [c]}] {:pre [(< a b) c]} [a b c])] [(f [1 2] :c 3) (try (f [2 1] :c 3) (catch Throwable e (ex-message e)))])",
+      "expected": "[[1 2 3] \"Assert failed: (< a b)\"]"
+    },
+    {
+      "id": "condition-recur-checks-each-pass",
+      "source": "(try ((fn [n] {:pre [(not= n 1)]} (if (zero? n) :done (recur (dec n)))) 3) (catch Throwable e (ex-message e)))",
+      "expected": "\"Assert failed: (not= n 1)\""
+    },
+    {
+      "id": "condition-parameter-metadata",
+      "source": "[(try ((fn ^{:pre [(pos? x)]} [x] x) -1) (catch Throwable e (ex-message e))) (try ((fn ^{:post [(neg? %)]} [x] x) 1) (catch Throwable e (ex-message e)))]",
+      "expected": "[\"Assert failed: (pos? x)\" \"Assert failed: (neg? %)\"]"
+    },
+    {
+      "id": "condition-body-map-replaces-metadata",
+      "source": "((fn ^{:pre [false]} [x] {:post [(= % 1)]} x) 1)",
+      "expected": "1"
+    },
+    {
+      "id": "condition-list",
+      "source": "(try ((fn [x] {:pre (pos? x)} x) nil) (catch Throwable e (ex-message e)))",
+      "expected": "\"Assert failed: x\""
+    },
+    {
+      "id": "condition-nil",
+      "source": "((fn [x] {:pre nil :post nil} x) 1)",
+      "expected": "1"
+    },
+    {
+      "id": "condition-shadowed-assert",
+      "source": "(try (let [assert (constantly nil)] ((fn [x] {:pre [(pos? x)]} x) -1)) (catch Throwable e (ex-message e)))",
+      "expected": "\"Assert failed: (pos? x)\""
+    },
+    {
+      "id": "condition-post-closure",
+      "source": "(((fn [x] {:post [(fn? %)]} (fn [] x)) 4))",
+      "expected": "4"
+    },
+    {
+      "id": "condition-letfn",
+      "source": "(try (letfn [(f [x] {:pre [(pos? x)]} x)] (f -1)) (catch Throwable e (ex-message e)))",
+      "expected": "\"Assert failed: (pos? x)\""
+    },
+    {
+      "id": "condition-defmethod",
+      "source": "(do (defmulti condition-multi identity) (defmethod condition-multi :default [x] {:pre [(pos? x)]} x) (try (condition-multi -1) (catch Throwable e (ex-message e))))",
+      "expected": "\"Assert failed: (pos? x)\""
+    },
+    {
+      "id": "condition-extend-protocol",
+      "source": "(do (defprotocol ConditionP (condition-p [x])) (extend-protocol ConditionP Long (condition-p [x] {:pre [(pos? x)]} x)) (try (condition-p -1) (catch Throwable e (ex-message e))))",
+      "expected": "\"Assert failed: (pos? x)\""
+    },
+    {
+      "id": "condition-reify-ignores",
+      "source": "(do (defprotocol ConditionR (condition-r [x])) (condition-r (reify ConditionR (condition-r [x] {:pre [false]} 1))))",
+      "expected": "1"
+    },
+    {
+      "id": "condition-percent-parameter",
+      "source": "((fn [%] {:post [(= % 2)]} (inc %)) 1)",
+      "expected": "2"
     }
   ]
 }
