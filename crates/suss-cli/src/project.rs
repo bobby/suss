@@ -86,6 +86,11 @@ pub(super) fn layered(base: &Path, manifest: Option<&Path>, flags: &GlobalFlags)
     for (path, source) in &basis.graph.inputs {
         inputs::file(path, source.as_bytes());
     }
+    for root in &basis.roots {
+        if let Some(library) = &root.library {
+            suss_compile::portable::resolve::name_source_root(root.path.clone(), library.clone());
+        }
+    }
     for message in warnings {
         eprintln!("Warning: {message}")
     }
@@ -647,6 +652,9 @@ fn inspect(
                 line.push_str(&format!(" {label}{value}"));
             }
         }
+        if !entry.usable() {
+            line.push_str(" (no portable source)");
+        }
         line
     };
     match action {
@@ -665,6 +673,9 @@ fn inspect(
                     .map_err(|e|format!("{}: unsupported reader {} for #{tag}: {e}",reader.manifest.display(),reader.handler))?;
             }
             println!("Checked {} dependencies", graph.libraries.len());
+            for (name, _) in graph.libraries.iter().filter(|(_, entry)| !entry.usable()) {
+                println!("{name} has no portable source. Suss code cannot require it.");
+            }
         }
         Outdated => {
             if offline {

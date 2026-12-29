@@ -240,16 +240,24 @@ impl Context<'_> {
         fs::write(tmp.path().join("deps.edn"), manifest).map_err(err)?;
         let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data)).map_err(err)?;
         let mut remaining = 128 * 1024 * 1024u64;
-        let mut portable = false;
+        // A JVM-only library keeps just its Clojure sources, so that requiring
+        // one can say why Suss has nothing to compile.
+        let portable = archive.file_names().flatten().any(|name| {
+            let extension = name.rsplit_once('.').map(|(_, extension)| extension);
+            matches!(extension, Some("cljc" | "sus" | "cljs"))
+        });
         // File systems may ignore case, so compare names without it.
         let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
-        if archive.len() > 50000 {
+        if portable && archive.len() > 50000 {
             return Err("too many JAR entries".into());
         }
         archive.validate_header_consistency().map_err(err)?;
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).map_err(err)?;
             let name = file.name().map_err(err)?;
+            if !portable && (!name.ends_with(".clj") || name == "clojure/core.clj") {
+                continue;
+            }
             if !name.is_ascii()
                 || name.contains(['\\', ':', '\0'])
                 || name
@@ -294,10 +302,6 @@ impl Context<'_> {
             folders.extend(parents.into_iter().map(String::from));
             files.insert(folded);
             let dest = src.join(name.as_ref());
-            portable |= matches!(
-                dest.extension().and_then(|v| v.to_str()),
-                Some("cljc" | "sus" | "cljs")
-            );
             remaining = remaining
                 .checked_sub(file.size())
                 .ok_or("JAR expansion limit exceeded")?;
@@ -311,9 +315,6 @@ impl Context<'_> {
                 return Err("JAR entry size mismatch".into());
             }
             output.flush().map_err(err)?;
-        }
-        if !portable {
-            return Err("JAR has no portable .cljc, .cljs or .sus sources".into());
         }
         if root.try_exists().map_err(err)? {
             verify(tmp.path(), &root)?;

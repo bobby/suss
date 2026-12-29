@@ -441,10 +441,7 @@ impl<P: AsRef<Path>> Discovery<'_, '_, '_, P> {
                         )?;
                         (PathBuf::from(path), text.to_owned())
                     } else {
-                        return Err(fail(format!(
-                            "No source for namespace {}",
-                            identity.namespace
-                        )));
+                        return Err(fail(super::resolve::missing_source(&identity.namespace, self.roots)));
                     };
                     let forms = parse_source(&text, self.meter)
                         .map_err(|error| located(&identity, Some(&path), error))?;

@@ -29,6 +29,24 @@ pub struct Library {
     pub paths: Vec<PathBuf>,
 }
 
+impl Library {
+    /// Whether a source root holds anything Suss can use. A JVM-only library
+    /// resolves, so that a project can share its deps.edn with the JVM.
+    pub fn usable(&self) -> bool {
+        fn any(directory: &Path) -> bool {
+            let Ok(entries) = std::fs::read_dir(directory) else { return false };
+            entries.flatten().any(|entry| {
+                let path = entry.path();
+                match path.extension().and_then(|extension| extension.to_str()) {
+                    Some("cljc" | "cljs" | "sus" | "wit" | "wasm") => true,
+                    _ => path.is_dir() && !path.is_symlink() && any(&path),
+                }
+            })
+        }
+        self.paths.iter().any(|path| any(path))
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub struct Decision {
     pub path: Vec<String>,
