@@ -264,15 +264,15 @@ fn sorted_protocol_aliases_retained_values_reload_and_method_arities() {
                 }
             }
         }
-        for source in [
-            "(cljs.core/-sorted-seq unsorted-interface-probe true)",
-            "(cljs.core/-sorted-seq-from unsorted-interface-probe 5 false)",
-            "(cljs.core/-entry-key unsorted-interface-probe 8)",
-            "(cljs.core/-comparator unsorted-interface-probe)",
-            "(cljs.core/-compare unsorted-interface-probe 20)",
+        for (method, source) in [
+            ("sorted-seq", "(cljs.core/-sorted-seq unsorted-interface-probe true)"),
+            ("subseq", "(cljs.core/-sorted-seq-from unsorted-interface-probe 5 false)"),
+            ("entry-key", "(cljs.core/-entry-key unsorted-interface-probe 8)"),
+            ("comparator", "(cljs.core/-comparator unsorted-interface-probe)"),
+            ("compare", "(cljs.core/-compare unsorted-interface-probe 20)"),
         ] {
             let error = session.eval(source).unwrap_err();
-            expect_language_error(&mut session, error, 7, "Invalid nominal operation", source);
+            expect_language_error(&mut session, error, 7, &format!("{method} not supported on this type: user.UnsortedInterfaceProbe"), source);
             session.collect().unwrap();
             expect_number(
                 &mut session,

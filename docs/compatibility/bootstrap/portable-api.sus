@@ -344,6 +344,53 @@
     (suss.bootstrap/error
       (str "No protocol method " proto " defined for type " (class-name obj) ": " obj))))
 
+(def ^:private kind-name
+  (fn [value] (cond (nil? value) "nil" (fn? value) "function" :else (class-name value))))
+
+;; Word the error for a value without a protocol method or named member. The
+;; runtime passes ".name", "protocol method", nil, or, for a call of the value
+;; itself, true or the number of arguments, and the value (#935).
+(def ^:private missing-method-error
+  (fn [member value]
+    (let [kind (kind-name value)
+          ;; The JVM's nth names a class without its package.
+          short-kind (fn [] (loop [kind kind]
+                              (let [dot (suss.bootstrap/string-index-of kind ".")]
+                                (if (< dot 0) kind (recur (suss.bootstrap/string-slice kind (inc dot) (count kind)))))))
+          space (if (not (string? member)) -1 (suss.bootstrap/string-index-of member " "))
+          protocol (if (< space 0) nil (suss.bootstrap/string-slice member 0 space))
+          method (if (< space 0) member (suss.bootstrap/string-slice member (inc space) (count member)))
+          core? (and protocol (= 0 (suss.bootstrap/string-index-of protocol "suss.core/")))]
+      (suss.bootstrap/error
+        (cond
+          (and (number? member) (satisfies? IFn value))
+          (str "Wrong number of args (" member ") passed to: " kind)
+          (or (true? member) (number? member)) (str "Not callable: " kind)
+          (nil? member) (str "No such method on this type: " kind)
+          (nil? protocol) (str "No field or method " member " on this type: " kind)
+          (= member "suss.core/ISeqable -seq") (str "Don't know how to create ISeq from: " kind)
+          core? (str (case method
+                       "-lookup" "get"
+                       "-contains-key?" "contains?"
+                       "-disjoin" "disj"
+                       "-disjoin!" "disj!"
+                       "-sorted-seq-from" "subseq"
+                       "-as-transient" "transient"
+                       "-assoc-n" "assoc"
+                       "-kv-reduce" "reduce-kv"
+                       (if (= 0 (suss.bootstrap/string-index-of method "-"))
+                         (suss.bootstrap/string-slice method 1 (count method))
+                         method))
+                     " not supported on this type: " (if (= method "-nth") (short-kind) kind))
+          :else (str "No implementation of method: :" method " of protocol: #'" protocol
+                     " found for type: " kind))))))
+(suss.bootstrap/missing-method-install missing-method-error)
+(def ^:private missing-member
+  (fn [member value] (throw (missing-method-error member value))))
+
+(def ^:private compare-error
+  (fn [x y] (suss.bootstrap/error (str "Cannot compare values: " (kind-name x) " and " (kind-name y)))))
+
 ;; Compiler.CHAR_MAP from Clojure 1.12.6 and the corresponding table in
 ;; cljs/core.cljs lines 378–404. Use UTF-16 units and preserve symbols.
 ;; Fixed tables also initialize in a bare session before internal mutable
@@ -407,6 +454,13 @@
     (set! *3 *2)
     (set! *2 *1)
     (set! *1 v)
+    nil))
+(def ^:private forget-repl-values!
+  (fn []
+    (set! *e nil)
+    (set! *1 nil)
+    (set! *2 nil)
+    (set! *3 nil)
     nil))
 (def ^:private record-repl-error! (fn [e] (set! *e e) nil))
 (def ^:dynamic *command-line-args* nil)

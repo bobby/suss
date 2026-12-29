@@ -2,7 +2,7 @@
 from cljs_inventory import Scanner
 TARGETS = ['Symbol', 'Keyword', 'Subvec', 'PersistentVector', 'MapEntry', 'BlackNode', 'RedNode']
 ERROR = '(throw (js/Error. (str_ "Cannot compare " x " to " y)))'
-PORTABLE_ERROR = '(throw (suss.bootstrap/error "Cannot compare values"))'
+PORTABLE_ERROR = '(throw (compare-error x y))'
 
 def expand(text):
     forms = Scanner(text).all()

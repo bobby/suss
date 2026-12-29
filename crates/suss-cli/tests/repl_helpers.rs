@@ -53,7 +53,7 @@ fn the_last_exception_prints() {
     let (output, errors) = run(root.path(), &["repl"],
         "((fn [x] x) 1 2)\n*e\n(try (nil 1) (catch Exception e [(str e) (type e)]))\n(/ 1 0)\n*e\n(throw (ex-info \"outer\" {:a 1} (ex-info \"inner\" {:b 2})))\n(pst)\n(clojure.repl/pst *e)\n");
     assert!(output.starts_with("#error {\n :cause \"Wrong number of args (2) passed to: fn\"\n"), "{output}");
-    assert!(output.contains("[\"Exception: Not callable\" Exception]\n#error {\n :cause \"Divide by zero\"\n"), "{output}");
+    assert!(output.contains("[\"Exception: Not callable: nil\" Exception]\n#error {\n :cause \"Divide by zero\"\n"), "{output}");
     let inner = "ExceptionInfo inner {:b 2}\n";
     assert!(errors.ends_with(&format!("{inner}ExceptionInfo outer {{:a 1}}\nCaused by:\n{inner}")), "{errors}");
 }

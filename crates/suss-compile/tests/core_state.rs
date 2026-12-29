@@ -229,7 +229,7 @@ fn volatiles_are_unwatched_mutable_references() {
     session.setup("(def v (volatile! 1))");
     check(&mut session, "[(vswap! v + 10) (vreset! v :x) @v (volatile? v) (volatile? (atom 1))]", "[11 :x :x true false]");
     // A volatile has no watches or validator, as Clojure's Volatile is no IRef.
-    assert_eq!(thrown(&mut session, "(add-watch v :w (fn [& _]))"), "\"Invalid nominal operation\"");
+    assert_eq!(thrown(&mut session, "(add-watch v :w (fn [& _]))"), "\"add-watch not supported on this type: suss.core.Volatile\"");
     // Clojure's vswap! evaluates its volatile expression twice, to deref and
     // to reset, and each argument once.
     check(

@@ -10,7 +10,7 @@ use wasm_encoder::*;
 pub mod leaves;
 #[macro_use]
 mod builder;
-use builder::{Code, Locals, THROW_FUNCTION, throw_error};
+use builder::{Code, Locals, THROW_FUNCTION, throw_described, throw_error};
 mod arithmetic;
 mod apply;
 mod arrays;
@@ -31,6 +31,7 @@ mod bigints;
 mod ratios;
 mod decimals;
 mod maps;
+mod missing_methods;
 mod chunks;
 mod transient_vectors;
 mod transient_maps;

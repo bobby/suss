@@ -12,7 +12,7 @@
 ;; Original loader declarations for retained source's mutual references.
 ;; Pending helpers remain uninitialized and fail if invoked; no fake implementations.
 ;; Every deftype's default toString calls this (#304).
-(declare ^:private object-string ^:private duplicate-key!)
+(declare ^:private object-string ^:private duplicate-key! ^:private compare-error)
 (declare List EmptyList Cons IndexedSeq seq first rest next prim-seq array-seq cons count
   counted? list? sequential? seqable? accumulating-seq-count empty-ordered-hash
   Reduced reduced reduced? ensure-reduced unreduced deref -deref-with-timeout iterable? iter-reduce reduce
@@ -772,7 +772,7 @@
       (native-satisfies? ISeqable coll)
       (-seq coll)
 
-      :else (throw (suss.bootstrap/error (str_ coll " is not ISeqable")))))))
+      :else (-seq coll)))))
 
 (def first
   "Returns the first item in the collection. Calls seq on its
@@ -1283,10 +1283,7 @@
             (-nth coll n)
 
             :else
-            (throw (suss.bootstrap/error (str_ (if (suss.bootstrap/number? coll)
-                                  "nth not supported on this type: "
-                                  "nth not supported on this type ")
-                                (type->str (type coll)))))))))
+            (-nth coll n)))))
     ([coll n not-found]
       (let [n (suss.bootstrap/cast n 1)]
         (cond
@@ -1316,10 +1313,7 @@
           (-nth coll n not-found)
 
           :else
-          (throw (suss.bootstrap/error (str_ (if (suss.bootstrap/number? coll)
-                                "nth not supported on this type: "
-                                "nth not supported on this type ")
-                              (type->str (type coll))))))))))
+          (-nth coll n))))))
 
 (def -indexOf
   (fn ([coll x]
@@ -2694,7 +2688,7 @@
     (not (identical? (get coll v lookup-sentinel) lookup-sentinel))
 
     :else
-    (throw (suss.bootstrap/error "contains? not supported on this type")))))))
+    (-contains-key? coll v))))))
 
 (def key
   (fn [map-entry]
@@ -6729,14 +6723,14 @@
         (suss.bootstrap/number? x)
         (if (suss.bootstrap/number? y)
           (default-compare__ x y)
-          (throw (suss.bootstrap/error "Cannot compare values")))
+          (throw (compare-error x y)))
         (satisfies? IComparable x) (-compare x y)
         (and (suss.bootstrap/string? x) (suss.bootstrap/string? y))
         (compare-utf16 x y)
-        (and (or (array? x) (cljs.core/== x true) (cljs.core/== x false))
-             (cljs.core/== (type x) (type y)))
+        (and (or (cljs.core/== x true) (cljs.core/== x false))
+             (or (cljs.core/== y true) (cljs.core/== y false)))
         (default-compare__ x y)
-        :else (throw (suss.bootstrap/error "Cannot compare values"))))))
+        :else (throw (compare-error x y))))))
 
 (def ^:private compare-indexed
   "Compare indexed collection."
@@ -7517,7 +7511,7 @@ reduces them without incurring seq initialization"
   ISeq
   (-first [coll]
     (let [^not-native me (suss.bootstrap/direct-protocol-call ISeq -first mseq)]
-      (suss.bootstrap/direct-protocol-call IMapEntry -val me)))
+      (-val me)))
 
   (-rest [coll]
     (let [nseq (if (satisfies? INext mseq)
@@ -10693,43 +10687,43 @@ reduces them without incurring seq initialization"
   (-compare [x y]
     (if (symbol? y)
       (compare-symbols x y)
-      (throw (suss.bootstrap/error "Cannot compare values")))))
+      (throw (compare-error x y)))))
 
 (extend-type Keyword IComparable
   (-compare [x y]
     (if (keyword? y)
       (compare-keywords x y)
-      (throw (suss.bootstrap/error "Cannot compare values")))))
+      (throw (compare-error x y)))))
 
 (extend-type Subvec IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (throw (suss.bootstrap/error "Cannot compare values")))))
+      (throw (compare-error x y)))))
 
 (extend-type PersistentVector IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (throw (suss.bootstrap/error "Cannot compare values")))))
+      (throw (compare-error x y)))))
 
 (extend-type MapEntry IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (throw (suss.bootstrap/error "Cannot compare values")))))
+      (throw (compare-error x y)))))
 
 (extend-type BlackNode IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (throw (suss.bootstrap/error "Cannot compare values")))))
+      (throw (compare-error x y)))))
 
 (extend-type RedNode IComparable
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (throw (suss.bootstrap/error "Cannot compare values"))))))
+      (throw (compare-error x y))))))
 
 ;; Complete canonical tree singletons; comparator captured once in source order.
 (set! (.-EMPTY PersistentTreeMap) (PersistentTreeMap. compare nil 0 nil empty-unordered-hash))
@@ -13010,7 +13004,7 @@ reduces them without incurring seq initialization"
   (-compare [x y]
     (if (vector? y)
       (compare-indexed x y)
-      (throw (suss.bootstrap/error "Cannot compare values"))))
+      (throw (compare-error x y))))
 
   IReduce
   (-reduce [coll f]
@@ -14354,6 +14348,53 @@ reduces them without incurring seq initialization"
     (suss.bootstrap/error
       (str "No protocol method " proto " defined for type " (class-name obj) ": " obj))))
 
+(def ^:private kind-name
+  (fn [value] (cond (nil? value) "nil" (fn? value) "function" :else (class-name value))))
+
+;; Word the error for a value without a protocol method or named member. The
+;; runtime passes ".name", "protocol method", nil, or, for a call of the value
+;; itself, true or the number of arguments, and the value (#935).
+(def ^:private missing-method-error
+  (fn [member value]
+    (let [kind (kind-name value)
+          ;; The JVM's nth names a class without its package.
+          short-kind (fn [] (loop [kind kind]
+                              (let [dot (suss.bootstrap/string-index-of kind ".")]
+                                (if (< dot 0) kind (recur (suss.bootstrap/string-slice kind (inc dot) (count kind)))))))
+          space (if (not (string? member)) -1 (suss.bootstrap/string-index-of member " "))
+          protocol (if (< space 0) nil (suss.bootstrap/string-slice member 0 space))
+          method (if (< space 0) member (suss.bootstrap/string-slice member (inc space) (count member)))
+          core? (and protocol (= 0 (suss.bootstrap/string-index-of protocol "suss.core/")))]
+      (suss.bootstrap/error
+        (cond
+          (and (number? member) (satisfies? IFn value))
+          (str "Wrong number of args (" member ") passed to: " kind)
+          (or (true? member) (number? member)) (str "Not callable: " kind)
+          (nil? member) (str "No such method on this type: " kind)
+          (nil? protocol) (str "No field or method " member " on this type: " kind)
+          (= member "suss.core/ISeqable -seq") (str "Don't know how to create ISeq from: " kind)
+          core? (str (case method
+                       "-lookup" "get"
+                       "-contains-key?" "contains?"
+                       "-disjoin" "disj"
+                       "-disjoin!" "disj!"
+                       "-sorted-seq-from" "subseq"
+                       "-as-transient" "transient"
+                       "-assoc-n" "assoc"
+                       "-kv-reduce" "reduce-kv"
+                       (if (= 0 (suss.bootstrap/string-index-of method "-"))
+                         (suss.bootstrap/string-slice method 1 (count method))
+                         method))
+                     " not supported on this type: " (if (= method "-nth") (short-kind) kind))
+          :else (str "No implementation of method: :" method " of protocol: #'" protocol
+                     " found for type: " kind))))))
+(suss.bootstrap/missing-method-install missing-method-error)
+(def ^:private missing-member
+  (fn [member value] (throw (missing-method-error member value))))
+
+(def ^:private compare-error
+  (fn [x y] (suss.bootstrap/error (str "Cannot compare values: " (kind-name x) " and " (kind-name y)))))
+
 ;; Compiler.CHAR_MAP from Clojure 1.12.6 and the corresponding table in
 ;; cljs/core.cljs lines 378–404. Use UTF-16 units and preserve symbols.
 ;; Fixed tables also initialize in a bare session before internal mutable
@@ -14417,6 +14458,13 @@ reduces them without incurring seq initialization"
     (set! *3 *2)
     (set! *2 *1)
     (set! *1 v)
+    nil))
+(def ^:private forget-repl-values!
+  (fn []
+    (set! *e nil)
+    (set! *1 nil)
+    (set! *2 nil)
+    (set! *3 nil)
     nil))
 (def ^:private record-repl-error! (fn [e] (set! *e e) nil))
 (def ^:dynamic *command-line-args* nil)
@@ -15172,13 +15220,24 @@ reduces them without incurring seq initialization"
                 (seq (dissoc (if writing (dissoc options :append) options) :encoding)))
         (throw (ex-info "Unsupported text options" options)))
       options)))
+;; Clojure opens a string as a file name or URL. A Suss program has only the
+;; files its host grants.
+(def ^:private check-file-access
+  (fn [operation target]
+    (if (string? target)
+      (throw (ex-info (str operation " cannot open " (pr-str target)
+                           ". Suss has no access to files by name. Use suss.io.wasi in a component that its host grants a directory")
+                      {}))
+      nil)))
 (def slurp
   (fn [source & opts]
     (text-options opts false)
+    (check-file-access "slurp" source)
     (-slurp source)))
 (def spit
   (fn [sink content & opts]
     (let [options (text-options opts true)]
+      (check-file-access "spit" sink)
       (-spit sink (str content) (:append options false)))))
 ;; Portable clojure.core operations. A lookup probes the store's table
 ;; without constructing a Keyword, even for equal text with different splits.

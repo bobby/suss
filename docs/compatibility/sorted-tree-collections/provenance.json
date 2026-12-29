@@ -296,7 +296,7 @@
       "retained": "docs/compatibility/sorted-tree-collections/ValSeq.cljs",
       "retained-file-sha256": "78ac8f0f552f4d18a89582c308303936bf70ff974ec85e1bf0636ae64cc4b388",
       "patch": "docs/compatibility/patches/sorted-tree-ValSeq.json",
-      "adapted-form-sha256": "b92e07ea6f511cbb979ad681a51d0187fec558025c036d054d25243e0de3b466"
+      "adapted-form-sha256": "72f1e4ae93693d1336367bb3a407c065b06680f49d80f58aa4666638212d2ec9"
     },
     {
       "id": "runtime:vals:9254",

@@ -28,6 +28,7 @@ fn register_functions(b: &mut Builder, numeric_info: numeric::Info) -> (globals:
     use Instruction::*;
     let (throw, throw_observer_type) = throw_observer::functions(b);
     assert_eq!(throw, THROW_FUNCTION, "the numeric helper's function count changed");
+    missing_methods::functions(b);
     let native_identity_type = native_identity::declare(b);
     let native_values_type = native_values::declare(b);
     for (name, sentinel) in [("nil", NIL), ("false", FALSE), ("true", TRUE)] {

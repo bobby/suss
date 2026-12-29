@@ -302,9 +302,12 @@ impl Analyzer<'_> {
         once: bool,
     ) -> Hir {
         let global = self.environment.protocol_key(protocol, method, arity);
-        // A key is never a type value, so its name is never printed.
+        // A key is never a type value. Its name is for `missing-method`.
         let mut schema = schema;
-        schema.push(self.literal_form(form, Literal::String(Vec::new())));
+        let name = if method.is_empty() { String::new() } else {
+            format!("{}/{} {method}", protocol.namespace(), protocol.name())
+        };
+        schema.push(self.literal_form(form, Literal::String(name.encode_utf16().collect())));
         let descriptor = self.nominal(form, Nominal::Descriptor(0), schema);
         let initialize = Hir {
             source: None,

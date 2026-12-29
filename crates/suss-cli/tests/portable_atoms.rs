@@ -143,8 +143,8 @@ fn persistent_session_atom_operations_preserve_order_and_errors_before_mutation(
     assert_language_error(&mut session, "(swap! a (fn [x] x) 1 2 3)", "Wrong number of args (4) passed to: fn");
     assert_language_error(&mut session, "(atom 1 2)", "No value supplied for key: 2");
     // Non-atom references go through IReset and ISwap, which nil lacks.
-    assert_language_error(&mut session, "(reset! nil 99)", "Invalid nominal operation");
-    assert_language_error(&mut session, "(swap! nil (fn [x] x))", "Invalid nominal operation");
+    assert_language_error(&mut session, "(reset! nil 99)", "reset! not supported on this type: nil");
+    assert_language_error(&mut session, "(swap! nil (fn [x] x))", "swap! not supported on this type: nil");
     assert_eq!(eval_number(&mut session, "@a"), num(22.0));
 }
 

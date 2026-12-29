@@ -38,7 +38,7 @@ pub(super) fn properties(b: &mut Builder, equal: u32, normalize: u32, find: u32)
                 structure(&mut body, 0, 8, field);
                 body.extend([Return, End]);
             }
-            nominal::error(&mut body);
+            missing(b, &mut body);
             body.push(End);
         }
         body.extend([LocalGet(1), Call(normalize), LocalSet(normalized)]);
@@ -190,7 +190,7 @@ pub(super) fn properties(b: &mut Builder, equal: u32, normalize: u32, find: u32)
             Call(b.names["packed-array?"]),
             If(BlockType::Empty),
         ]);
-        nominal::error(&mut body);
+        missing(b, &mut body);
         body.push(End);
         // A string provides its UTF-16 length.
         body.extend([
@@ -291,7 +291,7 @@ pub(super) fn properties(b: &mut Builder, equal: u32, normalize: u32, find: u32)
         }
         body.push(End);
         // Nil throws; other unsupported owner shapes stay explicit.
-        nominal::error(&mut body);
+        missing(b, &mut body);
         b.function_with_locals(
             if writing {
                 "named-property-set"
@@ -309,6 +309,12 @@ pub(super) fn properties(b: &mut Builder, equal: u32, normalize: u32, find: u32)
         );
     }
     vec![fn_to_string]
+}
+
+/// Throw for an owner without the member named by parameter 1.
+fn missing(b: &Builder, body: &mut Vec<Instruction<'static>>) {
+    name(body, ".");
+    body.extend([LocalGet(1), Call(b.names["string-concat"]), LocalGet(0), Call(b.names["missing-method"]), Unreachable]);
 }
 
 /// Check the descriptor and payload together before permitting a storage operation.

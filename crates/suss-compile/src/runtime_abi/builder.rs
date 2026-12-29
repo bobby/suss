@@ -62,9 +62,13 @@ impl Code for Vec<Instruction<'static>> {
 /// which costs only the throw. It follows the numeric helper's functions.
 pub(super) const THROW_FUNCTION: u32 = 29;
 pub(super) fn throw_error(body: &mut Vec<Instruction<'static>>, text: &str) {
+    throw_described(body, nominal::ERROR_GLOBAL, text);
+}
+/// Throw an error with the descriptor in this global.
+pub(super) fn throw_described(body: &mut Vec<Instruction<'static>>, descriptor: u32, text: &str) {
     use Instruction::*;
     let message: Vec<_> = text.encode_utf16().collect();
-    body.push(GlobalGet(nominal::ERROR_GLOBAL));
+    body.push(GlobalGet(descriptor));
     body.extend(message.iter().map(|unit| I32Const(*unit as i32)));
     body.extend([
         ArrayNewFixed {

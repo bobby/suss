@@ -56,33 +56,13 @@ pub(super) fn universal(b: &mut Builder) -> Universal {
         Call(THROW_FUNCTION), Unreachable,
         End,
     ]);
-    for (local, kind, descriptor, message) in [
-        (0, HeapType::Concrete(CLOSURE), 2, "Not callable"),
-        (1, args, 3, "Invalid argument array"),
-    ] {
-        invoke.extend([
-            LocalGet(local),
-            RefTestNonNull(kind),
-            I32Eqz,
-            If(BlockType::Empty),
-            GlobalGet(descriptor),
-        ]);
-        let units: Vec<_> = message.encode_utf16().collect();
-        invoke.extend(units.iter().map(|unit| I32Const(*unit as i32)));
-        invoke.extend([
-            ArrayNewFixed {
-                array_type_index: STRING,
-                array_size: units.len() as u32,
-            },
-            sentinel_value(NIL),
-            sentinel_value(NIL),
-            I32Const(0), // Identity UID, unassigned.
-            RefI31,
-            StructNew(8),
-            Call(THROW_FUNCTION), Unreachable,
-            End,
-        ]);
-    }
+    invoke.extend([
+        LocalGet(0), RefTestNonNull(HeapType::Concrete(CLOSURE)), I32Eqz, If(BlockType::Empty),
+        LocalGet(0), Call(b.names["not-callable"]), Unreachable, End,
+        LocalGet(1), RefTestNonNull(args), I32Eqz, If(BlockType::Empty),
+    ]);
+    throw_described(&mut invoke, 3, "Invalid argument array");
+    invoke.push(End);
     // Any other closure takes its spread entry, with no unrealized rest.
     invoke.extend([
         LocalGet(0),

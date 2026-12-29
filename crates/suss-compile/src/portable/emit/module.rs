@@ -18,7 +18,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let singles = bodies.iter().copied().filter(|body| !dispatchers.iter()
         .any(|general| general.methods.iter().any(|method| std::ptr::eq(method, *body))))
         .collect::<Vec<_>>();
-    let imports::Imports { mut names, mut globals, rest_site_used, throws, callee_guard } =
+    let imports::Imports { mut names, mut globals, rest_site_used, throws } =
         imports::collect(ir, &bodies, &futures);
     // Direct links (#360): links this fragment defines, and links it calls
     // that an earlier fragment defined, whose closure global and entries it
@@ -367,15 +367,6 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let imported_link_globals = (imported_slots.len() + imported_definitions.len()) as u32;
     let epoch_global = sentinels + 3 + imported_link_globals;
     let imported_link_globals = imported_link_globals + u32::from(epoch_used);
-    let not_callable_global = callee_guard.then_some(sentinels + 3 + imported_link_globals);
-    if callee_guard {
-        imports.import("suss.runtime", runtime_abi::NOT_CALLABLE_DESCRIPTOR_EXPORT,
-            EntityType::Global(GlobalType {
-                val_type: ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::DESCRIPTOR) }),
-                mutable: false, shared: false,
-            }));
-    }
-    let imported_link_globals = imported_link_globals + u32::from(callee_guard);
     let cell_base = if core.is_some() { 3 + imported_link_globals } else { 0 };
     let eval_type = next_import_type;
     types.ty().function([], [VALUE]);
@@ -492,9 +483,6 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
                         exact_literal_sites.entry(std::sync::Arc::as_ptr(site) as usize).or_insert(next);
                     }
                 }
-                Operation::Nominal { operation: Nominal::CheckCallee, .. } => {
-                    literal_list.insert(NOT_CALLABLE.encode_utf16().collect());
-                }
                 Operation::MakeClosure { body, .. } => literal_list.extend(body.display_name.clone()),
                 Operation::MakeGeneralClosure { body, .. } => literal_list.extend(body.display_name.clone()),
                 _ => {}
@@ -558,7 +546,7 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     let context = Context { cell_base, sentinels, names: &names, globals: &globals, bodies: &bodies,
         dispatchers: &dispatchers, futures: &futures, layout: &layout, links: &links, field_sites: &field_sites, length_sites: &length_sites,
         method_sites: &method_sites, call_sites: &call_sites, wide_call_sites: &wide_call_sites, keyword_caches: &keyword_caches,
-        literals: &literals, exact_literals: &exact_literals, construct_sites: &construct_sites, native_sites: &native_sites, object_call_sites: &object_call_sites, rest_site, primitive: &primitive, primitive_sites: &primitive_sites, epoch_global, not_callable_global,
+        literals: &literals, exact_literals: &exact_literals, construct_sites: &construct_sites, native_sites: &native_sites, object_call_sites: &object_call_sites, rest_site, primitive: &primitive, primitive_sites: &primitive_sites, epoch_global,
         callee_sites: &callee_sites, instance_sites: &instance_sites };
     code.function(&emit_function(ir, Entry::Eval, &context, None, &mut data)?);
     for (index, body) in bodies.iter().enumerate() {
@@ -891,15 +879,9 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
 }
 
 /// Literal loads go to eqref locals. Keeping these globals abstract avoids
-/// resolving a concrete heap type for each GC root. Only the call guard
-/// consumes a string global directly as a typed LANGUAGE_ERROR field.
+/// resolving a concrete heap type for each GC root.
 fn literal_global(units: &[u16]) -> (GlobalType, ConstExpr) {
     let lazy = units.len() > SMALL_LITERAL;
-    let val_type = if units.iter().copied().eq(NOT_CALLABLE.encode_utf16()) {
-        ValType::Ref(RefType { nullable: false, heap_type: HeapType::Concrete(runtime_abi::STRING) })
-    } else {
-        VALUE
-    };
     let init = if lazy {
         ConstExpr::ref_null(HeapType::Abstract { shared: false, ty: AbstractHeapType::Eq })
     } else {
@@ -907,5 +889,5 @@ fn literal_global(units: &[u16]) -> (GlobalType, ConstExpr) {
         init.push(Instruction::ArrayNewFixed { array_type_index: runtime_abi::STRING, array_size: units.len() as u32 });
         ConstExpr::extended(init)
     };
-    (GlobalType { val_type, mutable: lazy, shared: false }, init)
+    (GlobalType { val_type: VALUE, mutable: lazy, shared: false }, init)
 }

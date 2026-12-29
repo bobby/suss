@@ -43,7 +43,7 @@ pub(super) fn method_callees(function: &IrFunction) -> std::collections::HashSet
 impl FunctionPlan<'_> {
     pub(super) fn callee_check(&self, function: &mut Function, inst: &ir::Instruction, callee: ir::ValueId) {
         let Self { context, ir, offset, .. } = *self;
-        let Context { links, literals, callee_sites, wide_call_sites, sentinels, .. } = *context;
+        let Context { links, callee_sites, wide_call_sites, sentinels, .. } = *context;
         let index = |name: &str| context.index(name);
         let operand = callee.0 as u32;
         let callee = operand + offset;
@@ -56,7 +56,6 @@ impl FunctionPlan<'_> {
         // after an earlier check passed it. A var's linked
         // definition is known by its final closure type. Anything
         // else, and so every rejection, takes the full test.
-        let message: Vec<_> = NOT_CALLABLE.encode_utf16().collect();
         function.instruction(&LocalGet(callee));
         if self.linked.contains_key(&operand) {
             function.instruction(&RefTestNonNull(HeapType::Concrete(links.link_type)));
@@ -86,13 +85,8 @@ impl FunctionPlan<'_> {
             .instruction(&I32Or)
             .instruction(&I32Eqz)
             .instruction(&If(BlockType::Empty))
-            .instruction(&GlobalGet(context.not_callable_global.expect("collected error descriptor")))
-            .instruction(&GlobalGet(literals[&message]))
-            .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels))
-            .instruction(&runtime_abi::sentinel_in(runtime_abi::NIL, sentinels))
-            .instruction(&I32Const(0)).instruction(&RefI31)
-            .instruction(&StructNew(runtime_abi::LANGUAGE_ERROR))
-            .instruction(&Call(index("throw-value"))).instruction(&Unreachable).instruction(&End)
+            .instruction(&LocalGet(callee))
+            .instruction(&Call(index("not-callable"))).instruction(&Unreachable).instruction(&End)
             .instruction(&End)
             .instruction(&End)
             .instruction(&LocalGet(callee));

@@ -33,8 +33,6 @@ pub(crate) const DESCRIPTOR: u32 = 6;
 /// A source object: `{descriptor, fields, native metadata, uid}`.
 pub(crate) const OBJECT: u32 = 7;
 pub(crate) const LANGUAGE_ERROR: u32 = 8;
-/// Existing canonical error descriptor; readonly for inline noncallable throws.
-pub(crate) const NOT_CALLABLE_DESCRIPTOR_EXPORT: &str = "not-callable-descriptor";
 pub const SENTINEL: u32 = 10;
 pub const LONG: u32 = 11;
 /// Packed primitive array storage, one type per element type, in
