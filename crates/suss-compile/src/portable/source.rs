@@ -33,6 +33,17 @@ pub(crate) fn resolve_auto_keywords(
                     name: std::mem::take(&mut keyword.name),
                 });
             }
+            Kind::Symbol(symbol) => {
+                // A symbol key of `#::{…}` or `#::alias{…}`.
+                let Some(alias) = suss_reader::forms::auto_symbol_alias(symbol) else { continue };
+                let namespace = if alias.is_empty() { current } else {
+                    env.aliased_namespace(phase, alias).ok_or_else(|| Diagnostic {
+                        span: span.clone(),
+                        message: format!("Unknown auto-resolved namespace alias: {alias}"),
+                    })?
+                };
+                symbol.namespace = Some(namespace.into());
+            }
             Kind::List(items)
             | Kind::Vector(items)
             | Kind::Set(items)
@@ -53,7 +64,6 @@ pub(crate) fn resolve_auto_keywords(
                 | Kind::Pattern(_)
                 | Kind::Exact(_)
             | Kind::String(_)
-            | Kind::Symbol(_)
             | Kind::Keyword(_) => {}
         }
     }

@@ -225,26 +225,28 @@ impl<'a, 'store> AnalysisGraph<'a, 'store> {
                 hir::declaration_tag(info)
                     .map_err(|error| SessionError::Host(wasmtime::Error::msg(error.message)))?
             };
-            let (definition, initializer_recipe) = self.definition_with_initializer(
-                &info.definition_form, info.initializer_form.as_ref(), depth + 1,
-            )?;
-            if tracing && info.initializer_form.is_some() {
-                eprintln!("metadata-initializer {}/{} reused={}", global.namespace(), global.name(), initializer_recipe.is_some());
+            if self.sources {
+                let (definition, initializer_recipe) = self.definition_with_initializer(
+                    &info.definition_form, info.initializer_form.as_ref(), depth + 1,
+                )?;
+                if tracing && info.initializer_form.is_some() {
+                    eprintln!("metadata-initializer {}/{} reused={}", global.namespace(), global.name(), initializer_recipe.is_some());
+                }
+                fields.push(("suss/definition-form", definition));
+                fields.push(("suss/declaration", self.form(&info.declaration, depth + 1)?));
+                if let Some(form) = &info.initializer_form {
+                    let value = match initializer_recipe {
+                        Some(value) => value,
+                        None => self.form(form, depth + 1)?,
+                    };
+                    fields.push(("suss/initializer-form", value));
+                }
             }
-            fields.push(("suss/definition-form", definition));
             fields.push((
                 "suss/analysis-completed",
                 self.flag(info.analysis_completed)?,
             ));
-            fields.push(("suss/declaration", self.form(&info.declaration, depth + 1)?));
             fields.push(("suss/defonce", self.flag(info.once)?));
-            if let Some(form) = &info.initializer_form {
-                let value = match initializer_recipe {
-                    Some(value) => value,
-                    None => self.form(form, depth + 1)?,
-                };
-                fields.push(("suss/initializer-form", value));
-            }
             fields.push((
                 "suss/initializer-recorded",
                 self.flag(info.initializer.is_some())?,
@@ -254,7 +256,9 @@ impl<'a, 'store> AnalysisGraph<'a, 'store> {
                 fields.push(("doc", self.scalar(Literal::String(doc.clone()))?));
             }
             if let Some(callable) = callable {
-                fields.push(("suss/source-function", self.callable(callable)?));
+                if self.sources {
+                    fields.push(("suss/source-function", self.callable(callable)?));
+                }
                 const FUNCTION_FIELDS: [&str; 6] = [
                     "fn-var",
                     "variadic?",

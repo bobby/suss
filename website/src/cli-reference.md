@@ -38,8 +38,9 @@ suss -m app.core arg1 arg2       # Run app.core/-main with arguments
 ```
 
 The REPL and source files have no default evaluation limit. Expressions run with `-e` default to
-10,000,000 units per operation. Use `--fuel` to raise both evaluation and
-compilation limits, or `--compile-fuel` to override just the compilation limit.
+10,000,000 units per operation. Compilation has a limit of 1,000,000,000 units per
+input, except in the REPL, where it has none. Use `--fuel` to set both the evaluation
+and compilation limits, or `--compile-fuel` to set just the compilation limit.
 
 ```sh
 suss -e '(count (reduce conj [] (range 10000)))' --fuel 100000000000

@@ -517,6 +517,8 @@ pub struct AnalysisGraph<'a, 'store> {
     recipes: Vec<Option<Recipe>>,
     jobs: VecDeque<(Value, Task)>,
     native_namespace_membership: bool,
+    /// Whether definitions include their source and analyzed body.
+    sources: bool,
 }
 impl<'a, 'store> AnalysisGraph<'a, 'store> {
     fn reader_key(&mut self, form: &Form) -> Result<KeyId> {
@@ -554,6 +556,7 @@ impl<'a, 'store> AnalysisGraph<'a, 'store> {
             recipes: Vec::new(),
             jobs: VecDeque::new(),
             native_namespace_membership: false,
+            sources: true,
         }
     }
     fn recipe(&mut self, recipe: Recipe) -> Result<Value> {

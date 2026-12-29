@@ -331,6 +331,8 @@ pub fn read_forms_with_source_metadata_metered(
     Ok(forms)
 }
 
+mod namespaced_map;
+pub use namespaced_map::auto_symbol_alias;
 mod source_metadata;
 mod source_snapshot;
 pub use source_snapshot::{SourceMetadata, SourceMetadataNode};
@@ -604,13 +606,18 @@ fn select_inner(
             Some(form)
         }
         Kind::Tagged { tag, form: target } => {
-            let target = match select(*target, following, depth + 1, meter)? {
+            let mut target = match select(*target, following, depth + 1, meter)? {
                 Some(target) => target,
                 None => required_selected(following, depth + 1, span.clone(), meter)?,
             };
             form.span.end = target.span.end;
-            check_tagged(&tag, &target, form.span.clone())?;
-            form.kind = if tag.namespace.as_deref() == Some("suss") && tag.name == "pattern" {
+            let map_namespace = namespaced_map::MapNamespace::of(&tag);
+            if map_namespace.is_none() { check_tagged(&tag, &target, form.span.clone())?; }
+            form.kind = if let Some(namespace) = map_namespace {
+                let Kind::Map(mut items) = target.take_kind() else { unreachable!("the reader wraps only a map") };
+                namespace.qualify(&mut items, meter)?;
+                Kind::Map(items)
+            } else if tag.namespace.as_deref() == Some("suss") && tag.name == "pattern" {
                 let Kind::String(units) = &target.kind else { unreachable!() };
                 Kind::Pattern(crate::pattern::PatternLiteral::compile(units).expect("validated Pattern"))
             } else if tag.namespace.as_deref() == Some("suss") && tag.name == "biginteger" {
@@ -965,18 +972,7 @@ impl Reader<'_, '_, '_> {
             '[' => Kind::Vector(self.items(start, ']')?),
             '{' => {
                 let items = self.items(start, '}')?;
-                if items.len() % 2 != 0
-                    && !items.iter().any(|item| {
-                        matches!(
-                            item.kind,
-                            Kind::Conditional(_)
-                                | Kind::SplicingConditional(_)
-                                | Kind::Prefix { .. }
-                                | Kind::Tagged { .. }
-                                | Kind::Discard(_)
-                        )
-                    })
-                {
+                if items.len() % 2 != 0 && !namespaced_map::unselected(&items) {
                     return Err(self.fail(start, "Map requires an even number of forms"));
                 }
                 Kind::Map(items)
@@ -1018,6 +1014,7 @@ impl Reader<'_, '_, '_> {
                 }
                 Some('{') => Kind::Set(self.items(start, '}')?),
                 Some('"') => Kind::Pattern(self.pattern(start)?),
+                Some(':') => self.namespaced_map(start)?,
                 Some('_') => {
                     let target = self.required()?;
                     if pending_prefix(&target.kind, self.meter, target.span.clone())? {

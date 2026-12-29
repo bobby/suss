@@ -593,6 +593,32 @@ fn auto_resolved_keywords_await_namespace_resolution() {
     }
 }
 
+/// `#::{…}` and `#::alias{…}` leave their keys for the compiler to resolve, as
+/// `::k` does. Conditionals inside the map are selected first.
+#[test]
+fn auto_resolved_map_keys_await_namespace_resolution() {
+    use suss_reader::forms::auto_symbol_alias;
+    for (source, alias) in [("#::{:a 1 b 2 :c/d 3 :_/e 4}", None), ("#::str {:a 1 b 2 :c/d 3 :_/e 4}", Some("str")),
+        ("#::{#?(:default :a) 1 #?@(:default [b 2]) #_ 0 :c/d 3 #?(:cljs :x) :_/e 4}", None)] {
+        let form = read_forms(source).and_then(resolve_conditionals).unwrap().remove(0);
+        assert_eq!(form.span, 0..source.len());
+        let Kind::Map(items) = &form.kind else { panic!("{source}: {form:?}") };
+        assert_eq!(items.len(), 8, "{source}");
+        assert!(matches!(&items[0].kind, Kind::AutoKeyword(k) if k.namespace.as_deref() == alias && k.name == "a"));
+        assert!(matches!(&items[2].kind, Kind::Symbol(s) if auto_symbol_alias(s) == Some(alias.unwrap_or("")) && s.name == "b"));
+        assert!(matches!(&items[4].kind, Kind::Keyword(k) if k.namespace.as_deref() == Some("c")));
+        assert!(matches!(&items[6].kind, Kind::Keyword(k) if k.namespace.is_none() && k.name == "e"));
+    }
+    for (source, message) in [("#: a{:b 1}", "Namespaced map must specify a valid namespace"),
+        ("#::a/b{}", "Namespaced map must specify a valid namespace"), ("#::[]", "Namespaced map must specify a map"),
+        ("#::{:a}", "Map requires an even number of forms")] {
+        let error = read_forms(source).and_then(resolve_conditionals).unwrap_err();
+        assert_eq!((error.message.as_str(), error.span.start), (message, 0), "{source}");
+    }
+    let error = read_forms("#:a{#?(:cljs :b) 1}").and_then(resolve_conditionals).unwrap_err();
+    assert_eq!((error.message.as_str(), error.span), ("Conditional leaves an incomplete map entry", 3..19));
+}
+
 /// Clojure's numeric literals all read (#333). Those binary64 holds exactly
 /// are numbers; the others are exact literals with Clojure's values.
 #[test]

@@ -108,7 +108,7 @@ fn raw_function_metadata_is_preserved_before_completed_callable_overlays() {
         let mut macros = CompiledMacros::new().unwrap();
         macros
             .define(
-                r#"(defmacro raw-fields [name]
+                r#"(defmacro ^{:suss/compiler-catalog true} raw-fields [name]
           (let [info (get (get (get &env :suss/catalog) :defs) name)]
             (list 'quote [[(contains? info :fn-var) (get info :fn-var)]
                           [(contains? info :variadic?) (get info :variadic?)]
@@ -119,6 +119,7 @@ fn raw_function_metadata_is_preserved_before_completed_callable_overlays() {
                           (contains? info :suss/source-function)])))"#,
             )
             .unwrap();
+        macros.set_operation_fuel(suss_test_support::compilation_fuel::COMPILATION_FUEL);
         for (source, expected) in [
             (
                 "(def ^{:fn-var true :variadic? true :max-fixed-arity 9 :method-params [[given]] :arglists [[given]] :arglists-meta [nil]} raw-scalar 7) (raw-fields raw-scalar)",

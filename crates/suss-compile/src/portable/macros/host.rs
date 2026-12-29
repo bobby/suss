@@ -14,6 +14,7 @@ mod facade;
 mod evaluation;
 mod transformer;
 mod definitions;
+mod helpers;
 mod native_invocation;
 pub(crate) use evaluation::{PreparedEvaluation, prepare_with_expander};
 pub use facade::CompiledMacros;
@@ -58,8 +59,9 @@ struct MacroCatalog {
     // This transport policy is rolled back with the corresponding macro binding.
     compiler_catalog_macros: BTreeMap<(String, String), CompilerCatalogMode>,
     environment_materializations: u64,
-    // Source macro expansions performed by this host, in any context.
-    source_expansions: u64,
+    // Whether an expansion in the macro definition being compiled mentions
+    // &env or &form.
+    expanded_parameters: Option<[bool; 2]>,
     declaration_sources: BTreeMap<(String, String), String>,
     loaded_sources: BTreeMap<String, String>,
     incomplete_sources: BTreeSet<String>,
@@ -70,6 +72,7 @@ struct MacroCatalog {
     macro_namespace: Option<String>,
     inline_modules: Vec<InlineModule>,
     declaration_transactions: Vec<DeclarationTransaction>,
+    helpers: helpers::Helpers,
 }
 // Catalog guards cover native metadata work only. Clone roots/modes before any
 // guest invocation, form transport, compilation or namespace initialization.
@@ -89,6 +92,7 @@ struct DeclarationTransaction {
     checkpoint: Option<MacroCheckpoint>,
     globals: BTreeSet<crate::portable::resolve::Global>,
     metadata: BTreeMap<crate::portable::resolve::Global, crate::portable_session::VarMetadataCheckpoint>,
+    helpers: helpers::Journal,
 }
 // Hash the identical legacy Debug/source/path stream without retaining a copy of
 // that stream. The meter error must survive fmt::Error's intentionally tiny API.
@@ -178,12 +182,15 @@ fn failure(form: &Form, message: &str) -> SessionError {
         message: message.into(),
     })
 }
+fn out_of_fuel(error: &SessionError) -> bool {
+    matches!(error, SessionError::Trap(trap)
+        if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel))
+}
 // Canonical binding accessors execute guest code before transformer invocation.
 // Exhausting fuel there still belongs to this call's expansion stage. Keep
 // other diagnostics unchanged, including cancellation and owned exceptions.
 fn binding_diagnostic(form: &Form, error: SessionError) -> Diagnostic {
-    let exhausted = matches!(&error, SessionError::Trap(trap)
-        if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel));
+    let exhausted = out_of_fuel(&error);
     Diagnostic {
         span: form.span.clone(),
         message: if exhausted {
@@ -539,7 +546,7 @@ impl MacroHost<'_> {
                 std::slice::from_mut(&mut declaration), environment, phase,
             ).map_err(SessionError::Compile)?;
             let span = declaration.span.clone();
-            let pending = self.prepare_macro_definition(&declaration, span, Some(&module.origin), true)?;
+            let pending = self.prepare_macro_definition(&declaration, span, Some(&module.origin), true, Some(environment))?;
             if let Some(global) = metadata_global.as_ref() {
                 let Kind::List(items) = &declaration.kind else { unreachable!() };
                 self.checkpoint_prepared_metadata(global, &items[1])?;
@@ -648,6 +655,7 @@ impl MacroHost<'_> {
             forms.into_iter().next().unwrap(),
             0..source.len(),
             Some(&origin),
+            None,
         )
         .map(|_| ())
     }
@@ -748,7 +756,7 @@ impl MacroHost<'_> {
                         head.namespace = Some("suss.core".into());
                         head.name = "defmacro".into();
                         let span = form.span.clone();
-                        let pending = self.prepare_macro_definition(&form, span, Some(&origin), false)?;
+                        let pending = self.prepare_macro_definition(&form, span, Some(&origin), false, None)?;
                         let target = destination.map(|(owner, phase)| {
                             crate::portable::resolve::Environment::default()
                                 .declare_cell(phase, pending.binding.namespace(), pending.binding.name())
@@ -903,9 +911,10 @@ impl MacroHost<'_> {
     pub(crate) fn define_form_with_origin(
         &mut self, form: Form, span: std::ops::Range<usize>,
         origin: Option<&crate::portable::SourceOrigin>,
+        runtime: Option<&crate::portable::resolve::Environment>,
     ) -> Result<SessionValue, SessionError> {
         let _budget = self.session.operation_budget_scope()?;
-        let pending = self.prepare_macro_definition(&form, span, origin, false)?;
+        let pending = self.prepare_macro_definition(&form, span, origin, false, runtime)?;
         self.commit_macro_definition(pending).map(|(function, _variable)| function)
     }
 
@@ -933,7 +942,11 @@ impl MacroHost<'_> {
     fn fallback_step<T>(&mut self, span: std::ops::Range<usize>, context: bool,
         operation: impl FnOnce(&mut dyn ExpansionHost) -> Result<T, Diagnostic>) -> Result<T, Diagnostic> {
         let service = self.fallback.clone().expect("native fallback service");
-        let math = if context { Some(self.session.evaluation_math_context().map_err(|e| Diagnostic { span: span.clone(), message: e.to_string() })?) } else { None };
+        let math = if context { Some(self.session.evaluation_math_context().map_err(|e| {
+            // Reading the caller's context runs guest code before the call.
+            let label = if out_of_fuel(&e) { "Compiled macro expansion failed during caller context: " } else { "" };
+            Diagnostic { span: span.clone(), message: format!("{label}{e}") }
+        })?) } else { None };
         let allowance = self.session.operation_fuel_remaining().map_err(|e| Diagnostic { span: span.clone(), message: e.to_string() })?;
         let interrupt = self.session.host_work_interrupt();
         let (result, spent) = crate::portable_session::suspended::scope(&mut self.session, || service.preparation_step(allowance, math, interrupt, operation))

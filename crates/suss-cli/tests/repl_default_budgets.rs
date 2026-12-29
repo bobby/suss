@@ -114,3 +114,40 @@ fn scripts_have_no_default_evaluation_limit() {
     assert_eq!(String::from_utf8(output.stderr).unwrap().trim(),
         "Error: Evaluation fuel exhausted (limit 100000 per input); raise it with --fuel");
 }
+
+fn functions(count: usize) -> String {
+    (0..count).map(|i| format!(
+        "(defn f{i} [x] (let [y (map inc (filter even? (range {i})))] (if (seq y) (reduce + (vals (assoc {{}} :a (first y)))) (count (keys x)))))\n"
+    )).collect()
+}
+
+/// The default compilation limit leaves room for a large file and still stops
+/// a macro that never returns (#967).
+#[test]
+fn default_compile_limit_fits_a_large_file_and_stops_an_endless_macro() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("large.cljc");
+    let run = |source: String| {
+        std::fs::write(&file, source).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_suss")).arg(&file).output().unwrap()
+    };
+    let output = run(format!("{}(println (f7 {{}}))", functions(200)));
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with("1\n"), "{output:?}");
+    let output = run("(defmacro m [] (loop [] (recur))) (m)".into());
+    assert!(!output.status.success());
+    let error = String::from_utf8(output.stderr).unwrap();
+    assert!(error.contains("Compilation fuel exhausted (limit 1000000000 per input); raise it with --compile-fuel"), "{error}");
+}
+
+/// A macro that reads `&env` doesn't pay for the source and bodies of its
+/// namespace's functions (#965). With them, this needed 97 million units.
+#[test]
+fn reading_the_environment_is_cheap_in_a_namespace_with_functions() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("env.cljc");
+    std::fs::write(&file, format!(
+        "(ns env)\n{}(defmacro m [x] (if (contains? (:locals &env) x) :local (some? (:ns &env))))\n(println (m q) (let [q 1] (m q)))",
+        functions(30))).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_suss")).arg(&file).args(["--compile-fuel", "25000000"]).output().unwrap();
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with("true :local\n"), "{output:?}");
+}

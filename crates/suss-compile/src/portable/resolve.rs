@@ -340,6 +340,10 @@ impl Eq for MacroOwner {}
 #[derive(Debug, Clone)]
 pub struct Environment {
     publication: Option<publication::Log>,
+    /// What the top-level form under analysis has defined, for a Runtime source.
+    defined: Option<Vec<Global>>,
+    /// Core names that mean something else in this namespace's Runtime code.
+    reserved: Option<std::sync::Arc<(String, BTreeSet<String>)>>,
     pub(crate) reader_state: super::syntax_quote::ReaderState,
     namespaces: BTreeSet<(Phase, String)>,
     bindings: BTreeMap<Global, Binding>,
@@ -539,6 +543,8 @@ impl Environment {
         valid_namespace(namespace)?;
         let mut env = Self {
             publication: None,
+            defined: None,
+            reserved: None,
             reader_state: super::syntax_quote::ReaderState::default(),
             namespaces: BTreeSet::new(),
             bindings: BTreeMap::new(),
@@ -844,6 +850,7 @@ impl Environment {
     }
     pub(crate) fn record_definition(&mut self, global: Global, info: DefinitionInfo) {
         self.source_changed();
+        if let Some(defined) = &mut self.defined { defined.push(global.clone()); }
         let info = std::sync::Arc::new(info);
         self.record_publication(|| publication::Change::Definition(global.clone(), info.clone()));
         self.definitions
@@ -1544,7 +1551,7 @@ impl Environment {
             };
             if self.bindings.contains_key(&own) {
                 own
-            } else if !scope.excluded_core.contains(&symbol.name) {
+            } else if !scope.excluded_core.contains(&symbol.name) && !self.is_reserved(&own) {
                 Global {
                     phase,
                     namespace: "suss.core".into(),
@@ -1566,11 +1573,14 @@ impl Environment {
             })
             .ok_or_else(|| Diagnostic {
                 span,
-                message: format!("Unresolved {phase:?} name {symbol}{}", source::advice(symbol)),
+                message: format!("{}{symbol}{}", unresolved_prefix(phase), source::advice(symbol)),
             })
     }
 }
 
+mod helpers;
+pub(crate) use helpers::unresolved_name;
+use helpers::unresolved_prefix;
 mod source;
 pub use source::{LocatedSource, locate_source, locate_source_with_root, name_source_root};
 pub(crate) use source::{locate_source_if_present, missing_source};

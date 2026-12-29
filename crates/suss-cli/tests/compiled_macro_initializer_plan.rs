@@ -3,7 +3,7 @@ use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
 
 #[test]
 fn definition_initializer_plan_preserves_metadata_quote_barriers_and_source_values() {
-    const OBSERVE: &str = r#"(defmacro inspect-initializer-plan [name]
+    const OBSERVE: &str = r#"(defmacro ^{:suss/compiler-catalog true} inspect-initializer-plan [name]
       (let [info (get (:defs (:ns &env)) name)
             definition (:suss/definition-form info)
             initializer (:suss/initializer-form info)
@@ -14,7 +14,7 @@ fn definition_initializer_plan_preserves_metadata_quote_barriers_and_source_valu
                       (= (:inner (meta initializer)) 7)
                       (= (nth initializer 0) 17)
                       (= (:a (nth initializer 1)) 1)])))"#;
-    const QUOTED: &str = r#"(defmacro inspect-quoted-initializer-plan []
+    const QUOTED: &str = r#"(defmacro ^{:suss/compiler-catalog true} inspect-quoted-initializer-plan []
         (let [info (get (:defs (:ns &env)) 'plan-quoted)
               definition (:suss/definition-form info)
               initializer (:suss/initializer-form info)]
@@ -25,6 +25,7 @@ fn definition_initializer_plan_preserves_metadata_quote_barriers_and_source_valu
         let mut macros = CompiledMacros::new().unwrap();
         macros.define(OBSERVE).unwrap();
         macros.define(QUOTED).unwrap();
+        macros.set_operation_fuel(suss_test_support::compilation_fuel::COMPILATION_FUEL);
         caller.eval("(def plan-effects 0) (def plan-effect-target (do (def plan-effects (inc plan-effects)) 23)) (def ^{:doc \"plan fixture\"} plan-target ^{:inner 7} [17 {:a 1}]) (def plan-quoted '(unresolved-plan-name 19))").unwrap();
         caller.collect().unwrap();
         let result = caller.eval_with_macros("[(inspect-initializer-plan plan-target) (inspect-quoted-initializer-plan)]", &mut macros).unwrap();

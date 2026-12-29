@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "f2d42053ca6c74c2ecfe1b46d44ea30368d268105d922f7e39e49dfcd42dc56e",
+  "cases": [
+    {
+      "id": "value-and-private",
+      "source": "[(shifted 1) (shifted-twice 2) (through-var 3)]",
+      "expected": "[11 24 13]"
+    },
+    {
+      "id": "data",
+      "source": "[(look-up :two) (look-up :three)]",
+      "expected": "[[1 2] nil]"
+    },
+    {
+      "id": "multimethod",
+      "source": "[(kind-of 1) (kind-of a) (kind-of \"s\")]",
+      "expected": "[:a-number :a-symbol :something]"
+    },
+    {
+      "id": "record-and-protocol",
+      "source": "(field \"name\" 20)",
+      "expected": "[\"name\" 20]"
+    },
+    {
+      "id": "declared-first",
+      "source": "[(parity 4) (parity 7)]",
+      "expected": "[:even :odd]"
+    },
+    {
+      "id": "uses-a-macro",
+      "source": "(area-of 5)",
+      "expected": "25"
+    },
+    {
+      "id": "nested-expansion",
+      "source": "(outer 5)",
+      "expected": "30"
+    },
+    {
+      "id": "rewrites-forms",
+      "source": "(thread 5 (- 1) inc (* 2))",
+      "expected": "10"
+    },
+    {
+      "id": "keeps-state",
+      "source": "(let [a (unique) b (unique)] (- b a))",
+      "expected": "1"
+    },
+    {
+      "id": "redefined",
+      "source": "[before after (read-setting)]",
+      "expected": "[:first :second :second]"
+    },
+    {
+      "id": "replaces-core",
+      "source": "[(peeked 1) (peek 2)]",
+      "expected": "[[:mine 1] [:mine 2]]"
+    },
+    {
+      "id": "local-of-the-same-name",
+      "source": "(let [shift 100] (+ shift (shifted 1)))",
+      "expected": "111"
+    }
+  ]
+}

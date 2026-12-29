@@ -196,6 +196,7 @@ fn source_namespace_local_macros_execute_in_actual_aot_with_original_positions()
         "(swap! state/effects inc)\n",
         "(defmacro data [text] (same (list 'quote (edn/read-string text))))\n",
         "(defmacro where [] (list 'quote [(get (meta &form) :line) (get (meta &form) :column) (get (meta &form) :file)]))\n",
+        "(def table {:a 40}) (defn- pick [k] (get table k)) (defmacro picked [k] (pick k))\n",
         "(def location (where))\n",
         r##"(def result (data "[1.25M #uuid \"1-2-3-4-5\"]"))
 "##,
@@ -205,11 +206,11 @@ fn source_namespace_local_macros_execute_in_actual_aot_with_original_positions()
     let path = "\"app.sus\""; // relative to the source directory, as in Clojure
     let check = format!(r#"(def check (fn [unused] (if (and
       (= result [1.25M #uuid "1-2-3-4-5"])
-      (= @state/effects 1) (= location [5 15 {path}])) 1 0)))"#);
+      (= @state/effects 1) (= location [6 15 {path}]) (= (picked :a) 40)) 1 0)))"#);
     std::fs::write(&file, format!("{source}{check}\n")).unwrap();
     std::fs::write(&wit, "package test:inline; world w { export check: func(unused: u32) -> u32; }").unwrap();
     let compiled = Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root.path())
-        .args(["--no-cache", "compile"]).arg(&file).args(["--src"]).arg(root.path())
+        .args(["--no-cache", "compile", "--compile-fuel", "30000000"]).arg(&file).args(["--src"]).arg(root.path())
         .args(["-w"]).arg(&wit).args(["--export", "check=app/check", "-o"]).arg(&wasm)
         .output().unwrap();
     assert!(compiled.status.success(), "{compiled:?}");
@@ -267,6 +268,80 @@ fn namespaces_refer_the_public_functions_and_macros_of_another() {
         ("(require '[lib :refer [absent]])", "absent"),
     ] {
         let error = session.eval_with_macros(source, &mut macros).unwrap_err().to_string();
+        assert!(error.contains(message), "{source}: {error}");
+    }
+}
+
+/// A macro uses what its namespace defined before it, as in Clojure (#962).
+#[test]
+fn macros_use_their_namespaces_definitions_as_on_the_jvm() {
+    #[path = "support/jvm_oracle.rs"]
+    mod jvm_oracle;
+    let mut session = Session::new_repl().unwrap();
+    session.set_operation_fuel(200_000_000);
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.set_operation_fuel(200_000_000);
+    suss_cli::portable_repl::evaluate_script_compiled(&mut session, &mut macros,
+        include_str!("../../../tests/oracle/preludes/macro-helpers.cljc"), None).unwrap();
+    let (failures, _) = jvm_oracle::differences(
+        include_str!("../../../tests/oracle/macro-helpers-cases.json"), &mut session, &mut macros);
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Evaluate one REPL input and return what the REPL shows.
+fn enter(session: &mut Session, macros: &mut CompiledMacros, source: &str) -> String {
+    suss_cli::portable_repl::evaluate_compiled(session, macros, source).unwrap()
+}
+
+#[test]
+fn macro_helpers_follow_the_repl_and_are_evaluated_only_when_used() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("lib.cljc");
+    std::fs::write(&file, "(ns lib) (def unused (throw (ex-info \"unused\" {})))
+        (defn- step [x] (inc x)) (defmacro stepped [x] (step x))").unwrap();
+    let mut session = Session::new_repl_with_options(SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+    }).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    // At run time `unused` throws. Expansion must not get that far.
+    let error = session.eval_with_macros("(require 'lib)", &mut macros).unwrap_err().to_string();
+    assert!(!error.contains("macro"), "{error}");
+    let safe = "(ns lib) (defn- step [x] (inc x)) (defmacro stepped [x] (step x)) (def at-load (stepped 1))";
+    std::fs::write(&file, safe).unwrap();
+    for (source, expected) in [
+        ("(require 'lib :reload)", "nil"),
+        ("[lib/at-load (lib/stepped 5)]", "[2 6]"),
+        // Names entered at the REPL, with an alias and a referred name.
+        ("(ns made)", "nil"),
+        ("(defn text [s] [:text s])", "#'made/text"),
+        ("(ns app (:require [made :as m :refer [text]] [clojure.string :as str :refer [join]]))", "nil"),
+        ("(defmacro shout [s] (text (str/upper-case (join [s s]))))", "#'app/shout"),
+        ("(shout \"a\")", "[:text \"AA\"]"),
+        ("(in-ns 'made)", ""),
+        ("(defn text [s] [:changed s])", "#'made/text"),
+        ("(in-ns 'app)", ""),
+        ("(shout \"a\")", "[:changed \"AA\"]"),
+        ("(defmacro aliased [s] (m/text s))", "#'app/aliased"),
+        ("(aliased \"b\")", "[:changed \"b\"]"),
+    ] {
+        let shown = enter(&mut session, &mut macros, source);
+        assert!(expected.is_empty() || shown == expected, "{source}: {shown}");
+    }
+    // A rejected input leaves the earlier definition in use.
+    for source in ["(do (defn text [s] :rejected) (absent))", "(do (defn text2 [s] :rejected) (absent))"] {
+        assert!(suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source).is_err());
+    }
+    assert_eq!(enter(&mut session, &mut macros, "(shout \"a\")"), "[:changed \"AA\"]");
+    std::fs::write(&file, safe.replace("inc", "dec")).unwrap();
+    enter(&mut session, &mut macros, "(require 'lib :reload)");
+    assert_eq!(enter(&mut session, &mut macros, "[lib/at-load (lib/stepped 5)]"), "[0 4]");
+    for (source, message) in [
+        ("(do (def config (atom nil)) (defn port [] (:port (or @config (throw (ex-info \"no config\" {}))))) (def fixed (port)))", "no config"),
+        ("(defmacro use-fixed [] fixed)", "app/fixed can't be used by a macro: "),
+        ("(defmacro too-early [] (defined-later))", "Unresolved Macro name defined-later"),
+    ] {
+        let error = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source).unwrap_err();
+        let error = suss_cli::portable_repl::error_display(&mut session, &error);
         assert!(error.contains(message), "{source}: {error}");
     }
 }

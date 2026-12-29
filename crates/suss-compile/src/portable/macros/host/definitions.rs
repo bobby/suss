@@ -19,6 +19,7 @@ impl MacroHost<'_> {
         span: std::ops::Range<usize>,
         origin: Option<&crate::portable::SourceOrigin>,
         staged: bool,
+        runtime: Option<&crate::portable::resolve::Environment>,
     ) -> Result<PendingMacroDefinition, SessionError> {
         let Kind::List(items) = &form.kind else {
             return Err(failure(form, "Expected source defmacro"));
@@ -153,23 +154,34 @@ impl MacroHost<'_> {
         // macro expanded while its body compiles (through any rename, alias or
         // form rewrite). Compiler-implemented forms never introduce one. A macro
         // with neither cannot observe &env, so it receives nil.
-        let expansions = catalog(&self.catalog).source_expansions;
-        let snapshot = self.session.compilation_snapshot();
         let definition_origin = origin
             .cloned()
             .unwrap_or_else(|| crate::portable::SourceOrigin::new("", None))
             .for_macro_definition(self.session.native_owner(), staged);
-        let prepared =
-            snapshot.prepare_with_origin(vec![definition], span, self, Some(&definition_origin))?;
+        if let Some(runtime) = runtime {
+            let namespace = self.session.current_namespace().to_owned();
+            self.refresh_helpers(&namespace, runtime)?;
+        }
+        // A definition prepared for this one, or a module it loads, has its own.
+        let outer = catalog(&self.catalog).expanded_parameters.take();
+        let prepared = self.prepare_with_helpers(runtime, |host, snapshot| {
+            catalog(&host.catalog).expanded_parameters = Some([false; 2]);
+            let definition = host.copy(&definition)?;
+            let prepared = snapshot.prepare_with_origin(vec![definition], span.clone(), host, Some(&definition_origin));
+            Ok((prepared?, catalog(&host.catalog).expanded_parameters.take().unwrap_or([true; 2])))
+        });
+        catalog(&self.catalog).expanded_parameters = outer;
+        let (mut prepared, [expanded_environment, expanded_form]) = prepared?;
+        prepared.fragment.environment.release_names();
         let reads_environment =
             mentions_environment(form, &mut |work| self.session.charge_host_work(work))
                 .map_err(|error| declaration_observation_context(error, &form.span, "&env"))?
-                || catalog(&self.catalog).source_expansions != expansions;
+                || expanded_environment;
         let reads_caller_form = mentions_parameter(form, "&form", &mut |work| {
             self.session.charge_host_work(work)
         })
         .map_err(|error| declaration_observation_context(error, &form.span, "&form"))?
-            || catalog(&self.catalog).source_expansions != expansions;
+            || expanded_form;
         // Complete all fallible provenance work before publishing this
         // replacement. Effects already executed during preparation are retained.
         let provenance = declaration_provenance_metered(form, origin, &mut |work| {

@@ -4,7 +4,7 @@ Native `suss -e` and file execution use the same portable compiler, shared
 runtime and isolated compiled macro session as the native REPL. A file runs
 without an evaluation limit, as a compiled program does. An expression is often
 run unattended by another tool, so `-e` keeps a default of 10,000,000 units of
-fuel (#789). Compilation has that default for both. Put `--fuel N` before `-e`,
+fuel (#789). Compilation has a default of 1,000,000,000 units for both (#967). Put `--fuel N` before `-e`,
 or after the expression or file, to set both limits.
 `--compile-fuel N` overrides just compilation, regardless of flag order.
 Exhaustion names the budget, limit and flag that raises it.

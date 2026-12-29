@@ -100,7 +100,16 @@ impl ExpansionHost for MacroHost<'_> {
         Ok(())
     }
     fn end_declarations(&mut self, commit: bool) -> Result<(), Diagnostic> {
-        let transaction = catalog(&self.catalog).declaration_transactions.pop().expect("declaration transaction");
+        let mut transaction = catalog(&self.catalog).declaration_transactions.pop().expect("declaration transaction");
+        let recorded = std::mem::take(&mut transaction.helpers);
+        {
+            let mut state = catalog(&self.catalog);
+            if !commit {
+                state.helpers.undo(recorded);
+            } else if let Some(outer) = state.declaration_transactions.last_mut() {
+                outer.helpers.append(recorded);
+            }
+        }
         let local = if !commit {
             (|| {
                 if let Some(checkpoint) = transaction.checkpoint {
@@ -223,6 +232,13 @@ impl ExpansionHost for MacroHost<'_> {
         }
         Ok(())
     }
+    fn defined(&mut self, form: &Form, defined: &[crate::portable::resolve::Global], namespace: &str,
+        origin: &crate::portable::SourceOrigin) -> Result<(), Diagnostic> {
+        match &self.fallback {
+            Some(service) => service.preparation_cleanup(|host| host.defined(form, defined, namespace, origin)),
+            None => { self.record_helpers(form, defined, namespace, origin); Ok(()) }
+        }
+    }
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> {
         let mut names: BTreeSet<_> = catalog(&self.catalog).definitions.keys()
             .filter(|(ns, _)| ns == namespace).map(|(_, name)| name.clone()).collect();
@@ -335,6 +351,7 @@ impl ExpansionHost for MacroHost<'_> {
                     (format!("macro:{namespace}/{name}"), source.clone())
                 }),
         );
+        dependencies.extend(catalog(&self.catalog).helpers.sources());
         if let Some(service) = &self.fallback {
             let external = service.preparation_read(|host| host.artifact_dependencies())?;
             dependencies.extend(external.into_iter().map(|(name, hash)| (format!("isolated:{name}"), hash)));
@@ -387,12 +404,22 @@ impl ExpansionHost for MacroHost<'_> {
             })
     }
     fn expand(&mut self, form: &Form, context: ExpansionContext<'_>) -> Result<Option<Form>, Diagnostic> {
-        self.expand_form(form, context, None)
+        self.expand_with_handler(form, context, None)
     }
     fn expand_with_handler(
         &mut self, form: &Form, context: ExpansionContext<'_>,
         on_throw: Option<&mut dyn FnMut(String)>,
     ) -> Result<Option<Form>, Diagnostic> {
-        self.expand_form(form, context, on_throw)
+        let expanded = self.expand_form(form, context, on_throw)?;
+        // Release the catalog before scanning, which takes it again.
+        let seen = catalog(&self.catalog).expanded_parameters;
+        if let (Some(expanded), Some(mut seen)) = (&expanded, seen) {
+            for (seen, name) in seen.iter_mut().zip(["&env", "&form"]) {
+                *seen = *seen || mentions_parameter(expanded, name, &mut |work| self.session.charge_host_work(work))
+                    .map_err(|error| Diagnostic { span: form.span.clone(), message: error.to_string() })?;
+            }
+            catalog(&self.catalog).expanded_parameters = Some(seen);
+        }
+        Ok(expanded)
     }
 }

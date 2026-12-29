@@ -5,6 +5,44 @@ Macro session. Following forms use the resulting transformer through the same
 reader, analysis, IR and Wasm pipeline as imported macros and the compiled REPL.
 Script and AOT batches share this declaration preparation path.
 
+## Definitions a macro uses
+
+A macro can call functions and read values that its namespace defines before it
+is expanded, as in Clojure:
+
+```clojure
+(ns app)
+
+(defn- double-form [x] `(* 2 ~x))
+
+(defmacro doubled [x] (double-form x))
+
+(doubled 21) ;=> 42
+```
+
+Macros run in a separate session. When a macro first uses a name of its
+namespace, Suss compiles that definition again for the macro, with the
+definitions it needs in turn. This works for `def`, `defn`, `defmulti` with its
+methods, `defrecord`, `deftype` and `defprotocol` with their extensions, and
+`declare`. A definition that no macro uses is never compiled for macros. At the
+REPL, a macro uses the newest definition.
+
+Three differences from Clojure follow from the separate session:
+
+- A macro has its own copy of a namespace's values. If a macro changes an atom,
+  the running program doesn't see it, and the reverse.
+- An initializer with an effect runs again when a macro uses the definition. If
+  the initializer needs something macros don't have, such as a file, the error
+  names the definition: `app/config can't be used by a macro: …`.
+- A macro sees only names that its code mentions, so `resolve` with a computed
+  symbol doesn't find others. It also doesn't see methods that the namespace adds
+  to another namespace's multimethod or protocol.
+
+A definition that a macro uses is compiled twice and counts twice against the
+[compilation limit](compilation-fuel.md).
+
+## How it works
+
 The transformer sees the relevant namespace declaration's imports in Macro
 phase. Ordinary required functions and referred macros load under the existing
 phase rules. Runtime initializers remain staged in Runtime and execute in their

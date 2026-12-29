@@ -123,8 +123,12 @@ promises. See [staging](../../crates/suss-compile/src/portable/session/repl.rs) 
 
 ## Defaults, configuration and limits
 
-Shipped evaluation and compilation defaults remain 10,000,000 each, except that
-the REPL and source files have no default evaluation limit. REPL `--fuel`
+Source files, `-e` and builds compile with a default limit of 1,000,000,000 units
+per input (#967). Each of 80 one-line functions needs roughly 300,000, and a macro
+that never returns stops after about a second. `-e` evaluates with a limit of
+10,000,000. The REPL and source files have no default evaluation limit, and the
+REPL has no compilation limit. A session that Rust code embeds keeps 10,000,000
+for both. REPL `--fuel`
 sets both; explicit `--compile-fuel` overrides compilation independently of flag
 order. AOT `compile --compile-fuel` configures source compilation, not subsequent
 artifact execution. See [compiled REPL configuration](compiled-repl.md).

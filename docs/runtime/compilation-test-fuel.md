@@ -39,6 +39,8 @@ settings, sources, metadata, expected values/effects and assertions are retained
 | `public_file_preserves_macro_filename_lexical_environment_and_retained_effects` | 10,000,000 | 10,000,000,000 |
 | `uncached_expression_executes_lexical_macro_and_keeps_live_bindings` | 10,000,000 | 10,000,000,000 |
 | `compiled_map_factory_preserves_missing_nil_false_values_and_extension_entries` | 10,000,000 | 10,000,000,000 |
+| `raw_function_metadata_is_preserved_before_completed_callable_overlays` | 10,000,000 | 10,000,000,000 |
+| `definition_initializer_plan_preserves_metadata_quote_barriers_and_source_values` | 10,000,000 | 10,000,000,000 |
 | Full upstream corpus via `check("suite")` | 200,000,000 | 10,000,000,000 |
 | `declaration_metadata_merge_and_tag_precedence_match_pinned_analyzer` | 10,000,000 | 10,000,000,000 |
 | `compiled_declaration_records_match_actual_primary_snapshot_and_catalog_fields` | 100,000,000 | 10,000,000,000 |

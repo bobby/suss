@@ -259,6 +259,14 @@
       ]
     },
     {
+      "name": "macro-helpers",
+      "corpus": "tests/oracle/macro-helpers-cases.json",
+      "prelude": "tests/oracle/preludes/macro-helpers.cljc",
+      "readers": [
+        "crates/suss-cli/tests/inline_module_macros.rs"
+      ]
+    },
+    {
       "name": "macro-map",
       "corpus": "tests/oracle/macro-map-cases.json",
       "readers": [
