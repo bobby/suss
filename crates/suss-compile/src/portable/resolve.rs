@@ -367,6 +367,10 @@ impl Eq for MacroOwner {}
 #[derive(Debug, Clone)]
 pub struct Environment {
     publication: Option<publication::Log>,
+    /// What the top-level form under analysis has defined, for a Runtime source.
+    defined: Option<Vec<Global>>,
+    /// What names mean in the Runtime code of a macro's namespace.
+    meanings: Option<std::sync::Arc<helpers::Meanings>>,
     pub(crate) reader_state: super::syntax_quote::ReaderState,
     namespaces: BTreeSet<(Phase, String)>,
     bindings: BTreeMap<Global, Binding>,
@@ -566,6 +570,8 @@ impl Environment {
         valid_namespace(namespace)?;
         let mut env = Self {
             publication: None,
+            defined: None,
+            meanings: None,
             reader_state: super::syntax_quote::ReaderState::default(),
             namespaces: BTreeSet::new(),
             bindings: BTreeMap::new(),
@@ -745,7 +751,8 @@ impl Environment {
     }
     /// The namespace `alias` names in the current namespace, for `::alias/name`.
     pub(crate) fn aliased_namespace(&self, phase: Phase, alias: &str) -> Option<&str> {
-        self.scope(phase).aliases.get(alias).map(String::as_str)
+        let scope = self.scope(phase);
+        scope.aliases.get(alias).map(String::as_str).or_else(|| self.runtime_alias(&scope.namespace, alias))
     }
     fn source_changed(&mut self) {
         self.source_generation = self
@@ -871,6 +878,7 @@ impl Environment {
     }
     pub(crate) fn record_definition(&mut self, global: Global, info: DefinitionInfo) {
         self.source_changed();
+        if let Some(defined) = &mut self.defined { defined.push(global.clone()); }
         let info = std::sync::Arc::new(info);
         self.record_publication(|| publication::Change::Definition(global.clone(), info.clone()));
         self.definitions
@@ -1542,9 +1550,9 @@ impl Environment {
                 namespace: scope.namespace.as_str().into(),
                 name: symbol.name.as_str().into(),
             };
-            if self.bindings.contains_key(&own) {
+            if self.owns(&own) {
                 own
-            } else if !scope.excluded_core.contains(&symbol.name) {
+            } else if !scope.excluded_core.contains(&symbol.name) && !self.is_missing(&own) {
                 Global {
                     phase,
                     namespace: "suss.core".into(),
@@ -1557,6 +1565,7 @@ impl Environment {
         self.bindings
             .get(&global)
             .filter(|binding| !matches!(binding, Binding::InternalCell(_) | Binding::ReaderCell(_)))
+            .filter(|_| self.meanings.is_none() || &*global.namespace != scope.namespace || !self.is_missing(&global))
             .cloned()
             .or_else(|| {
                 if symbol.namespace.is_some() { return None; }
@@ -1566,11 +1575,14 @@ impl Environment {
             })
             .ok_or_else(|| Diagnostic {
                 span,
-                message: format!("Unresolved {phase:?} name {symbol}{}", source::advice(symbol)),
+                message: format!("{}{symbol}{}", unresolved_prefix(phase), source::advice(symbol)),
             })
     }
 }
 
+mod helpers;
+pub(crate) use helpers::unresolved_name;
+use helpers::unresolved_prefix;
 mod source;
 pub use source::{LocatedSource, locate_source, locate_source_with_root, name_source_root};
 pub(crate) use source::{locate_source_if_present, missing_source};

@@ -122,7 +122,7 @@ fn failed_macro_replacement_budget_preserves_old_definition_and_catalog_policy()
             macros.session.options().fuel_per_operation);
     }
     macros.set_operation_fuel(2_000_000);
-    let error = macros.define_form_with_origin(form, 0..replacement.len(), Some(&origin)).unwrap_err();
+    let error = macros.define_form_with_origin(form, 0..replacement.len(), Some(&origin), None).unwrap_err();
     assert!(matches!(error, SessionError::Trap(ref error)
         if error.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel)),
         "only a typed trap is accepted: {error:?}");

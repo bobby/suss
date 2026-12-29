@@ -32,6 +32,7 @@ mod nominal;
 mod quotes;
 pub(crate) use quotes::position_name;
 mod vars;
+pub(in crate::portable) use vars::set_docstring;
 mod primitive_returns;
 mod source_tags;
 use super::{
@@ -789,7 +790,7 @@ impl Analyzer<'_> {
             .iter()
             .enumerate()
             .map(|(index, form)| {
-                self.form_in(
+                let item = self.form_in(
                     form,
                     if index + 1 < forms.len() {
                         super::AnalysisContext::Statement
@@ -799,7 +800,9 @@ impl Analyzer<'_> {
                         context
                     },
                     tail && index + 1 == forms.len(),
-                )
+                )?;
+                self.report_definitions(form)?;
+                Ok(item)
             })
             .collect::<Result<Vec<_>, _>>()?;
         let ty = items.last().map_or(Type::Nil, |item| item.ty);
@@ -810,6 +813,13 @@ impl Analyzer<'_> {
             ty,
             kind: std::sync::Arc::new(Expression::Do(items)),
         })
+    }
+    /// Tell the macro host what a top-level form defined, once it is analyzed.
+    fn report_definitions(&mut self, form: &Form) -> Result<(), Diagnostic> {
+        if self.evaluation_depth != 0 || !self.function_scopes.is_empty() || !self.locals.is_empty() { return Ok(()); }
+        let Some(defined) = self.environment.take_definitions() else { return Ok(()) };
+        let Some(origin) = &self.origin else { return Ok(()) };
+        self.expander.defined(form, &defined, self.environment.current_namespace(self.phase), origin)
     }
     /// Build a reader constant through its captured compiler-owned core cell.
     fn tagged_literal<const N: usize>(
@@ -1260,7 +1270,11 @@ pub(crate) fn prepare_fragment(
         (Some(first), Some(last)) => first.span.start..last.span.end,
         _ => span.clone(),
     };
+    let tracked = phase == Phase::Runtime
+        && origin.is_some_and(|origin| !origin.is_privileged() && origin.native_owner().is_none());
+    if tracked { analyzer.environment.track_definitions(); }
     let mut hir = analyzer.body(forms, span, super::AnalysisContext::Statement, false)?;
+    analyzer.environment.untrack_definitions();
     // Mark the converted declaration before namespace/native-pool wrappers.
     // Only its result definition owns the staging write; initializer bodies,
     // declaration metadata and hidden helper definitions remain real writes.

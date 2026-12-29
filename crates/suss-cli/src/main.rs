@@ -340,9 +340,7 @@ fn evaluate_source(
     if let Some(limit) = fuel.or((!expression).then_some(u64::MAX)) {
         runtime.set_operation_fuel(limit);
     }
-    if let Some(limit) = compile_fuel.or(fuel) {
-        macros.set_operation_fuel(limit);
-    }
+    macros.set_operation_fuel(compile_fuel.or(fuel).unwrap_or(suss_compile::portable::DEFAULT_COMPILE_FUEL));
     if let Some(args) = argv {
         let data = suss_reader::edn::to_string(&args).map_err(|e| e.to_string())?;
         let init = format!("(alter-var-root #'suss.core/*command-line-args* (constantly (seq {data})))");

@@ -578,3 +578,38 @@ fn native_analysis_graph_namespace_maps_preserve_actual_imports_and_renames_in_b
         }
     }
 }
+
+/// A definition's initializer shares its recipe with the definition form.
+#[test]
+fn definition_initializer_plan_preserves_metadata_quote_barriers_and_source_values() {
+    let query = r#"(fn [env]
+      (let [defs (:defs (:ns env))
+            facts (fn [name]
+                    (let [info (get defs name)]
+                      [info (last (:suss/definition-form info)) (:suss/initializer-form info)]))
+            [info child initializer] (facts 'plan-target)
+            [_ quoted-child quoted] (facts 'plan-quoted)]
+        [(identical? child initializer)
+         (identical? (meta child) (meta initializer))
+         (= (:doc (:meta info)) "plan fixture")
+         (= (:inner (meta initializer)) 7)
+         (= (nth initializer 0) 17)
+         (= (:a (nth initializer 1)) 1)
+         (identical? quoted-child quoted)
+         (= (first quoted) 'quote)
+         (= (first (nth quoted 1)) 'unresolved-plan-name)]))"#;
+    for mut caller in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {
+        let mut host = Inspect::new(query);
+        caller.eval("(def plan-effects 0) (def plan-effect-target (do (def plan-effects (inc plan-effects)) 23)) (def ^{:doc \"plan fixture\"} plan-target ^{:inner 7} [17 {:a 1}]) (def plan-quoted '(unresolved-plan-name 19))").unwrap();
+        caller.collect().unwrap();
+        caller.eval_with_macros("(inspect-graph)", &mut host).unwrap();
+        let Kind::Vector(facts) = &host.calls[0].kind else { panic!("initializer facts") };
+        let facts = facts.iter().map(|fact| matches!(fact.kind, Kind::Bool(true))).collect::<Vec<_>>();
+        // Exact base 8fa6c3f observation: metadata-bearing reader children
+        // retain occurrence identities despite sharing the native recipe.
+        assert_eq!(facts, [false, false, true, true, true, true, true, true, true]);
+        let value = caller.eval("[(nth plan-target 0) (:a (nth plan-target 1)) (first plan-quoted) plan-effects plan-effect-target]").unwrap();
+        assert_eq!(suss_cli::portable_repl::display(&mut caller, &value).unwrap(),
+            "[17 1 unresolved-plan-name 1 23]");
+    }
+}

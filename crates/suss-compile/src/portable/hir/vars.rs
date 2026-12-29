@@ -172,16 +172,7 @@ impl Analyzer<'_> {
             .transpose()?
             .unwrap_or_default();
         if let Some(doc) = info.as_ref().and_then(|info| info.docstring.as_ref()) {
-            pairs.push(Form {
-                span: form.span.clone(),
-                metadata: vec![],
-                kind: Kind::Keyword(suss_reader::Keyword::new("doc")),
-            });
-            pairs.push(Form {
-                span: form.span.clone(),
-                metadata: vec![],
-                kind: Kind::String(doc.clone()),
-            });
+            set_docstring(&mut pairs, doc.clone(), &form.span);
         }
         // Literal keys retain their identity while the metadata values run.
         // Avoid two extra core calls per ordinary definition when :macro is
@@ -304,4 +295,12 @@ impl Analyzer<'_> {
         node(Expression::Let { bindings: vec![getter], body: Box::new(body) }, ty)
     }
 
+}
+/// A definition's docstring replaces the `:doc` of its metadata.
+pub(in crate::portable) fn set_docstring(pairs: &mut Vec<Form>, doc: Vec<u16>, span: &std::ops::Range<usize>) {
+    if let Some(index) = pairs.iter().step_by(2).position(|key| matches!(&key.kind,
+        Kind::Keyword(key) if key.namespace.is_none() && key.name == "doc")) { pairs.drain(index * 2..index * 2 + 2); }
+    for kind in [Kind::Keyword(suss_reader::Keyword::new("doc")), Kind::String(doc)] {
+        pairs.push(Form { span: span.clone(), metadata: vec![], kind });
+    }
 }

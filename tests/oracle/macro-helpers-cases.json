@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "29e1146556071ed0e325a7c01963bd836898b0e2df7b86198675239923e09998",
+  "cases": [
+    {
+      "id": "value-and-private",
+      "source": "[(shifted 1) (shifted-twice 2) (through-var 3)]",
+      "expected": "[11 24 13]"
+    },
+    {
+      "id": "data",
+      "source": "[(look-up :two) (look-up :three)]",
+      "expected": "[[1 2] nil]"
+    },
+    {
+      "id": "multimethod",
+      "source": "[(kind-of 1) (kind-of a) (kind-of \"s\")]",
+      "expected": "[:a-number :a-symbol :something]"
+    },
+    {
+      "id": "record-and-protocol",
+      "source": "(field \"name\" 20)",
+      "expected": "[\"name\" 20]"
+    },
+    {
+      "id": "declared-first",
+      "source": "[(parity 4) (parity 7)]",
+      "expected": "[:even :odd]"
+    },
+    {
+      "id": "uses-a-macro",
+      "source": "(area-of 5)",
+      "expected": "25"
+    },
+    {
+      "id": "nested-expansion",
+      "source": "(outer 5)",
+      "expected": "30"
+    },
+    {
+      "id": "rewrites-forms",
+      "source": "(thread 5 (- 1) inc (* 2))",
+      "expected": "10"
+    },
+    {
+      "id": "keeps-state",
+      "source": "(let [a (unique) b (unique)] (- b a))",
+      "expected": "1"
+    },
+    {
+      "id": "redefined",
+      "source": "[before after (read-setting)]",
+      "expected": "[:first :second :second]"
+    },
+    {
+      "id": "replaces-core",
+      "source": "[(peeked 1) (peek 2)]",
+      "expected": "[[:mine 1] [:mine 2]]"
+    },
+    {
+      "id": "local-of-the-same-name",
+      "source": "(let [shift 100] (+ shift (shifted 1)))",
+      "expected": "111"
+    },
+    {
+      "id": "keeps-earlier-values",
+      "source": "[(read-option-names) (read-options) (span)]",
+      "expected": "[[:a] {:a 1, :b 2} [10 2]]"
+    },
+    {
+      "id": "wraps-itself",
+      "source": "(wrapped 1)",
+      "expected": "[:wrapped [:original 1]]"
+    },
+    {
+      "id": "defined-once",
+      "source": "(read-once)",
+      "expected": "1"
+    },
+    {
+      "id": "own-name-in-a-template",
+      "source": "(peeked-later 1)",
+      "expected": "[:mine 1]"
+    },
+    {
+      "id": "inline-protocol",
+      "source": "(column-width 7)",
+      "expected": "7"
+    },
+    {
+      "id": "extended-in-a-loop",
+      "source": "[(measured :small) (measured :medium) (measured :large)]",
+      "expected": "[1 2 3]"
+    },
+    {
+      "id": "extended-by-a-macro",
+      "source": "(measured :huge)",
+      "expected": "4"
+    },
+    {
+      "id": "hierarchy",
+      "source": "[(sides-of ::square) (sides-of ::circle)]",
+      "expected": "[:some :some]"
+    },
+    {
+      "id": "generated-definitions",
+      "source": "(counted)",
+      "expected": "[1 2]"
+    },
+    {
+      "id": "docstring-replaces-metadata",
+      "source": "[(read-documented) (:doc (meta #'documented))]",
+      "expected": "[4 \"Kept.\"]"
+    },
+    {
+      "id": "declared-then-defined-once",
+      "source": "(read-declared)",
+      "expected": "[4 7]"
+    },
+    {
+      "id": "multimethod-replaces-value",
+      "source": "(read-replaced)",
+      "expected": ":default-method"
+    },
+    {
+      "id": "hierarchy-in-a-function",
+      "source": "[early-kind (hierarchy-kind ::cat) (hierarchy-kind ::dog)]",
+      "expected": "[:unknown :animal :animal]"
+    },
+    {
+      "id": "extended-in-a-function",
+      "source": "[(read-looped :a) (read-looped :b)]",
+      "expected": "[[:looped :a] [:looped :b]]"
+    },
+    {
+      "id": "replaces-a-used-core-name",
+      "source": "[shown-last-before (read-last)]",
+      "expected": "[[5 3] [[:own 1] 5 3]]"
+    },
+    {
+      "id": "multimethod-defined-anew",
+      "source": "[renewed-before (read-renewed {:shape :square}) (read-renewed {:form :round})]",
+      "expected": "[:old :none :new]"
+    },
+    {
+      "id": "extended-by-a-macro-in-a-let",
+      "source": "(read-routed :a)",
+      "expected": "1"
+    },
+    {
+      "id": "older-function-sees-the-newest-state",
+      "source": "(read-registered)",
+      "expected": "[{:v 2, :a 1} 1]"
+    }
+  ]
+}

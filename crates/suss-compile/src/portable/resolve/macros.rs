@@ -151,7 +151,8 @@ impl Environment {
         };
         symbol.name == name
             && !scope.excluded_core.contains(name)
-            && !self.bindings.contains_key(&own)
+            && !self.is_missing(&own)
+            && !self.owns(&own)
     }
     pub(crate) fn macro_var_candidates(&self, phase: Phase, symbol: &Symbol) -> Vec<Global> {
         let scope = self.scope(phase);
@@ -199,6 +200,8 @@ impl Environment {
     /// General compiled macro imports/expansion remain a later integration.
     pub fn resolve_bootstrap_macro(&self, phase: Phase, symbol: &Symbol) -> Option<Binding> {
         let scope = self.scope(phase);
+        if symbol.namespace.is_none() && self.meanings.is_some()
+            && self.is_missing(&Global { phase, namespace: scope.namespace.as_str().into(), name: symbol.name.as_str().into() }) { return None; }
         let name = if let Some(namespace) = &symbol.namespace {
             (symbol_namespace(scope.aliases.get(namespace), namespace) == "suss.core"
                 && BOOTSTRAP_MACROS.contains(&symbol.name.as_str()))
@@ -263,7 +266,7 @@ impl Environment {
                     | "unsigned-bit-shift-right"
                     | "bit-shift-right-zero-fill"
             )
-            && self.bindings.contains_key(&Global {
+            && self.owns(&Global {
                 phase,
                 namespace: scope.namespace.as_str().into(),
                 name: symbol.name.as_str().into(),

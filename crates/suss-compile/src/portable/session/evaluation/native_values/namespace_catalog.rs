@@ -215,8 +215,7 @@ impl SessionHost<'_> {
             let mut pairs = crate::portable_macro_data::normalized_reader_metadata(self, &declaration)?;
             if let Some(doc) = doc {
                 self.charge_host_work(doc.len() as u64 + 1)?;
-                pairs.push(Form { span: 0..0, metadata: vec![], kind: Kind::Keyword(suss_reader::Keyword::new("doc")) });
-                pairs.push(Form { span: 0..0, metadata: vec![], kind: Kind::String(doc.to_vec()) });
+                crate::portable::hir::set_docstring(&mut pairs, doc.to_vec(), &(0..0));
             }
             pairs
         } else { vec![] };

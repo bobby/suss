@@ -125,6 +125,10 @@ impl ExpansionHost for CallerExpansion<'_, '_> {
     fn end_source_module(&mut self) -> Result<(), Diagnostic> {
         self.service.preparation_cleanup(|host| host.end_source_module())
     }
+    fn defined(&mut self, form: &Form, defined: &[crate::portable::resolve::Global], namespace: &str,
+        origin: &SourceOrigin) -> Result<(), Diagnostic> {
+        self.service.preparation_cleanup(|host| host.defined(form, defined, namespace, origin))
+    }
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> {
         self.service.preparation_read(|host| host.declared_macro_exports(namespace))
     }

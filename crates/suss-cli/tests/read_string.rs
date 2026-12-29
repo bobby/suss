@@ -283,6 +283,15 @@ fn read_string_follows_clojure() {
             "(= \"Invalid token: ::suss.core/k\" (try (read-string \"::suss.core/k\") (catch :default e (ex-message e))))",
             "(= :user/k (binding [*ns* (the-ns 'user)] (read-string \"::k\")))",
             "(= \"Invalid token: ::nope/k\" (try (read-string \"::nope/k\") (catch :default e (ex-message e))))",
+            // Namespaced maps, in read-string and in source (#963).
+            "(= '{:user.reading/a 1 user.reading/b 2 :c 3 d 4 :x/y 5} '#::{:a 1 b 2 :_/c 3 _/d 4 :x/y 5} (read-string \"#:: {:a 1 b 2 :_/c 3 _/d 4 :x/y 5}\"))",
+            "(= '{:suss.edn/a 1 suss.edn/b 2} '#::edn{:a 1 b 2} (read-string \"#::edn{:a 1 b 2}\"))",
+            "(= '{:p/a {:q/b 1} p/c 2 7 8} '#:p{:a #:q{:b 1} c 2 7 8} (read-string \"#:p{:a #:q{:b 1} c 2 7 8}\"))",
+            "(= {:p/a 3 'p/c [1]} `#:p{:a ~(+ 1 2) c [1]})",
+            "(= [1 2 3] (let [{:p/keys [a b]} #:p{:a 1 :b 2} #:p{:keys [c]} {:p/c 3}] [a b c]))",
+            "(= {:p/a 5} (#(hash-map :p/a (:p/a #:p{:a %})) 5))",
+            "(= \"Duplicate key: :p/a\" (try (read-string \"#:p{:a 1 :p/a 2}\") (catch :default e (ex-message e))))",
+            "(= \"Unknown auto-resolved namespace alias: nope\" (try (read-string \"#::nope{:a 1}\") (catch :default e (ex-message e))))",
             // Duplicate keys and set elements, as Clojure's reader rejects them.
             "(= \"Duplicate key: :a\" (try (read-string \"{:a 1 :a 2}\") (catch :default e (ex-message e))))",
             "(= \"Duplicate key: 1\" (try (read-string \"#{1 1}\") (catch :default e (ex-message e))))",

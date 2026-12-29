@@ -174,7 +174,7 @@ fn source_paths_metered<P: AsRef<Path>>(
     }
     Ok(paths)
 }
-fn parse_source(
+pub(crate) fn parse_source(
     text: &str,
     meter: &mut DiscoveryWorkMeter<'_>,
 ) -> Result<Vec<suss_reader::forms::Form>, Diagnostic> {

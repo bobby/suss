@@ -29,7 +29,7 @@ pub(super) fn install(macros: &mut MacroHost<'_>) -> Result<(), SessionError> {
     }))?;
     for form in forms {
         let span = form.span.clone();
-        macros.define_form_with_origin(form, span, Some(&origin))?;
+        macros.define_form_with_origin(form, span, Some(&origin), None)?;
     }
     Ok(())
 }

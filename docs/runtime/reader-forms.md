@@ -72,7 +72,15 @@ or BigInt. See [tooling EDN](tooling-edn.md).
 An auto-resolved keyword, `::name` or `::alias/name`, is
 read as an `AutoKeyword` form; the compiler resolves it in the current namespace
 or through that namespace's aliases before macros see it, as Clojure's reader
-does, and an unknown alias is Clojure's "Invalid token" error (#30). This is a bounded syntax foundation;
+does, and an unknown alias is Clojure's "Invalid token" error (#30).
+
+A namespaced map gives its namespace to each keyword or symbol key that has none:
+`#:app{:id 1 :other/key 2 :_/label 3}` is `{:app/id 1 :other/key 2 :label 3}`.
+`#::{…}` uses the current namespace and `#::alias{…}` an aliased one. A symbol
+key that gets or loses a namespace loses its metadata, as in Clojure. The printer
+writes such maps in full, because `*print-namespace-maps*` is false by default.
+
+This is a bounded syntax foundation;
 it does not promise all upstream reader syntax or numeric spellings.
 
 The implementation is original Rust code; no upstream reader/core implementation

@@ -48,6 +48,13 @@ impl<'a, 'store> AnalysisGraph<'a, 'store> {
         };
         self.materialize(root)
     }
+    /// An ordinary macro's environment leaves out the source and the analyzed
+    /// body of each definition. Together they are most of its cost, because a
+    /// body refers to the core functions it calls, and those to others (#965).
+    pub(crate) fn ordinary_expansion(&mut self, context: portable::ExpansionContext<'_>) -> Result<SessionValue> {
+        self.sources = false;
+        self.expansion(context)
+    }
     pub fn expansion(&mut self, context: portable::ExpansionContext<'_>) -> Result<SessionValue> {
         self.expansion_catalog(context, false, false)
     }

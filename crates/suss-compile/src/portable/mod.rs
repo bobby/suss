@@ -77,6 +77,9 @@ pub enum MacroReload {
     ReloadAll,
 }
 pub const DEFAULT_OPERATION_FUEL: u64 = 10_000_000;
+/// The default compilation limit of source files and builds. It stops a macro
+/// that never returns after about a second, and leaves room for large files.
+pub const DEFAULT_COMPILE_FUEL: u64 = 1_000_000_000;
 pub trait ExpansionHost {
     /// An explicit macroexpand call can defer a transformer throw to the
     /// call site. Diagnostics, cancellation and fuel failures still abort
@@ -158,6 +161,33 @@ pub trait ExpansionHost {
         &mut self, _forms: &[suss_reader::forms::Form], _origin: &SourceOrigin,
     ) -> Result<(), Diagnostic> { Ok(()) }
     fn end_source_module(&mut self) -> Result<(), Diagnostic> { Ok(()) }
+    /// A top-level Runtime form of `namespace` was analyzed. Its macros can use
+    /// what it defined.
+    #[doc(hidden)]
+    fn defined(&mut self, _form: &suss_reader::forms::Form, _defined: &[resolve::Global],
+        _namespace: &str, _origin: &SourceOrigin) -> Result<(), Diagnostic> { Ok(()) }
+    /// A macro call at the top level of `namespace` was expanded.
+    #[doc(hidden)]
+    fn expanded(&mut self, _form: &suss_reader::forms::Form, _expanded: Option<&suss_reader::forms::Form>, _namespace: &str) {}
+    /// Whether macros use a definition that changed since they last ran.
+    #[doc(hidden)]
+    fn helpers_changed(&self) -> bool { false }
+    /// The last definition that macros know of.
+    #[doc(hidden)]
+    fn helper_revision(&self) -> u64 { 0 }
+    /// What inputs after `revision` give a value, and whether it is a multimethod.
+    #[doc(hidden)]
+    fn redefined(&self, _revision: u64) -> Vec<((String, String), bool)> { vec![] }
+    /// An input finished. If it failed, `kept` names what it did not reach.
+    #[doc(hidden)]
+    fn settle_helpers(&mut self, _revision: u64, _kept: Option<&[(String, String)]>) {}
+    /// Why a method that the macro `target` could need is missing.
+    #[doc(hidden)]
+    fn missing_extension(&mut self, _target: &(String, String), _runtime: &resolve::Environment) -> Option<String> { None }
+    /// Bring what the macro `target` uses up to date before it runs.
+    #[doc(hidden)]
+    fn update_helpers(&mut self, _target: &(String, String), _runtime: &resolve::Environment,
+        _span: Range<usize>) -> Result<(), Diagnostic> { Ok(()) }
     fn declared_macro_exports(&self, _namespace: &str) -> Option<Vec<String>> { None }
     /// The native Store holding the actual transformer root, if known. This
     /// is compiler authority, never a serialized GC reference or source token.
@@ -512,6 +542,10 @@ impl ExpansionHost for ExpansionRequest<'_> {
         self.host.begin_source_module(forms, origin)
     }
     fn end_source_module(&mut self) -> Result<(), Diagnostic> { self.host.end_source_module() }
+    fn defined(&mut self, form: &suss_reader::forms::Form, defined: &[resolve::Global],
+        namespace: &str, origin: &SourceOrigin) -> Result<(), Diagnostic> {
+        self.host.defined(form, defined, namespace, origin)
+    }
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> { self.host.declared_macro_exports(namespace) }
     fn macro_binding_owner(&self, namespace: &str, name: &str) -> Option<u64> { self.host.macro_binding_owner(namespace, name) }
     fn private_macro(&self, namespace: &str, name: &str) -> Result<bool, Diagnostic> { self.host.private_macro(namespace, name) }

@@ -84,9 +84,7 @@ pub(crate) fn prepare_with_compile_fuel(
         ]),
     );
     let mut macros = CompiledMacros::new()?;
-    if let Some(fuel) = compile_fuel {
-        macros.set_operation_fuel(fuel);
-    }
+    macros.set_operation_fuel(compile_fuel.unwrap_or(portable::DEFAULT_COMPILE_FUEL));
     let origin = portable::SourceOrigin::new(source, None);
     let (prepared, _) =
         prepare_script_compiled_batch(snapshot, &mut macros, forms, source.len(), &origin)?;

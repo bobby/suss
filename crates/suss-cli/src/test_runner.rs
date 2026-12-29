@@ -279,12 +279,14 @@ fn execute(
         return Ok(Suite::default());
     }
     let source = req.script(names)?;
+    // As for a script, only what the user asks for limits a test's evaluation.
+    let compile_fuel = req.compile_fuel.or(req.fuel).or(Some(suss_compile::portable::DEFAULT_COMPILE_FUEL));
     let result = super::evaluate_source(
         paths.to_vec(),
         &source,
         None,
-        req.fuel,
-        req.compile_fuel,
+        req.fuel.or(Some(u64::MAX)),
+        compile_fuel,
         None,
         true,
         req.graph.as_deref(),

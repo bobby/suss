@@ -116,6 +116,7 @@ fn raw_function_metadata_is_preserved_before_completed_callable_overlays() {
                           [(contains? info :method-params) (get info :method-params)]
                           [(contains? info :arglists) (get info :arglists)]
                           [(contains? info :arglists-meta) (get info :arglists-meta)]
+                          ; Left out for an ordinary macro (#965).
                           (contains? info :suss/source-function)])))"#,
             )
             .unwrap();
@@ -126,11 +127,11 @@ fn raw_function_metadata_is_preserved_before_completed_callable_overlays() {
             ),
             (
                 "(def ^{:fn-var false :variadic? true :max-fixed-arity 9 :method-params [[given]] :arglists [[given]] :arglists-meta [nil] :top-fn {}} raw-function (fn [x] x)) (raw-fields raw-function)",
-                "[[true true] [true true] [true 9] [true [[given]]] [true [[given]]] [true [nil]] true]",
+                "[[true true] [true true] [true 9] [true [[given]]] [true [[given]]] [true [nil]] false]",
             ),
             (
                 "(def ^{:fn-var false :variadic? true :max-fixed-arity 9 :method-params [[given]] :arglists-meta [nil]} normal-function (fn [x] x)) (raw-fields normal-function)",
-                "[[true true] [true false] [true 1] [true ([x])] [true nil] [true ()] true]",
+                "[[true true] [true false] [true 1] [true ([x])] [true nil] [true ()] false]",
             ),
             (
                 "(def ^{:fn-var true :variadic? true :max-fixed-arity 9 :method-params [[given]] :arglists [[given]] :arglists-meta [nil]} staged (fn [x] (raw-fields staged))) (staged 31)",

@@ -123,7 +123,7 @@ All native `suss compile` modes (file, namespace, main and project) accept
 suss compile app.sus -w api.wit --compile-fuel 10000000000 -o app.wasm
 ```
 
-Omitting the option retains the shipped 10,000,000-unit compilation allowance.
+Omitting the option retains the default allowance of 1,000,000,000 units (#967).
 An explicit zero is honored. The override configures the existing Macro Session
 before selected-source preparation, covering its accounted reader/HIR/IR and
 macro work; nested work consumes the same cumulative operation budget. Each

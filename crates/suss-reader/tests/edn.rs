@@ -488,8 +488,7 @@ fn edn_conformance_with_the_compilers_reader() {
     }
     // The distinct source grammar still rejects these at the original span.
     for (source, message, end) in [("foo/bar/baz", "Invalid symbol", 11),
-                                   (":foo/bar/baz", "Invalid keyword", 12),
-                                   ("#:foo{}", "Unsupported reader dispatch", 2)] {
+                                   (":foo/bar/baz", "Invalid keyword", 12)] {
         let error = suss_reader::forms::read_forms(source).unwrap_err();
         assert_eq!((error.message.as_str(), error.span), (message, 0..end));
     }

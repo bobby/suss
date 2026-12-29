@@ -94,6 +94,7 @@ impl SessionHost<'_> {
         // Use the same caller suspension, authority/capability selection and
         // declaration journal as source/REPL input. Bare profiles retain their
         // ordinary isolated source compiler, with no hidden native eval host.
+        let recorded = expander.helper_revision();
         let (mut plan, preparation) = self.prepare_source_input(expander, |snapshot, host| {
             portable::modules::prepare_modules_with_expander(
                 namespace, &snapshot.source_paths, &snapshot.environment,
@@ -101,6 +102,7 @@ impl SessionHost<'_> {
             ).map_err(SessionError::Module)
         })?;
         let mut preparation = Some(preparation);
+        let definitions = self.new_definitions(expander, recorded);
         let outcome = (|| {
             plan.environment.enter_namespace(self.phase, &self.current_namespace())
                 .map_err(SessionError::Compile)?;
@@ -112,6 +114,7 @@ impl SessionHost<'_> {
             Some(preparation) => self.finish_source_input(preparation, expander, false),
             None => Ok(()),
         };
+        self.settle_definitions(expander, definitions, outcome.is_err())?;
         match outcome { Err(error) => Err(error), Ok(value) => { cleanup?; Ok(value) } }
     }
     pub(super) fn execute_namespace_plan(

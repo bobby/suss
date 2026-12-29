@@ -11384,6 +11384,12 @@ reduces them without incurring seq initialization"
         (Keyword. nil text text nil)
         (Keyword. (suss.bootstrap/string-slice s from slash) (suss.bootstrap/string-slice s (inc slash) to)
                   text nil)))))
+;; The namespace that a declared alias of *ns* names, or nil. The compiler also
+;; records each required namespace under its own name, which isn't an alias.
+(def ^:private reader-alias
+  (fn [text]
+    (let [target (get (namespace-slot *ns* ns-aliases-slot) (symbol text))]
+      (if (nil? target) nil (if (= text (str target)) nil (str target))))))
 ;; ::k and ::alias/k, resolved against *ns* as Clojure's reader resolves
 ;; them, through the namespace's aliases.
 (def ^:private reader-auto-keyword
@@ -11394,14 +11400,10 @@ reduces them without incurring seq initialization"
         (if (< slash 0)
           (let [namespace (str (.-name ns)) name (suss.bootstrap/string-slice s from end)]
             (Keyword. namespace name (str namespace "/" name) nil))
-          (let [alias (symbol (suss.bootstrap/string-slice s from slash))
-                target (get (namespace-slot ns ns-aliases-slot) alias)
-                ;; The compiler also records each required namespace under its
-                ;; own name; only a declared alias resolves, as in Clojure.
-                target (if (nil? target) nil (if (= (str alias) (str target)) nil target))]
-            (if (nil? target)
+          (let [namespace (reader-alias (suss.bootstrap/string-slice s from slash))]
+            (if (nil? namespace)
               (reader-fail st start (str "Invalid token: " (suss.bootstrap/string-slice s start end)) false)
-              (let [namespace (str target) name (suss.bootstrap/string-slice s (inc slash) end)]
+              (let [name (suss.bootstrap/string-slice s (inc slash) end)]
                 (Keyword. namespace name (str namespace "/" name) nil)))))))))
 
 ;; Numbers, as the compiler reader's number: integers exactly as longs,
@@ -12304,15 +12306,18 @@ reduces them without incurring seq initialization"
         (if (== length 5) (= (suss.bootstrap/string-slice s start end) "false") false) false
         (reader-token-name? st s start end) (reader-make-symbol s start end)
         :else (reader-fail st start "Invalid symbol" false)))))
-;; Only an explicit symbol namespace is allowed. Never resolve aliases,
-;; invoke tag readers, or evaluate forms to obtain a map prefix.
+;; #:ns{…}, and in code also #::{…} and #::alias{…}. EDN never resolves an
+;; alias, and allows space before the namespace.
 (def ^:private reader-namespaced-map
   (fn [st start]
     (let [s (aget st 0) n (aget st 2)
-          from (reader-skip st (+ start 2))
+          auto (if (aget st 3) false (if (< (+ start 2) n) (== (.charCodeAt s (+ start 2)) 58) false))
+          from (if (aget st 3) (reader-skip st (+ start 2)) (if auto (+ start 3) (+ start 2)))
           end (reader-token-end s n from)
-          prefix (suss.bootstrap/string-slice s from end)]
-      (when (or (not (reader-edn-name? s from end))
+          prefix (suss.bootstrap/string-slice s from end)
+          current (if auto (== from end) false)]
+      (aset st 1 end)
+      (when (if current false (or (not (reader-edn-name? s from end))
                 (== (.charCodeAt s from) 58)
                 (<= 0 (reader-name-slash s from end))
                 (= prefix "nil") (= prefix "true") (= prefix "false")
@@ -12320,9 +12325,12 @@ reduces them without incurring seq initialization"
                   (or (== c 35) (== c 39)
                       (and (<= 48 c) (<= c 57))
                       (and (or (== c 43) (== c 45)) (< (inc from) end)
-                           (let [d (.charCodeAt s (inc from))] (and (<= 48 d) (<= d 57)))))))
+                           (let [d (.charCodeAt s (inc from))] (and (<= 48 d) (<= d 57))))))))
         (reader-fail st start "Namespaced map must specify a valid namespace" false))
-      (let [open (reader-padding st end false)]
+      (let [prefix (if auto (if current (str (.-name *ns*)) (reader-alias prefix)) prefix)
+            open (reader-padding st end false)]
+        (if (nil? prefix)
+          (reader-fail st start (str "Unknown auto-resolved namespace alias: " (suss.bootstrap/string-slice s from end)) false))
         (if (and (< open n) (== (.charCodeAt s open) 123))
           (do (aset st 1 (inc open)) (reader-map st start prefix))
           (reader-fail st start "Namespaced map must specify a map" false))))))
@@ -12393,10 +12401,7 @@ reduces them without incurring seq initialization"
                             (reader-required st)
                             (aset st 14 (dec (aget st 14)))
                             reader-nothing))
-      (aset dispatches 58 (fn [st start]
-                            (if (aget st 3)
-                              (reader-namespaced-map st start)
-                              (unsupported st start))))
+      (aset dispatches 58 reader-namespaced-map)
       (aset dispatches 35 reader-symbolic)
       (aset dispatches 40 (fn [st start]
                             (if (aget st 3)
