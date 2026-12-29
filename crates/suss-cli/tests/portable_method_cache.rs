@@ -86,7 +86,7 @@ fn method_calls_preserve_receivers_and_unwind_on_throw() {
             ("(try (.boom o) (catch :default e (ex-message e)))", r#""boom""#),
             ("(do (try (.boom o) (catch :default e nil)) (this-as t (nil? t)))", "true"),
             ("(this-as t (nil? t))", "true"),
-            ("(.nope o)", r#"[:error "No field or method .nope on this type: user.O"]"#),
+            ("(.nope o)", r#"[:error "No field or method .nope on this type: user.M"]"#),
             ("(reduce + (map #(.none (M. %)) (range 100)))", "4950"),
         ] {
             assert_eq!(printed(&mut session, source), expected, "{source}");
