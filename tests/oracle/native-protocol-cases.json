@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "1e6dd2bcaadb9e3d693a60a7d870afc0c0914ef711a3b5c60cdea033c17ad305",
+  "cases-sha256": "a0d775f08aee882a7342dd8db8541b8675db2b1895589c45d0a339f7870cc5ce",
   "cases": [
     {
       "id": "nil-dispatch",
@@ -72,6 +72,51 @@
       "id": "direct-membership",
       "source": "(satisfies? NativeProbe (DirectProbe.))",
       "expected": "true"
+    },
+    {
+      "id": "metadata-supplies-each-arity",
+      "source": "[(meta-value (with-meta {} meta-methods)) (meta-value (with-meta [1] meta-methods) 2) (meta-value (with-meta 'a meta-methods))]",
+      "expected": "[:meta [:meta 2] :meta]"
+    },
+    {
+      "id": "inline-implementation-precedes-metadata",
+      "source": "(meta-value (with-meta (->InlineProbe 1) meta-methods))",
+      "expected": ":inline"
+    },
+    {
+      "id": "reified-implementation-precedes-metadata",
+      "source": "(meta-value (with-meta (reify MetaProbe (meta-value [_] :reified)) meta-methods))",
+      "expected": ":reified"
+    },
+    {
+      "id": "metadata-precedes-an-extension",
+      "source": "[(meta-value (with-meta (->ExtendedProbe 1) meta-methods)) (meta-value (->ExtendedProbe 1) 3)]",
+      "expected": "[:meta [:extended 3]]"
+    },
+    {
+      "id": "metadata-method-as-a-value",
+      "source": "(map meta-value [(with-meta {} meta-methods) nil (->ExtendedProbe 1)])",
+      "expected": "(:meta :nil :extended)"
+    },
+    {
+      "id": "metadata-is-not-membership",
+      "source": "(satisfies? MetaProbe (with-meta {} meta-methods))",
+      "expected": "false"
+    },
+    {
+      "id": "metadata-without-the-method",
+      "source": "(try (meta-other (with-meta {} meta-methods)) (catch #?(:clj Throwable :default :default) _ :error))",
+      "expected": ":error"
+    },
+    {
+      "id": "metadata-ignored-without-the-option",
+      "source": "(try (plain-value (with-meta {} meta-methods)) (catch #?(:clj Throwable :default :default) _ :error))",
+      "expected": ":error"
+    },
+    {
+      "id": "extending-a-records-inline-protocol-fails",
+      "source": "[(try (extend-type InlineProbe MetaProbe (meta-other [_] :late)) (catch #?(:clj Throwable :default :default) _ :error)) (meta-other (->InlineProbe 1))]",
+      "expected": "[:error :other]"
     }
   ]
 }

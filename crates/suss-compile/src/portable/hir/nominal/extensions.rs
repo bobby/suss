@@ -380,12 +380,14 @@ impl Analyzer<'_> {
                 ty: Type::Value,
                 kind: std::sync::Arc::new(Expression::Global(global.clone())),
             };
-            // Inline deftype protocol implementations use InlineMarker on the
-            // live protocol descriptor Key(0) so later extend-type on that same
-            // protocol throws (#810). Intrinsic defrecord/deftype* defaults and
-            // name-keyed direct_marker keep Marker so record IPrintWithWriter
-            // overrides and redeclared protocols remain valid.
-            let marker_op = if context == MethodContext::Inline {
+            // An inline implementation uses InlineMarker on the live protocol
+            // descriptor Key(0), so a later extend-type on that same protocol
+            // throws (#810). A record's core protocols and the name-keyed
+            // direct_marker keep Marker, so IPrintWithWriter overrides and
+            // redeclared protocols remain valid.
+            let marker_op = if context == MethodContext::Inline
+                || context == MethodContext::Intrinsic && !self.environment.core_protocols.contains(&global)
+            {
                 Nominal::InlineMarker
             } else {
                 Nominal::Marker

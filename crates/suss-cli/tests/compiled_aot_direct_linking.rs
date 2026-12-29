@@ -34,6 +34,7 @@ const CASES: &[(&str, &str, i64)] = &[
     ("self", "(self-count 1000)", 1),
     ("lib", "(lib/twice 21)", 42),
     ("protocol", "(let [read-fn read-item] (read-fn (Item. 42)))", 42),
+    ("protocol-metadata", "(+ (weigh (with-meta {} {`weigh (constantly 40)})) (weigh (Item. 2)))", 42),
     ("var-metadata", "(:answer (meta (var annotated)))", 42),
 ];
 
@@ -54,6 +55,8 @@ fn check_direct_links(flags: &[&str]) {
     app.push_str("(defprotocol ReadItem (read-item [item]))
         (deftype Item [value] ReadItem (read-item [this] value))
         (deftype ^:private UnusedItem [] ReadItem (read-item [this] 100))
+        (defprotocol Weigh :extend-via-metadata true (weigh [item]))
+        (extend-type Item Weigh (weigh [this] 2))
         (def ^{:answer 42} annotated 0)\n");
     for (name, source, _) in CASES {
         app.push_str(&format!("(defn case-{name} [n] {source})\n"));

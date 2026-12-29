@@ -146,7 +146,7 @@ impl Analyzer<'_> {
                     && protocol.namespace() == global.namespace()
                     && !(protocol.namespace() == "suss.core" && protocol.name() == "IFn")
                     && methods.iter().any(|method| {
-                        method.name == global.name() && method.signatures.iter().any(|(n, _)| *n == count)
+                        !method.via_metadata && method.name == global.name() && method.signatures.iter().any(|(n, _)| *n == count)
                     })
             })
             .map(|(protocol, _)| protocol.clone())

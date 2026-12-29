@@ -78,6 +78,15 @@ operands, verified arities/types/indices and source spans. Public malformed HIR/
 rejects before emission. Namespace aliases, lexical shadowing and phase identities
 remain in the existing resolution pipeline.
 
+
+`defprotocol` accepts a docstring and options before its methods. With
+`:extend-via-metadata true`, a method is looked up in this order: an
+implementation inside the value's own type, the function under the method's
+qualified symbol in the value's metadata, and then an extension of the type. As
+in Clojure, `satisfies?` ignores metadata and unknown options have no effect.
+These methods don't use the call-site caches of direct-linked builds.
+A type or record that implements a protocol inline cannot also be extended to it.
+
 ## Evidence and provenance
 
 Pinned ClojureScript is `c4295f303100bbf5afac449242d30bca1126f1a1`; the primary semantic

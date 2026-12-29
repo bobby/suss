@@ -6,3 +6,12 @@
 (extend-type #?(:clj String :suss string) NativeProbe (probe-value [x] :string))
 (extend-type #?(:clj clojure.lang.AFunction :suss function) NativeProbe (probe-value [x] :function))
 (deftype DirectProbe [] NativeProbe (probe-value [this] :direct))
+(defprotocol MetaProbe "Methods from metadata." :extend-via-metadata true
+  (meta-value [x] [x y] "Two arities.")
+  (meta-other [x]))
+(defprotocol PlainProbe :extend-via-metadata false (plain-value [x]))
+(def meta-methods {`meta-value (fn ([_] :meta) ([_ y] [:meta y])) `plain-value (fn [_] :meta)})
+(defrecord InlineProbe [a] MetaProbe (meta-value [_] :inline) (meta-value [_ y] [:inline y]) (meta-other [_] :other))
+(defrecord ExtendedProbe [a])
+(extend-type ExtendedProbe MetaProbe (meta-value ([_] :extended) ([_ y] [:extended y])))
+(extend-type nil MetaProbe (meta-value ([_] :nil) ([_ y] [:nil y])))

@@ -143,6 +143,8 @@ impl ControlForm {
 pub(crate) struct ProtocolMethod {
     pub name: String,
     pub signatures: Vec<(usize, usize)>, // argument arity, bundle key index
+    /// A value's metadata can supply the method (`:extend-via-metadata`).
+    pub via_metadata: bool,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Binding {
