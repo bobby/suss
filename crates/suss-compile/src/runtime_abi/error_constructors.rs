@@ -144,7 +144,12 @@ pub(super) fn functions(b: &mut Builder, callback: u32) {
         code.extend([Call(b.names["closure-source-name-initialize"]), LocalGet(0)]);
         b.function_with_locals(export, &[], &[VALUE], &[(1, VALUE)], &code);
     }
+    // Arity, unbound and not-callable errors, and invalid arguments, keep their
+    // own descriptors but are Exceptions too.
     let mut code = vec![];
+    for descriptor in 0..4 {
+        code.extend([LocalGet(0), GlobalGet(descriptor), RefEq, If(BlockType::Empty), Call(b.names["error-constructor"]), Return, End]);
+    }
     let mut plan = vec![];
     for (descriptor, factory) in [
         (nominal::ERROR_GLOBAL, "error-constructor"),

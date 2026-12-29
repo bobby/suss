@@ -56,6 +56,9 @@ pub(super) fn engine() -> Result<Engine, SessionError> {
                 .wasm_tail_call(true)
                 .wasm_exceptions(true)
                 .wasm_component_model_implements(true)
+                // An error's location is its innermost source frame, which
+                // many core frames can precede.
+                .wasm_backtrace_max_frames(std::num::NonZeroUsize::new(256))
                 .consume_fuel(true)
                 .epoch_interruption(true);
             Engine::new(&config).map_err(|error| error.to_string())

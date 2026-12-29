@@ -31,6 +31,10 @@ fn the_prompt_answers_helpers_from_source_files() {
 (r/dir tools)
 (doc tools/sprocket)
 (when true (doc typed))
+(do (defrecord Gear [x]) (declare later))
+(dir user)
+(count (r/apropos \"*print\"))
+(r/apropos 'sprocke)
 (def doc 7)
 doc
 ");
@@ -46,8 +50,9 @@ doc
 fn the_last_exception_prints() {
     let root = project();
     let (output, errors) = run(root.path(), &["repl"],
-        "(/ 1 0)\n*e\n(throw (ex-info \"outer\" {:a 1} (ex-info \"inner\" {:b 2})))\n(pst)\n(clojure.repl/pst *e)\n");
-    assert!(output.starts_with("#error {\n :cause \"Divide by zero\"\n"), "{output}");
+        "((fn [x] x) 1 2)\n*e\n(try (nil 1) (catch Exception e [(str e) (type e)]))\n(/ 1 0)\n*e\n(throw (ex-info \"outer\" {:a 1} (ex-info \"inner\" {:b 2})))\n(pst)\n(clojure.repl/pst *e)\n");
+    assert!(output.starts_with("#error {\n :cause \"Wrong number of args (2) passed to: fn\"\n"), "{output}");
+    assert!(output.contains("[\"Exception: Not callable\" Exception]\n#error {\n :cause \"Divide by zero\"\n"), "{output}");
     let inner = "ExceptionInfo inner {:b 2}\n";
     assert!(errors.ends_with(&format!("{inner}ExceptionInfo outer {{:a 1}}\nCaused by:\n{inner}")), "{errors}");
 }
@@ -57,6 +62,13 @@ fn expressions_and_programs_use_loaded_vars() {
     let root = project();
     let (output, errors) = run(root.path(), &["-e", "(doc map)"], "");
     assert!(output.starts_with("-------------------------\nsuss.core/map\n  Returns a lazy sequence"), "{output}{errors}");
+    // A lone search reads the sources, so it fits the default limits.
+    for (search, found) in [("(apropos \"sproc\")", "app.tools/sprocket ("), ("(find-doc \"Makes a sprocket\")", "Makes a sprocket.")] {
+        let (output, errors) = run(root.path(), &["-e", search], "");
+        assert!(output.contains(found), "{output}{errors}");
+    }
+    let (_, errors) = run(root.path(), &["-e", "(doc when)"], "");
+    assert!(errors.contains("built into the compiler"), "{errors}");
     let search = "(require '[clojure.repl :as r] 'app.tools)\n(r/dir app.tools)\n(println (r/apropos \"sproc\") (r/apropos #\"^sproc\"))\n(r/find-doc \"Makes a\")";
     let (output, errors) = run(root.path(), &["-e", search, "--fuel", "100000000000"], "");
     assert!(output.starts_with("shown\nsprocket\n(app.tools/sprocket) (app.tools/sprocket)\n-------------------------\napp.tools/sprocket\n([x])\n  Makes a sprocket.\n"), "{output}{errors}");

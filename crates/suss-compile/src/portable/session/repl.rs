@@ -329,6 +329,13 @@ pub fn display_compiled_value(
         CompiledValue::Var(text) => Ok(text.clone()),
     }
 }
+/// Report errors at positions in this input, including its reader errors.
+pub fn locate_input(runtime: &mut Session, source: &str) -> crate::portable::SourceOrigin {
+    super::thrown::forget();
+    let origin = crate::portable::SourceOrigin::new(source, None);
+    super::registry_lock(&runtime.compiler).input = Some(origin.clone());
+    origin
+}
 pub fn evaluate_compiled_value(
     runtime: &mut Session,
     macros: &mut crate::portable_macros::CompiledMacros,
@@ -337,8 +344,7 @@ pub fn evaluate_compiled_value(
     with_input_budget(macros.repl_expansion_fuel, || {
         let _memory = crate::portable::memory::operation().map_err(SessionError::Compile)?;
         runtime.attach_expander(macros);
-        let origin = crate::portable::SourceOrigin::new(source, None);
-        super::registry_lock(&runtime.compiler).input = Some(origin.clone());
+        let origin = locate_input(runtime, source);
         let mut forms = read_script_forms(source)?;
         reload_required(runtime, macros, &mut forms)?;
         evaluate_forms_compiled(runtime, macros, forms, source.len(), &origin)

@@ -130,6 +130,10 @@ pub fn answer(basis: &suss_deps::Basis, session: &Session, forms: &[Form]) -> Re
             let Ok(found) = definitions(basis, &namespace) else {
                 return Ok(None);
             };
+            // The Vars of a loaded namespace include those that macros defined.
+            if found.iter().any(|d| session.defines(&namespace, &d.name)) && namespace != "suss.core" {
+                return Ok(None);
+            }
             let names: BTreeSet<_> = found.into_iter().filter(|d| d.public).map(|d| d.name).collect();
             Ok(Some(names.into_iter().collect::<Vec<_>>().join("\n")))
         }

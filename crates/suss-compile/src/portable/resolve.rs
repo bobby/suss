@@ -375,6 +375,8 @@ pub struct Environment {
     /// This policy is transient; published catalogs clear it and AOT artifacts
     /// carry their own sealed load-scope requirement.
     pub(crate) aot_load: Option<super::aot::link::Emission>,
+    /// A command notes the form it is loading, for its error report.
+    pub(crate) report_load: bool,
     /// Generated schemas and independently loaded helper libraries.
     pub(crate) wit: imports::WitBindings,
     /// Only the root native eval form inherits its caller's dynamic namespace
@@ -553,6 +555,7 @@ impl Environment {
             core_protocols: BTreeSet::new(),
             direct_linking: false,
             aot_load: None,
+            report_load: false,
             wit: Default::default(),
             native_evaluation_namespace: false,
             native_compilation_owner: None,

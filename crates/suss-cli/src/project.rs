@@ -614,7 +614,7 @@ pub fn prepare(flags: &GlobalFlags, cmd: &mut Command) -> Result<(Vec<PathBuf>, 
         Command::Lint { tool, file } => crate::editor::lint(&basis, tool, file)?,
         _ => (),
     }
-    Ok((basis.paths(), resolution_key(&basis)?, matches!(cmd, Command::Repl { .. } | Command::Nrepl { .. }).then_some(basis)))
+    Ok((basis.paths(), resolution_key(&basis)?, matches!(cmd, Command::Repl { .. } | Command::Nrepl { .. } | Command::Eval { .. }).then_some(basis)))
 }
 
 fn inspect(

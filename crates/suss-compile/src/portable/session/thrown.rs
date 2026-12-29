@@ -26,7 +26,8 @@ pub(super) fn install(store: &mut Store<()>, runtime: Instance, session: u64) ->
         // A cleanup scope throws the same value again. Keep the first location.
         let Some(value) = args[0].anyref().flatten().copied() else { return Ok(()) };
         let value = value.to_rooted(&mut caller)?;
-        if !is_last(&caller, session, value) {
+        // Small integers have no identity, so an equal one may be a new throw.
+        if value.is_i31(&caller)? || !is_last(&caller, session, value) {
             let location = portable::emit::trace::location(&wasmtime::WasmBacktrace::capture(&caller));
             let value = value.to_owned_rooted(&mut caller)?;
             LAST.set(Some(Thrown { session, value, location }));
@@ -38,6 +39,9 @@ pub(super) fn install(store: &mut Store<()>, runtime: Instance, session: u64) ->
         .call_rooted(&mut *store, &[Val::FuncRef(Some(observer))], &mut [])?;
     Ok(())
 }
+
+/// Forget a throw that earlier code caught, as new input starts.
+pub(super) fn forget() { LAST.take(); }
 
 /// The location of an exception that left the guest, and forget it.
 pub(super) fn take(store: impl AsContext, session: u64, value: wasmtime::Rooted<AnyRef>) -> Option<String> {
