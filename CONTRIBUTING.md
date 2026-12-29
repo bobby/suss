@@ -6,7 +6,7 @@ Before changing architecture or compiler boundaries, please read:
 - [AGENTS.md](AGENTS.md) — workflow, testing, PR discipline, and repository rules
 - [Accepted design specification](docs/design/suss-0.3.1.md)
 - [ADR-0006: Where Suss behavior belongs](docs/adr/0006-implementation-boundaries.md) — how Suss, Rust, and handwritten Wasm share a feature
-- [ROADMAP.md](ROADMAP.md) and [GitHub Milestones](https://github.com/bobby/suss/milestones)
+- [GitHub Milestones](https://github.com/bobby/suss/milestones) — the plan and its status
 
 ## Development Setup
 

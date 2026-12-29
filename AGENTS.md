@@ -1,6 +1,6 @@
 # Working on Suss
 
-Read [the accepted design](docs/design/suss-0.3.1.md), [ROADMAP](ROADMAP.md),
+Read [the accepted design](docs/design/suss-0.3.1.md),
 [GitHub milestones](https://github.com/bobby/suss/milestones),
 [compatibility inventory](docs/compatibility/README.md) before changing architecture.
 
@@ -49,7 +49,11 @@ verify the approved scope, fallback or failure path, evidence and removal trigge
 * Completion state lives only in GitHub milestones and issues. Do not record
   milestone or work-package status in repository files. Post progress, evidence
   and the next unblocked task as comments on the relevant issue; close an issue
-  only when its acceptance criteria pass. Keep `[Mx-yy]` issue title IDs stable.
+  only when its acceptance criteria pass.
+* Each work package is one GitHub issue in its milestone, created with the
+  [work package form](.github/ISSUE_TEMPLATE/work-package.yml). Its title starts
+  with an ID such as `[M3-05]`; never renumber or reuse an ID. Commands it lists
+  for planned suites are acceptance targets, not existing scripts.
 * Keep supported commands and limitations in the relevant runtime/example docs.
   Keep progress, dependencies and next work on GitHub issues and PRs. Temporary
   agent/session notes belong in ignored local files; do not maintain a shared
