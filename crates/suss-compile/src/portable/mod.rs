@@ -57,6 +57,23 @@ impl AnalysisContext {
     }
 }
 
+/// Files that an input ran, and the one it is running.
+#[doc(hidden)]
+#[derive(Default)]
+pub struct ModuleProgress {
+    pub(crate) finished: std::collections::BTreeSet<String>,
+    pub(crate) running: Option<String>,
+}
+/// How far an input got before it failed.
+#[doc(hidden)]
+#[derive(Default)]
+pub struct FailedInput {
+    /// The names it did not define.
+    pub(crate) kept: Vec<(String, String)>,
+    /// The namespaces whose files it ran, or began to run.
+    pub(crate) modules: ModuleProgress,
+}
+
 /// Expansion executes in a host's isolated compiled session, not the compiler.
 pub struct ExpansionContext<'a> {
     pub environment: &'a resolve::Environment,
@@ -178,9 +195,9 @@ pub trait ExpansionHost {
     /// What inputs after `revision` give a value, and whether it is a multimethod.
     #[doc(hidden)]
     fn redefined(&self, _revision: u64) -> Vec<((String, String), bool)> { vec![] }
-    /// An input finished. If it failed, `kept` names what it did not reach.
+    /// An input finished, or failed.
     #[doc(hidden)]
-    fn settle_helpers(&mut self, _revision: u64, _kept: Option<&[(String, String)]>) {}
+    fn settle_helpers(&mut self, _revision: u64, _failed: Option<&FailedInput>) {}
     /// Why a method that the macro `target` could need is missing.
     #[doc(hidden)]
     fn missing_extension(&mut self, _target: &(String, String), _runtime: &resolve::Environment) -> Option<String> { None }

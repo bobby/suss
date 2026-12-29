@@ -1487,7 +1487,7 @@ fn emit_function(
                     // Macro metadata does not change boundness or frame
                     // selection. Keep every other flag's existing behavior.
                     function
-                        .instruction(&I32Const(!(runtime_abi::CELL_BINDABLE | runtime_abi::CELL_MACRO | runtime_abi::CELL_DECLARED | runtime_abi::CELL_STAGED_ROOT)))
+                        .instruction(&I32Const(!(runtime_abi::CELL_BINDABLE | runtime_abi::CELL_MACRO | runtime_abi::CELL_DECLARED | runtime_abi::CELL_STAGED_ROOT | runtime_abi::CELL_AWAITED)))
                         .instruction(&I32And)
                         .instruction(&I32Const(runtime_abi::CELL_BOUND))
                         .instruction(&I32Eq)

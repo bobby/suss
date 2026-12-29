@@ -38,16 +38,15 @@ pub(super) fn restore_prefix(check: u32) -> Vec<Instruction<'static>> {
     use Instruction::*;
     let mut body = vec![LocalGet(0), Call(check), LocalGet(0)]; body.extend(flags());
     body.extend([I32Const(ROOT), I32And, If(BlockType::Empty), LocalGet(0)]);
-    body.extend(flags()); body.extend([I32Const(CELL_BOUND), I32And, LocalSet(5),
+    body.extend(flags()); body.extend([I32Const(CELL_BOUND | CELL_AWAITED), I32And, LocalSet(5),
         LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)),
         StructGet { struct_type_index: BINDING, field_index: 0 }, LocalSet(0)]);
     body.extend(root_set());
     // Restore boundness independently of nil/false/undefined, preserving the
     // real cell's dynamic bit and all unrelated prior runtime effects.
-    body.extend([LocalGet(5), I32Eqz, If(BlockType::Empty),
-        LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)), LocalGet(0)]);
-    body.extend(flags()); body.extend([I32Const(!CELL_BOUND), I32And,
-        StructSet { struct_type_index: BINDING, field_index: 1 }, End, Return, End]);
+    body.extend([LocalGet(0), RefCastNonNull(HeapType::Concrete(BINDING)), LocalGet(0)]);
+    body.extend(flags()); body.extend([I32Const(!CELL_BOUND), I32And, LocalGet(5), I32Or,
+        StructSet { struct_type_index: BINDING, field_index: 1 }, Return, End]);
     body
 }
 
@@ -61,7 +60,7 @@ pub(super) fn push(b: &mut Builder, dynamic_push: u32) -> u32 {
         Block(BlockType::Empty), Loop(BlockType::Empty), LocalGet(3), LocalGet(4), I32GeU, BrIf(1)]);
     array(&mut body, 0); body.extend([LocalGet(3), ArrayGet(ARGS), LocalSet(2)]);
     body.push(LocalGet(2)); body.push(LocalGet(2)); body.extend(flags());
-    body.extend([I32Const(CELL_BOUND), I32And, I32Const(ROOT), I32Or, sentinel_value(NIL), StructNew(BINDING), LocalSet(5)]);
+    body.extend([I32Const(CELL_BOUND | CELL_AWAITED), I32And, I32Const(ROOT), I32Or, sentinel_value(NIL), StructNew(BINDING), LocalSet(5)]);
     array(&mut body, 1); body.extend([LocalGet(3), LocalGet(5), ArraySet(ARGS)]);
     array(&mut body, 1); body.extend([LocalGet(3), I32Const(1), I32Add,
         LocalGet(2), RefCastNonNull(HeapType::Concrete(BINDING)),

@@ -322,23 +322,37 @@ impl SessionHost<'_> {
     }
     /// What an accepted input is about to define, for macros that use it.
     pub(crate) fn new_definitions(&mut self, expander: &dyn portable::ExpansionHost, recorded: u64) -> NewDefinitions {
-        let names = expander.redefined(recorded).into_iter().map(|(key, multimethod)| (self.bound_root(&key), key, multimethod)).collect();
-        NewDefinitions { recorded, names }
+        let names = expander.redefined(recorded).into_iter()
+            .map(|(key, multimethod)| (self.await_root(&key, true).unwrap_or(false), key, multimethod)).collect();
+        NewDefinitions { recorded, names, outer: std::mem::take(&mut self.module_progress) }
     }
     /// An input finished. Macros keep what a failed one did not get to define.
     pub(crate) fn settle_definitions(&mut self, expander: &mut dyn portable::ExpansionHost, definitions: NewDefinitions, failed: bool)
         -> Result<(), SessionError> {
-        let mut kept = Vec::new();
-        for (before, key, multimethod) in if failed { definitions.names } else { vec![] } {
-            let after = self.bound_root(&key).filter(|value| !multimethod || value.value.is_some());
-            let ran = match (before, after) {
-                (Some(before), Some(after)) => !self.identical_values(&before, &after)?,
-                (before, after) => before.is_none() && after.is_some(),
-            };
-            if !ran { kept.push(key); }
+        let modules = std::mem::replace(&mut self.module_progress, definitions.outer);
+        let mut input = portable::FailedInput { modules, kept: Vec::new() };
+        for (outer, key, multimethod) in definitions.names {
+            // An input around this one may still wait for the same name.
+            let awaited = self.await_root(&key, outer);
+            if !failed { continue; }
+            let value = self.bound_root(&key).filter(|value| !multimethod || value.value.is_some());
+            if awaited == Some(true) || value.is_none() { input.kept.push(key); }
         }
-        expander.settle_helpers(definitions.recorded, failed.then_some(&kept[..]));
+        if !failed { expander.settle_helpers(definitions.recorded, None); return Ok(()); }
+        expander.settle_helpers(definitions.recorded, Some(&input));
         Ok(())
+    }
+    /// Set whether an input is about to define a name, and return what it was.
+    /// A name without a cell has no value either.
+    fn await_root(&mut self, (namespace, name): &(String, String), awaited: bool) -> Option<bool> {
+        let global = portable::resolve::Environment::default().declare_cell(self.phase, namespace, name).ok()?;
+        let cell = registry_lock(&self.compiler).cells.get(&global).copied()?;
+        let mut roots = RootScope::new(&mut self.store);
+        let cell = cell.get(&mut roots).to_rooted(&mut roots).ok()?.unwrap_anyref()?.rooted_struct(&mut roots).ok()??;
+        let flags = cell.rooted_field(&mut roots, 1).ok()?.unwrap_i32();
+        let changed = if awaited { flags | runtime_abi::CELL_AWAITED } else { flags & !runtime_abi::CELL_AWAITED };
+        cell.set_field(&mut roots, 1, Val::I32(changed)).ok()?;
+        Some(flags & runtime_abi::CELL_AWAITED != 0)
     }
     fn bound_root(&mut self, (namespace, name): &(String, String)) -> Option<SessionValue> {
         let global = portable::resolve::Environment::default().declare_cell(self.phase, namespace, name).ok()?;

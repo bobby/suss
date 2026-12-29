@@ -504,6 +504,95 @@ fn macros_keep_the_state_of_a_library_they_used_in_parts() {
     assert_eq!(shown.unwrap(), "[:none :none]");
 }
 
+/// What macros use follows the program when an input or a reload fails. The
+/// values are those of Clojure 1.12.6.
+#[test]
+fn macros_follow_the_program_when_inputs_fail() {
+    let root = tempfile::tempdir().unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.path().join(name), text).unwrap();
+    write("registry.cljc", "(ns registry) (def known (atom {})) (swap! known assoc :a 1) (defn find-known [k] (get @known k :none))");
+    write("registry_user.cljc", "(ns registry-user (:require [registry])) (defmacro found [k] (registry/find-known k))");
+    write("shape.cljc", "(ns shape) (def ready 1) (defmulti area identity) (defmethod area :sq [_] :square)
+        (defmacro area-of [k] (try (area k) (catch Throwable e :nomethod)))");
+    // The third form fails only for macros, whose session has another `flag`.
+    write("other.cljc", "(ns other) (def flag (atom false))");
+    write("once.cljc", "(ns once (:require [other])) (def seen (atom 0)) (swap! seen inc)
+        (def checked (when-not @other/flag (throw (ex-info \"no\" {})))) (defn total [] @seen) (defn one [] 1) (defmacro uno [] (one))");
+    write("kept.cljc", "(ns kept) (defonce st (atom 0)) (swap! st inc) (defn look [] @st)");
+    write("kept_user.cljc", "(ns kept-user (:require [kept])) (defmacro m [] (kept/look))");
+    write("base.cljc", "(ns base) (def reg (atom {})) (defn add! [k v] (swap! reg assoc k v)) (defn look [] @reg)");
+    write("plug.cljc", "(ns plug (:require [base])) (def v 1) (base/add! :p v)");
+    write("base_user.cljc", "(ns base-user (:require [base] [plug])) (defmacro m [] (base/look))");
+    write("broken.cljc", "(ns broken) (def q (/ 1 0))");
+    write("once_user.cljc", "(ns once-user (:require [once])) (defmacro tot [] (once/total))");
+    let mut session = Session::new_repl_with_options(SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+    }).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    let mut check = |cases: &[(&str, &str)]| for (source, expected) in cases {
+        let shown = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source);
+        assert_eq!(shown.as_deref().unwrap_or("ERR"), *expected, "{source}");
+    };
+    check(&[
+        // An input that fails after a reload does not cancel the reload.
+        ("(require 'registry-user)", "nil"),
+        ("(registry-user/found :a)", "1"),
+        ("(require 'registry :reload)", "nil"),
+        ("(/ 1 0)", "ERR"),
+        ("(registry-user/found :a)", "1"),
+        ("(require 'registry :reload)", "nil"),
+        ("(no-such-name 1)", "ERR"),
+        ("(registry-user/found :a)", "1"),
+        // The effects of a file run once, also if a later form fails.
+        ("(require 'other)", "nil"),
+        ("(reset! other/flag true)", "true"),
+        ("(require 'once)", "nil"),
+        ("(once/uno)", "1"),
+        ("(require 'once-user)", "nil"),
+        ("[(once-user/tot) (once/total)]", "[1 1]"),
+        // Defining an equal value again is progress, whatever the value is.
+        ("(do (def w :a) (def n 1) (def s \"s\") (defmulti k identity))", "#'user/k"),
+        ("(defmacro kk [x] (try (k x) (catch Throwable e :nomethod)))", "#'user/kk"),
+        ("(do (def w :a) (defmethod k 1 [_] :one) (throw (ex-info \"x\" {})))", "ERR"),
+        ("(do (def n 1) (defmethod k 2 [_] :two) (throw (ex-info \"x\" {})))", "ERR"),
+        ("(do (def n (/ 1 0)) (defmethod k 3 [_] :three))", "ERR"),
+        ("[(kk 1) (kk 2) (kk 3)]", "[:one :two :nomethod]"),
+        // A temporary root is not a definition.
+        ("(defmacro nn [] n)", "#'user/nn"),
+        ("(do (with-redefs [n 2] nil) (/ 1 0) (def n 9))", "ERR"),
+        ("[(nn) n]", "[1 1]"),
+        // What a reload keeps is there for the forms after it.
+        ("(require 'kept-user)", "nil"),
+        ("(kept-user/m)", "1"),
+        ("(require 'kept :reload)", "nil"),
+        ("[(kept/look) (kept-user/m)]", "[2 2]"),
+        ("(require 'base-user)", "nil"),
+        ("(base-user/m)", "{:p 1}"),
+        ("(require 'base :reload)", "nil"),
+        ("(require 'plug :reload)", "nil"),
+        ("(require 'shape)", "nil"),
+        ("(shape/area-of :sq)", ":square"),
+    ]);
+    // A reload that fails before a method leaves the old one.
+    write("shape.cljc", "(ns shape) (def ready (/ 1 0)) (defmulti area identity) (defmethod area :sq [_] :new)
+        (defmacro area-of [k] (try (area k) (catch Throwable e :nomethod)))");
+    // One that fails late has the effects from before that.
+    write("registry.cljc", "(ns registry) (def known (atom {})) (swap! known assoc :a 2) (defn find-known [k] (get @known k :none)) (/ 1 0)");
+    write("plug.cljc", "(ns plug (:require [base])) (def v (/ 1 0)) (base/add! :p v)");
+    // This one does not begin, because a file that it needs now fails.
+    write("kept.cljc", "(ns kept (:require [broken])) (def st (atom 10)) (defn look [] @st)");
+    check(&[
+        ("(require 'plug :reload)", "ERR"),
+        ("[(base-user/m) (base/look)]", "[{:p 1} {:p 1}]"),
+        ("(require 'kept :reload)", "ERR"),
+        ("[(kept/look) (kept-user/m)]", "[2 2]"),
+        ("(require 'shape :reload)", "ERR"),
+        ("[(shape/area-of :sq) (shape/area :sq)]", "[:square :square]"),
+        ("(require 'registry :reload)", "ERR"),
+        ("[(registry-user/found :a) (registry/find-known :a)]", "[2 2]"),
+    ]);
+}
+
 /// Collisions between referred names, core names and the namespace's own
 /// definitions follow Clojure 1.12.6, which also prints a warning (#949).
 #[test]

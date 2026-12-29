@@ -146,7 +146,11 @@ impl SessionHost<'_> {
     ) -> Result<Option<SessionValue>, SessionError> {
         let mut result = None;
         for (module, instance) in modules.into_iter().zip(instances) {
+            let namespace = module.identity.namespace().to_owned();
+            self.module_progress.running = Some(namespace.clone());
             let value = self.eval_instance(instance, false)?;
+            self.module_progress.running = None;
+            self.module_progress.finished.insert(namespace);
             registry_lock(&self.compiler).provided.insert(module.identity);
             result = Some(value);
         }
