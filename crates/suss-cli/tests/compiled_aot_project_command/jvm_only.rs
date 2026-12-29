@@ -26,11 +26,14 @@ fn jvm_only_dependencies_resolve_and_explain_themselves() {
     let root = root.path();
     let repository = root.join("repository");
     publish(&repository, "json", "", &[("demo/json_reader.clj", "(ns demo.json-reader)"), ("LICENSE", "text"), ("license/a", "text")]);
-    // Suss does not apply Maven profiles, and here nothing depends on them.
+    // Suss supports neither profiles nor version ranges, and skips only those.
     let profile = "<profiles><profile><dependencies/></profile></profiles>";
-    publish(&repository, "java", profile, &[("demo/Main.class", "bytecode")]);
-    let dependencies = ["json", "java"].map(|name| format!(
-        "<dependency><groupId>org.demo</groupId><artifactId>{name}</artifactId><version>1</version></dependency>")).concat();
+    let dependency = |name: &str, version: &str| format!(
+        "<dependency><groupId>org.demo</groupId><artifactId>{name}</artifactId><version>{version}</version></dependency>");
+    publish(&repository, "beneath", "", &[("beneath.cljc", "(ns beneath)")]);
+    publish(&repository, "java", &format!("{profile}<dependencies>{}{}</dependencies>",
+        dependency("ranged", "[1,2)"), dependency("beneath", "1")), &[("demo/Main.class", "bytecode")]);
+    let dependencies = ["json", "java"].map(|name| dependency(name, "1")).concat();
     publish(&repository, "portable", &format!("<dependencies>{dependencies}</dependencies>"),
         &[("demo/portable.cljc", "(ns demo.portable #?(:clj (:require [demo.json-reader]))) (def value 42)")]);
     let project = |libraries: &str| fs::write(root.join("deps.edn"), format!(
@@ -66,8 +69,9 @@ fn jvm_only_dependencies_resolve_and_explain_themselves() {
     assert!(error.contains("No source for namespace demo.json-reader that Suss can compile. org.demo/json has only demo/json_reader.clj, which is JVM source."), "{error}");
 
     let output = suss(&["--locked", "--offline", "deps", "list"]);
-    assert_eq!(text(&output.stdout), "org.demo/java 1 (no portable source)\norg.demo/json 1 (no portable source)\norg.demo/portable 1\n", "{output:?}");
+    assert_eq!(text(&output.stdout), "org.demo/beneath 1\norg.demo/java 1 (no portable source)\norg.demo/json 1 (no portable source)\norg.demo/portable 1\n", "{output:?}");
     let output = suss(&["--locked", "--offline", "deps", "check"]);
     let checked = text(&output.stdout);
+    assert!(checked.contains("org.demo/java has no portable source. Suss code cannot require it.\n  skipped unsupported Maven dependency profiles of java\n  skipped org.demo/ranged: unsupported Maven coordinate org.demo/ranged [1,2), use a pinned release\n"), "{checked}");
     assert!(checked.contains("org.demo/json has no portable source") && !checked.contains("org.demo/portable has"), "{output:?}");
 }

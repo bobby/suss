@@ -673,8 +673,11 @@ fn inspect(
                     .map_err(|e|format!("{}: unsupported reader {} for #{tag}: {e}",reader.manifest.display(),reader.handler))?;
             }
             println!("Checked {} dependencies", graph.libraries.len());
-            for (name, _) in graph.libraries.iter().filter(|(_, entry)| !entry.usable()) {
+            for (name, entry) in graph.libraries.iter().filter(|(_, entry)| !entry.usable()) {
                 println!("{name} has no portable source. Suss code cannot require it.");
+                for skipped in &entry.skipped {
+                    println!("  skipped {skipped}");
+                }
             }
         }
         Outdated => {
