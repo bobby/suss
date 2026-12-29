@@ -343,5 +343,49 @@ fn macro_helpers_follow_the_repl_and_are_evaluated_only_when_used() {
         let error = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source).unwrap_err();
         let error = suss_cli::portable_repl::error_display(&mut session, &error);
         assert!(error.contains(message), "{source}: {error}");
+}
+
+/// Collisions between referred names, core names and the namespace's own
+/// definitions follow Clojure 1.12.6, which also prints a warning (#949).
+#[test]
+fn colliding_names_resolve_as_in_clojure() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("lib.cljc"), r#"(ns lib (:refer-clojure :exclude [first and cond]))
+(def one 1)
+(defn first [x] [:lib x])
+(defn and [a b] [:and a b])
+(defmacro cond [x] `[:cond ~x])
+(defmacro twice [x] `(+ ~x ~x))
+(defrecord Sq [a])
+(deftype Pt [x])
+"#).unwrap();
+    std::fs::write(root.path().join("lib2.cljc"), "(ns lib2) (def one 33) (defn twice [x] [:fn2 x])").unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    for (inputs, expected) in [
+        (&["(ns app (:use lib))", "(def one 2)", "one"][..], "2"),
+        (&["(ns app (:use lib lib2))", "[one (twice 1)]"], "[33 [:fn2 1]]"),
+        (&["(ns app (:use lib2 lib))", "[one (twice 1)]"], "[1 2]"),
+        (&["(ns app (:require [lib :refer [one]] [lib2 :refer [one]]))", "one"], "33"),
+        (&["(ns app)", "(def one 2)", "(require '[lib :refer [one]])", "one"], "2"),
+        (&["(ns app)", "(defmacro twice [x] 7)", "(require '[lib :refer [twice]])", "(twice 1)"], "7"),
+        (&["(ns app (:use lib))", "(def before (twice 2))", "(defn twice [x] 7)", "[before (twice 1)]"], "[4 7]"),
+        (&["(ns app (:use lib))", "(defmacro twice [x] 7)", "(twice 1)"], "7"),
+        (&["(ns app)", "(defmacro twice [x] 7)", "(defn twice [x] 8)", "(twice 1)"], "8"),
+        (&["(ns app (:use lib))", "[(and 1 2) (cond 3) (first 4)]"], "[[:and 1 2] [:cond 3] [:lib 4]]"),
+        (&["(ns app (:use [lib :exclude [first and]]))", "[(first [1]) (and 1 2) one]"], "[1 2 1]"),
+        (&["(ns app (:use lib))", "(defrecord Sq [z])", "(deftype Pt [z])", "[(:z (->Sq 1)) (.-z (->Pt 2))]"], "[1 2]"),
+        (&["(ns app)", "(use '[lib :only [one]] '[lib2 :only [twice]])", "[one (twice 1)]"], "[1 [:fn2 1]]"),
+        (&["(ns app)", "(use 'lib :reload)", "(def one 3)", "[one (contains? (ns-refers 'app) 'one) (contains? (ns-refers 'app) 'Sq)]"], "[3 false false]"),
+    ] {
+        let mut session = Session::new_repl_with_options(SessionOptions {
+            source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+        }).unwrap();
+        let mut shown = String::new();
+        for input in inputs {
+            shown = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, input)
+                .unwrap_or_else(|error| panic!("{inputs:?}: {error}"));
+        }
+        assert_eq!(shown, expected, "{inputs:?}");
+        suss_cli::portable_repl::reset_compiled(&mut session, &mut macros).unwrap();
     }
 }

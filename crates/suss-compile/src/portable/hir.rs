@@ -672,7 +672,9 @@ impl Environment {
     pub(crate) fn public_names(&self, phase: Phase, namespace: &str) -> Result<Vec<String>, Diagnostic> {
         let mut names = Vec::new();
         for global in self.defined_names(phase, namespace) {
-            if self.has_binding(phase, namespace, global.name()) && !self.private_var(global)? {
+            // A record or type is a class in Clojure, which refer leaves alone.
+            let class = self.definition_info(global).is_some_and(|info| info.type_fields.is_some());
+            if !class && self.has_binding(phase, namespace, global.name()) && !self.private_var(global)? {
                 names.push(global.name().to_owned());
             }
         }

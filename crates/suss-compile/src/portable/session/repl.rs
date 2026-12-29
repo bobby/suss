@@ -626,12 +626,16 @@ fn evaluate_forms_compiled(
                     });
                     macros.enter_namespace(&runtime.current_namespace())?;
                     let form = forms.into_iter().next().unwrap();
-                    let var =
-                        defined_name(&form).map(|name| var_text(&runtime.current_namespace(), name));
+                    let name = defined_name(&form).map(str::to_owned);
+                    let var = name.as_ref().map(|name| var_text(&runtime.current_namespace(), name));
                     let environment = runtime.compilation_snapshot().environment;
                     let value = macros
                         .define_form_with_origin(form, 0..source_len, Some(origin), Some(&environment))
                         .map_err(|error| preparation_error(error, 0..source_len))?;
+                    if let Some(name) = &name {
+                        runtime.record_entered_macro(name, crate::portable::ExpansionHost::macro_binding_owner(
+                            macros, &runtime.current_namespace(), name));
+                    }
                     return Ok(match var {
                         Some(var) => CompiledValue::Var(var),
                         None => CompiledValue::Macro(value),

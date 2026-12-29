@@ -15,8 +15,9 @@ not contain emitted type/global indices. `cljs.core` and `suss.core` resolve to
 one canonical identity, including live cells. Each namespace and phase retains
 its own aliases, explicit refers/renames and core exclusions when re-entered.
 Lexical locals win over ordinary vars. Explicit refers and current-namespace
-vars precede implicit core lookup; conflicting explicit bindings or namespace
-aliases fail rather than depending on insertion order. Invalid configuration
+vars precede implicit core lookup. When they collide, a definition replaces a
+refer and a later refer replaces an earlier one, [as in Clojure](runtime-namespaces.md).
+Conflicting namespace aliases fail. Invalid configuration
 fails before mutation. Analysis borrows the environment, so a compile failure
 cannot install bindings or change aliases.
 

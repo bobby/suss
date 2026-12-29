@@ -3,6 +3,9 @@
   {
    "library": "org.clojure/data.zip",
    "version": "1.1.1",
+   "artifacts": {
+    "org.clojure/data.zip": "3d3adc844dc474e85f5c8b3519a36e94a424217d4f640d8a878bc8365e75866c"
+   },
    "namespaces": [
     "clojure.data.zip",
     "clojure.data.zip.xml"
@@ -30,6 +33,11 @@
   {
    "library": "org.clojure/tools.namespace",
    "version": "1.5.1",
+   "artifacts": {
+    "org.clojure/java.classpath": "518bd2b6b8c2bef986e23d739c66dfde59b230f50885ca5aee5ed8b8a7e4b388",
+    "org.clojure/tools.namespace": "6e89dc0cf983e670ea75a2d77d4325599be1d4c30cf0a8275272cdac195cc401",
+    "org.clojure/tools.reader": "036dc155f3b62548df3da934791aa9d8ec36572a9c664ce2cc7f6551856436be"
+   },
    "namespaces": [
     "clojure.tools.namespace.dependency"
    ],
@@ -55,6 +63,9 @@
   {
    "library": "com.stuartsierra/dependency",
    "version": "1.0.0",
+   "artifacts": {
+    "com.stuartsierra/dependency": "c3307480b6e2096dc3b4a7a907e20f8c8b55bdeefaa235e7262f1be4c89604dc"
+   },
    "namespaces": [
     "com.stuartsierra.dependency"
    ],
@@ -80,6 +91,9 @@
   {
    "library": "weavejester/dependency",
    "version": "0.2.1",
+   "artifacts": {
+    "weavejester/dependency": "b0ae6ffa5c198c142d10fbc8dcc6155531e5e4242ecf58717947101d2f47abf4"
+   },
    "namespaces": [
     "weavejester.dependency"
    ],
@@ -106,6 +120,9 @@
   {
    "library": "dorothy/dorothy",
    "version": "0.0.7",
+   "artifacts": {
+    "dorothy/dorothy": "3d3262d64b2920a049059a33c3585e44508e3e68e55bee1eb694a467da9bb39e"
+   },
    "namespaces": [
     "dorothy.core"
    ],
@@ -133,6 +150,9 @@
   {
    "library": "mvxcvi/arrangement",
    "version": "2.1.0",
+   "artifacts": {
+    "mvxcvi/arrangement": "f37251385d220df8951e68d5255abb5197adbcbd8fc6b3d3fca872a2339f39c8"
+   },
    "namespaces": [
     "arrangement.core"
    ],

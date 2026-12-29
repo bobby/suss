@@ -91,7 +91,7 @@ fn aget_returns_longs_and_doubles_and_aset_checks_the_element_type() {
         ("(aset (long-array 1) 0 1e19)", "Value out of range for long: 1.0E19"),
         ("(aset (long-array 1) 0 nil)", "long requires a number operand"),
         ("(aget (long-array 1) :a)", "int requires a number operand"),
-        ("(set! (.-length (long-array 1)) 2)", "Invalid nominal operation"),
+        ("(set! (.-length (long-array 1)) 2)", "No field or method .length on this type: [J"),
     ] {
         assert_eq!(thrown(source), format!("{message:?}"), "{source}");
     }
