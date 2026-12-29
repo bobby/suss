@@ -90,7 +90,7 @@ pub(super) fn emit_units(
                 &mut |work| debit(&unit.remaining, work, &unit.function.span),
             )?
         } else {
-            cache.emit_prepared(&unit.function, unit.key)?
+            cache.emit_prepared(&unit.function, unit.key, None)?
         });
         source.wasm = artifact_identity::annotate_source(
             &bytes,

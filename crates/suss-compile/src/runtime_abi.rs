@@ -44,6 +44,7 @@ mod numeric_hash;
 mod case_hash;
 mod numeric_operands;
 mod random;
+mod throw_observer;
 mod evaluation;
 mod native_identity;
 pub(crate) mod native_values;

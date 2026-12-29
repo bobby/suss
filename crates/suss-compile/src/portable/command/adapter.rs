@@ -34,7 +34,8 @@ pub(super) fn module(
     run: &wit_parser::Function,
     main: &Global,
     initializers: &[String],
-    stdout: bool,
+    outputs: &[&str],
+    report: Option<&Global>,
 ) -> Result<Vec<u8>, Diagnostic> {
     let fragments = initializers.len();
     use Instruction::*;
@@ -119,6 +120,18 @@ pub(super) fn module(
             shared: false,
         }),
     );
+    // Global 1: the function that reports an uncaught exception.
+    if let Some(report) = report {
+        imports.import(
+            report.import_module(),
+            &report.import_name(),
+            EntityType::Global(GlobalType {
+                val_type: runtime_abi::binding_cell_type(),
+                mutable: false,
+                shared: false,
+            }),
+        );
+    }
     imports.import(
         "suss.memory",
         "memory",
@@ -154,7 +167,7 @@ pub(super) fn module(
     let release = get_arguments + 2;
     let complete = get_arguments + 3;
     let install = get_arguments + 4;
-    let imported = install + u32::from(stdout);
+    let imported = install + outputs.len() as u32;
     let mut functions = FunctionSection::new();
     types.ty().function(
         run_abi.params.iter().copied().map(core),
@@ -163,9 +176,9 @@ pub(super) fn module(
     types.ty().function([ValType::I32; 2], [VALUE]);
     types.ty().function([], []);
     types.ty().function([ValType::I32; 3], [ValType::I32]);
-    if stdout {
+    for output in outputs {
         imports.import(
-            "suss.stdout",
+            output,
             "install",
             EntityType::Function(runtime_abi::TYPE_COUNT + 13),
         );
@@ -173,6 +186,9 @@ pub(super) fn module(
     for ty in 11..15 {
         functions.function(runtime_abi::TYPE_COUNT + ty);
     }
+    // report: (exception) -> ()
+    functions.function(runtime_abi::TYPE_COUNT + 5);
+    let report_function = imported + 4;
     let mut public = ExportSection::new();
     public.export("entry", ExportKind::Func, imported);
     public.export("callback", ExportKind::Func, imported + 3);
@@ -288,7 +304,7 @@ pub(super) fn module(
             End,
             Unreachable,
             End,
-            Drop,
+            Call(report_function),
             I32Const(1),
             Call(complete),
             I32Const(0),
@@ -332,20 +348,47 @@ pub(super) fn module(
         ],
     );
     code.function(&copy);
-    let mut start = Function::new([]);
+    let mut start = Function::new([(1, VALUE)]);
     for index in 0..fragments {
-        emit(&mut start, &[Call(HELPERS + index as u32), Drop]);
-        if stdout && index == 0 {
-            // The core must establish its default sink before the host grants
-            // output. Application and dependency initializers can then print.
-            emit(&mut start, &[Call(install)]);
+        if index == 1 {
+            // Report an application initializer's exception, then fail.
+            emit(&mut start, &[
+                Block(BlockType::Result(VALUE)),
+                TryTable(BlockType::Empty, Cow::Owned(vec![wasm_encoder::Catch::One { tag: 0, label: 0 }])),
+            ]);
         }
+        emit(&mut start, &[Call(HELPERS + index as u32), Drop]);
+        if index == 0 {
+            // The core must establish its default sinks before the host grants
+            // output. Application and dependency initializers can then print.
+            for output in 0..outputs.len() as u32 {
+                emit(&mut start, &[Call(install + output)]);
+            }
+        }
+    }
+    if fragments > 1 {
+        emit(&mut start, &[Return, End, Unreachable, End, LocalTee(0), Call(report_function), LocalGet(0), Throw(0)]);
     }
     emit(&mut start, &[End]);
     code.function(&start);
     let mut callback = Function::new([]);
     emit(&mut callback, &[Unreachable, End]);
     code.function(&callback);
+    // A report that fails must not hide the command's own failure.
+    let mut reporter = Function::new([(1, VALUE)]);
+    if report.is_some() {
+        emit(&mut reporter, &[
+            Block(BlockType::Result(VALUE)),
+            TryTable(BlockType::Empty, Cow::Owned(vec![wasm_encoder::Catch::One { tag: 0, label: 0 }])),
+            I32Const(1), Call(4), LocalTee(1),
+            RefCastNonNull(HeapType::Concrete(runtime_abi::ARGS)),
+            I32Const(0), LocalGet(0), ArraySet(runtime_abi::ARGS),
+            GlobalGet(1), Call(0), LocalGet(1), Call(1), Drop,
+            Return, End, Unreachable, End, Drop,
+        ]);
+    }
+    emit(&mut reporter, &[End]);
+    code.function(&reporter);
     let mut module = Module::new();
     module
         .section(&runtime_abi::Manifest::default().section())
@@ -420,7 +463,8 @@ mod tests {
             run,
             binding.global(),
             &["suss.fragment.0".into()],
-            false,
+            &[],
+            None,
         )
         .unwrap();
         wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())

@@ -9,14 +9,43 @@ use crate::portable::{
 use wasm_encoder::*;
 use wit_parser::{Resolve, Type, TypeDefKind, WorldId, WorldItem};
 
-pub(super) struct Stdout {
+/// One of the official output streams and the core function that writes to it.
+pub(super) struct Output {
     pub cell: Global,
     stream: u32,
     future: u32,
 }
 
-impl Stdout {
-    pub fn import(
+impl Output {
+    /// Standard output, when the application or a dependency can print.
+    pub fn stdout(
+        fragments: &[PreparedFragment],
+        resolve: &Resolve,
+        world: WorldId,
+        types: &mut Types<'_>,
+        imports: &mut ComponentImportSection,
+    ) -> Result<Option<Self>, Diagnostic> {
+        if !fragments[1..].iter().any(uses_output) {
+            return Ok(None);
+        }
+        Self::import("stdout", "*print-fn*", fragments, resolve, world, types, imports)
+    }
+
+    /// Standard error, which every command with the core uses to report an
+    /// uncaught exception.
+    pub fn stderr(
+        fragments: &[PreparedFragment],
+        resolve: &Resolve,
+        world: WorldId,
+        types: &mut Types<'_>,
+        imports: &mut ComponentImportSection,
+    ) -> Result<Option<Self>, Diagnostic> {
+        Self::import("stderr", "*print-err-fn*", fragments, resolve, world, types, imports)
+    }
+
+    fn import(
+        stream_name: &str,
+        printer: &str,
         fragments: &[PreparedFragment],
         resolve: &Resolve,
         world: WorldId,
@@ -24,13 +53,10 @@ impl Stdout {
         imports: &mut ComponentImportSection,
     ) -> Result<Option<Self>, Diagnostic> {
         let Some(cell) = fragments[0].cells.iter().find(|g| {
-            g.phase() == Phase::Runtime && g.namespace() == "suss.core" && g.name() == "*print-fn*"
+            g.phase() == Phase::Runtime && g.namespace() == "suss.core" && g.name() == printer
         }) else {
             return Ok(None);
         };
-        if !fragments[1..].iter().any(uses_output) {
-            return Ok(None);
-        }
         let world = &resolve.worlds[world];
         let (name, interface) = world
             .imports
@@ -40,11 +66,11 @@ impl Stdout {
                     return None;
                 };
                 let interface = &resolve.interfaces[*id];
-                (interface.package == world.package && interface.name.as_deref() == Some("stdout"))
+                (interface.package == world.package && interface.name.as_deref() == Some(stream_name))
                     .then(|| (resolve.name_world_key(key), interface))
             })
-            .ok_or_else(|| diagnostic("Official stdout interface missing"))?;
-        let invalid = || diagnostic("Unexpected official stdout write-via-stream signature");
+            .ok_or_else(|| diagnostic(format!("Official {stream_name} interface missing")))?;
+        let invalid = || diagnostic("Unexpected official write-via-stream signature");
         let function = interface
             .functions
             .get("write-via-stream")
@@ -64,7 +90,7 @@ impl Stdout {
         let Some(Type::Id(error)) = shape.err else {
             return Err(invalid());
         };
-        // The stdout interface imports error-code from wasi:cli/types.
+        // The interface imports error-code from wasi:cli/types.
         // Keep that interface alias when encoding the signature, and follow
         // it to the enum for the canonical discriminant size check.
         let mut definition = error;

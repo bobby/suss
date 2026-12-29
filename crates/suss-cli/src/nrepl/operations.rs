@@ -51,16 +51,20 @@ impl Session {
         }
         crate::apply_repl_fuel_limits(&mut runtime, &mut macros, None, None);
         let destination = Arc::<Mutex<Option<Reply>>>::default();
-        let current = destination.clone();
-        runtime
-            .redirect_stdout(Arc::new(move |chunk| {
+        let send = |key: &'static str| {
+            let current = destination.clone();
+            Arc::new(move |chunk: &str| {
                 if !chunk.is_empty() {
                     if let Some(reply) = current.lock().unwrap().as_ref() {
-                        reply.send(json!({"out":chunk}))?;
+                        reply.send(json!({key: chunk}))?;
                     }
                 }
                 Ok(())
-            }))
+            })
+        };
+        runtime
+            .redirect_stdout(send("out"))
+            .and_then(|()| runtime.redirect_stderr(send("err")))
             .map_err(|e| e.to_string())?;
         Ok(Self {
             runtime,

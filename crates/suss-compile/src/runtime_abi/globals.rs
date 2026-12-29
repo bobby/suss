@@ -13,6 +13,7 @@ pub(super) struct Inputs {
     pub native_identity_type: u32,
     pub native_values_type: u32,
     pub async_wake_type: u32,
+    pub throw_observer_type: u32,
     pub coercion_types: coercions::Types,
     pub coercion_functions: [u32; 3],
 }
@@ -22,7 +23,7 @@ pub(super) fn initialize(b: &mut Builder, numeric_stack_top: i32, inputs: Inputs
     let Inputs {
         universal_entries, ratio_double_type, ratio_double,
         decimal_double_type, decimal_double, decimal_context_type,
-        native_identity_type, native_values_type, async_wake_type,
+        native_identity_type, native_values_type, async_wake_type, throw_observer_type,
         coercion_types, coercion_functions,
     } = inputs;
     let mut globals = GlobalSection::new();
@@ -295,6 +296,7 @@ pub(super) fn initialize(b: &mut Builder, numeric_stack_top: i32, inputs: Inputs
     assert_eq!(globals.len(), MAP_ENTRY_DESCRIPTOR_GLOBAL + 10);
     nil_root(&mut globals);
     b.function("exception-info-install", &[VALUE], &[VALUE], &[LocalGet(0), Call(b.names["constructor-descriptor"]), GlobalSet(MAP_ENTRY_DESCRIPTOR_GLOBAL + 10), sentinel_value(NIL)]);
+    throw_observer::append(b, &mut globals, throw_observer_type);
 
     globals
 }

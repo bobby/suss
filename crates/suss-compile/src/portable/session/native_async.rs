@@ -162,6 +162,7 @@ fn host_value(
         .transpose()?;
     handles.fetch_add(1, Ordering::Relaxed);
     Ok(SessionValue {
+        thrown_at: None,
         identity,
         value,
         handles: handles.clone(),
@@ -604,6 +605,7 @@ impl SessionHost<'_> {
         registry_lock(&self.last_async_recovered_owner).as_ref().map(|owner| {
             self.handles.fetch_add(1, Ordering::Relaxed);
             SessionValue {
+                thrown_at: None,
                 identity: self.identity,
                 value: Some(owner.clone()),
                 handles: self.handles.clone(),

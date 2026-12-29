@@ -14,6 +14,7 @@ mod exit;
 mod stdio;
 mod writer;
 pub use assembly::{component, component_with_exit};
+pub(crate) use assembly::REPORT;
 
 /// Resolve the complete official command world and dependency packages without
 /// reading files at runtime. The embedded bytes must match the recorded release.

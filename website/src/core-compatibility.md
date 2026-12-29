@@ -156,13 +156,14 @@ An exclusion applies to the specified source declaration. For example, Suss prov
 
 The public JVM namespace contributes 204 more names after accounting for the declarations, protocol methods and constructors above.
 
-### Adaptations (97)
+### Adaptations (98)
 
 | Names | Behavior |
 | --- | --- |
 | `*'`, `*math-context*`, `+'`, `-'`, `bigdec`, `bigint`, `biginteger`, `dec'`, `decimal?`, `denominator`, `inc'`, `num`, `numerator`, `ratio?`, `rational?`, `rationalize`, `with-precision` | Use the exact numeric tower and dynamic decimal precision. BigInteger values are represented in Suss without Java interop. |
 | `*agent*`, `agent`, `agent-error`, `await`, `error-handler`, `error-mode`, `restart-agent`, `send`, `send-off`, `set-error-handler!`, `set-error-mode!` | Serialize queued actions in the component. Await runs through a barrier action. No blocking pool or parallel execution is provided. |
 | `*data-readers*`, `*default-data-reader-fn*`, `*read-eval*`, `read-string`, `reader-conditional`, `reader-conditional?` | Read portable forms from strings. Reader hooks run in Suss. \*read-eval\* controls record construction and never enables arbitrary reader evaluation. |
+| `*err*` | Bind \*out\* to \*err\* to print to standard error in commands, scripts and the REPL. Other components have no error stream unless their host installs one, and printing to it throws. |
 | `*in*`, `line-seq`, `read`, `read-line`, `slurp`, `spit`, `with-in-str`, `with-open` | Bind an explicit text reader or use with-in-str. Use with-open for resources with a close method. Slurp and spit operate on in-memory text or a granted path with an asynchronous result. |
 | `*verbose-defrecords*`, `print-dup`, `print-method`, `print-simple` | Use the portable printer and its writer interface. Record duplication and the verbose flag affect record spelling. |
 | `alias`, `all-ns`, `alter-var-root`, `bound?`, `find-var`, `intern`, `ns-aliases`, `ns-refers`, `ns-resolve`, `the-ns`, `var-get` | Work with the loaded namespace catalog and live Vars of the current store. |
@@ -181,15 +182,15 @@ The public JVM namespace contributes 204 more names after accounting for the dec
 | `with-redefs-fn` | Temporarily replace Var roots in this store. Lexical bindings take precedence and statically inlined calls can bypass root lookup. |
 | `xml-seq` | Walk a parsed element tree in depth-first order. The input supplies child nodes under :content. |
 
-### Exclusions (107)
+### Exclusions (106)
 
 | Names | Rationale | Alternative |
 | --- | --- | --- |
 | `*allow-unresolved-vars*`, `*compile-files*`, `*compile-path*`, `*compiler-options*`, `*file*`, `*fn-loader*`, `*reader-resolver*`, `*repl*`, `*source-path*`, `*suppress-read*`, `*unchecked-math*`, `*use-context-classloader*`, `*warn-on-reflection*` | These switches and source locations describe the JVM compiler, reader or class loader. Suss resolves and compiles source in explicit phases. | Pass source roots to the compiler, use reader options on read-string and choose checked or unchecked arithmetic explicitly. |
 | `*clojure-version*`, `clojure-version` | Suss tracks a JVM oracle version without running a Clojure JVM. | Select portable source with reader conditionals. Check the compatibility inventory for the pinned oracle. |
-| `*err*`, `PrintWriter-on`, `read+string` | These require implicit streams or Java Reader and Writer objects. | Receive text explicitly, split it with clojure.string/split-lines and use read-string on an individual form. Route output through a supplied function. |
 | `->Vec`, `->VecNode`, `->VecSeq`, `EMPTY-NODE` | These constructors and constants expose JVM vector internals. | Construct a persistent vector with vec, vector or vector-of and walk it with seq. |
 | `-cache-protocol-fn`, `-reset-methods`, `extend`, `extenders`, `extends?`, `find-protocol-impl`, `find-protocol-method`, `method-sig` | These inspect or mutate JVM protocol dispatch tables. The compiler owns Suss protocol descriptors. | Declare implementations with deftype, extend-type or extend-protocol and test instances with satisfies?. |
+| `PrintWriter-on`, `read+string` | These require implicit streams or Java Reader and Writer objects. | Receive text explicitly, split it with clojure.string/split-lines and use read-string on an individual form. Route output through a supplied function. |
 | `StackTraceElement->vec`, `bean`, `cast`, `class?`, `primitives-classnames`, `print-ctor` | These operations require Java class, constructor, bean or stack-frame metadata. | Use explicit maps or records, instance? on a Suss type, and ex-data for diagnostic context. |
 | `accessor`, `create-struct`, `defstruct`, `struct`, `struct-map` | Legacy JVM struct maps have a fixed key basis and specialized accessors absent from Suss maps. | Use defrecord or a map with keyword lookup. |
 | `add-classpath`, `compile`, `definline`, `load`, `load-reader`, `load-string`, `with-loading-context` | These manipulate JVM compilation or load executable source through a classpath or Reader. | Use the Suss build command with explicit source roots, ns and require. Evaluate trusted forms individually at the REPL. |

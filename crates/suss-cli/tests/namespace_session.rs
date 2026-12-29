@@ -291,7 +291,7 @@ fn expansion_limits_apply_to_every_namespace_command_and_survive_reset() {
     assert!(output.status.success(), "{output:?}");
     let errors = String::from_utf8_lossy(&output.stderr);
     assert_eq!(errors.matches("Expansion fuel exhausted").count(), 3, "{output:?}");
-    assert_eq!(errors.matches("at bytes").count(), 3, "{output:?}");
+    assert_eq!(errors.matches("counter.sus:1:44: Compiled macro expansion failed").count(), 3, "{output:?}");
     assert!(String::from_utf8_lossy(&output.stdout).lines().any(|line| line == "42"));
 }
 

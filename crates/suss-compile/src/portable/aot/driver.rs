@@ -237,7 +237,9 @@ fn compile_main_source(
             .map_err(|e| e.to_string())?.global().clone();
         let exit = env.resolve(Phase::Runtime, &Symbol::namespaced("wasi.cli", "exit-with-code"), 0..0)
             .map_err(|e| e.to_string())?.global().clone();
-        super::prune::specialize(&mut fragments, &mut [], [&run, &exit].into_iter(), &local)
+        let report = env.resolve(Phase::Runtime, &Symbol::namespaced("suss.core", portable::command::REPORT), 0..0)
+            .map_err(|e| e.to_string())?.global().clone();
+        super::prune::specialize(&mut fragments, &mut [], [&run, &exit, &report].into_iter(), &local)
             .map_err(|e| e.to_string())?;
     }
     let bytes = portable::command::component_with_exit(
@@ -823,6 +825,7 @@ fn prepare_inputs_with_hints(
     } else {
         super::link::Emission::Immediate
     });
+    environment.report_load = command;
     environment.set_export_param_hints(param_hints);
     let mut snapshot = CompilationSnapshot::new(
         environment,
@@ -948,6 +951,7 @@ fn prepare_inputs_with_hints(
     // reads the sealed artifact markers, not a sticky catalog policy (#312).
     for fragment in &mut fragments {
         fragment.environment.aot_load = None;
+        fragment.environment.report_load = false;
         fragment.environment.clear_import_definitions();
     }
     Ok(fragments)

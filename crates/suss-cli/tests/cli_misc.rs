@@ -14,6 +14,7 @@ mod core_import;
 mod core_sequence_interfaces;
 mod core_sorted_interfaces;
 mod dispatch_paths;
+mod error_reports;
 mod loop_invariant_reads;
 mod map_lookups;
 mod namespace_session;

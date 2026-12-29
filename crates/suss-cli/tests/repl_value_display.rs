@@ -156,9 +156,13 @@ fn unbound_names_and_errors_are_language_errors() {
         err,
         concat!(
             "Error: Uncaught language exception: boom\n",
+            "  at top level (line 1)\n",
             "Error: Uncaught language exception: Attempting to call unbound fn\n",
+            "  at top level (line 1)\n",
             "Error: Uncaught language exception: \"s\"\n",
+            "  at top level (line 1)\n",
             "Error: Uncaught language exception: 31\n",
+            "  at top level (line 1)\n",
         )
     );
 }

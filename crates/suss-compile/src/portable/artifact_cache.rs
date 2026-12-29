@@ -68,7 +68,7 @@ mod tests {
             assert_eq!(prepare(cost - 1).unwrap_err().message, "budget exhausted");
             let key = prepare(cost).unwrap();
             assert!(key.is_some());
-            assert_eq!(cache.emit_prepared(&function, key).unwrap(), expected);
+            assert_eq!(cache.emit_prepared(&function, key, None).unwrap(), expected);
         }
         assert_eq!(cache.stats().hits, 1);
     }
@@ -778,6 +778,7 @@ fn artifact_key(
     field(&mut hash, b"default-profile;flags=[]");
     field(&mut hash, bootstrap::phase_name(phase).as_bytes());
     if let Some(origin) = origin {
+        field(&mut hash, if origin.is_traced() { b"traced" } else { b"untraced" });
         hash.update((origin.text().len() as u64).to_le_bytes());
         for chunk in origin.text().as_bytes().chunks(4096) {
             meter(chunk.len() as u64)?;
@@ -870,7 +871,7 @@ impl ArtifactCache {
         meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>,
     ) -> Result<Vec<u8>, Diagnostic> {
         let key = Self::prepare_key(function, phase, forms, origin, dependencies, meter)?;
-        self.emit_prepared(function, key)
+        self.emit_prepared(function, key, origin.filter(|origin| origin.is_traced()))
     }
 
     // Deferred AOT must do the same verification and bounded key work while
@@ -901,9 +902,10 @@ impl ArtifactCache {
         &mut self,
         function: &ir::Function,
         key: Option<[u8; 32]>,
+        trace: Option<&SourceOrigin>,
     ) -> Result<Vec<u8>, Diagnostic> {
         let Some(key) = key else {
-            let wasm = super::compile_verified_ir(function)?;
+            let wasm = super::compile_verified_ir(function, trace)?;
             self.stats.bypasses += 1;
             return Ok(wasm);
         };
@@ -940,7 +942,7 @@ impl ArtifactCache {
         let wasm = match persisted(&key) {
             Some(wasm) => wasm,
             None => {
-                let wasm = super::compile_verified_ir(function)?;
+                let wasm = super::compile_verified_ir(function, trace)?;
                 if let Some(directory) = crate::build_cache::current() {
                     directory.publish(crate::build_cache::Layer::Fragment, &persisted_key(&key), &wasm);
                 }

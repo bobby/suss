@@ -146,7 +146,7 @@ fn compile_selected(phase:Phase, source_cells:&[Global], synchronous:bool)->Resu
         cells,
         exports,
     };
-    let wasm = super::emit::emit_module(&ir, Some(&mut plan))?;
+    let wasm = super::emit::emit_module(&ir, Some(&mut plan), None)?;
     let cells = plan.cells;
     wasmparser::Validator::new_with_features(wasmparser::WasmFeatures::all())
         .validate_all(&wasm)

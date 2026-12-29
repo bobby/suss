@@ -26,7 +26,7 @@ pub(super) fn build_module() -> Runtime {
 /// whose signatures reference types introduced by a preceding family.
 fn register_functions(b: &mut Builder, numeric_info: numeric::Info) -> (globals::Inputs, Vec<u32>) {
     use Instruction::*;
-    let throw = b.function("throw-value", &[VALUE], &[], &[LocalGet(0), Throw(0)]);
+    let (throw, throw_observer_type) = throw_observer::functions(b);
     assert_eq!(throw, THROW_FUNCTION, "the numeric helper's function count changed");
     let native_identity_type = native_identity::declare(b);
     let native_values_type = native_values::declare(b);
@@ -129,7 +129,7 @@ fn register_functions(b: &mut Builder, numeric_info: numeric::Info) -> (globals:
     (globals::Inputs {
         universal_entries, ratio_double_type, ratio_double,
         decimal_double_type, decimal_double, decimal_context_type,
-        native_identity_type, native_values_type, async_wake_type,
+        native_identity_type, native_values_type, async_wake_type, throw_observer_type,
         coercion_types, coercion_functions,
     }, declared_functions)
 }

@@ -135,9 +135,9 @@ pub trait ExpansionHost {
         &mut self, function: &ir::Function, phase: resolve::Phase,
         forms: &[suss_reader::forms::Form], origin: Option<&SourceOrigin>,
     ) -> Result<Vec<u8>, Diagnostic> {
-        let _ = (phase, forms, origin);
+        let _ = (phase, forms);
         let mut remaining = self.expansion_work_fuel();
-        compile_ir_metered(function, &mut |work| {
+        compile_ir_metered(function, origin.filter(|origin| origin.is_traced()), &mut |work| {
             self.charge_expansion_work(work, function.span.clone())?;
             remaining = remaining.checked_sub(work).ok_or_else(|| Diagnostic {
                 span: function.span.clone(), message: "IR verification fuel exhausted".into(),
@@ -259,13 +259,15 @@ pub fn compile_ir(function: &ir::Function) -> Result<Vec<u8>, Diagnostic> {
 
 pub(crate) fn compile_ir_metered(
     function: &ir::Function,
+    trace: Option<&SourceOrigin>,
     meter: &mut dyn FnMut(u64) -> Result<(), Diagnostic>,
 ) -> Result<Vec<u8>, Diagnostic> {
     ir::verify_metered(function, meter)?;
-    compile_verified_ir(function)
+    compile_verified_ir(function, trace)
 }
-pub(crate) fn compile_verified_ir(function: &ir::Function) -> Result<Vec<u8>, Diagnostic> {
-    let wasm = emit::emit_verified(function)?;
+/// `trace` is the source whose lines the functions keep for error reports.
+pub(crate) fn compile_verified_ir(function: &ir::Function, trace: Option<&SourceOrigin>) -> Result<Vec<u8>, Diagnostic> {
+    let wasm = emit::emit_verified(function, trace)?;
     artifact_identity::annotate_ir(&wasm).map_err(|message| Diagnostic { span: function.span.clone(), message })
 }
 
@@ -374,7 +376,10 @@ pub(crate) fn prepare_selected_fragment_with_origin(
         span.clone(),
     )?;
     let mut analysis_forms = Vec::with_capacity(forms.len());
+    let reported = origin.filter(|origin| environment.report_load && phase == resolve::Phase::Runtime && !origin.is_privileged());
+    let place = reported.map(|origin| load_file(environment.current_namespace(phase), origin));
     for form in &forms {
+        if let Some(note) = reported.zip(place.as_deref()).and_then(|(origin, place)| load_note(form, origin, place)) { analysis_forms.push(note); }
         analysis_forms.push(clone_form_metered(form, &mut |work| {
             request.charge_expansion_work(work, span.clone())
         })?);
@@ -403,7 +408,9 @@ pub(crate) fn prepare_selected_fragment_with_origin(
             slots: analyzed.environment.slot_names_since(Some(environment)),
         }))
     } else {
-        let wasm = request.emit_fragment(&function, phase, &forms, origin)?;
+        let traced = origin.filter(|origin| phase == resolve::Phase::Runtime && load.is_none() && !origin.is_privileged())
+            .map(SourceOrigin::traced);
+        let wasm = request.emit_fragment(&function, phase, &forms, traced.as_ref().or(origin))?;
         let wasm = if load.is_some() { initialization::mark(wasm) } else { wasm };
         let dependencies = request.artifact_dependencies();
         let wasm = artifact_identity::annotate_source(&wasm, phase, origin, dependencies.as_deref())
@@ -417,6 +424,33 @@ pub(crate) fn prepare_selected_fragment_with_origin(
     Ok(PreparedFragment { wasm, pending, environment,
         cells: analyzed.cells, namespace_directive: analyzed.namespace_directive,
         definition: hir::result_definition(&analyzed.hir) })
+}
+
+/// The file of a namespace below its source directory, such as `app/main.cljc`.
+/// A component must not contain the directory it was built in.
+fn load_file(namespace: &str, origin: &SourceOrigin) -> String {
+    let Some(path) = origin.path() else { return "input".into() };
+    let names: Vec<_> = path.iter().map(|name| name.to_string_lossy()).collect();
+    names[names.len().saturating_sub(namespace.split('.').count())..].join("/")
+}
+/// `(suss.core/--loading "file:line")`, to run before a form that may throw.
+fn load_note(form: &suss_reader::forms::Form, origin: &SourceOrigin, file: &str) -> Option<suss_reader::forms::Form> {
+    use suss_reader::forms::{Form, Kind};
+    let Kind::List(items) = &form.kind else { return None };
+    if let Some(Kind::Symbol(head)) = items.first().map(|item| &item.kind) {
+        match head.name.as_str() {
+            "ns" | "declare" | "comment" | "defn" | "defn-" | "defmacro" | "deftype" | "defrecord" | "defprotocol" => return None,
+            "def" if !matches!(items.last().map(|item| &item.kind), Some(Kind::List(_))) => return None,
+            _ => {}
+        }
+    }
+    let line = origin.position(form.span.start)?.line;
+    let place = format!("{file}:{line}");
+    let node = |kind| Form { kind, span: form.span.clone(), metadata: Vec::new() };
+    Some(node(Kind::List(vec![
+        node(Kind::Symbol(suss_reader::Symbol::namespaced("suss.core", "--loading"))),
+        node(Kind::String(place.encode_utf16().collect())),
+    ])))
 }
 
 pub(crate) struct AnalyzedFragment {

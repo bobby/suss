@@ -1,12 +1,16 @@
 //! Native Runtime output is an explicit host capability. Formatting and
-//! *out* dispatch are compiled Suss, including user-supplied IWriter methods.
+//! *out* and *err* dispatch are compiled Suss, including user-supplied IWriter methods.
 use crate::portable_session::gc::*;
 use super::*;
 use std::io::Write;
 
 impl SessionHost<'_> {
-    /// Grant stdout to this Runtime and its subsequent resets.
-    pub fn inherit_stdout(&mut self) -> Result<(), SessionError> {
+    /// Grant stdout and stderr to this Runtime and its subsequent resets.
+    pub fn inherit_stdio(&mut self) -> Result<(), SessionError> {
+        self.redirect_stderr(std::sync::Arc::new(|chunk| {
+            let mut err = std::io::stderr().lock();
+            if chunk.is_empty() { err.flush() } else { err.write_all(chunk.as_bytes()) }
+        }))?;
         self.redirect_stdout(std::sync::Arc::new(|chunk| {
             let mut out = std::io::stdout().lock();
             if chunk.is_empty() { out.flush() } else { out.write_all(chunk.as_bytes()) }
@@ -14,17 +18,29 @@ impl SessionHost<'_> {
     }
 
     pub fn redirect_stdout(&mut self, output: crate::portable_session::OutputSink) -> Result<(), SessionError> {
-        let destination = output.clone();
+        self.install_output("*print-fn*", output.clone())?;
+        registry_lock(&self.compiler).stdout = Some(output);
+        Ok(())
+    }
+
+    pub fn redirect_stderr(&mut self, output: crate::portable_session::OutputSink) -> Result<(), SessionError> {
+        self.install_output("*print-err-fn*", output.clone())?;
+        registry_lock(&self.compiler).stderr = Some(output);
+        Ok(())
+    }
+
+    /// Make `destination` the root of one of core's output functions.
+    fn install_output(&mut self, name: &str, destination: crate::portable_session::OutputSink) -> Result<(), SessionError> {
         if self.phase != Phase::Runtime || !self.bootstrap_core {
-            return Err(wasmtime::Error::msg("stdout requires a bootstrapped Runtime").into());
+            return Err(wasmtime::Error::msg("Output requires a bootstrapped Runtime").into());
         }
-        let target = self.core_cell("*print-fn*")?;
+        let target = self.core_cell(name)?;
         let runtime = self.runtime;
         let mut scope = RootScope::new(&mut self.store);
         let constructor = runtime.get_func(&mut scope, "closure-new").unwrap();
         let parameter = constructor.ty(&scope).params().nth(1).unwrap();
         let wasmtime::HeapType::ConcreteFunc(invoke) = parameter.unwrap_ref().heap_type() else {
-            return Err(wasmtime::Error::msg("Unexpected stdout closure signature").into());
+            return Err(wasmtime::Error::msg("Unexpected output closure signature").into());
         };
         let failure = runtime.get_global(&mut scope, "sentinel-false").unwrap();
         let sink = Func::try_new(
@@ -63,7 +79,6 @@ impl SessionHost<'_> {
             &[cell, closure[0]],
             &mut [],
         )?;
-        registry_lock(&self.compiler).stdout = Some(output);
         Ok(())
     }
 }

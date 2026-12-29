@@ -5,6 +5,9 @@ use super::*;
 pub(super) struct CompilerState {
     pub core: Instance,
     pub stdout: Option<super::OutputSink>,
+    pub stderr: Option<super::OutputSink>,
+    /// The source last evaluated, which locates its compile errors.
+    pub input: Option<crate::portable::SourceOrigin>,
     pub environment: Environment,
     pub cells: Arc<BTreeMap<CellIdentity, Global>>,
     pub linker: Linker<()>,

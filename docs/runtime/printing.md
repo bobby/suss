@@ -18,6 +18,19 @@ Clojure gives the object's class and hash. String formatting and pure libraries 
 | `*verbose-defrecords*` | false | Under `*print-dup*`, records print as maps. |
 | `*flush-on-newline*` | true | Flush the bound writer after `prn` and `println`. |
 
+## `*err*`
+
+`*err*` is Clojure's standard error writer. Bind `*out*` to it to print there:
+
+```clojure
+(binding [*out* *err*]
+  (println "warning"))
+```
+
+It writes to standard error in commands, scripts, `suss -e` and the REPL. nREPL
+sends it as `err`. Other components have no error stream, so writing to `*err*`
+in one throws "No error stream is installed".
+
 ## Length and level
 
 - **Logical false** for `*print-length*` or `*print-level*` means no limit,
@@ -215,7 +228,7 @@ Bind `*out*` to a Suss `IWriter` to redirect writes and flushes. The default
 writer passes strings to `*print-fn*`. It sends an empty string to drain the
 sink. A false return signals an output error. The CLI installs stdout for
 scripts, expressions and the interactive Runtime, including after reset.
-Embedders can grant this with `Session::inherit_stdout`. No host sink is
+Embedders can grant this with `Session::inherit_stdio`. No host sink is
 installed automatically in Macro sessions or library components. Writing
 there requires a binding, otherwise it raises a catchable error.
 

@@ -22,6 +22,8 @@ pub struct SourceOrigin {
     native_direct_constants: bool,
     macro_definition: bool,
     staged_macro_definition: bool,
+    // Session fragments keep source lines for error reports; AOT ones do not.
+    traced: bool,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SourcePosition {
@@ -85,6 +87,7 @@ impl SourceOrigin {
             native_direct_constants: false,
             macro_definition: false,
             staged_macro_definition: false,
+            traced: false,
         }
     }
     pub(crate) fn native_evaluation(owner: u64) -> Self {
@@ -100,6 +103,8 @@ impl SourceOrigin {
         Self { macro_definition: true, staged_macro_definition: staged,
             native_owner: self.native_owner.map(|_| native_owner), ..self.clone() }
     }
+    pub(crate) fn traced(&self) -> Self { Self { traced: true, ..self.clone() } }
+    pub(crate) fn is_traced(&self) -> bool { self.traced }
     pub(crate) fn is_macro_definition(&self) -> bool { self.macro_definition }
     pub(crate) fn is_staged_macro_definition(&self) -> bool { self.staged_macro_definition }
     /// Compiler-authored source whose code may access built-in type internals
