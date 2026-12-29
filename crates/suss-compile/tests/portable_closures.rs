@@ -300,31 +300,12 @@ fn source_wrong_arity_and_missing_rest_class_are_located_diagnostics() {
 }
 
 #[test]
-fn bootstrap_fn_rejects_parameter_metadata_pre_and_post_conditions() {
-    for source in [
-        "((fn ^{:pre [false]} [] 1))",
-        "((cljs.core/fn ^{:post [false]} [] 1))",
-        "((fn ^:pre [] 1))",
-    ] {
+fn fn_star_ignores_conditions_and_fn_requires_a_collection_of_them() {
+    // The JVM oracle's function-parameter cases cover the conditions themselves.
+    for source in ["((fn ^:pre [] 1))", "((fn [] {:pre true} 1))", "((cljs.core/fn [] {:post 1} 1))"] {
         let error = portable::compile(source).unwrap_err();
-        assert!(error.message.contains("pre/post"));
-        assert!(source[error.span].starts_with('^'));
+        assert!(error.message.contains("requires a collection of conditions"), "{}", error.message);
     }
-    let mut env = portable::resolve::Environment::default();
-    env.refer(
-        portable::resolve::Phase::Runtime,
-        "function",
-        "cljs.core",
-        "fn",
-    )
-    .unwrap();
-    let error = portable::compile_in(
-        "((function ^{:pre [false]} [] 1))",
-        &env,
-        portable::resolve::Phase::Runtime,
-    )
-    .unwrap_err();
-    assert!(error.message.contains("pre/post"));
     // Only the fn macro interprets signature conditions; fn* is already expanded.
     let (mut store, value) = execute("((fn* ^{:pre [false]} [] 1))");
     assert_eq!(long(&mut store, &value), 1);

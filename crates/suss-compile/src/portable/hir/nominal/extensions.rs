@@ -149,7 +149,8 @@ impl Analyzer<'_> {
                     }),
                 };
                 let mut function_items = vec![operator];
-                function_items.extend_from_slice(&items[1..]);
+                // Destructured parameters and conditions, as `fn` has them.
+                function_items.extend(self.destructured_function_arguments(method_form, &items[1..], true)?);
                 let function_form = Form {
                     span: method_form.span.clone(),
                     metadata: method_form.metadata.clone(),

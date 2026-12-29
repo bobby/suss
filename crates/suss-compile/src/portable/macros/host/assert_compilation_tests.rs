@@ -21,6 +21,10 @@ fn assert_flag_is_read_in_the_macro_store_before_operand_analysis() {
         let repeated_source = "(try (assert false) (catch :default e (ex-message e)))";
         let disabled_known = target.eval_with_macros(repeated_source, &mut macros).unwrap();
         assert!(matches!(bridge.read(&mut target, &disabled_known, 0..0).unwrap().kind, Kind::Nil));
+        // Function conditions expand to the same macro.
+        let conditions = "((fn [x] {:pre [false] :post [false]} x) nil)";
+        let omitted = target.eval_with_macros(conditions, &mut macros).unwrap();
+        assert!(matches!(bridge.read(&mut target, &omitted, 0..0).unwrap().kind, Kind::Nil));
         macros.session.eval("(alter-var-root #'suss.core/*assert* (constantly true))").unwrap();
         macros.session.collect().unwrap();
         // Recompile identical text after the flag changes. Expansion must

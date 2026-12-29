@@ -15,6 +15,7 @@ use super::*;
 use suss_reader::{Keyword, Symbol};
 
 mod checked;
+mod conditions;
 mod control;
 mod inspection;
 struct Expansion {
@@ -586,10 +587,13 @@ impl Analyzer<'_> {
         Ok(result)
     }
 
+    /// The `fn*` arguments of a `fn` form. Clojure's `fn` also expands `:pre`
+    /// and `:post`; the methods of `deftype` and `reify` do not have them.
     pub(super) fn destructured_function_arguments(
         &mut self,
         form: &Form,
         args: &[Form],
+        conditions: bool,
     ) -> Result<Vec<Form>, Diagnostic> {
         let mut expansion = Expansion {
             context: "fn",
@@ -607,7 +611,8 @@ impl Analyzer<'_> {
         ));
         let mut result = args[..offset].to_vec();
         if matches!(args.get(offset).map(|arg| &arg.kind), Some(Kind::Vector(_))) {
-            result.extend(expansion.method(form, &args[offset..])?);
+            let method = if conditions { conditions::expand(&args[offset..])? } else { args[offset..].to_vec() };
+            result.extend(expansion.method(form, &method)?);
         } else {
             for signature in &args[offset..] {
                 let Kind::List(parts) = &signature.kind else {
@@ -617,7 +622,8 @@ impl Analyzer<'_> {
                     ));
                 };
                 let mut signature = signature.clone();
-                signature.kind = Kind::List(expansion.method(&signature, parts)?);
+                let method = if conditions { conditions::expand(parts)? } else { parts.clone() };
+                signature.kind = Kind::List(expansion.method(&signature, &method)?);
                 result.push(signature);
             }
         }
