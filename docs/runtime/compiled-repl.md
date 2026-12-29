@@ -59,8 +59,9 @@ The REPL displays a result as Clojure's REPL prints one (#288):
   `pr-str` is looked up once and called on the result; the input isn't
   compiled again. nil, true and false display directly. A session without core
   displays strings and numbers as the host formats them, and nothing else.
-- A future or stream prints its state, such as `#<future pending>`, alone or
-  inside a collection. Printing never awaits it.
+- A `suss.async` future or stream prints its state, such as `#<future pending>`,
+  alone or inside a collection. Printing never awaits it. A core `future` prints
+  as an object with its `:status` and `:val`.
 - An input whose value is a `def`'s, such as `(def x 1)`, `defn`, `declare`,
   `defmacro` or `(let [] (def z 1))`, displays the var, `#'user/x`, without
   printing or realizing the value. `defonce` and `defmulti` display their var
@@ -80,21 +81,12 @@ The REPL displays a result as Clojure's REPL prints one (#288):
 
 Differences from Clojure remain:
 
-- Suss has no var objects. After `(declare d)` or a failed `def`, `d`
-  displays `#<undefined>` and prints as nil inside a collection, where Clojure
-  prints an `Unbound` object. Calling it throws "Attempting to call unbound
-  fn", where Clojure's message also names the var: "Attempting to call unbound
-  fn: #'user/d".
-- Only a `def` reached through `do`, `let` and `binding` bodies, or one branch
-  of an `if` whose other branch is nil, displays as a var. `(when c (def x
-  nil))` and a first `(defonce x nil)` display nil, where Clojure displays the
-  var.
-- `extend-type` returns its last method, as the pinned ClojureScript does,
-  which displays as `#object[Function]`; Clojure's returns nil. A function
-  the compiler made has no name, so it prints as `Function`.
-- `(type 1)` displays `#object[Number]`, since host types have no names yet
-  ([type names](type-names.md)), and a `#js` object can't print yet, so
-  `(js-obj)` reports a language error ([printing](printing.md)).
+- Types without a JVM counterpart have Suss names, such as
+  `suss.core.PersistentVector` for `(type [])`
+  ([type names](type-names.md)). Functions print without an identity hash, such
+  as `#object[user$f]`.
+- `*print-namespace-maps*` is false at the prompt, so `{:a/b 1}` prints in full,
+  where Clojure's REPL prints `#:a{:b 1}`.
 - Clojure prints a long or infinite seq as it goes. Suss prints a result only
   once `pr-str` returns, so `(range)` prints nothing and runs until
   interrupted with Ctrl-C or out of fuel.
@@ -153,8 +145,8 @@ code stays in use. See [namespace sessions](namespace-session.md) for
 failures during initialization.
 
 A library that does not compile is reported as `path:line:column`, including
-files in a Git checkout. An exception thrown while code runs has no source
-position. Use `source` to find the function that threw it.
+files in a Git checkout. An exception thrown while code runs reports the
+function that threw it and its line, such as `at user/g (line 1)`.
 
 To add a source library for the current process, enter a single EDN map
 on one line, then require the namespace normally.

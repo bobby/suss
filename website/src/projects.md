@@ -73,8 +73,8 @@ files. Many libraries only have `:clj` and `:cljs` branches, so check first:
 suss compatibility -n com.stuartsierra.dependency
 ```
 
-That library, from Clojars, runs unmodified. No unmodified library from Maven
-Central has been verified yet ([#917](https://github.com/bobby/suss/issues/917)).
+CI runs the tests of several published libraries from Maven Central and Clojars.
+See [Libraries Known to Work](compatibility.md#libraries-known-to-work).
 
 ## Named Builds
 
@@ -108,7 +108,7 @@ suss compile --build native --tree-shake
 suss compile --build native --tree-shake --why-kept demo.answer/answer
 ```
 
-The `component` template shrinks from 5.1 MB to 2.3 MB. Tree-shaking is opt-in for
+The `component` template shrinks from 5.0 MB to 2.3 MB. Tree-shaking is opt-in for
 components. Asking `--why-kept` also turns it on. Set `:tree-shake true` on a build to make it permanent. Use
 `:keep-vars` and `:keep-namespaces` for code that is only looked up by name at
 run time. It works without Binaryen.
