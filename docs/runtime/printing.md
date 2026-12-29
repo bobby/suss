@@ -36,7 +36,7 @@ in one throws "No error stream is installed".
 - **Logical false** for `*print-length*` or `*print-level*` means no limit,
   and `*print-dup*` turns both off.
 - **Every collection** counts as one level and limits its own items: vectors,
-  lists, seqs, maps, sets, queues, records and `#js` values. A map's entries
+  lists, seqs, maps, sets, queues and records. A map's entries
   are not levels or items of their own, so
   `(binding [*print-level* 1] (pr-str {:a [1]}))` is `"{:a #}"`.
 - **Atoms** such as numbers, strings and keywords print at any level.
@@ -104,9 +104,9 @@ Values that are not data print as Clojure's default `print-method` prints them
   the string, otherwise it is `Name@hex` with the object's `hash`, as Clojure's
   `Object/toString`.
 - **References** print their state as Clojure's `deref-as-map` does. The
-  state is a map, so `*print-length*` and `*print-level*` apply to it. The
-  printer also reports `:pending` and `:failed` states, but no Suss reference
-  can be in either yet: `delay`, `future` and `volatile!` do not exist.
+  state is a map, so `*print-length*` and `*print-level*` apply to it. An
+  unrealized `delay`, `future` or `promise` prints `:status :pending`, and a
+  delay whose body threw prints `:status :failed`.
 - **Errors:** an `ex-info` prints as Clojure's `print-throwable`: the root
   cause's message and data, then one `:via` entry per cause.
 - **Metadata** prints before the object under `*print-meta*`, as in Clojure.
@@ -117,20 +117,21 @@ Differences from Clojure:
 
 - The hash after `0x` is Suss's identity hash, a small number assigned in
   order, not the JVM's `identityHashCode`.
-- Core types are named `suss.core.X`, not `clojure.lang.X`.
+- Core's collection, reference, symbol and keyword types are named
+  `suss.core.X`, not `clojure.lang.X`.
 - `#error` has no `:at` entries and `:trace` is always `[]`, because Suss
   keeps no stack traces. The `:type` of an error other than `ex-info` is
   `Exception`, where Clojure names a class such as
   `java.lang.ArithmeticException`.
-- Functions still print as `#object[name]`, and `#js` objects and their
-  printer helpers are not yet supported.
+- Functions print as `#object[name]`, or `#object[Function]` without a name.
+  Suss has no `#js` literals or `js-obj`.
 - Under `*print-dup*`, Clojure prints a type value as `#=name` and has no
   `print-dup` method for other objects, references or errors, so printing them
   throws. Suss prints them as `pr-str` does.
 - `str` of an `ex-info` is `suss.core.ExceptionInfo: x {}`, where Clojure's is
   `clojure.lang.ExceptionInfo: x {}`.
-- Types of numbers, strings and functions are not named yet
-  ([type names](type-names.md)), so they print as before.
+- Functions have no type yet, so `(type inc)` throws
+  ([type names](type-names.md)).
 
 ## `print-method` and `print-dup`
 
@@ -198,20 +199,20 @@ methods for its own types and `Object` do. Differences from Clojure:
   prints it with `print-method`, and a `print-dup` method can call
   `print-dup` for any value. A user's `print-dup` `:default` method is used
   only by direct calls, as for `print-method`.
-- Suss can't take the type of a function, a type or a `#js` object yet
-  ([type names](type-names.md)), so they dispatch to `:default` and the
+- Suss can't take the type of a function, or of a core, `deftype` or
+  `defrecord` type, yet ([type names](type-names.md)), so they dispatch to `:default` and the
   printers print them as built in. Clojure dispatches on their classes.
 - Removing `:default` leaves core types without a method for direct calls,
   so a method that calls `print-method` for a number then throws "No method";
   in Clojure, its own types keep their methods.
-- Futures and streams have no type either. They print their state, such as
-  `#<future pending>`, as the [REPL](compiled-repl.md#display) displays them
-  (#288); Clojure prints a future as an object with its status and value.
+- `suss.async` futures and streams always print their state, such as
+  `#<future pending>`, and ignore a `print-method` for their type. A core
+  `future` prints as an object with its status and value, as in Clojure.
 
 ## Not yet supported
 
 - **Non-numeric limits:** binding `*print-length*` or `*print-level*` to a
-  non-number other than nil or false does not throw, as it does in Clojure.
+  string has no effect, where Clojure throws.
 
 ## Writing to a stream
 

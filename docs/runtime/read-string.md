@@ -38,7 +38,7 @@ Code forms read as Clojure's reader reads them:
 - `#:ns{…}`, `#::{…}` and `#::alias{…}` read as
   [namespaced maps](reader-forms.md), with the same rule for aliases.
 - `#(...)` expands as the compiler expands it, to `(fn* [p1__N# ...] ...)`.
-- `#js {...}` reads as the compiler reads it, as a `js-obj` call.
+- `#js` is an unknown tag and fails, as in source.
 - Tags use `*data-readers*`, then the built-in readers for `#queue`,
   `#uuid`, `#inst` and `#suss/biginteger`, then `*default-data-reader-fn*`.
   Otherwise reading fails with "No reader function
@@ -100,9 +100,8 @@ message, or the EDN parser's in `suss.edn`, with this data:
 
 Reading is charged to the caller's fuel like any Suss code, so the size of the
 input is bounded by the caller's budget. Nesting is bounded at 128 levels: a
-form inside 127 collections, prefixes, tags or metadata. A syntax quote's
-expansion counts too, and each nested syntax quote expands about four times
-deeper: three nested syntax quotes read, four exceed the bound. Deeper input fails with "Reader
+form inside 127 collections, prefixes, tags or metadata. Nested
+syntax quotes use it up faster: five read and six exceed the bound. Deeper input fails with "Reader
 nesting exceeds the depth limit" ("EDN nesting exceeds the depth limit" in
 `suss.edn`), a catchable error and never a stack overflow. The bound is
 `serde_json`'s default; each level uses about 2 KB of Wasm stack (see #313),
@@ -126,8 +125,8 @@ them against `*ns*`, and the compiler against the current namespace (#30).
 ## Differences from Clojure
 
 - Neither runtime reader evaluates `#=` or accepts regular expression syntax
-  `#"..."`. Core `read-string` and the source reader still reject namespaced
-  map syntax and multi-slash names such as `foo/bar/baz`.
+  `#"..."`. Core `read-string` and the source reader still reject
+  multi-slash names such as `foo/bar/baz`.
 - Built-in tags include `#queue`, `#uuid` and `#inst`. A registered reader
   for the same tag takes precedence. The timestamp grammar accepts partial
   dates such as `#inst "2020"`. Missing time fields default to zero and
@@ -153,8 +152,7 @@ them against `*ns*`, and the compiler against the current namespace (#30).
   data nested more than 128 deep cannot be read by `suss.edn`.
 - **Duplicate keys** in `suss.edn` are found by `=`, as in `clojure.edn`, while
   the tooling EDN parser compares by its total order: Suss rejects
-  `{[1] 1 (1) 2}`, which the Rust parser accepts, and accepts `#{##NaN ##NaN}`,
-  which it rejects.
+  `{[1] 1 (1) 2}`, which the Rust parser accepts.
 - **Syntax quote** of a value no reader produces as code, such as a
   `tagged-literal` or a data reader's result, fails as in the compiler's
   syntax quote; Clojure quotes it. The reserved features `:else` and `:none`

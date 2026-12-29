@@ -41,9 +41,9 @@ explicit typed unsupported boundary, not a completed JS property contract. Strin
 indexed/length access now executes through these intrinsics using UTF-16 units;
 see [indexed strings](indexed-strings.md). String writes remain unsupported.
 
-Array creation/growth is bounded to 1,000,000 elements in this bootstrap; a
-multidimensional allocation also bounds its total element cells to that limit.
-Dimension argument buffers are bounded to 64 entries. Excesses and invalid storage
+Array creation has no fixed element limit. A size too large to allocate traps,
+and the program cannot catch it. Dimension argument buffers are bounded to 64
+entries. Excess dimensions and invalid storage
 raise typed language errors before allocation/cast/access, rather than Wasm traps.
 Literal compilation has the corresponding size limit. These are explicit resource
 bounds, not comparisons against the primary language's maximum array capacity.

@@ -6,7 +6,9 @@ existing shared `language-exception` tag carrying a portable Value. Nil, false,
 binary64 values, UTF-16 strings, objects and closures are thrown without wrapping
 or replacing their identity. Typed catch tests compare actual nominal descriptors;
 equal Wasm layouts do not establish a match. Runtime diagnostic exceptions also
-use this tag and can be handled with `:default`.
+use this tag. `Exception`, `Throwable` and `:default` catch them, and
+`ExceptionInfo` catches an `ex-info`. A thrown value that is not an exception,
+such as `(throw 1)`, needs `:default`.
 
 HIR retains source spans, throw operands and compiled body/handler/cleanup regions.
 These private regions capture lexical bindings through the existing shared Invoke
@@ -34,9 +36,7 @@ effects remain. No runtime ABI layout, compiler format, dependency or numeric-he
 artifact change is required for these additive operations.
 
 Wasm fuel traps and foreign host exception tags remain distinct from portable language
-exceptions. They do not become catchable nil values. Host cancellation/async cleanup,
-ExceptionInfo/public Error classes, asynchronous dynamic contexts, compiled macro/core import,
-collections and production CLI/AOT migration remain explicit roadmap work. Rooted synchronous [dynamic frames](dynamic-bindings.md) now preserve bindings across
+exceptions. They do not become catchable nil values. Rooted synchronous [dynamic frames](dynamic-bindings.md) now preserve bindings across
 language exceptions and native fuel recovery. This
 increment does not fulfill all issue #11 criteria or complete M2.
 
