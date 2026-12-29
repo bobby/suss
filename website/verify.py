@@ -224,7 +224,7 @@ def check_compatibility(suss_bin: str) -> list[str]:
                           capture_output=True, text=True)
     diagnostics = []
     for line in proc.stderr.splitlines():
-        match = re.fullmatch(r"Error: Unresolved Runtime name (\S+) \(line \d+, column \d+\).*", line)
+        match = re.fullmatch(r"Error: Unresolved Runtime name (\S+?)\.? .*\(line \d+, column \d+\).*", line)
         if not match:
             return [f"Unexpected compatibility error: {line}"]
         diagnostics.append(match.group(1))
