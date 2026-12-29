@@ -970,8 +970,15 @@ impl MacroHost<'_> {
     }
     fn native_preparation_result<T>(&mut self, result: Result<T, SessionError>) -> Result<T, SessionError> {
         self.session.charge_host_work(0)?;
-        if let Some(error) = self.invocation_error.take() { return Err(error); }
-        result
+        match (self.invocation_error.take(), result) {
+            // The failed call is in a loaded file, which only the module's own
+            // error names. Its span does not refer to the current input.
+            (Some(SessionError::Compile(diagnostic)), Err(SessionError::Module(module)))
+                if !diagnostic.message.contains("Interrupted") =>
+                Err(SessionError::Module(crate::portable::modules::ModuleDiagnostic { message: diagnostic.message, ..module })),
+            (Some(error), _) => Err(error),
+            (None, result) => result,
+        }
     }
 }
 mod expansion_host;
