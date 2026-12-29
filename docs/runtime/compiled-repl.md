@@ -120,18 +120,28 @@ Use qualified names. The commands do not inspect dynamically created vars.
 (doc m/answer)
 (source m/answer)
 (apropos "swe")
+(dir demo.math)
+(find-doc "answer")
 ```
 
 Namespace completion lists source file candidates. Variable lookup uses
 the active reader branches. Source prints the original definition, path,
 line and revision. The parenthesized forms also accept aliases, referred
 names and a `clojure.repl` prefix, and a Var you define with the same name
-takes precedence. `(apropos "text")` takes part of a name, not a regular
-expression. They cover functions in clojure.core, bundled libraries and
-protocol methods. Core macros such as `when` are built into the compiler
-and have no source or docstring here. Definitions typed at the prompt are
-not covered. There is no `clojure.repl` namespace
-to require.
+takes precedence. `(apropos "text")` and `(find-doc "text")` search every
+source file for the text, not a regular expression. They cover functions in
+clojure.core, bundled libraries and protocol methods. Core macros such as
+`when` are built into the compiler and have no source or docstring here.
+
+`clojure.repl` can also be required, including from a script. There, and
+with a regular expression, its functions and macros look at the loaded Vars
+instead of source files, so `doc` also describes functions typed at the prompt.
+`source` needs a file and the prompt. `(pst)` prints the root cause of `*e` to
+`*err*`, and `(pst e)` prints an exception and its causes. Suss keeps no stack
+traces. `suss -e` answers a single helper call from source files too. Searching
+the loaded Vars in a longer `-e` expression needs a larger `--fuel`. In a
+component only `doc`, `pst` and `root-cause` work, because a component has no
+list of its namespaces.
 
 After editing a library, reload it with `(require 'demo.math :reload)` or
 `:reload demo.math`. A changed macro needs its callers compiled again, so

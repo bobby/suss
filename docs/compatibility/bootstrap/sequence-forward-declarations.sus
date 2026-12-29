@@ -92,6 +92,7 @@
 ;; Default printer dependencies, defined in core's appendix (#304).
 (declare ^:private pr-constructor-writer ^:private pr-function-name
          ^:private pr-tagged-object ^:private deref-as-map ^:private pr-throwable
+         ^:private type-label ^:private throwable-string
          print-map keyword)
 
 ;; vec, str and the default printer convert packed primitive arrays with

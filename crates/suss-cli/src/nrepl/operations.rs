@@ -1,5 +1,5 @@
 use super::{Active, Arc, Basis, Mutex, Project, Reply, Running, Value, json, locate};
-use crate::repl_sources::{answer, lookup};
+use crate::repl_sources::{answer, lookup, prepare};
 use suss_compile::{
     portable::memory,
     portable_macros::CompiledMacros,
@@ -153,11 +153,13 @@ impl Session {
                             &format!("({expansion} '{code}\n)"),
                         )
                     }
-                    _ => portable_repl::evaluate_compiled(
-                        &mut self.runtime,
-                        &mut self.macros,
-                        text("code")?,
-                    ),
+                    _ => {
+                        let code = text("code")?;
+                        prepare(&mut self.runtime, &mut self.macros, code).and_then(|qualified| {
+                            let code = qualified.as_deref().unwrap_or(code);
+                            portable_repl::evaluate_compiled(&mut self.runtime, &mut self.macros, code)
+                        })
+                    }
                 }
                 .map_err(|e| {
                     let text =

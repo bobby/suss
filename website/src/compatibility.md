@@ -43,18 +43,18 @@ same forms against the CLI.
 ## Two excluded macros
 
 The portable runtime cannot assume access to a monotonic clock, output or
-object monitors. These forms currently produce unresolved-name diagnostics.
+object monitors. These forms are compile errors that name an alternative.
 See the [migration guide](core-migration.md#measure-time-and-protect-shared-state)
 for alternatives.
 
 ```clojure
 (time (+ 1 2))
-;; unresolved time
+;; Unresolved Runtime name time. Suss leaves out time because ...
 ```
 
 ```clojure
 (locking [] 1)
-;; unresolved locking
+;; Unresolved Runtime name locking. Suss leaves out locking because ...
 ```
 
 ## Current Limitations

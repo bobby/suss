@@ -155,3 +155,14 @@ fn find(
         }),
     }
 }
+
+/// What to write instead of a Clojure name that Suss leaves out.
+pub(super) fn advice(symbol: &suss_reader::Symbol) -> &'static str {
+    let guide = |name| match name {
+        "time" => ". Suss leaves out time because a program has no clock of its own. To measure a call, see https://bobby.github.io/suss/core-migration.html",
+        "locking" => ". Suss leaves out locking because it has no threads. Use swap! to update shared state",
+        name if name.starts_with(char::is_uppercase) && (name.ends_with("Exception") || name.ends_with("Error")) => ". Suss has no JVM exception classes. Use Exception, or ExceptionInfo for ex-info",
+        _ => "",
+    };
+    if symbol.namespace.is_none() { guide(&symbol.name) } else { "" }
+}

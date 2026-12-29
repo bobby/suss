@@ -23,10 +23,11 @@ Core types are named in `suss.core`, where Clojure's are in `clojure.lang`. A
 unlike Clojure's, two `reify` forms evaluated separately can share a name.
 
 Types without a descriptor are not named yet: numbers, strings, booleans,
-functions and errors raised by the runtime. Their types print as before, such
-as `#object[Number]` for `(type 1)`, where Clojure prints `java.lang.Long`, and
-`str` of such a type fails. A runtime error's own name is `Object`, so it prints
-as `#object[Object ...]` rather than Clojure's `#error {...}`.
+and functions. Their types print as before, such as `#object[Number]` for
+`(type 1)`, where Clojure prints `java.lang.Long`, and `str` of such a type
+fails. Errors raised by the runtime, such as division by zero, and those made
+with `(Exception. "text")` have the type `Exception`. They print as
+`#error {...}`, and their `str` is `Exception: text`.
 
 ## Runtime representation
 

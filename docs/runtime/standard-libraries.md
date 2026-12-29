@@ -45,6 +45,9 @@ Use [clojure.edn](read-string.md) for data-only parsing.
   branch, children and reconstruction functions. `xml-zip` operates on
   element maps with `:content` and string leaves. Supply parsed elements.
   After editing a location, call `root` to rebuild the tree.
+* `clojure.repl` has `doc`, `source`, `dir`, `apropos`, `find-doc`, `pst` and
+  `root-cause`. See [the REPL](compiled-repl.md#unix-project-sessions) for how
+  the prompt answers them.
 * `clojure.data/diff` returns the parts unique to the left input, unique
   to the right input and common to both. Maps compare by key, sets compare
   by membership and sequential values compare by index. A custom type can

@@ -289,6 +289,7 @@ fn execute(
         true,
         req.graph.as_deref(),
         started,
+        None,
     )?;
     edn::from_str(&result).map_err(|e| format!("invalid test results: {e}"))
 }
