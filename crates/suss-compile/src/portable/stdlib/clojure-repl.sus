@@ -12,7 +12,8 @@
 ;; A Suss session answers doc, source, dir, apropos and find-doc from source
 ;; files before evaluating them. These definitions serve every other use, from
 ;; the Vars that are loaded.
-(ns clojure.repl)
+(ns clojure.repl
+  (:require [clojure.string :as string]))
 
 (defn- print-doc [{:keys [ns name arglists doc]}]
   (println "-------------------------")
@@ -27,7 +28,7 @@
   (let [text (str str-or-pattern)]
     ;; A search for plain text is far cheaper than a regular expression.
     (if (and (string? str-or-pattern) (nil? (re-find #"[^\w\s\-<>=!%&/:;,'\"]" text)))
-      #(<= 0 (.indexOf (str %) text))
+      #(string/includes? (str %) text)
       (let [pattern (re-pattern str-or-pattern)]
         #(clojure.core/some? (re-find pattern (str %)))))))
 
