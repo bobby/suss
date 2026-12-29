@@ -84,7 +84,7 @@ fn call_sites_call_the_entry_without_an_argument_array() {
     );
     // Check IFn membership before operands, throwing out of line (#801), then
     // find the entry without `invoke`.
-    assert_eq!(calls(method, &imports), ["callable-marker-test", "throw-value", "call-entry-1"]);
+    assert_eq!(calls(method, &imports), ["callable-marker-test", "not-callable", "call-entry-1"]);
     assert!(!imports.iter().any(|name| name == "invoke"), "{imports:?}");
 }
 
