@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag label for dry-run artifacts (e.g. v0.1.0-alpha.1)'
+        description: 'Release tag label for dry-run artifacts (e.g. v0.1.0-alpha; one ending in -dev need not match the version)'
         required: false
         default: 'v0.1.0-dev'
 
@@ -68,6 +68,7 @@ jobs:
       - name: Smoke-test standalone binary and installer outside the repository
         env:
           ARCHIVE: ${{ steps.pkg.outputs.archive }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
         run: |
           set -eu
           work="$(mktemp -d)"
@@ -86,6 +87,10 @@ jobs:
             env -i HOME="$work/home" PATH="$install_dir" suss "$@"
           }
           standalone --version
+          case "$TAG" in
+            *-dev) ;;
+            *) test "$(standalone --version)" = "suss ${TAG#v}" ;;
+          esac
           standalone doctor > doctor.txt
           cat doctor.txt
           grep -q 'Optional Binaryen unavailable' doctor.txt
