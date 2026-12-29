@@ -313,7 +313,7 @@ fn evaluate_source(
 ) -> Result<String, String> {
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
     let mut runtime = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).map_err(|error| error.to_string())?;
-    runtime.inherit_stdout().map_err(|error| error.to_string())?;
+    runtime.inherit_stdio().map_err(|error| error.to_string())?;
     if let Some(graph) = graph { graph.install(&mut runtime, fuel)?; }
     let mut macros = CompiledMacros::new().map_err(|error| error.to_string())?;
     if let Some(started) = started
@@ -834,7 +834,7 @@ fn run_repl(paths: Vec<PathBuf>, fuel: Option<u64>, compile_fuel: Option<u64>, e
     use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
         let mut session = Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() })?;
-        session.inherit_stdout()?;
+        session.inherit_stdio()?;
         if let Some(name) = build {
             let basis = basis.as_ref().ok_or("missing project basis")?;
             live::Graph::resolve(basis, &name)?.install(&mut session, fuel)?;
@@ -877,7 +877,7 @@ fn run_repl(paths: Vec<PathBuf>, fuel: Option<u64>, compile_fuel: Option<u64>, e
     use std::io::{self, BufRead, IsTerminal};
     use suss_cli::{portable_macros::CompiledMacros, portable_repl, portable_session::Session};
 
-    let mut session = match Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).and_then(|mut session| { session.inherit_stdout()?; Ok(session) }) {
+    let mut session = match Session::new_repl_with_options(suss_cli::portable_session::SessionOptions { source_paths: paths, ..Default::default() }).and_then(|mut session| { session.inherit_stdio()?; Ok(session) }) {
         Ok(session) => session,
         Err(error) => {
             eprintln!("Error: {error}");

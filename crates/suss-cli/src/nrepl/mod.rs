@@ -443,6 +443,9 @@ mod tests {
         let doc = read();
         assert!(doc["out"].as_str().unwrap().contains("The result"), "{doc}");
         assert_eq!(doc["value"], "nil");
+        send(json!({"op":"eval","session":a,"code":"(binding [*out* *err*] (print \"to err\"))"}));
+        assert_eq!(read()["err"], "to err");
+        assert_eq!(read()["value"], "nil");
         send(json!({"op":"info","session":a,"ns":"user","sym":"map"}));
         let info = read();
         assert_eq!(info["ns"], "suss.core");

@@ -220,7 +220,7 @@
     },
     "text": {
       "path": "docs/compatibility/bootstrap/text-io.sus",
-      "sha256": "2dd7124b11dfdeee42e3e781ad6bb61f46323954bd870f164082f97fc330c22a"
+      "sha256": "1b753d8ab9ccef7c314fd4b5f141e031f3acb8c1b943d49db4fbfc1a199e1813"
     },
     "scopes": {
       "path": "docs/compatibility/bootstrap/portable-scopes.sus",

@@ -1,11 +1,12 @@
 use super::*;
 
 /// The caller must verify this exact immutable graph before entry.
-pub(crate) fn emit_verified(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
-    emit_module(ir, None)
+pub(crate) fn emit_verified(ir: &IrFunction, trace: Option<&crate::portable::SourceOrigin>) -> Result<Vec<u8>, Diagnostic> {
+    emit_module(ir, None, trace)
 }
 
-pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::core_bindings::Plan>) -> Result<Vec<u8>, Diagnostic> {
+pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::core_bindings::Plan>,
+    trace: Option<&crate::portable::SourceOrigin>) -> Result<Vec<u8>, Diagnostic> {
     let fail = |message: &str| Diagnostic {
         span: ir.span.clone(),
         message: message.into(),
@@ -562,12 +563,13 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
     code.function(&emit_function(ir, Entry::Eval, &context, None, &mut data)?);
     for (index, body) in bodies.iter().enumerate() {
         functions.function(layout.body_types[index]);
-        code.function(&if body.primitive.is_some() { primitive::bridge(index, &context) }
+        code.function(&if body.primitive.is_some() { data.positions.push(Vec::new()); primitive::bridge(index, &context) }
             else { emit_function(&body.function, Entry::Method(index), &context, None, &mut data)? });
     }
     for dispatcher in &dispatchers {
         let definition = layout.general(dispatcher);
         functions.function(runtime_abi::SPREAD);
+        data.positions.push(Vec::new());
         code.function(&emit_spread(definition, &context));
     }
     for body in &futures {
@@ -579,10 +581,12 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
         match *extra {
             Extra::Spread(definition) => {
                 functions.function(runtime_abi::SPREAD);
+                data.positions.push(Vec::new());
                 code.function(&emit_spread(&layout.definitions[definition], &context));
             }
             Extra::Adapter { definition, arity } => {
                 functions.function(runtime_abi::CALL + arity as u32);
+                data.positions.push(Vec::new());
                 code.function(&emit_adapter(&layout.definitions[definition], arity, &context));
             }
             Extra::Primitive(body) => {
@@ -838,6 +842,33 @@ pub(crate) fn emit_module(ir: &IrFunction, core: Option<&mut crate::portable::co
             let name = text(&layout.definitions[definition].name).unwrap_or_else(|| format!("def#{definition}"));
             map.append(index, &format!("{name}/{label}"));
             index += 1;
+        }
+        let mut section = wasm_encoder::NameSection::new();
+        section.functions(&map);
+        module.section(&section);
+    } else if let Some(origin) = trace {
+        let text = |units: &Option<Vec<u16>>| units.as_ref().map(|units| String::from_utf16_lossy(units));
+        // A top-level form's body is a closure under its `*ns*` binding.
+        let top_level = ir.blocks.iter().flat_map(|block| &block.instructions).find_map(|inst| match &inst.operation {
+            Operation::MakeClosure { body, .. } => Some(std::ptr::from_ref::<ClosureBody>(body)),
+            _ => None,
+        });
+        let name = |index: usize| if Some(std::ptr::from_ref(bodies[index])) == top_level { None } else {
+            Some(text(&layout.definitions[layout.body_definitions[index]].name).unwrap_or_default())
+        };
+        let functions = std::iter::once(None)
+            .chain((0..bodies.len()).map(name))
+            .chain(dispatchers.iter().map(|_| Some(String::new())))
+            .chain(futures.iter().map(|_| Some(String::new())))
+            .chain(layout.extras.iter().map(|extra| match *extra {
+                Extra::Primitive(body) => name(body),
+                _ => Some(String::new()),
+            }));
+        let mut map = wasm_encoder::NameMap::new();
+        for ((index, function), positions) in (names.len() as u32..).zip(functions).zip(&data.positions) {
+            if let Some(encoded) = trace::encode(function.as_deref(), origin, positions) {
+                map.append(index, &encoded);
+            }
         }
         let mut section = wasm_encoder::NameSection::new();
         section.functions(&map);

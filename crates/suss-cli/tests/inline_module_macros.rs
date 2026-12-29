@@ -185,7 +185,8 @@ fn partial_macro_import_failure_recovers_source_identities_and_emission_reuse() 
 fn source_namespace_local_macros_execute_in_actual_aot_with_original_positions() {
     use std::process::Command;
     let root = tempfile::tempdir().unwrap();
-    let file = root.path().join("app.sus");
+    // macOS's temporary folder is a symbolic link.
+    let file = root.path().canonicalize().unwrap().join("app.sus");
     let wit = root.path().join("probe.wit");
     let wasm = root.path().join("probe.wasm");
     std::fs::write(root.path().join("tools.sus"), "(ns tools) (defmacro same [x] x)").unwrap();

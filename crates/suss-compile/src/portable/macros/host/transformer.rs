@@ -549,6 +549,8 @@ impl MacroHost<'_> {
 }
 
 // The macro bridge transports metadata as ordinary maps, without byte spans.
+// A form that keeps the start and end of an argument is that argument, so give
+// it back its own span: errors then name its line, not the macro call's.
 // Only elide unchanged reader entries. Recover written spans before filtering the
 // reader's indexing keys. Use the reader's end coordinates so reordering or
 // copying two equal arguments does not transfer annotations between them.
@@ -586,11 +588,13 @@ fn restore_written_positions(
     // while retaining all other entries from the original metadata map.
     let mut positions = std::collections::BTreeMap::new();
     let mut starts = std::collections::BTreeMap::new();
+    let mut spans = std::collections::BTreeMap::new();
     let mut pending = vec![input];
     while let Some(node) = pending.pop() {
         charge(1 + node.metadata.len() as u64)?;
         if let Some(coord) = coordinate(&node.metadata, true) {
             if let Some(start) = coordinate(&node.metadata, false) {
+                spans.insert((start, coord), &node.span);
                 starts
                     .entry(start)
                     .and_modify(|old| *old = None)
@@ -620,6 +624,11 @@ fn restore_written_positions(
     let mut pending = vec![output];
     while let Some(node) = pending.pop() {
         charge(1 + node.metadata.len() as u64)?;
+        if let (Some(start), Some(end)) = (coordinate(&node.metadata, false), coordinate(&node.metadata, true))
+            && let Some(span) = spans.get(&(start, end))
+        {
+            node.span = (*span).clone();
+        }
         // If a macro moved the end, match by an unambiguous start.
         let coord = coordinate(&node.metadata, true)
             .filter(|end| positions.contains_key(&(*end, "end-line")))

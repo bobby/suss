@@ -1,5 +1,7 @@
 ;; The WASI adapter already omits the executable name.
 (def run
   (fn* [& argv]
+    ;; An uncaught exception is reported against this Var.
+    (vreset! suss.core/--command-main (var command-main))
     (binding [*command-line-args* (seq argv)]
       (apply command-main argv))))

@@ -56,6 +56,49 @@
     (when-not (string? s) (throw (ex-info "Expected a string" {})))
     (TextReader. s (volatile! (array nil 0)) false)))
 
+;; The host replaces the root of *print-err-fn*, as it does for *print-fn*.
+(def ^:private print-err
+  (fn [s failure]
+    (let [print *print-err-fn*]
+      (cond
+        (nil? print) (throw (ex-info "No error stream is installed" {}))
+        (false? (print s)) (throw (ex-info failure {}))
+        :else nil))))
+
+(def ^:dynamic *err*
+  (reify
+    IWriter
+    (-write [_ s] (print-err s "Error output write failed"))
+    (-flush [_] (print-err "" "Error output flush failed"))
+    Object
+    (write [this s] (-write this s))
+    (append [this s] (-write this s) this)
+    (flush [this] (-flush this))))
+
+(def ^:private exception-text
+  (fn [error]
+    (let [message (ex-message error)
+          data (ex-data error)]
+      (str (if (nil? message) (pr-str error) message)
+           (when (seq data) (str "\n  " (pr-str data)))))))
+
+;; The Var a command is running, or nil while its namespaces load.
+(def --command-main (volatile! nil))
+
+;; Commands call this for an exception that leaves -main or a namespace
+;; initializer.
+(def --report-uncaught
+  (fn [error]
+    (let [main @--command-main
+          place (if (nil? main) "while loading the program" (str "in " (subs (str main) 2)))
+          text (loop [text (str "Uncaught exception " place ": " (exception-text error)) cause (ex-cause error)]
+                 (if (nil? cause)
+                   text
+                   (recur (str text "\nCaused by: " (exception-text cause)) (ex-cause cause))))]
+      (-write *err* (str text "\n"))
+      (-flush *err*)
+      nil)))
+
 (def ^:dynamic *in* nil)
 (def read-line (fn [] (.readLine *in*)))
 (def line-seq

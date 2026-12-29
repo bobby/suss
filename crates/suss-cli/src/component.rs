@@ -231,6 +231,10 @@ fn run_bytes(
     } else {
         None
     };
+    // A command with a standard error stream has already said what failed.
+    let reports_errors = official_command
+        && component.component_type().imports(component.engine())
+            .any(|(name, _)| name.starts_with("wasi:cli/stderr@"));
     let instance = if let Some(runtime) = &runtime {
         runtime.block_on(linker.instantiate_async(&mut store, &component))
     } else {
@@ -242,7 +246,11 @@ fn run_bytes(
                 std::process::exit(exit.0);
             }
         }
-        format!("Failed to instantiate component: {e:#}")
+        let message = format!("Failed to instantiate component: {e:#}");
+        if reports_errors && message.contains("uncaught exception propagated out of component") {
+            std::process::exit(1);
+        }
+        message
     })?;
 
     let func = instance
@@ -271,6 +279,7 @@ fn run_bytes(
     if official_command {
         return match results.as_slice() {
             [Val::Result(Ok(None))] => Ok(()),
+            [Val::Result(Err(None))] if reports_errors => std::process::exit(1),
             [Val::Result(Err(None))] => Err("Command completed with failure".into()),
             _ => Err("Official command returned an incompatible completion result".into()),
         };

@@ -237,7 +237,9 @@ fn compile_main_source(
             .map_err(|e| e.to_string())?.global().clone();
         let exit = env.resolve(Phase::Runtime, &Symbol::namespaced("wasi.cli", "exit-with-code"), 0..0)
             .map_err(|e| e.to_string())?.global().clone();
-        super::prune::specialize(&mut fragments, &mut [], [&run, &exit].into_iter(), &local)
+        let report = env.resolve(Phase::Runtime, &Symbol::namespaced("suss.core", portable::command::REPORT), 0..0)
+            .map_err(|e| e.to_string())?.global().clone();
+        super::prune::specialize(&mut fragments, &mut [], [&run, &exit, &report].into_iter(), &local)
             .map_err(|e| e.to_string())?;
     }
     let bytes = portable::command::component_with_exit(

@@ -39,6 +39,7 @@ pub use frontend::{AsyncDispatch, FutureState, FutureStatus};
 mod native_async;
 pub use native_async::{InvalidArguments, NativeRequest, NativeRequestId, NativeRequestQueue};
 mod observation;
+mod thrown;
 mod installation;
 mod compiler_state;
 use compiler_state::{CompilerState, SharedCompiler};
@@ -46,7 +47,7 @@ mod store_access;
 mod reentry;
 pub(crate) mod suspended;
 mod evaluation;
-/// Destination for one Runtime's compiled *print-fn*. Empty chunks request a flush.
+/// Destination for one Runtime's *print-fn* or *print-err-fn*. Empty chunks request a flush.
 pub type OutputSink = std::sync::Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;
 pub(crate) use evaluation::EvaluationMathContext;
 pub(crate) use reentry::ReentryProfile;
@@ -145,6 +146,8 @@ pub struct SessionValue {
     /// `None` is nil, which ABI v3 represents as a null reference.
     value: Option<OwnedRooted<AnyRef>>,
     handles: Arc<AtomicUsize>,
+    /// Where an uncaught exception was thrown, when the frame has source lines.
+    pub(crate) thrown_at: Option<String>,
 }
 impl SessionValue {
     pub(crate) fn rooted(
@@ -193,6 +196,7 @@ impl Clone for SessionValue {
     fn clone(&self) -> Self {
         self.handles.fetch_add(1, Ordering::Relaxed);
         Self {
+            thrown_at: self.thrown_at.clone(),
             identity: self.identity,
             value: self.value.clone(),
             handles: self.handles.clone(),
@@ -399,6 +403,7 @@ fn own<C: AsContextMut<Data = ()>>(
         identity,
         value,
         handles: handles.clone(),
+        thrown_at: None,
     })
 }
 // Either root may be nil (None) when no frame or join is active.
@@ -516,8 +521,19 @@ fn execution_error<C: AsContextMut<Data = ()>>(
                 "Unexpected foreign exception tag",
             )));
         }
-        let payload = exception.field(&*scope, 0)?;
-        own(scope, payload, identity, handles)
+        let mut payload = exception.field(&*scope, 0)?;
+        let thrown_at = match payload.anyref().flatten().copied() {
+            Some(value) => {
+                // Rooting may move the heap on: use only the root from here.
+                let value = value.to_rooted(&mut *scope)?;
+                payload = value.into();
+                thrown::take(&*scope, identity, value)
+            }
+            None => None,
+        };
+        let mut payload = own(scope, payload, identity, handles)?;
+        payload.thrown_at = thrown_at;
+        Ok(payload)
     })();
     match payload {
         Ok(value) => SessionError::Language(value),
@@ -667,6 +683,7 @@ impl SessionHost<'_> {
             .get_func(&mut store, "random-source-install")
             .ok_or_else(|| wasmtime::Error::msg("Missing random capability installer"))?
             .call_rooted(&mut store, &[Val::FuncRef(Some(random))], &mut [])?;
+        if phase == Phase::Runtime { thrown::install(&mut store, runtime, identity)?; }
         let numeric_memory = runtime
             .get_memory(&mut store, "numeric-scratch-memory")
             .ok_or_else(|| wasmtime::Error::msg("Missing numeric scratch memory"))?;
@@ -727,6 +744,8 @@ impl SessionHost<'_> {
             compiler: Arc::new(Mutex::new(CompilerState {
                 core: initialized,
                 stdout: None,
+                stderr: None,
+                input: None,
                 linker,
                 environment,
                 cells: Arc::new(cells),
@@ -860,7 +879,9 @@ impl SessionHost<'_> {
         if self.bootstrap_core {
             replacement.provision_core()?;
         }
-        if let Some(output) = registry_lock(&self.compiler).stdout.clone() { replacement.redirect_stdout(output)?; }
+        let (stdout, stderr) = { let state = registry_lock(&self.compiler); (state.stdout.clone(), state.stderr.clone()) };
+        if let Some(output) = stdout { replacement.redirect_stdout(output)?; }
+        if let Some(output) = stderr { replacement.redirect_stderr(output)?; }
         let profiles = registry_lock(&self.native_factories).clone();
         for profile in profiles {
             replacement.install_native_profile(profile)?;

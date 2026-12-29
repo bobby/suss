@@ -18,6 +18,19 @@ Clojure gives the object's class and hash. String formatting and pure libraries 
 | `*verbose-defrecords*` | false | Under `*print-dup*`, records print as maps. |
 | `*flush-on-newline*` | true | Flush the bound writer after `prn` and `println`. |
 
+## `*err*`
+
+`*err*` is Clojure's standard error writer. Bind `*out*` to it to print there:
+
+```clojure
+(binding [*out* *err*]
+  (println "warning"))
+```
+
+It writes to standard error in commands, scripts, `suss -e` and the REPL. nREPL
+sends it as `err`. Other components have no error stream, so writing to `*err*`
+in one throws "No error stream is installed".
+
 ## Length and level
 
 - **Logical false** for `*print-length*` or `*print-level*` means no limit,

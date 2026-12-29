@@ -38,6 +38,20 @@ before guest initialization. Empty strings and Unicode
 are preserved. Ordinary completion succeeds regardless of the returned value;
 an uncaught source exception fails. A returned number is not a process exit code.
 
+An exception that leaves `-main` prints its message, `ex-data` and causes to
+standard error, and the command completes with failure (exit status 1):
+
+```text
+Uncaught exception in demo.app/-main: Order rejected
+  {:order 7}
+Caused by: Out of stock
+```
+
+An exception thrown while the namespaces load says "while loading the program"
+instead. Components carry no source lines. To find the line, load the namespace
+in `suss repl` or `suss -e` and call the function there: those name the
+function, file and line of the throw.
+
 Command sources can explicitly call `(wasi.cli/exit-with-code status)` or require
 `wasi.cli` with an alias. The status must be an integer from 0 through 255;
 invalid numbers and other values raise a catchable language error. The official
@@ -51,7 +65,8 @@ canonical function types come from the resolved upstream graph. This command
 imports the environment argument function and, when explicitly bound by command
 preparation, the exit-with-code function. Commands whose application or
 dependency fragments reference [output functions or the output writer](printing.md)
-also import `wasi:cli/stdout@0.3.1#write-via-stream`. Each nonempty write
+also import `wasi:cli/stdout@0.3.1#write-via-stream`. Every command imports
+`wasi:cli/stderr@0.3.1#write-via-stream`, for `*err*` and uncaught exceptions. Each nonempty write
 waits for the host completion future. A failed write raises a language error.
 The WIT source and
 [upstream license](../../vendor/wasi/LICENSE.md) are recorded in the lock; the

@@ -11,7 +11,7 @@ dynamic-frame dynamic-namespace-input-owner evaluation-direct-literal-test
 evaluation-source-install long-box long-unbox native-identity-capability native-identity-install
 native-value-install native-value-operation numeric-scratch-memory numeric-stack-pointer
 object-array-elements object-method-key packed-array-clone packed-array-get packed-array-set
-protocol-method-get source-constructor-new
+protocol-method-get source-constructor-new throw-observer-install
 ";
 
 const GLUE_ONLY: &str = "

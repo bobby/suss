@@ -225,7 +225,7 @@ fn source_files_read_queue_literals() {
     assert!(!output.status.success(), "{output:?}");
     let errors = String::from_utf8(output.stderr).unwrap();
     assert!(
-        errors.contains("Queue literal expects a vector for its elements. at bytes 9..17"),
+        errors.contains("app.sus:2:1: Queue literal expects a vector for its elements."),
         "{errors}"
     );
 }

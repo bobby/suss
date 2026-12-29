@@ -1,6 +1,7 @@
 //! Emit only verified IR. Operands are local value IDs, never source expressions.
 mod cached_checks;
 mod slots;
+pub(crate) mod trace;
 mod closures;
 mod imports;
 mod module;
@@ -144,6 +145,9 @@ fn arithmetic_name(
 struct LiteralData {
     segments: Vec<Vec<u8>>,
     indices: std::collections::BTreeMap<Vec<u16>, u32>,
+    /// For each function in order, the source byte offset of the code from
+    /// each code offset on.
+    positions: Vec<Vec<(usize, usize)>>,
 }
 impl LiteralData {
     fn segment(&mut self, units: &[u16]) -> u32 {
@@ -197,7 +201,7 @@ fn emit_utf16_literal(
 const NOT_CALLABLE: &str = "Not callable";
 pub fn emit(ir: &IrFunction) -> Result<Vec<u8>, Diagnostic> {
     ir::verify(ir)?;
-    emit_verified(ir)
+    emit_verified(ir, None)
 }
 pub(super) use module::{emit_verified, emit_module};
 
@@ -966,6 +970,7 @@ fn emit_function(
         }
     }
     let mut function = Function::new(declarations.iter().copied());
+    let mut positions = Vec::new();
     use Instruction::*;
     if continuation.is_none() {
     if let Entry::Method(body) | Entry::Primitive(body) = entry {
@@ -1092,6 +1097,8 @@ fn emit_function(
             .chain(instructions.iter().map(|instruction| instruction.result)));
         for instruction in code.drain(..) { function.instruction(&instruction); }
         for inst in instructions {
+            for instruction in code.drain(..) { function.instruction(&instruction); }
+            positions.push((function.byte_len(), inst.span.start));
             if continuation.is_none()
                 && let Operation::Call { operands, primitive: Some(shape) } = &inst.operation
                 && let Some(signature) = shape.fixed(operands.len() - 1)
@@ -1849,5 +1856,8 @@ fn emit_function(
     }
     function.instruction(&Unreachable).instruction(&End);
 
-    slots::assign(function, offset, &declarations).map_err(|e| fail(&format!("Invalid emitted function: {e}")))
+    let function = slots::assign(function, offset, &declarations, &mut positions)
+        .map_err(|e| fail(&format!("Invalid emitted function: {e}")))?;
+    data.positions.push(positions);
+    Ok(function)
 }

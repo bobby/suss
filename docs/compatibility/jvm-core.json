@@ -711,6 +711,12 @@
     },
     {
       "names": [
+        "*err*"
+      ],
+      "behavior": "Bind *out* to *err* to print to standard error in commands, scripts and the REPL. Other components have no error stream unless their host installs one, and printing to it throws."
+    },
+    {
+      "names": [
         "*in*",
         "line-seq",
         "read",
@@ -908,7 +914,6 @@
     },
     {
       "names": [
-        "*err*",
         "PrintWriter-on",
         "read+string"
       ],

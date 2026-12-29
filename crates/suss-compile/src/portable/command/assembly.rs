@@ -8,6 +8,9 @@ use suss_reader::Symbol;
 use wasm_encoder::*;
 use wit_parser::WorldItem;
 
+/// Core's function that prints an uncaught exception to standard error.
+pub(crate) const REPORT: &str = "--report-uncaught";
+
 pub fn component(fragments: &[PreparedFragment], main: &Symbol) -> Result<Vec<u8>, Diagnostic> {
     assemble(fragments, main, None)
 }
@@ -152,8 +155,16 @@ fn assemble(
         types.section.instance(&instance);
         imports.import(name, ComponentTypeRef::Instance(instance_type));
     }
-    let output = stdio::Stdout::import(fragments, &resolve, world, &mut types, &mut imports)?;
-    let output_count = u32::from(output.is_some());
+    let stdout = stdio::Output::stdout(fragments, &resolve, world, &mut types, &mut imports)?;
+    let stderr = stdio::Output::stderr(fragments, &resolve, world, &mut types, &mut imports)?;
+    let outputs = [("suss.stdout", stdout), ("suss.stderr", stderr)]
+        .into_iter()
+        .filter_map(|(module, output)| Some((module, output?)))
+        .collect::<Vec<_>>();
+    let output_count = outputs.len() as u32;
+    let report = fragments[0].cells.iter().find(|cell| {
+        cell.phase() == Phase::Runtime && cell.namespace() == "suss.core" && cell.name() == REPORT
+    });
     let output_index = 1 + exit_count;
     let adapter = adapter::module(
         &resolve,
@@ -161,7 +172,8 @@ fn assemble(
         run,
         binding.global(),
         &initialization.names,
-        output.is_some(),
+        &outputs.iter().map(|(module, _)| *module).collect::<Vec<_>>(),
+        report,
     )?;
     let mut component = Component::new();
     component.section(&types.section).section(&imports);
@@ -178,9 +190,9 @@ fn assemble(
             name: &function.name,
         });
     }
-    if output.is_some() {
+    for index in 0..output_count {
         aliases.alias(Alias::InstanceExport {
-            instance: output_index,
+            instance: output_index + index,
             kind: ComponentExportKind::Func,
             name: "write-via-stream",
         });
@@ -196,7 +208,7 @@ fn assemble(
         .chain(initialization.module.iter().cloned())
         .chain(std::iter::once(adapter))
         .chain(exit_module)
-        .chain(output.as_ref().map(|out| writer::module(&out.cell)));
+        .chain(outputs.iter().map(|(_, output)| writer::module(&output.cell)));
     for module in modules {
         component.section(&RawSection {
             id: ComponentSectionId::CoreModule.into(),
@@ -259,13 +271,14 @@ fn assemble(
     canonical.task_return(Some(completion_type), []);
     let output_start = 4 + exit_count;
     let entry = output_start + output_count * stdio::FUNCTIONS.len() as u32;
-    if let Some(output) = &output {
-        output.lower(&mut canonical, output_index);
+    for (index, (_, output)) in outputs.iter().enumerate() {
+        output.lower(&mut canonical, output_index + index as u32);
     }
     component.section(&canonical);
     let shim = adapter_module;
-    let writer_instance = shim + 1 + exit_count;
-    let adapter_instance = writer_instance + output_count;
+    // Each output has its own canonical functions, then its writer.
+    let output_instances = shim + 1 + exit_count;
+    let adapter_instance = output_instances + 2 * output_count;
     let mut instances = InstanceSection::new();
     let mut shim_exports = vec![
         ("arguments", ExportKind::Func, 2),
@@ -275,14 +288,6 @@ fn assemble(
     ];
     if exit.is_some() {
         shim_exports.push(("exit", ExportKind::Func, 3));
-    }
-    if output.is_some() {
-        shim_exports.extend(
-            stdio::FUNCTIONS
-                .iter()
-                .enumerate()
-                .map(|(i, name)| (*name, ExportKind::Func, output_start + i as u32)),
-        );
     }
     instances.export_items(shim_exports);
     if exit.is_some() {
@@ -301,9 +306,23 @@ fn assemble(
         ("suss.bindings.runtime".to_owned(), ModuleArg::Instance(2)),
         ("suss.canonical".to_owned(), ModuleArg::Instance(shim)),
     ];
-    if output.is_some() {
-        instances.instantiate(adapter_module + 1 + exit_count, args.clone());
-        args.push(("suss.stdout".into(), ModuleArg::Instance(writer_instance)));
+    for (index, (module, _)) in outputs.iter().enumerate() {
+        let index = index as u32;
+        let first = output_start + index * stdio::FUNCTIONS.len() as u32;
+        instances.export_items([
+            ("arguments", ExportKind::Func, 2),
+            ("realloc", ExportKind::Func, 0),
+            ("release", ExportKind::Func, 1),
+        ].into_iter().chain(stdio::FUNCTIONS.iter().enumerate()
+            .map(|(i, name)| (*name, ExportKind::Func, first + i as u32))).collect::<Vec<_>>());
+        let functions = output_instances + 2 * index;
+        instances.instantiate(adapter_module + 1 + exit_count + index, [
+            ("suss.runtime", ModuleArg::Instance(0)),
+            ("suss.memory", ModuleArg::Instance(1)),
+            ("suss.bindings.runtime", ModuleArg::Instance(2)),
+            ("suss.canonical", ModuleArg::Instance(functions)),
+        ]);
+        args.push(((*module).to_owned(), ModuleArg::Instance(functions + 1)));
     }
     args.extend((0..fragments.len()).map(|index| {
         (

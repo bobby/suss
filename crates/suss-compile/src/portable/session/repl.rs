@@ -160,10 +160,27 @@ fn inspect_display(session: &mut SessionHost<'_>, value: &SessionValue) -> Resul
 pub fn error_display(session: &mut SessionHost<'_>, error: &SessionError) -> String {
     match error {
         SessionError::Language(value) => match exception_text(session, value) {
-            Ok(value) => format!("Uncaught language exception: {value}"),
+            Ok(text) => match &value.thrown_at {
+                Some(location) => format!("Uncaught language exception: {text}\n  at {location}"),
+                None => format!("Uncaught language exception: {text}"),
+            },
             Err(_) => error.to_string(),
         },
+        SessionError::Compile(diagnostic) => compile_error_text(session, diagnostic),
         _ => error.to_string(),
+    }
+}
+/// A compile error at its line and column of the input being evaluated.
+fn compile_error_text(session: &SessionHost<'_>, diagnostic: &crate::portable::Diagnostic) -> String {
+    let compiler = super::registry_lock(&session.compiler);
+    let Some((origin, at)) = compiler.input.as_ref()
+        .and_then(|origin| Some((origin, origin.position(diagnostic.span.start)?)))
+    else {
+        return diagnostic.to_string();
+    };
+    match origin.path() {
+        Some(path) => format!("{}:{}:{}: {}", path.display(), at.line, at.column, diagnostic.message),
+        None => format!("{} (line {}, column {})", diagnostic.message, at.line, at.column),
     }
 }
 /// A thrown error's message, as Clojure's REPL reports one, or else the thrown
@@ -213,7 +230,7 @@ fn operation_error_display(
     };
     match error {
         SessionError::Compile(diagnostic)
-            if diagnostic.message.contains("Expansion fuel exhausted") => error.to_string(),
+            if diagnostic.message.contains("Expansion fuel exhausted") => error_display(runtime, error),
         SessionError::Trap(trap)
             if evaluation != u64::MAX
                 && trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel) =>
@@ -320,9 +337,10 @@ pub fn evaluate_compiled_value(
     with_input_budget(macros.repl_expansion_fuel, || {
         let _memory = crate::portable::memory::operation().map_err(SessionError::Compile)?;
         runtime.attach_expander(macros);
+        let origin = crate::portable::SourceOrigin::new(source, None);
+        super::registry_lock(&runtime.compiler).input = Some(origin.clone());
         let mut forms = read_script_forms(source)?;
         reload_required(runtime, macros, &mut forms)?;
-        let origin = crate::portable::SourceOrigin::new(source, None);
         evaluate_forms_compiled(runtime, macros, forms, source.len(), &origin)
     })
 }
@@ -334,6 +352,8 @@ pub fn namespace_command(
     command: &str,
     namespace: &str,
 ) -> Result<(), SessionError> {
+    // The command has no source text of its own to locate errors in.
+    super::registry_lock(&runtime.compiler).input = None;
     with_input_budget(macros.repl_expansion_fuel, || match command {
         ":load" => runtime.load_namespace_with_macros(namespace, macros).map(drop),
         ":reload" | ":reload-all" => runtime
@@ -387,9 +407,10 @@ pub fn evaluate_script_with_display(
 ) -> Result<String, SessionError> {
     let _memory = crate::portable::memory::operation().map_err(SessionError::Compile)?;
     runtime.attach_expander(macros);
+    let origin = crate::portable::SourceOrigin::new(source, path);
+    super::registry_lock(&runtime.compiler).input = Some(origin.clone());
     let mut forms = read_script_forms(source)?;
     reload_required(runtime, macros, &mut forms)?;
-    let origin = crate::portable::SourceOrigin::new(source, path);
     let ((prepared, completed, catalog), preparation) = runtime.prepare_source_input(macros, |snapshot, expander| {
         let (prepared, completed) = prepare_script_module(snapshot.clone(), expander, forms, source.len(), &origin)?;
         let mut namespaces = std::collections::BTreeSet::new();

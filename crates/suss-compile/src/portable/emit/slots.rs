@@ -20,6 +20,8 @@ pub(super) fn assign(
     function: Function,
     params: u32,
     declarations: &[(u32, ValType)],
+    // Ascending code offsets, moved to where the same code ends up.
+    positions: &mut [(usize, usize)],
 ) -> wasmparser::Result<Function> {
     let bytes = function.into_raw_body();
     let body = FunctionBody::new(BinaryReader::new(&bytes, 0));
@@ -136,12 +138,19 @@ pub(super) fn assign(
     let mut result = Function::new_with_locals_types(physical);
     let mut cursor = start;
     let mut encoded = Vec::new();
+    let mut positions = positions.iter_mut().peekable();
     for (pos, end, i) in patches {
+        while let Some((offset, _)) = positions.next_if(|(offset, _)| *offset <= pos) {
+            *offset = result.byte_len() + *offset - cursor;
+        }
         // Retain the single-byte local opcode and rewrite just its immediate.
         result.raw(bytes[cursor..=pos].iter().copied());
         indices[i].encode(&mut encoded);
         result.raw(encoded.drain(..));
         cursor = end;
+    }
+    for (offset, _) in positions {
+        *offset = result.byte_len() + *offset - cursor;
     }
     result.raw(bytes[cursor..].iter().copied());
     Ok(result)
@@ -161,7 +170,7 @@ mod tests {
             f.instruction(op);
         }
         f.instruction(&End);
-        let bytes = assign(f, 1, &decls).unwrap().into_raw_body();
+        let bytes = assign(f, 1, &decls, &mut []).unwrap().into_raw_body();
         let body = FunctionBody::new(BinaryReader::new(&bytes, 0));
         body.get_operators_reader()
             .unwrap()
