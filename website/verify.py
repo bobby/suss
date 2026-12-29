@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import textwrap
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / "src"
@@ -208,7 +209,7 @@ def check_compatibility(suss_bin: str) -> list[str]:
     for lang, body in extract_fences(SRC / "compatibility.md"):
         if lang != "clojure":
             continue
-        source, _, result = body.strip().rpartition("\n")
+        source, _, result = textwrap.dedent(body).strip().rpartition("\n")
         if not source:
             return ["Compatibility example lacks a source form"]
         if result.startswith(";; => "):

@@ -116,10 +116,6 @@ pub fn configure(settings: Settings) {
     *SETTINGS.lock().unwrap_or_else(|error| error.into_inner()) = Some(settings);
     *RESOLVED.lock().unwrap_or_else(|error| error.into_inner()) = None;
 }
-/// Modules at least this large are the runtime and core, which are the same for
-/// every program and take most of a first run.
-#[cfg(suss_host)]
-const RUNTIME_MODULE_BYTES: usize = 1024 * 1024;
 static RUNTIME_CACHE: Mutex<Option<&'static BuildDir>> = Mutex::new(None);
 static NOTICE: OnceLock<fn()> = OnceLock::new();
 
@@ -254,6 +250,10 @@ impl BuildDir {
     fn entry(&self, layer: Layer, key: &[u8; 32]) -> PathBuf {
         let name = hex(key);
         self.entries().join(layer.name()).join(&name[..2]).join(name)
+    }
+    /// Whether this process can store entries here and may load them again.
+    fn usable(&self) -> bool {
+        self.ensure().is_ok() && self.trusted(&self.root).is_ok()
     }
     fn ensure(&self) -> std::io::Result<()> {
         create_dirs(&self.root.join("tmp"))?;
@@ -660,10 +660,18 @@ mod native {
             .field(Sha256::digest(bytes).as_slice());
         key.finish()
     }
+    /// Whether this module is Clojure's core, which takes most of a first run.
+    /// Its source identity is the last section. A program's own text can't
+    /// match, since the identity writes a quotation mark in a string with an
+    /// escape.
+    fn is_core(bytes: &[u8]) -> bool {
+        let mark = b":macro-dependencies[[\"core-import-manifest\"";
+        bytes[bytes.len().saturating_sub(1024)..].windows(mark.len()).any(|window| window == mark)
+    }
     /// Compile a core module, reusing validated native code when trusted.
     pub(crate) fn module(engine: &Engine, bytes: &[u8]) -> wasmtime::Result<Module> {
-        let runtime = bytes.len() >= RUNTIME_MODULE_BYTES;
-        let shared = || *RUNTIME_CACHE.lock().unwrap_or_else(|error| error.into_inner());
+        let runtime = is_core(bytes);
+        let shared = || RUNTIME_CACHE.lock().unwrap_or_else(|error| error.into_inner()).filter(|directory| directory.usable());
         let Some(directory) = current().map(|own| if runtime { shared().unwrap_or(own) } else { own }) else {
             return Module::new(engine, bytes);
         };
@@ -795,6 +803,15 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let directory = BuildDir::new(root.path().join("build"));
         (root, directory)
+    }
+    #[cfg(unix)]
+    #[test]
+    fn a_directory_others_can_write_is_not_usable() {
+        use std::os::unix::fs::PermissionsExt;
+        let (root, directory) = directory();
+        assert!(directory.usable());
+        fs::set_permissions(root.path(), fs::Permissions::from_mode(0o775)).unwrap();
+        assert!(!directory.usable());
     }
     #[test]
     fn entries_round_trip_and_every_corruption_is_a_miss() {

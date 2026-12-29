@@ -64,7 +64,17 @@ for alternatives.
 - **core.async has a Suss name:** channels and `go` blocks are in `suss.core.async`, not `clojure.core.async`:
 
   ```clojure
-  (require '[suss.core.async :as async :refer [chan go <! >!]])
+  (ns example
+    (:require [suss.core.async :as async])
+    (:require-macros [suss.core.async :refer [go <! >!]]))
+  ;; => nil
+  ```
+
+  ```clojure
+  (let [c (async/chan 1)]
+    (go (>! c (inc (<! c))))
+    (async/offer! c 41))
+  ;; => true
   ```
 
 - **Tree-shaking is opt-in for components:** without `--tree-shake`, a component includes all of Clojure's core. Some unused definitions are still kept with it. See [Ship Less Code](projects.md#ship-less-code).
