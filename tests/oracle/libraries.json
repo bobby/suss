@@ -113,8 +113,8 @@
         "test-subsets": 18
       },
       "suss": {
-        "source-error": "329:1: let binding has no initializer",
-        "tests-error": "329:1: let binding has no initializer"
+        "source-error": "331:9: let binding has no initializer",
+        "tests-error": "331:9: let binding has no initializer"
       }
     },
     {
@@ -190,7 +190,7 @@
         "test-window": 13
       },
       "suss": {
-        "source-error": "40:1: Unresolved Runtime name clojure.lang.IEditableCollection",
+        "source-error": "42:26: Unresolved Runtime name clojure.lang.IEditableCollection",
         "tests-error": "3:18: Namespace clause is not supported"
       }
     }

@@ -66,7 +66,8 @@ imports the environment argument function and, when explicitly bound by command
 preparation, the exit-with-code function. Commands whose application or
 dependency fragments reference [output functions or the output writer](printing.md)
 also import `wasi:cli/stdout@0.3.1#write-via-stream`. Every command imports
-`wasi:cli/stderr@0.3.1#write-via-stream`, for `*err*` and uncaught exceptions. Each nonempty write
+`wasi:cli/stderr@0.3.1#write-via-stream`, for `*err*` and uncaught exceptions. Both need a host with Wasmtime's
+`wasm_component_model_more_async_builtins` feature. Each nonempty write
 waits for the host completion future. A failed write raises a language error.
 The WIT source and
 [upstream license](../../vendor/wasi/LICENSE.md) are recorded in the lock; the
