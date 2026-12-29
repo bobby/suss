@@ -284,6 +284,7 @@ impl MacroHost<'_> {
             .to_owned();
         let origin = context.origin;
         let inspecting = on_throw.is_some();
+        let runtime = (context.phase == crate::portable::resolve::Phase::Runtime).then_some(context.environment);
         let result = crate::portable::expansion::invoke(
             &mut self.session,
             form,
@@ -527,6 +528,10 @@ impl MacroHost<'_> {
                     }
                     _ => error.to_string(),
                 };
+                let detail = if !out_of_fuel(&error)
+                    && let Some(reason) = runtime.and_then(|runtime| ExpansionHost::missing_extension(self, &target, runtime)) {
+                    format!("{detail} ({reason})")
+                } else { detail };
                 let message = format!("Compiled macro expansion failed during {stage}: {detail}");
                 if native || native_owner.is_some() {
                     self.invocation_error = Some(match error {

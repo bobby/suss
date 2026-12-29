@@ -477,9 +477,11 @@ impl MacroHost<'_> {
                     let transactions = std::mem::take(&mut catalog(&self.catalog).declaration_transactions);
                     let imported = crate::portable::analysis_record::internal_setup(|| {
                         let span = declaration.span.clone();
-                        let prepared = self.session.compilation_snapshot().prepare_with_origin(
-                            vec![declaration], span, self, Some(&module.origin),
-                        )?;
+                        let prepared = self.prepare_imports(environment, |host| {
+                            let declaration = host.copy(&declaration)?;
+                            host.session.compilation_snapshot().prepare_with_origin(vec![declaration], span.clone(), host, Some(&module.origin))
+                        })?;
+                        let texts: Vec<_> = prepared.modules.iter().map(|unit| (unit.identity.namespace().to_owned(), unit.source.clone())).collect();
                         let mut sources = Vec::new();
                         for unit in &prepared.modules {
                             let work = unit.dependencies.iter().fold(
@@ -506,6 +508,7 @@ impl MacroHost<'_> {
                             }
                         }
                         initialized?;
+                        for (namespace, text) in texts { self.adopt_module(&namespace, &text)?; }
                         Ok::<_, SessionError>(())
                     });
                     debug_assert!(catalog(&self.catalog).declaration_transactions.is_empty());
@@ -809,6 +812,7 @@ impl MacroHost<'_> {
                 catalog(&self.catalog).loaded_sources
                     .insert(unit.identity.namespace().to_owned(), source_identity);
                 catalog(&self.catalog).incomplete_sources.remove(unit.identity.namespace());
+                self.adopt_module(unit.identity.namespace(), &unit.source)?;
             }
             Ok(catalog(&self.catalog)
                 .definitions

@@ -252,6 +252,12 @@ impl ExpansionHost for MacroHost<'_> {
             None => catalog(&self.catalog).helpers.need_update(),
         }
     }
+    fn missing_extension(&mut self, target: &(String, String), runtime: &crate::portable::resolve::Environment) -> Option<String> {
+        match self.fallback.clone() {
+            Some(service) => service.preparation_cleanup(|host| Ok(host.missing_extension(target, runtime))).ok()?,
+            None => MacroHost::missing_extension(self, target, runtime).ok()?,
+        }
+    }
     fn update_helpers(&mut self, target: &(String, String), runtime: &crate::portable::resolve::Environment,
         span: std::ops::Range<usize>) -> Result<(), Diagnostic> {
         if !self.helpers_changed() { return Ok(()); }

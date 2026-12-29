@@ -375,6 +375,20 @@ fn unusable_definitions_leave_other_macros_alone() {
         ("(width-of)", Ok("3")),
         ("(def width (throw (ex-info \"rejected\" {})))", Err("rejected")),
         ("[(width-of) (other)]", Ok("[3 :ok]")),
+        // What an input redefined before it failed stays, for macros too.
+        ("(do (def width 4) (throw (ex-info \"later\" {})))", Err("later")),
+        ("[width (width-of)]", Ok("[4 4]")),
+        // A method that macros can't use doesn't hide the others.
+        ("(def limit (or @box (throw (ex-info \"empty\" {}))))", Ok("#'user/limit")),
+        ("(defmulti rate identity)", Ok("#'user/rate")),
+        ("(do (defmethod rate :a [_] 1) (defmethod rate :b [_] limit) :done)", Ok(":done")),
+        ("(defmacro rated [x] (rate x))", Ok("#'user/rated")),
+        ("(defn plain-rate [] (rate :a))", Ok("#'user/plain-rate")),
+        ("(defmacro plain-rated [] (plain-rate))", Ok("#'user/plain-rated")),
+        ("[(rated :a) (plain-rated)]", Ok("[1 1]")),
+        ("(rated :b)", Err("user/limit can't be used by a macro: ")),
+        ("(def limit 7)", Ok("#'user/limit")),
+        ("[(rated :a) (rated :b) (plain-rated)]", Ok("[1 7 1]")),
         // Aliases and refers of the prompt, in templates too.
         ("(require '[clojure.set :as set :refer [union]])", Ok("nil")),
         ("(defn template [x] `[union set/union ::set/key ~x])", Ok("#'user/template")),
@@ -414,6 +428,43 @@ fn macros_use_earlier_namespaces_of_their_file() {
         (defmacro both [x] [(twice x) (part/step x) (part/stepped 5) (list 'quote `step)])
         (both 1)", None).unwrap();
     assert_eq!(shown, "[3 2 6 first.part/step]");
+}
+
+/// Macros share one copy of a library, however they come to use it.
+#[test]
+fn macros_keep_the_state_of_a_library_they_used_in_parts() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("counter.cljc"), "(ns counter)
+        (def seen (atom 0))
+        (defn next! [] (swap! seen inc))
+        (defn total [] @seen)
+        (defmacro number [] (next!))").unwrap();
+    std::fs::write(root.path().join("user_of.cljc"), "(ns user-of (:require [counter]))
+        (defmacro totals [] [(counter/next!) (counter/total)])").unwrap();
+    std::fs::write(root.path().join("plain.cljc"), "(ns plain) (defn answer [] 1)").unwrap();
+    let mut session = Session::new_repl_with_options(SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+    }).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    for (source, expected) in [
+        ("(require 'counter 'plain)", "nil"),
+        ("(counter/number)", "1"),
+        ("(counter/number)", "2"),
+        // This loads the whole library for macros.
+        ("(require 'user-of)", "nil"),
+        ("(user-of/totals)", "[3 3]"),
+        ("(counter/number)", "4"),
+        // A function of a library without macros, redefined.
+        ("(defmacro answered [] (plain/answer))", "#'user/answered"),
+        ("(answered)", "1"),
+        ("(ns plain)", "nil"),
+        ("(defn answer [] 2)", "#'plain/answer"),
+        ("(ns user)", "nil"),
+        ("(answered)", "2"),
+    ] {
+        let shown = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source);
+        assert_eq!(shown.map_err(|error| error.to_string()).as_deref(), Ok(expected), "{source}");
+    }
 }
 
 /// Collisions between referred names, core names and the namespace's own

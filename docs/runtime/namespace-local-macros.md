@@ -30,15 +30,19 @@ Each definition gets the values that names had where it stands, and later change
 follow in the order of the source, as in Clojure. After `(def n 1)`,
 `(def m (inc n))` and `(def n 10)`, a macro that uses both sees 2 for `m` and 10
 for `n`. At the REPL, a macro uses the newest definition, and one that macros
-can't use affects only the macros that need it.
+can't use affects only the macros that need it. If the input that defines a name
+fails before it does so, macros keep the earlier value, as the program does.
 
-These differences from Clojure from Clojure follow from the separate session:
+These differences from Clojure follow from the separate session:
 
 - A macro has its own copy of a namespace's values. If a macro changes an atom,
   the running program doesn't see it, and the reverse.
 - An initializer with an effect runs again when a macro uses the definition. If
   the initializer needs something macros don't have, such as a file, the error
   names the definition: `app/config can't be used by a macro: …`.
+- Initializers run for macros when they are needed, not in the order of the
+  file. After `(def id1 (swap! counter inc))` and `(def id2 (swap! counter inc))`,
+  a macro that uses `id2` first sees 1 for it.
 - A macro sees only names that its code mentions, so `resolve` with a quoted or
   computed symbol doesn't find others. It also doesn't see methods that the
   namespace adds to another namespace's multimethod or protocol.
@@ -46,7 +50,8 @@ These differences from Clojure from Clojure follow from the separate session:
   methods, protocol extensions, `derive` and `prefer-method`. For example, a
   top-level `(swap! registry assoc :k 1)` or `alter-var-root` changes only the
   running program.
-- A macro doesn't see what `eval` defined.
+- A macro doesn't see what `eval` defined, nor methods that a function adds when
+  it is called, as in `(register! :key handler)`.
 - When a macro's code needs a definition that is not there yet, Suss prepares the
   code again after it supplies the definition. A macro that the code calls can
   then expand more than once, which shows if it counts its calls.

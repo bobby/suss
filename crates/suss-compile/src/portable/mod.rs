@@ -172,6 +172,18 @@ pub trait ExpansionHost {
     /// Whether macros use a definition that changed since they last ran.
     #[doc(hidden)]
     fn helpers_changed(&self) -> bool { false }
+    /// The last definition that macros know of.
+    #[doc(hidden)]
+    fn helper_revision(&self) -> u64 { 0 }
+    /// What inputs after `revision` redefined.
+    #[doc(hidden)]
+    fn redefined(&self, _revision: u64) -> Vec<(String, String)> { vec![] }
+    /// An input failed before it redefined these.
+    #[doc(hidden)]
+    fn withdraw_helpers(&mut self, _revision: u64, _keys: &[(String, String)]) {}
+    /// Why a method that the macro `target` could need is missing.
+    #[doc(hidden)]
+    fn missing_extension(&mut self, _target: &(String, String), _runtime: &resolve::Environment) -> Option<String> { None }
     /// Bring what the macro `target` uses up to date before it runs.
     #[doc(hidden)]
     fn update_helpers(&mut self, _target: &(String, String), _runtime: &resolve::Environment,

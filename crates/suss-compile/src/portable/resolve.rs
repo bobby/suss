@@ -1565,6 +1565,7 @@ impl Environment {
         self.bindings
             .get(&global)
             .filter(|binding| !matches!(binding, Binding::InternalCell(_) | Binding::ReaderCell(_)))
+            .filter(|_| self.meanings.is_none() || &*global.namespace != scope.namespace || !self.is_missing(&global))
             .cloned()
             .or_else(|| {
                 if symbol.namespace.is_some() { return None; }

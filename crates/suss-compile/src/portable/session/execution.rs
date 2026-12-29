@@ -305,8 +305,11 @@ impl SessionHost<'_> {
         prepare: impl FnOnce(&CompilationSnapshot, &mut dyn portable::ExpansionHost)
             -> Result<Vec<super::inputs::StagedInput>, SessionError>,
     ) -> Result<(SessionValue, Option<portable::hir::ResultDefinition>), SessionError> {
+        let recorded = expander.helper_revision();
         let (prepared, preparation) = self.prepare_source_input(expander, prepare)?;
         let mut preparation = Some(preparation);
+        let redefined: Vec<_> = expander.redefined(recorded).into_iter()
+            .map(|key| (self.runtime_root(&key), key)).collect();
         let definition = prepared.last().and_then(|step| step.input.fragment.definition.clone());
         let outcome = self.eval_inputs(prepared, |session| {
             session.finish_source_input(preparation.take().expect("source preparation"), expander, true)
@@ -315,7 +318,21 @@ impl SessionHost<'_> {
             Some(preparation) => self.finish_source_input(preparation, expander, false),
             None => Ok(()),
         };
+        if outcome.is_err() && !redefined.is_empty() {
+            // Macros keep what the input did not get to redefine.
+            let mut kept = Vec::new();
+            for (before, key) in redefined {
+                if let (Some(before), Some(after)) = (before, self.runtime_root(&key))
+                    && !self.identical_values(&before, &after)? { continue; }
+                kept.push(key);
+            }
+            expander.withdraw_helpers(recorded, &kept);
+        }
         match outcome { Err(error) => Err(error), Ok(value) => { cleanup?; Ok((value, definition)) } }
+    }
+    fn runtime_root(&mut self, (namespace, name): &(String, String)) -> Option<SessionValue> {
+        let global = portable::resolve::Environment::default().declare_cell(self.phase, namespace, name).ok()?;
+        self.binding_root_value(&global).ok()
     }
     pub(crate) fn prepare_source_input<T>(
         &mut self,

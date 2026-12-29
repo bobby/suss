@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "8efb04647221c3154c0de4e971a902eb63c14256b029b19e748bad8e28b2480f",
+  "cases-sha256": "d21666ace487b99716e400b9c7ad34715b9c78762cd1a9128e6f2dc7869566d3",
   "cases": [
     {
       "id": "value-and-private",
@@ -112,6 +112,31 @@
       "id": "docstring-replaces-metadata",
       "source": "[(read-documented) (:doc (meta #'documented))]",
       "expected": "[4 \"Kept.\"]"
+    },
+    {
+      "id": "declared-then-defined-once",
+      "source": "(read-declared)",
+      "expected": "[4 7]"
+    },
+    {
+      "id": "multimethod-replaces-value",
+      "source": "(read-replaced)",
+      "expected": ":default-method"
+    },
+    {
+      "id": "hierarchy-in-a-function",
+      "source": "[early-kind (hierarchy-kind ::cat) (hierarchy-kind ::dog)]",
+      "expected": "[:unknown :animal :animal]"
+    },
+    {
+      "id": "extended-in-a-function",
+      "source": "[(read-looped :a) (read-looped :b)]",
+      "expected": "[[:looped :a] [:looped :b]]"
+    },
+    {
+      "id": "replaces-a-used-core-name",
+      "source": "[shown-last-before (read-last)]",
+      "expected": "[[5 3] [[:own 1] 5 3]]"
     }
   ]
 }

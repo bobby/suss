@@ -644,11 +644,9 @@ fn evaluate_forms_compiled(
             }
         }
     }
-    let recorded = macros.helper_revision();
     let result = runtime.eval_input_with_macros(macros, |snapshot, expander| {
         snapshot.prepare_inputs(forms, 0..source_len, expander, Some(origin))
     });
-    if result.is_err() { macros.withdraw_helpers(recorded); }
     // Only values owned by the Runtime store can enter its history. A
     // compile error or an expansion in the separate Macro store leaves it
     // alone. Keep the actual value, never its display string.

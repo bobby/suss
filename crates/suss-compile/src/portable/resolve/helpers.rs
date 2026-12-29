@@ -21,8 +21,20 @@ impl Environment {
     /// follow the source. Returns the work that this took.
     pub(crate) fn follow_runtime(&mut self, phase: Phase, namespace: &str, runtime: &Self,
         missing: BTreeSet<String>, later: BTreeSet<String>) -> u64 {
+        let mut changed = false;
         let mut meanings = Meanings { namespace: namespace.to_owned(), missing, later, ..Default::default() };
-        if let (Some(source), Some(scope)) = (runtime.scopes.get(&(Phase::Runtime, namespace.to_owned())), self.scopes.get(&(phase, namespace.to_owned()))) {
+        if let (Some(source), Some(scope)) = (runtime.scopes.get(&(Phase::Runtime, namespace.to_owned())), self.scopes.get_mut(&(phase, namespace.to_owned()))) {
+            // A definition or another import replaced what this phase imported.
+            let same = |global: &Global, target: &(String, String)| *global.namespace == *target.0 && *global.name == *target.1;
+            let replaced: Vec<_> = scope.refers.iter().map(|(name, global)| (name, (global.namespace().to_owned(), global.name().to_owned())))
+                .chain(scope.macro_refers.iter().map(|(name, target)| (name, target.clone())))
+                .filter(|(name, target)| match (source.refers.get(*name), source.macro_refers.get(*name)) {
+                    (None, None) => !meanings.later.contains(*name)
+                        && runtime.has_binding(Phase::Runtime, namespace, name),
+                    (global, other) => !global.is_some_and(|global| same(global, target)) && other != Some(target),
+                }).map(|(name, _)| name.clone()).collect();
+            for name in &replaced { scope.unrefer(name); }
+            changed = !replaced.is_empty();
             let targets = source.refers.iter().map(|(name, global)| (name, (global.namespace().to_owned(), global.name().to_owned())))
                 .chain(source.macro_refers.iter().map(|(name, target)| (name, target.clone())));
             for (name, target) in targets {
@@ -34,6 +46,7 @@ impl Environment {
             }
         }
         let work = [meanings.missing.len(), meanings.later.len(), meanings.refers.len(), meanings.aliases.len(), 1].iter().sum::<usize>() as u64;
+        if changed { self.source_changed(); }
         self.meanings = Some(std::sync::Arc::new(meanings));
         work
     }
@@ -47,8 +60,10 @@ impl Environment {
         self.meanings(&own.namespace).is_some_and(|meanings| meanings.missing.contains(&*own.name) || meanings.refers.contains_key(&*own.name))
     }
     /// Whether the namespace has the name where this source is.
+    /// A definition that failed can have left it without a value.
     pub(super) fn owns(&self, own: &Global) -> bool {
-        self.bindings.contains_key(own) && !self.meanings(&own.namespace).is_some_and(|meanings| meanings.later.contains(&*own.name))
+        self.bindings.contains_key(own) && !self.meanings(&own.namespace)
+            .is_some_and(|meanings| meanings.later.contains(&*own.name) || meanings.missing.contains(&*own.name))
     }
     /// What syntax quote makes of a name that this phase hasn't got.
     pub(crate) fn runtime_meaning(&self, namespace: &str, name: &str) -> Option<(String, String)> {

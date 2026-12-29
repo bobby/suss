@@ -151,3 +151,36 @@
 (def ^{:doc "Replaced."} documented "Kept." 4)
 
 (defmacro read-documented [] documented)
+
+;; `defmulti` and `defonce` define what was only declared.
+(declare area-by late)
+(defmulti area-by identity)
+(defmethod area-by :square [_] 4)
+(defonce late 7)
+(defmacro read-declared [] [(area-by :square) late])
+
+;; `defmulti` replaces a value that is no multimethod.
+(def replaced-value 5)
+(defmulti replaced-value identity)
+(defmethod replaced-value :default [_] :default-method)
+(defmacro read-replaced [] (replaced-value 1))
+
+;; A plain function reads the hierarchy too.
+(derive ::cat ::animal)
+(defn kind-in-hierarchy [k] (cond (isa? k ::animal) :animal :else :unknown))
+(defmacro hierarchy-kind [k] (kind-in-hierarchy k))
+(def early-kind (hierarchy-kind ::dog))
+(derive ::dog ::animal)
+
+;; Methods that a function at the top level adds.
+(defmulti looped identity)
+(run! (fn [k] (defmethod looped k [_] [:looped k])) [:a :b])
+(defmacro read-looped [k] (looped k))
+
+;; A definition replaces a referred name after a macro used that.
+(defn last-of [x] (last x))
+(def last-before (last [1 2 3]))
+(defmacro read-last-before [] [(last-of [4 5]) last-before])
+(def shown-last-before (read-last-before))
+(defn last [x] [:own x])
+(defmacro read-last [] [(last 1) (last-of [4 5]) last-before])
