@@ -214,9 +214,18 @@ host adapters), never afterwards.
 
 The compiler processes dependency clauses in the leading `ns` declaration.
 `:refer` takes a list of names or `:all`. `:use` refers to every public name
-unless it has `:only`. Both accept `:rename`, and both include the macros that
-the required namespace defines. Private names are left out. A referred name
-takes precedence over a core name.
+unless it has `:only`. Both accept `:rename` and `:exclude`, and both include
+the macros that the required namespace defines. Private names are left out, and
+so are records and types, which are classes in Clojure. `(require '…)` and
+`(use '…)` do the same at the REPL.
+
+When two names collide, the result is the same as in Clojure, but Suss doesn't
+print Clojure's warning:
+
+- A referred name replaces a core name.
+- A later refer replaces an earlier one.
+- The namespace's own definition replaces a referred name. Referring to a name
+  that the namespace already defines has no effect.
 
 ```clojure
 (ns consumer

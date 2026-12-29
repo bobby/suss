@@ -223,6 +223,33 @@ struct Scope {
     renamed_macro_refers: BTreeSet<String>,
 }
 impl Scope {
+    /// A later refer replaces an earlier one, also of the other kind. One
+    /// library can supply a macro and a function under the same name.
+    fn refer(&mut self, local: &str, target: Global, renamed: bool) {
+        if self.macro_refers.get(local).is_some_and(|(namespace, name)| *namespace != *target.namespace || *name != *target.name) {
+            self.unrefer(local);
+        }
+        self.used_refers.remove(local);
+        self.renamed_refers.remove(local);
+        self.refers.insert(local.into(), target);
+        if renamed { &mut self.renamed_refers } else { &mut self.used_refers }.insert(local.into());
+    }
+    fn refer_macro(&mut self, local: &str, target: (String, String), renamed: bool) {
+        if self.refers.get(local).is_some_and(|global| *global.namespace != *target.0 || *global.name != *target.1) {
+            self.unrefer(local);
+        }
+        self.used_macro_refers.remove(local);
+        self.renamed_macro_refers.remove(local);
+        self.macro_refers.insert(local.into(), target);
+        if renamed { &mut self.renamed_macro_refers } else { &mut self.used_macro_refers }.insert(local.into());
+    }
+    fn unrefer(&mut self, local: &str) {
+        self.refers.remove(local);
+        self.macro_refers.remove(local);
+        for names in [&mut self.used_refers, &mut self.renamed_refers, &mut self.used_macro_refers, &mut self.renamed_macro_refers] {
+            names.remove(local);
+        }
+    }
     fn new(namespace: &str) -> Self {
         Self {
             namespace: namespace.into(),
@@ -1002,22 +1029,11 @@ impl Environment {
             namespace: canonical(namespace).into(),
             name: name.into(),
         };
-        if self
-            .scopes
-            .get(&(phase, global.namespace.to_string()))
-            .is_some_and(|scope| {
-                scope
-                    .refers
-                    .get(name)
-                    .is_some_and(|target| *target != global)
-            })
-        {
-            return Err(error(format!("Ambiguous binding {name}")));
-        }
         if matches!(self.bindings.get(&global), Some(Binding::InternalCell(_))) {
             return Err(error("Cannot redefine a compiler-owned binding"));
         }
         self.declare_namespace(phase, &global.namespace)?;
+        self.replace_refer(phase, namespace, name);
         self.bind(global.clone(), Binding::Cell(global.clone()));
         self.source_changed();
         Ok(global)
@@ -1420,28 +1436,8 @@ impl Environment {
                 global.import_name()
             )));
         }
-        let scope = self.scope(phase);
-        let own = Global {
-            phase,
-            namespace: scope.namespace.as_str().into(),
-            name: local.into(),
-        };
-        if scope
-            .refers
-            .get(local)
-            .is_some_and(|target| *target != global)
-            || (self.bindings.contains_key(&own) && own != global)
-        {
-            return Err(error(format!("Ambiguous binding {local}")));
-        }
-        let scope = self.scope_mut(phase);
-        scope.refers.insert(local.into(), global.clone());
-        if renamed {
-            &mut scope.renamed_refers
-        } else {
-            &mut scope.used_refers
-        }
-        .insert(local.into());
+        if self.keeps_own(phase, local, (global.namespace(), name)) { return Ok(()); }
+        self.scope_mut(phase).refer(local, global.clone(), renamed);
         self.record_scope_publication(phase, || publication::ScopeChange::Refer(local.into(), global, renamed));
         Ok(())
     }
@@ -1482,6 +1478,7 @@ impl Environment {
         self.macro_owners.remove(&global);
         self.record_publication(|| publication::Change::MacroDeclaration(global.clone(), revision.clone()));
         self.record_publication(|| publication::Change::MacroOwner(global.clone(), None));
+        self.replace_refer(phase, namespace, name);
         self.macro_declarations.insert(global, revision);
         self.source_changed();
     }
@@ -1498,6 +1495,9 @@ impl Environment {
     pub(crate) fn record_native_macro_definition(&mut self, phase: Phase, namespace: &str, name: &str, owner: u64) {
         self.record_macro_declaration(phase, namespace, name);
         self.record_macro_owner(phase, namespace, name, Some(owner));
+        self.record_macro_export(phase, namespace, name);
+    }
+    pub(crate) fn record_macro_export(&mut self, phase: Phase, namespace: &str, name: &str) {
         let namespace = canonical(namespace);
         self.macro_namespaces.insert((phase, namespace.to_owned()));
         self.macro_exports.insert((phase, namespace.to_owned(), name.to_owned()));

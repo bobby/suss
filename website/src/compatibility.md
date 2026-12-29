@@ -76,8 +76,11 @@ Central and Clojars. Add one to `deps.edn` with its `:mvn/version`.
    `t-topo-comparator-2` and, for `weavejester/dependency`,
    `t-topo-comparator-3`.
 
-Two test files needed a change because they choose test code only for the JVM and
-JavaScript. The [list](https://github.com/bobby/suss/blob/main/tests/libraries/published.json)
+Two test files needed a change. The one for `dorothy` chooses test code only for
+the JVM and JavaScript. The one for `data.zip` requires `cljs.test` and prints
+through JavaScript, so its `ns` form and its last lines were replaced. All of its
+tests are kept. The other tests of `tools.namespace` are for namespaces that need
+the JVM, so they don't run. The [list](https://github.com/bobby/suss/blob/main/tests/libraries/published.json)
 records each change and the revision of every test file.
 
 ## Current Limitations

@@ -162,6 +162,7 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
     let mut referred = Vec::new();
     let mut refer_all = false;
     let mut renamed = Vec::new();
+    let mut excluded = Vec::new();
     for pair in items[1..].chunks_exact(2) {
         let key = keyword(&pair[0])?;
         if !options.insert(key) {
@@ -183,6 +184,7 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
                 referred.extend(sequence(&pair[1])?);
             }
             "rename" => renamed = renames(&pair[1])?,
+            "exclude" if matches!(clause, "use" | "require") => excluded = sequence(&pair[1])?.iter().collect(),
             _ => return Err(error(&pair[0], "Require option is not supported")),
         }
     }
@@ -210,6 +212,7 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
         referred,
         refer_all,
         renamed,
+        excluded,
     })
 }
 struct Requirement<'a> {
@@ -219,6 +222,7 @@ struct Requirement<'a> {
     referred: Vec<&'a Form>,
     refer_all: bool,
     renamed: Vec<(&'a Form, &'a Form)>,
+    excluded: Vec<&'a Form>,
 }
 fn apply_requirement(
     env: &mut Environment,
@@ -276,6 +280,10 @@ fn apply_requirement(
     }
     for original in &requirement.referred {
         names.push((symbol(original)?, *original));
+    }
+    for name in &requirement.excluded {
+        let excluded = symbol(name)?;
+        names.retain(|(name, _)| *name != excluded);
     }
     for (name, original) in names {
         let rename = requirement.renamed.iter().find(|(old, _)| symbol(old).ok() == Some(name));
@@ -346,7 +354,7 @@ fn input_call(form: &Form) -> Option<(&suss_reader::Symbol, &[Form])> {
     let Kind::List(items) = &form.kind else { return None };
     let (head, args) = items.split_first()?;
     let Kind::Symbol(name) = &head.kind else { return None };
-    (matches!(name.name.as_str(), "require" | "in-ns")
+    (matches!(name.name.as_str(), "require" | "use" | "in-ns")
         && matches!(name.namespace.as_deref(), None | Some("clojure.core" | "suss.core" | "cljs.core")))
         .then_some((name, args))
 }
@@ -355,13 +363,14 @@ fn interactive_require<'a>(
     form: &'a Form, env: &Environment, phase: Phase,
 ) -> Result<Option<Vec<Requirement<'a>>>, Diagnostic> {
     let Some((name, specs)) = input_call(form) else { return Ok(None) };
-    if !env.resolves_bootstrap_name(phase, name, "require")
+    let clause = name.name.as_str();
+    if clause == "in-ns" || !env.resolves_bootstrap_name(phase, name, clause)
         || env.resolve_source_macro(phase, name).is_some()
     {
         return Ok(None);
     }
     if specs.is_empty() {
-        return Err(error(form, "require expects at least one quoted library"));
+        return Err(error(form, &format!("{clause} expects at least one quoted library")));
     }
     let mut requirements = Vec::new();
     for spec in specs {
@@ -369,14 +378,14 @@ fn interactive_require<'a>(
             && let [head, value] = quoted.as_slice()
             && symbol(head).ok() == Some("quote")
         {
-            requirements.push(requirement(value, "require")?);
+            requirements.push(requirement(value, clause)?);
         } else {
             let message = if reload_flag(spec).is_some() {
-                "Use :reload or :reload-all in a require submitted as its own input"
+                format!("Use :reload or :reload-all in a {clause} submitted as its own input")
             } else {
-                "Interactive require expects a quoted namespace or libspec"
+                format!("Interactive {clause} expects a quoted namespace or libspec")
             };
-            return Err(error(spec, message));
+            return Err(error(spec, &message));
         }
     }
     Ok(Some(requirements))
@@ -400,7 +409,7 @@ pub(crate) fn take_reload(
 ) -> Result<Option<(Vec<String>, bool)>, Diagnostic> {
     let [form] = forms else { return Ok(None) };
     if input_call(form).is_none_or(|(name, args)| {
-        !env.resolves_bootstrap_name(phase, name, "require")
+        !matches!(name.name.as_str(), "require" | "use") || !env.resolves_bootstrap_name(phase, name, &name.name)
             || env.resolve_source_macro(phase, name).is_some()
             || !args.iter().any(|arg| reload_flag(arg).is_some())
     }) {
