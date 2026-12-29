@@ -57,9 +57,32 @@ for alternatives.
 ;; Unresolved Runtime name locking. Suss leaves out locking because ...
 ```
 
+## Libraries Known to Work
+
+CI runs these libraries' own tests against the unmodified artifacts from Maven
+Central and Clojars. Add one to `deps.edn` with its `:mvn/version`.
+
+| Library | Namespaces | Tests |
+| --- | --- | --- |
+| `org.clojure/data.zip` 1.1.1 | `clojure.data.zip`, `clojure.data.zip.xml` | All 9 pass |
+| `org.clojure/tools.namespace` 1.5.1 | `clojure.tools.namespace.dependency` only | 7 of 9 pass (1) |
+| `com.stuartsierra/dependency` 1.0.0 | `com.stuartsierra.dependency` | 7 of 9 pass (1) |
+| `weavejester/dependency` 0.2.1 | `weavejester.dependency` | 8 of 11 pass (1) |
+| `mvxcvi/arrangement` 2.1.0 | `arrangement.core` | All 8 pass |
+| `dorothy/dorothy` 0.0.7 | `dorothy.core` | All 14 pass |
+
+1. `topo-comparator` does not work. The libraries define its largest number only
+   for the JVM and JavaScript. The tests left out are `t-topo-comparator-1`,
+   `t-topo-comparator-2` and, for `weavejester/dependency`,
+   `t-topo-comparator-3`.
+
+Two test files needed a change because they choose test code only for the JVM and
+JavaScript. The [list](https://github.com/bobby/suss/blob/main/tests/libraries/published.json)
+records each change and the revision of every test file.
+
 ## Current Limitations
 
-- **Libraries need portable source:** Suss reads `.cljc`, `.cljs` and `.sus` files and selects `:suss` or `:default` reader branches. It has no Java or JavaScript interop. Check a library with `suss compatibility -n NAMESPACE`. No unmodified Maven Central library has been verified yet ([#917](https://github.com/bobby/suss/issues/917)).
+- **Libraries need portable source:** Suss reads `.cljc`, `.cljs` and `.sus` files and selects `:suss` or `:default` reader branches. It has no Java or JavaScript interop. Many libraries have only `:clj` and `:cljs` branches, so they do not load. See the [libraries that are known to work](#libraries-known-to-work), or check one with `suss compatibility -n NAMESPACE`.
 - **No `clojure.spec`:** `clojure.spec.alpha` and the libraries that need it do not load.
 - **core.async has a Suss name:** channels and `go` blocks are in `suss.core.async`, not `clojure.core.async`:
 

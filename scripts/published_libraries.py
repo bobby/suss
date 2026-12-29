@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,8 +24,14 @@ FUEL = "10000000000"
 
 
 def fetch(url):
-    with urllib.request.urlopen(url, timeout=60) as response:
-        return response.read()
+    for wait in (2, 10, None):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:
+                return response.read()
+        except OSError:
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
 def form_end(text, start):
@@ -47,6 +54,10 @@ def adapt(text, edits):
         text = text[:start] + edits["ns"] + text[form_end(text, start):]
     if "stop-before" in edits:
         text = text[:text.index(edits["stop-before"])]
+    for old, new in edits.get("replace", {}).items():
+        if old not in text:
+            raise ValueError(f"nothing to replace: {old}")
+        text = text.replace(old, new)
     return text
 
 
@@ -83,8 +94,11 @@ def check(library, suss):
         if locked.returncode:
             return [f"deps lock failed: {locked.stderr.strip()}"]
         problems = []
+        namespaces = []
+        for file in library["tests"]["files"].values():
+            namespaces += ["-n", file["as"].rsplit(".", 1)[0].replace("/", ".").replace("_", "-")]
         for mode in ([], ["--offline", "--locked"]):
-            result = run(*mode, "-A:test", "test", "--compile-fuel", FUEL, "--fuel", FUEL)
+            result = run(*mode, "-A:test", "test", *namespaces, "--compile-fuel", FUEL, "--fuel", FUEL)
             failed, ran = summarize(result.stdout + result.stderr)
             expected = sorted(library.get("left-out", {}))
             if failed != expected or ran != library["ran"]:

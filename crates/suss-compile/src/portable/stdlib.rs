@@ -6,7 +6,11 @@ pub(crate) fn binding_library(namespace: &str, phase: Phase) -> bool {
 }
 
 /// Public libraries with a macro companion imported by the ordinary libspec.
-/// Keep the runtime refer-all surface explicit so private helpers never leak.
+pub(super) fn paired(namespace: &str) -> bool {
+    matches!(namespace, "suss.async" | "suss.core.async") || paired_exports(namespace).is_some()
+}
+/// The functions that a paired library's refer-all includes. One without a list
+/// marks its helpers as private. Keep the runtime refer-all surface explicit so private helpers never leak.
 pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]> {
     match namespace {
         "clojure.template" => Some(&["apply-template"]),

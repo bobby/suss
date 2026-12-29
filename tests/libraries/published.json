@@ -23,8 +23,8 @@
     }
    },
    "ran": [
-    0,
-    0
+    9,
+    12
    ]
   },
   {
@@ -44,8 +44,8 @@
     }
    },
    "ran": [
-    0,
-    0
+    9,
+    29
    ],
    "left-out": {
     "clojure.tools.namespace.dependency-test/t-topo-comparator-1": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
@@ -69,8 +69,8 @@
     }
    },
    "ran": [
-    0,
-    0
+    9,
+    29
    ],
    "left-out": {
     "com.stuartsierra.dependency-test/t-topo-comparator-1": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
@@ -79,29 +79,56 @@
   },
   {
    "library": "weavejester/dependency",
-   "version": "1.0.1",
+   "version": "0.2.1",
    "namespaces": [
     "weavejester.dependency"
    ],
    "tests": {
     "repo": "weavejester/dependency",
-    "revision": "45b3fd426352537f0213235a58f12c91b15ff845",
+    "revision": "a92825a4bcf91c673e28cf2630c32244a2c2ff78",
     "files": {
      "test/weavejester/dependency_test.clj": {
       "as": "weavejester/dependency_test.cljc",
-      "sha256": "32621d6890200085ba9afd627cd0c538868a8cab176cd8657079dc8ceec328d3"
+      "sha256": "d02eed0e149ffb790cc5504f76d3616bd57429b8f8c6bdfd110542c36b0991f3"
      }
     }
    },
    "ran": [
-    0,
-    0
+    11,
+    33
    ],
    "left-out": {
     "weavejester.dependency-test/t-topo-comparator-1": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
     "weavejester.dependency-test/t-topo-comparator-2": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
     "weavejester.dependency-test/t-topo-comparator-3": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript"
    }
+  },
+  {
+   "library": "dorothy/dorothy",
+   "version": "0.0.7",
+   "namespaces": [
+    "dorothy.core"
+   ],
+   "tests": {
+    "repo": "daveray/dorothy",
+    "revision": "7addbb976a275b3a287e2ed04d891d18507f8aea",
+    "files": {
+     "test/dorothy/test/core.cljc": {
+      "as": "dorothy/test/core.cljc",
+      "sha256": "abc697d0adbc752c371104c6216904021af3794e565019bdbbea40471461d02a",
+      "edits": {
+       "why": "The expected exception class has only :clj and :cljs branches",
+       "replace": {
+        "#?(:clj RuntimeException :cljs js/Error)": ":default"
+       }
+      }
+     }
+    }
+   },
+   "ran": [
+    14,
+    53
+   ]
   },
   {
    "library": "mvxcvi/arrangement",
@@ -120,8 +147,8 @@
     }
    },
    "ran": [
-    0,
-    0
+    8,
+    100
    ]
   }
  ]

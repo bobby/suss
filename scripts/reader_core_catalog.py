@@ -43,6 +43,9 @@ def generate():
         phase = 'runtime' if relative.endswith('.cljs') else 'macro'
         names.update(names_from_source(raw.decode(), phase))
         provenance.append('// ' + relative + ' SHA256 ' + hashlib.sha256(raw).hexdigest())
+    # ClojureScript leaves out defn, with-open and others that Clojure has.
+    # Clojure qualifies every public name of its core.
+    names.update(json.loads((ROOT / 'docs/compatibility/jvm-core.json').read_text())['public'])
     # selector is a Suss core form from Clojure 1.13, newer than the CLJS pin.
     names.add("selector")
     # Removed JS helpers must not be implicitly qualified by syntax quote.

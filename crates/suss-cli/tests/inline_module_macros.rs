@@ -241,6 +241,10 @@ fn namespaces_refer_the_public_functions_and_macros_of_another() {
         ("(:require [lib :include-macros true :refer [one] :refer-macros [twice]])", "(twice one)", "2"),
         // Private names stay free for the namespace's own use.
         ("(:use lib)", "(do (defn hidden [] 7) (defn secret [] 8) [(hidden) (secret)])", "[7 8]"),
+        // A bundled library whose macros have their own source.
+        ("(:require [suss.async :as s] [suss.core.async :as a :refer [go chan <! >!]])",
+            "(let [c (chan 1)] [(some? (go (>! c (<! c)))) (some? (a/go 1)) (some? (s/future 1)) (a/offer! c 1)])", "[true true true true]"),
+        ("(:refer-clojure :exclude [map into reduce merge]) (:require [suss.core.async :refer :all])", "(some? (go (<! (chan))))", "true"),
     ] {
         let mut session = Session::new_repl_with_options(SessionOptions {
             source_paths: vec![root.path().to_owned()], ..SessionOptions::default()

@@ -325,12 +325,29 @@ jobs:
       - name: Build docsite
         run: mdbook build website
 
+  # Libraries as published on Maven Central and Clojars, with their own tests.
+  libraries:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: workspace-tests
+      - name: Test published libraries
+        run: |
+          cargo build --profile test --locked -p suss-cli --bin suss
+          python3 scripts/published_libraries.py --suss target/debug/suss
+
   # Preserve the required check name; skipped/cancelled partitions cannot pass
   # when `code=true`, while docs-only and website-only changes pass once
   # `guardrails` (and any applicable area job) succeeds.
   test:
     if: always()
-    needs: [changes, guardrails, foundation, integration, website]
+    needs: [changes, guardrails, foundation, integration, libraries, website]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -342,6 +359,7 @@ jobs:
           RUN_WEBSITE: ${{ needs.changes.outputs.website }}
           FOUNDATION_RESULT: ${{ needs.foundation.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
+          LIBRARIES_RESULT: ${{ needs.libraries.result }}
           WEBSITE_RESULT: ${{ needs.website.result }}
         run: |
           test "$CHANGES_RESULT" = success
@@ -349,9 +367,11 @@ jobs:
           if [ "$RUN_CODE" = "true" ]; then
             test "$FOUNDATION_RESULT" = success
             test "$INTEGRATION_RESULT" = success
+            test "$LIBRARIES_RESULT" = success
           elif [ "$RUN_CODE" = "false" ]; then
             test "$FOUNDATION_RESULT" = skipped
             test "$INTEGRATION_RESULT" = skipped
+            test "$LIBRARIES_RESULT" = skipped
           else
             echo "::error::Unexpected RUN_CODE value: $RUN_CODE"
             exit 1

@@ -179,13 +179,8 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
             "include-macros" if clause == "require" && matches!(pair[1].kind, Kind::Bool(_)) => {}
             "refer-macros" if clause == "require" => referred.extend(sequence(&pair[1])?),
             "only" | "refer" if (key == "only") == use_clause => {
-                let mut names = std::collections::BTreeSet::new();
-                for name in sequence(&pair[1])? {
-                    if !names.insert(symbol(name)?) {
-                        return Err(error(name, "Duplicate referred name"));
-                    }
-                    referred.push(name);
-                }
+                // Clojure lets a name occur more than once.
+                referred.extend(sequence(&pair[1])?);
             }
             "rename" => renamed = renames(&pair[1])?,
             _ => return Err(error(&pair[0], "Require option is not supported")),
@@ -246,7 +241,7 @@ fn apply_requirement(
     // Use the same isolated loader as :require-macros, including publication
     // after a nested native-host call. Runtime aliases already resolve macros.
     let mut macros = Vec::new();
-    if phase == Phase::Runtime && super::stdlib::paired_exports(namespace).is_some() {
+    if phase == Phase::Runtime && super::stdlib::paired(namespace) {
         let span = requirement.namespace.span.clone();
         macros = expander.load_macro_namespace(namespace, span.clone())?;
         expander.refresh_native_environment(env, span)?;
@@ -640,9 +635,10 @@ pub(crate) fn namespace(
             Clause::Macros(requirements) => {
                 for requirement in requirements {
                     let namespace = super::resolve::required(symbol(requirement.namespace)?);
-                    if namespace == symbol(header.name)? {
+                    if namespace == symbol(header.name)? && !super::stdlib::paired(namespace) {
                         // ClojureScript's way to use a namespace's own macros,
-                        // which a Suss source can always do.
+                        // which a Suss source can always do. Only a bundled
+                        // library has them in another source.
                         if let Some(alias) = requirement.alias {
                             located(env.alias(phase, symbol(alias)?, namespace), alias)?;
                         }
