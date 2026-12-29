@@ -160,7 +160,7 @@ def adapt(original, name):
     if name == 'ValSeq':
         result = result.replace('(-first mseq)', '(suss.bootstrap/direct-protocol-call ISeq -first mseq)')
         result = result.replace('(-next mseq)', '(suss.bootstrap/direct-protocol-call INext -next mseq)')
-        result = result.replace('(-val me)', '(suss.bootstrap/direct-protocol-call IMapEntry -val me)')
+        # (-val me) stays a checked call, whose error names the type (#935).
     if name == 'PersistentTreeSet':
         # Pinned direct JS callback accepts three passed kv arguments; highest
         # shorthand argument is %2. Retain ignored accumulator/value semantics.
