@@ -1,4 +1,5 @@
 //! Actual pending canonical data calls through public source-file compilation.
+use suss_compile::portable_session::gc::*;
 use std::{
     future::Future,
     pin::pin,
@@ -241,15 +242,15 @@ fn data_calls<T>(
             Ok(instance) => instance,
             Err(error) => {
                 if let Some(exception) = store.take_pending_exception() {
-                    let payload = exception.field(&mut store, 0).unwrap();
+                    let payload = exception.rooted_field(&mut store, 0).unwrap();
                     if let Some(value) = payload.anyref().flatten() {
-                        if let Ok(Some(object)) = value.as_struct(&store) {
-                            let fields = object.fields(&mut store).unwrap().collect::<Vec<_>>();
+                        if let Ok(Some(object)) = value.rooted_struct(&mut store) {
+                            let fields = object.rooted_fields(&mut store).unwrap();
                             for field in &fields {
                                 if let Some(value) = field.anyref().flatten() {
-                                    if let Ok(Some(array)) = value.as_array(&store) {
+                                    if let Ok(Some(array)) = value.rooted_array(&mut store) {
                                         let values =
-                                            array.elems(&mut store).unwrap().collect::<Vec<_>>();
+                                            array.rooted_elements(&mut store).unwrap();
                                         if values.iter().all(|v| {
                                             v.i32().is_some_and(|n| (0..=65535).contains(&n))
                                         }) {

@@ -1,4 +1,5 @@
 //! Recursive lexical function groups preserve capture and call semantics (#351).
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 const CASES: &[(&str, &str)] = &[
@@ -44,7 +45,7 @@ fn recursive_groups_and_nested_captures_survive_gc_in_both_phases() {
         let value = session.eval(&observed("(let [f (nth saved-letfn 0) g (nth saved-letfn 1)] [((f)) (identical? (g) f)])")).unwrap();
         session.collect().unwrap();
         let units = session.inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
         }).unwrap();
         assert_eq!(String::from_utf16(&units).unwrap(), "[2.5 true]");
@@ -65,7 +66,7 @@ fn runtime_and_macro_preserve_letfn() {
             session.collect().unwrap();
             let units = session
                 .inspect(&value, |mut store, value| {
-                    let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                    let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                     Ok(array
                         .elems(&mut store)?
                         .map(|unit| unit.unwrap_i32() as u16)

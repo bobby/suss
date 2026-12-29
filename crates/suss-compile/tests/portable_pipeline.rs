@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 use suss_test_support::portable_decode;
 use suss_compile::{
@@ -63,7 +64,7 @@ fn try_execute_fragment(
     let unbound = runtime.get_func(&mut store, "binding-unbound").unwrap();
     for cell in cells.iter().filter(|cell| !known.contains(cell)) {
         let mut value = [Val::null_any_ref()];
-        unbound.call(&mut store, &[], &mut value)?;
+        unbound.call_rooted(&mut store, &[], &mut value)?;
         support::link_cell(&mut store, &mut linker, cell, value[0].clone())?;
     }
     let fragment = linker
@@ -73,7 +74,7 @@ fn try_execute_fragment(
     fragment
         .get_func(&mut store, "eval")
         .unwrap()
-        .call(&mut store, &[], &mut result)?;
+        .call_rooted(&mut store, &[], &mut result)?;
     store.gc(None).unwrap();
     Ok((store, result[0].clone()))
 }
@@ -84,11 +85,11 @@ fn compiled_literal_uses_shared_abi_and_binary64_rounding() {
     let object = value
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&store)
+        .rooted_struct(&mut store)
         .unwrap()
         .unwrap();
     assert_eq!(
-        object.field(&mut store, 0).unwrap().unwrap_f64().to_bits(),
+        object.rooted_field(&mut store, 0).unwrap().unwrap_f64().to_bits(),
         9007199254740992.0f64.to_bits()
     );
 }
@@ -222,7 +223,7 @@ fn arithmetic_import_trace_observes_once_only_source_order_and_short_circuit() {
         let ty = function.ty(&store);
         let wrapper = Func::new(&mut store, ty, move |mut caller, args, results| {
             caller.data_mut().push(name.into());
-            function.call(&mut caller, args, results)
+            function.call_rooted(&mut caller, args, results)
         });
         linker
             .define(&store, "suss.runtime", name, wrapper)
@@ -242,7 +243,7 @@ fn arithmetic_import_trace_observes_once_only_source_order_and_short_circuit() {
     fragment
         .get_func(&mut store, "eval")
         .unwrap()
-        .call(&mut store, &[], &mut result)
+        .call_rooted(&mut store, &[], &mut result)
         .unwrap();
     assert_eq!(
         store.data(),
@@ -475,10 +476,10 @@ fn edge_parameter_replacements_are_parallel_in_executed_ir() {
     let result = value
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&store)
+        .rooted_struct(&mut store)
         .unwrap()
         .unwrap()
-        .field(&mut store, 0)
+        .rooted_field(&mut store, 0)
         .unwrap()
         .unwrap_f64();
     assert_eq!(result, 10.0); // sequential replacement would incorrectly produce zero
@@ -502,7 +503,7 @@ fn tagged(store: &mut Store<()>, value: &Val) -> serde_json::Value {
         Some(RuntimeNumber::Long(value)) => {
             return serde_json::json!({"tag":"long","value":value.to_string()});
         }
-        None if reference.as_struct(&*store).unwrap().is_some() => {
+        None if reference.rooted_struct(&mut *store).unwrap().is_some() => {
             // Capture the canonical shared numeric types in this same engine.
             // The observer then reads actual GC limbs without guest arithmetic,
             // printing or normalization; unknown layouts still fail.
@@ -522,7 +523,7 @@ fn tagged(store: &mut Store<()>, value: &Val) -> serde_json::Value {
         None => {},
     }
     let array = reference
-        .as_array(&*store)
+        .rooted_array(&mut *store)
         .unwrap()
         .expect("unknown GC value");
     assert!(matches!(
@@ -653,7 +654,7 @@ fn independently_compiled_fragment_values_remain_live_across_gc() {
         instance
             .get_func(&mut *store, "eval")
             .unwrap()
-            .call(&mut *store, &[], &mut result)
+            .call_rooted(&mut *store, &[], &mut result)
             .unwrap();
         result[0].clone()
     };

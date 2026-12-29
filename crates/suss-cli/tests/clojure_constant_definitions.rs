@@ -1,4 +1,5 @@
 //! Literal const declarations freeze compiled readers, rather than silently ignoring metadata.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn cases() -> Vec<(String, String)> {
@@ -11,7 +12,7 @@ fn printed(session: &mut Session, source: &str) -> String {
     let value = session.eval(source).unwrap_or_else(|e| panic!("{source}: {e}"));
     session.collect().unwrap();
     let units = session.inspect(&value, |mut store, value| {
-        let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+        let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
         Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
     }).unwrap();
     String::from_utf16(&units).unwrap()

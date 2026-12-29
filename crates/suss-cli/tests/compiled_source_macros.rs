@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_test_support::compilation_fuel;
 
 use suss_cli::{
@@ -87,7 +88,7 @@ fn compiled_source_macros_pass_real_form_and_preserve_quote_and_failures() {
             Ok(value
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap()
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)

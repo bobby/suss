@@ -1,6 +1,7 @@
 //! Protocol calls on native receivers, multimethods and apply take cached or
 //! direct paths (#445). Each still answers as Clojure does after the protocol
 //! is extended, a method is added or preferred, or a var is redefined.
+use suss_compile::portable_session::gc::*;
 use std::io::Write;
 use std::process::{Command, Stdio};
 use suss_cli::portable_session::Session;
@@ -11,7 +12,7 @@ fn printed(session: &mut Session, source: &str) -> String {
         .unwrap_or_else(|error| panic!("{source}: {error}"));
     let units = session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
         })
         .unwrap();

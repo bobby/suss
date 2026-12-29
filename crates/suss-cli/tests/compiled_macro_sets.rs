@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::{portable_macro_data::FormBridge, portable_session::Session};
 use suss_reader::forms::{read_forms, Kind};
 
@@ -129,13 +130,13 @@ fn compiled_macro_key_sequences_ignore_values_and_keep_their_own_metadata() {
 fn compiled_large_set_literals_use_the_canonical_hamt_backing_map() {
     fn descriptor_id(session: &mut Session, value: &suss_cli::portable_session::SessionValue, set: bool) -> i64 {
         session.inspect(value, |mut store, value| {
-            let mut object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+            let mut object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
             if set {
-                let storage = object.field(&mut store, 1)?.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-                object = storage.get(&mut store, 1)?.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let storage = object.rooted_field(&mut store, 1)?.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
+                object = storage.rooted_get(&mut store, 1)?.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
             }
-            let descriptor = object.field(&mut store, 0)?.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            Ok(descriptor.field(&mut store, 0)?.unwrap_i64())
+            let descriptor = object.rooted_field(&mut store, 0)?.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            Ok(descriptor.rooted_field(&mut store, 0)?.unwrap_i64())
         }).unwrap()
     }
     for mut session in [Session::new_repl().unwrap(), Session::new_macro().unwrap()] {

@@ -1,4 +1,5 @@
 //! Canonical tail append preserves public Clojure values, lifetime and effects.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::{Session, SessionError};
 
 // Explicit test-only allowance for repeated construction/equality at trie boundaries.
@@ -20,7 +21,7 @@ fn printed(session: &mut Session, source: &str, trusted: bool) -> String {
     session.collect().unwrap();
     let units = session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array
                 .elems(&mut store)?
                 .map(|unit| unit.unwrap_i32() as u16)

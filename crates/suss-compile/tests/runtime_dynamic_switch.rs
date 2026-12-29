@@ -1,5 +1,6 @@
 //! Execute generated runtime switches and compiled source against the same cells.
 //! These are context-storage gates, not continuation/scheduler acceptance.
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 use std::collections::BTreeMap;
 use suss_compile::{
@@ -45,12 +46,12 @@ impl Harness {
             runtime
                 .get_func(&mut store, "binding-unbound")
                 .unwrap()
-                .call(&mut store, &[], &mut output)
+                .call_rooted(&mut store, &[], &mut output)
                 .unwrap();
             let ty = output[0]
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&store)
+                .rooted_struct(&mut store)
                 .unwrap()
                 .unwrap()
                 .ty(&store)
@@ -80,7 +81,7 @@ impl Harness {
         instance
             .get_func(&mut store, "eval")
             .unwrap()
-            .call(&mut store, &[], &mut [Val::null_any_ref()])
+            .call_rooted(&mut store, &[], &mut [Val::null_any_ref()])
             .unwrap();
         Self {
             store,
@@ -93,14 +94,14 @@ impl Harness {
     fn call(&mut self, name: &str, args: &[Val]) -> Val {
         let function = self.runtime.get_func(&mut self.store, name).unwrap();
         let mut output = [Val::null_any_ref()];
-        function.call(&mut self.store, args, &mut output).unwrap();
+        function.call_rooted(&mut self.store, args, &mut output).unwrap();
         output[0].clone()
     }
     fn nil(&mut self) -> Val {
         self.call("nil", &[])
     }
     fn cell(&mut self, name: &str) -> Val {
-        self.cells[name].get(&mut self.store)
+        self.cells[name].get(&mut self.store).to_rooted(&mut self.store).unwrap()
     }
     fn number(&mut self, value: i64) -> Val {
         self.call("long-box", &[Val::I64(value)])
@@ -126,7 +127,7 @@ impl Harness {
         instance
             .get_func(&mut self.store, "eval")
             .unwrap()
-            .call(&mut self.store, &[], &mut output)
+            .call_rooted(&mut self.store, &[], &mut output)
             .unwrap();
         self.decode(&output[0])
     }
@@ -136,7 +137,7 @@ impl Harness {
         let array = entries
             .unwrap_anyref()
             .unwrap()
-            .as_array(&self.store)
+            .rooted_array(&mut self.store)
             .unwrap()
             .unwrap();
         for (index, (name, value)) in bindings.iter().enumerate() {
@@ -154,7 +155,7 @@ impl Harness {
     fn same(&self, a: &Val, b: &Val) -> bool {
         // nil is a null reference in ABI v3.
         match (a.unwrap_anyref(), b.unwrap_anyref()) {
-            (Some(a), Some(b)) => Rooted::ref_eq(&self.store, a, b).unwrap(),
+            (Some(a), Some(b)) => Rooted::ref_eq(&self.store, &a.unwrap_rooted(), &b.unwrap_rooted()).unwrap(),
             (a, b) => a.is_none() && b.is_none(),
         }
     }
@@ -162,22 +163,20 @@ impl Harness {
         let ty = exemplar
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&self.store)
+            .rooted_struct(&mut self.store)
             .unwrap()
             .unwrap()
             .ty(&self.store)
             .unwrap();
         let pre = StructRefPre::new(&mut self.store, ty);
-        Val::AnyRef(Some(
-            StructRef::new(&mut self.store, &pre, &[parent, entries])
+        Val::from(StructRef::new(&mut self.store, &pre, &[parent, entries])
                 .unwrap()
-                .to_anyref(),
-        ))
+                .to_anyref())
     }
     fn rejected(&mut self, operation: &str, args: &[Val]) {
         let function = self.runtime.get_func(&mut self.store, operation).unwrap();
         let error = function
-            .call(&mut self.store, args, &mut [Val::null_any_ref()])
+            .call_rooted(&mut self.store, args, &mut [Val::null_any_ref()])
             .unwrap_err();
         assert!(error.is::<wasmtime::ThrownException>(), "{error:#}");
         assert!(!error.is::<wasmtime::Trap>());
@@ -226,11 +225,11 @@ fn dynamic_switch_retains_nested_effective_values_writes_and_source_caller_after
     // A switch did not pop or modify the old snapshots. Ordinary scope exit is
     // still explicit and restores its original caller values.
     let pop = h.runtime.get_func(&mut h.store, "dynamic-pop").unwrap();
-    pop.call(&mut h.store, &[inner], &mut []).unwrap();
+    pop.call_rooted(&mut h.store, &[inner], &mut []).unwrap();
     let current = h.call("dynamic-save", &[]);
     assert!(h.same(&current, &outer));
     assert_eq!((h.read("*x*"), h.read("*y*")), (10, 21));
-    pop.call(&mut h.store, &[outer], &mut []).unwrap();
+    pop.call_rooted(&mut h.store, &[outer], &mut []).unwrap();
     assert_eq!((h.read("*x*"), h.read("*y*")), (1, 2));
     let old = h.call("dynamic-switch", &[nil.clone()]);
     assert!(h.same(&old, &nil));
@@ -253,7 +252,7 @@ fn dynamic_switch_validates_whole_chains_before_publication_or_effects() {
     let array = entries
         .unwrap_anyref()
         .unwrap()
-        .as_array(&h.store)
+        .rooted_array(&mut h.store)
         .unwrap()
         .unwrap();
     let cell = h.cell("*x*");
@@ -276,10 +275,10 @@ fn dynamic_switch_validates_whole_chains_before_publication_or_effects() {
     let valid_entries = valid
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&h.store)
+        .rooted_struct(&mut h.store)
         .unwrap()
         .unwrap()
-        .field(&mut h.store, 1)
+        .rooted_field(&mut h.store, 1)
         .unwrap();
     let hidden_ancestor = h.forge(&valid, bad_cell.clone(), valid_entries);
     for invalid in [
@@ -291,7 +290,7 @@ fn dynamic_switch_validates_whole_chains_before_publication_or_effects() {
     ] {
         h.store.gc(None).unwrap();
         h.rejected("dynamic-switch", &[invalid.clone()]);
-        let current = root.get(&mut h.store);
+        let current = root.get(&mut h.store).to_rooted(&mut h.store).unwrap();
         assert!(h.same(&current, &valid));
         assert_eq!((h.eval("*x*"), h.eval("*y*")), (10, 2));
         // An invalid outgoing context cannot be silently saved or replaced.
@@ -299,7 +298,7 @@ fn dynamic_switch_validates_whole_chains_before_publication_or_effects() {
         h.rejected("dynamic-save", &[]);
         h.rejected("dynamic-fork", &[]);
         h.rejected("dynamic-switch", &[nil.clone()]);
-        let current = root.get(&mut h.store);
+        let current = root.get(&mut h.store).to_rooted(&mut h.store).unwrap();
         assert!(h.same(&current, &invalid));
         root.set(&mut h.store, valid.clone()).unwrap();
         assert_eq!((h.read("*x*"), h.read("*y*")), (10, 2));
@@ -312,12 +311,11 @@ fn frame_fields(h: &mut Harness, value: &Val) -> Vec<Val> {
     value
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&h.store)
+        .rooted_struct(&mut h.store)
         .unwrap()
         .unwrap()
-        .fields(&mut h.store)
+        .rooted_fields(&mut h.store)
         .unwrap()
-        .collect()
 }
 
 #[test]
@@ -353,12 +351,11 @@ fn dynamic_forks_clone_every_frame_and_array_with_independent_ancestor_writes_af
             value
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&h.store)
+                .rooted_array(&mut h.store)
                 .unwrap()
                 .unwrap()
-                .elems(&mut h.store)
+                .rooted_elements(&mut h.store)
                 .unwrap()
-                .collect()
         };
         let se = elements(&mut h, &sf[1]);
         let ae = elements(&mut h, &af[1]);
@@ -383,21 +380,21 @@ fn dynamic_forks_clone_every_frame_and_array_with_independent_ancestor_writes_af
     let set = h.runtime.get_func(&mut h.store, "binding-set").unwrap();
     h.call("dynamic-switch", &[first.clone()]);
     let value = h.number(111);
-    set.call(&mut h.store, &[y.clone(), value], &mut [])
+    set.call_rooted(&mut h.store, &[y.clone(), value], &mut [])
         .unwrap();
     let value = h.number(31);
-    set.call(&mut h.store, &[x.clone(), value], &mut [])
+    set.call_rooted(&mut h.store, &[x.clone(), value], &mut [])
         .unwrap();
     h.call("dynamic-switch", &[second.clone()]);
     assert_eq!((h.eval("*x*"), h.eval("*y*")), (30, 21));
     let value = h.number(222);
-    set.call(&mut h.store, &[y.clone(), value], &mut [])
+    set.call_rooted(&mut h.store, &[y.clone(), value], &mut [])
         .unwrap();
     let value = h.number(32);
-    set.call(&mut h.store, &[x, value], &mut []).unwrap();
+    set.call_rooted(&mut h.store, &[x, value], &mut []).unwrap();
     h.call("dynamic-switch", &[caller.clone()]);
     let value = h.number(23);
-    set.call(&mut h.store, &[y, value], &mut []).unwrap();
+    set.call_rooted(&mut h.store, &[y, value], &mut []).unwrap();
     h.store.gc(None).unwrap();
     assert_eq!((h.eval("*x*"), h.eval("*y*")), (30, 23));
     for (context, expected) in [(&first, (31, 111)), (&second, (32, 222))] {
@@ -437,10 +434,10 @@ fn flags(h: &mut Harness, name: &str) -> i32 {
     let cell = h.cell(name);
     cell.unwrap_anyref()
         .unwrap()
-        .as_struct(&h.store)
+        .rooted_struct(&mut h.store)
         .unwrap()
         .unwrap()
-        .field(&mut h.store, 1)
+        .rooted_field(&mut h.store, 1)
         .unwrap()
         .unwrap_i32() & 3 // Only boundness and frame history determine the read path.
 }
@@ -457,7 +454,7 @@ fn a_cell_becomes_dynamic_when_first_framed_and_stays_dynamic() {
     assert_eq!((flags(&mut h, "*x*"), flags(&mut h, "*y*")), (3, 1));
     assert_eq!((h.eval(reader), h.read("*x*")), (10, 10));
     let pop = h.runtime.get_func(&mut h.store, "dynamic-pop").unwrap();
-    pop.call(&mut h.store, &[frame], &mut []).unwrap();
+    pop.call_rooted(&mut h.store, &[frame], &mut []).unwrap();
     // Pop leaves the root untouched and keeps the dynamic bit,
     // as does a later root write.
     assert_eq!(flags(&mut h, "*x*"), 3);
@@ -483,16 +480,16 @@ fn root_leases_restore_roots_without_overriding_bindings_or_forking_ownership() 
     h.call("dynamic-switch", &[fork.clone()]);
     assert_eq!(h.read("*x*"), 10);
     let pop = h.runtime.get_func(&mut h.store, "dynamic-pop").unwrap();
-    pop.call(&mut h.store, &[fork], &mut []).unwrap();
+    pop.call_rooted(&mut h.store, &[fork], &mut []).unwrap();
     assert_eq!(h.read("*x*"), 2, "child frame exit cannot restore the parent's root lease");
     h.call("dynamic-switch", &[lease.clone()]);
-    pop.call(&mut h.store, &[lease], &mut []).unwrap();
+    pop.call_rooted(&mut h.store, &[lease], &mut []).unwrap();
     assert_eq!(h.read("*x*"), 10);
-    pop.call(&mut h.store, &[thread], &mut []).unwrap();
+    pop.call_rooted(&mut h.store, &[thread], &mut []).unwrap();
     assert_eq!(h.read("*x*"), 1, "the owning root lease restored its original root");
     let root = h.push_kind("root-redefs-push", &[("*y*", 7)]);
     let child = h.call("dynamic-fork", &[]);
     assert!(h.same(&child, &nil), "a root lease alone creates no inherited thread bindings");
-    pop.call(&mut h.store, &[root], &mut []).unwrap();
+    pop.call_rooted(&mut h.store, &[root], &mut []).unwrap();
     assert_eq!(h.read("*y*"), 2);
 }

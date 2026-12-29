@@ -1,4 +1,5 @@
 //! Executing foundations for migrating the complete expression corpus to ABI2.
+use suss_compile::portable_session::gc::*;
 use suss_test_support::portable_decode;
 use portable_decode::{Decoder, Observation, ProbeEval};
 use suss_compile::portable_session::Session;
@@ -63,7 +64,7 @@ fn decoder_rejects_unknown_sentinels_nulls_and_unboxed_values() {
             let allocator = wasmtime::StructRefPre::new(&mut store, sentinel_shape);
             for tag in [1, 6, 99] {
                 let forged = wasmtime::StructRef::new(&mut store, &allocator, &[Val::I32(tag)])?;
-                let forged = Val::AnyRef(Some(forged.to_anyref()));
+                let forged = Val::from(forged.to_anyref());
                 assert!(
                     Decoder::new(16)
                         .decode(&mut store, &forged)
@@ -74,10 +75,10 @@ fn decoder_rejects_unknown_sentinels_nulls_and_unboxed_values() {
             }
             // Every i31 is a long (ABI v3), never a sentinel.
             for tag in [0, 1, 2, 4, 6, 99] {
-                let i31 = Val::AnyRef(Some(AnyRef::from_i31(
+                let i31 = Val::from(AnyRef::from_i31(
                     &mut store,
                     I31::new_u32(tag).unwrap(),
-                )));
+                ));
                 assert_eq!(
                     Decoder::new(16).decode(&mut store, &i31)?,
                     Observation::Long(i64::from(tag))
@@ -674,7 +675,7 @@ fn scalar_decoder_rejects_mutable_number_impostor() {
             let canonical_type = canonical
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&store)?
+                .rooted_struct(&mut store)?
                 .unwrap()
                 .ty(&store)?;
             let ty = wasmtime::StructType::new(
@@ -691,7 +692,7 @@ fn scalar_decoder_rejects_mutable_number_impostor() {
             let allocator = wasmtime::StructRefPre::new(&mut store, ty);
             let object =
                 wasmtime::StructRef::new(&mut store, &allocator, &[Val::F64(42.0_f64.to_bits())])?;
-            let value = Val::AnyRef(Some(object.to_anyref()));
+            let value = Val::from(object.to_anyref());
             assert!(
                 Decoder::new(16).decode(&mut store, &value).is_err(),
                 "a mutable unary f64 structure is not an ABI2 boxed number"
@@ -710,7 +711,7 @@ fn string_decoder_rejects_immutable_utf16_array_impostor() {
             let canonical_type = canonical
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap()
                 .ty(&store)?;
             let ty = wasmtime::ArrayType::new(
@@ -723,7 +724,7 @@ fn string_decoder_rejects_immutable_utf16_array_impostor() {
             );
             let allocator = wasmtime::ArrayRefPre::new(&mut store, ty);
             let object = wasmtime::ArrayRef::new(&mut store, &allocator, &Val::I32(65), 1)?;
-            let value = Val::AnyRef(Some(object.to_anyref()));
+            let value = Val::from(object.to_anyref());
             assert!(
                 Decoder::new(16).decode(&mut store, &value).is_err(),
                 "an immutable i16 array is not an ABI2 language string"
@@ -776,9 +777,9 @@ fn decimal_decoder_rejects_mutable_owners_and_malformed_exact_coefficients() {
     let mut decoder = Decoder::capture_numeric(&mut session, 1000).unwrap();
     session.collect().unwrap();
     session.inspect(&value, |mut store, value| {
-        let owner = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+        let owner = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
         let canonical = owner.ty(&store)?;
-        let fields = owner.fields(&mut store)?.collect::<Vec<_>>();
+        let fields = owner.rooted_fields(&mut store)?;
         assert_eq!(decoder.decode(&mut store, &value)?,
             Observation::Decimal { unscaled: "150".into(), scale: 2 });
         for mutable in 0..2 {
@@ -790,10 +791,10 @@ fn decimal_decoder_rejects_mutable_owners_and_malformed_exact_coefficients() {
             let pre = wasmtime::StructRefPre::new(&mut store, ty);
             let forged = wasmtime::StructRef::new(&mut store, &pre, &fields)?;
             decoder.refill(1000);
-            assert!(decoder.decode(&mut store, &Val::AnyRef(Some(forged.to_anyref()))).is_err());
+            assert!(decoder.decode(&mut store, &Val::from(forged.to_anyref())).is_err());
         }
-        let coefficient = fields[0].unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-        let original = coefficient.fields(&mut store)?.collect::<Vec<_>>();
+        let coefficient = fields[0].unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+        let original = coefficient.rooted_fields(&mut store)?;
         let integer_ty = coefficient.ty(&store)?;
         let integer_pre = wasmtime::StructRefPre::new(&mut store, integer_ty);
         let decimal_pre = wasmtime::StructRefPre::new(&mut store, canonical);
@@ -802,9 +803,9 @@ fn decimal_decoder_rejects_mutable_owners_and_malformed_exact_coefficients() {
             broken[index] = Val::I32(invalid);
             let integer = wasmtime::StructRef::new(&mut store, &integer_pre, &broken)?;
             let forged = wasmtime::StructRef::new(&mut store, &decimal_pre,
-                &[Val::AnyRef(Some(integer.to_anyref())), Val::I32(2)])?;
+                &[Val::from(integer.to_anyref()), Val::I32(2)])?;
             decoder.refill(1000);
-            assert!(decoder.decode(&mut store, &Val::AnyRef(Some(forged.to_anyref()))).is_err());
+            assert!(decoder.decode(&mut store, &Val::from(forged.to_anyref())).is_err());
         }
         decoder.refill(1);
         assert!(decoder.decode(&mut store, &value).is_err());

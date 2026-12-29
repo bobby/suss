@@ -1,5 +1,6 @@
 //! Canonical `char` is a Unicode scalar; language strings remain UTF-16.
 
+use suss_compile::portable_session::gc::*;
 use std::{
     collections::HashMap,
     sync::{Mutex, OnceLock},
@@ -173,19 +174,19 @@ fn wit_char_rejects_nonstrings_empty_multiple_and_unpaired_units() {
             .as_context_mut()
             .take_pending_exception()
             .unwrap_or_else(|| panic!("missing language exception for {expression}"));
-        let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+        let fields = exception.rooted_fields(&mut store).unwrap();
         assert_eq!(fields.len(), 1);
         let payload = fields[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&store)
+            .rooted_struct(&mut store)
             .unwrap()
             .unwrap();
-        let message = payload.field(&mut store, 1).unwrap();
+        let message = payload.rooted_field(&mut store, 1).unwrap();
         let array = message
             .unwrap_anyref()
             .unwrap()
-            .as_array(&store)
+            .rooted_array(&mut store)
             .unwrap()
             .unwrap();
         let units = array

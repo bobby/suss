@@ -1,5 +1,6 @@
 //! Comparison operators against JVM Clojure (#597), plus Suss's own arity,
 //! naming, fuel and large-argument behaviour.
+use suss_compile::portable_session::gc::*;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 use suss_cli::portable_session::{Session, SessionError, SessionOptions, SessionValue};
@@ -96,9 +97,9 @@ fn thrown(session: &mut Session, source: &str) -> String {
         .unwrap();
     session
         .inspect(&error, |mut store, value| {
-            let error = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-            let message = error.field(&mut store, 1)?;
-            let message = message.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let error = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+            let message = error.rooted_field(&mut store, 1)?;
+            let message = message.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(String::from_utf16(
                 &message
                     .elems(&mut store)?

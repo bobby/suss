@@ -2,6 +2,7 @@
 //! first-class arithmetic functions it calls, answer as Clojure does (#444):
 //! early termination by reduced, inside a leaf and at its boundary, initial
 //! values, empty collections, and arithmetic past i31's range and on overflow.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn printed(session: &mut Session, source: &str) -> String {
@@ -10,7 +11,7 @@ fn printed(session: &mut Session, source: &str) -> String {
         .unwrap_or_else(|error| panic!("{source}: {error}"));
     let units = session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
         })
         .unwrap();

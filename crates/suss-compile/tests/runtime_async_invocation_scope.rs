@@ -1,5 +1,6 @@
 //! Invocation-scoped scheduler isolation using real portable source fragments.
 //! Raw runtime/core bindings only: no bootstrap or Session private handles.
+use suss_compile::portable_session::gc::*;
 include!("support/async_harness.rs");
 
 #[test]
@@ -147,7 +148,7 @@ fn invocation_scope_descendants_cleanup_and_trap_recovery_restore_caller_without
         .core
         .get_func(&mut h.store, "async-run-invocation")
         .unwrap()
-        .call(&mut h.store, &[Val::I32(i32::MIN)], &mut [Val::I32(-1)])
+        .call_rooted(&mut h.store, &[Val::I32(i32::MIN)], &mut [Val::I32(-1)])
         .expect_err("ordinary synchronous loop must actually exhaust fuel");
     assert_eq!(
         error.downcast_ref::<wasmtime::Trap>(),
@@ -164,7 +165,7 @@ fn invocation_scope_descendants_cleanup_and_trap_recovery_restore_caller_without
     h.core
         .get_func(&mut h.store, "async-scheduler-recover")
         .unwrap()
-        .call(&mut h.store, &[], &mut [])
+        .call_rooted(&mut h.store, &[], &mut [])
         .unwrap();
     assert!(!h.store.has_pending_exception());
     assert_eq!(
@@ -207,7 +208,7 @@ fn owned_result_leases_preserve_all_invocation_bits_without_aliasing() {
     }
     let mut observed = [Val::I64(-1)];
     h.core.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap()
-        .call(&mut h.store, &[], &mut observed).unwrap();
+        .call_rooted(&mut h.store, &[], &mut observed).unwrap();
     assert_eq!(observed[0].unwrap_i64() as u64, (keys.len() as u64) << 32);
     // Vacant slots are reused even when the key carries its high bit.
     for _ in 0..64 {
@@ -217,7 +218,7 @@ fn owned_result_leases_preserve_all_invocation_bits_without_aliasing() {
         assert_eq!(h.integer("future-status", &[future]), 3);
     }
     h.core.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap()
-        .call(&mut h.store, &[], &mut observed).unwrap();
+        .call_rooted(&mut h.store, &[], &mut observed).unwrap();
     assert_eq!(observed[0].unwrap_i64() as u64, (keys.len() as u64) << 32);
     assert_eq!(h.enter(0), i32::MIN + 1);
 }
@@ -269,10 +270,10 @@ fn owned_completion_created_during_cancelled_finally_remains_owned_until_termina
     let factory_module = Module::new(h.store.engine(), bytes).unwrap();
     let factory = h.linker.instantiate(&mut h.store, &factory_module).unwrap();
     let mut maker = [Val::null_any_ref()];
-    factory.get_func(&mut h.store, "make").unwrap().call(&mut h.store, &[], &mut maker).unwrap();
+    factory.get_func(&mut h.store, "make").unwrap().call_rooted(&mut h.store, &[], &mut maker).unwrap();
     let global = h.environment.resolve(Phase::Runtime, &suss_reader::Symbol::parse("owned-maker"), 0..0).unwrap().global().clone();
-    let cell = h.linker.get(&mut h.store, global.import_module(), &global.import_name()).unwrap().into_global().unwrap().get(&mut h.store);
-    h.linker.get(&mut h.store, "suss.runtime", "binding-set").unwrap().into_func().unwrap().call(&mut h.store, &[cell, maker[0].clone()], &mut []).unwrap();
+    let cell = h.linker.get(&mut h.store, global.import_module(), &global.import_name()).unwrap().into_global().unwrap().get(&mut h.store).to_rooted(&mut h.store).unwrap();
+    h.linker.get(&mut h.store, "suss.runtime", "binding-set").unwrap().into_func().unwrap().call_rooted(&mut h.store, &[cell, maker[0].clone()], &mut []).unwrap();
     h.enter(7);
     h.source("(def parent (suss.async/future* (try (suss.async/await* dependency) (finally (def held (owned-maker)) (suss.async/await* cleanup-input)))))");
     h.enter(17);
@@ -292,7 +293,7 @@ fn owned_completion_created_during_cancelled_finally_remains_owned_until_termina
     assert_eq!(h.integer("future-status", &[held]), 3,
         "unclaimed cleanup work is cancelled when its source owner becomes terminal");
     let mut result = [Val::I64(-1)];
-    h.core.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap().call(&mut h.store, &[], &mut result).unwrap();
+    h.core.get_func(&mut h.store, "suss.async.owned-result-stats").unwrap().call_rooted(&mut h.store, &[], &mut result).unwrap();
     assert_eq!(result[0].unwrap_i64() as u64, 1u64 << 32, "one retained slot, no live lease");
 }
 
@@ -304,8 +305,8 @@ fn reading_a_pending_owned_future_preserves_the_producer_lease() {
     h.checked_language_error("future-result", owner);
     assert_eq!(h.integer("async-owned-result-owned", owner), 1);
     let pack = h.source("(array 42 (fn [] nil))");
-    let pack = pack.unwrap_anyref().unwrap().as_struct(&h.store).unwrap().unwrap()
-        .field(&mut h.store, 0).unwrap();
+    let pack = pack.unwrap_anyref().unwrap().rooted_struct(&mut h.store).unwrap().unwrap()
+        .rooted_field(&mut h.store, 0).unwrap();
     assert_eq!(h.integer("future-owned-resolve", &[future.clone(), pack]), 1);
     assert_eq!(h.integer("future-status", owner), 1);
     h.value("future-result", owner);
@@ -326,7 +327,7 @@ fn interrupted_publication_wakes_its_scope_even_when_another_scope_is_ready() {
     // boundary the waiting task still needs a refresh to enter the queue.
     for budget in 1..=32768 {
         h.store.set_fuel(budget).unwrap();
-        let error = resolve.call(&mut h.store, &args, &mut [Val::I32(0)]).unwrap_err();
+        let error = resolve.call_rooted(&mut h.store, &args, &mut [Val::I32(0)]).unwrap_err();
         assert_eq!(error.downcast_ref::<wasmtime::Trap>(), Some(&wasmtime::Trap::OutOfFuel));
         if h.integer("future-status", &args[..1]) == 1 {
             assert_eq!(h.counts(1).1, 0);

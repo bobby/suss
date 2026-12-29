@@ -1,5 +1,6 @@
 //! Intrinsic record/type boundary regressions; not public defrecord acceptance.
 //! These tests are authored pending bootstrap regeneration and execution.
+use suss_compile::portable_session::gc::*;
 use suss_test_support::portable_decode;
 
 use portable_decode::{Decoder, Observation};
@@ -116,12 +117,12 @@ fn intrinsic_record_keeps_hidden_storage_fields_method_scope_and_body_order() {
         let value = session.eval("boundary-value").unwrap();
         session
             .inspect(&value, |mut store, value| {
-                let owner = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                let data = owner.field(&mut store, 1)?;
+                let owner = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+                let data = owner.rooted_field(&mut store, 1)?;
                 assert_eq!(
                     data.unwrap_anyref()
                         .unwrap()
-                        .as_array(&store)?
+                        .rooted_array(&mut store)?
                         .unwrap()
                         .len(&store)?,
                     5

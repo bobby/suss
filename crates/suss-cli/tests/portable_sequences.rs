@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::{portable_macros::CompiledMacros, portable_session::{RuntimeNumber, Session, SessionValue}};
 
 #[path = "support/jvm_oracle.rs"]
@@ -160,11 +161,11 @@ fn retained_source_errors_are_typed_and_recover_after_gc() {
         // Decode the thrown ABI Error message directly, independently of printing/equality.
         let value = session
             .inspect(&value, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                let fields = object.fields(&mut store)?.collect::<Vec<_>>();
+                let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+                let fields = object.rooted_fields(&mut store)?;
                 assert_eq!(fields.len(), 5, "ABI Error layout");
                 let field = fields[1];
-                let units = field.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let units = field.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 Ok(units
                     .elems(&mut store)?
                     .map(|v| v.unwrap_i32() as u16)

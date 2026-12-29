@@ -7,12 +7,13 @@
 //! JVM Clojure names an anonymous function after its generated class
 //! (`user/eval172/fn--173`), where Suss reports `fn`, so those cases compare
 //! the message up to the name.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn units(session: &mut Session, value: &suss_cli::portable_session::SessionValue) -> String {
     let units = session
         .inspect(value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array
                 .elems(&mut store)?
                 .map(|unit| unit.unwrap_i32() as u16)

@@ -294,8 +294,8 @@ Node, the JavaScript engine's collector manages WasmGC objects.
   only when a collection frees too little, and `SUSS_GC_INITIAL_MIB` is the
   remedy for a program known to keep a large heap.
 - wasmtime's own documentation of `Collector::Copying` still says it "is still
-  under construction and is not yet functional", in the 49.0.1, 50.0.0 and
-  51.0.0-rc.1 crates published on crates.io, although `Auto` selects it (with
+  under construction and is not yet functional", in the 49.0.1, 50.0.0,
+  51.0.0-rc.1 and 52.0.1 crates published on crates.io, although `Auto` selects it (with
   the default `gc-copying` feature) and Suss's tests and these benchmarks run
   on it today. Each wasmtime upgrade rechecks its status and release notes.
 - wasmtime 49.0.1 grows the GC heap only when a collection leaves less free

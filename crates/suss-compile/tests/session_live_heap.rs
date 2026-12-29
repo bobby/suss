@@ -1,6 +1,6 @@
 //! Live GC heap accounting, separate from resident code (design section 7, #15).
 //!
-//! Pinned Wasmtime 51.0.0-rc.1 exposes no public live-heap counter: `SessionStats`
+//! Pinned Wasmtime 52.0.1 exposes no public live-heap counter: `SessionStats`
 //! reports capacity, which never shrinks. After every completed collection,
 //! `runtime/vm/gc.rs` logs the exact `GcHeap::allocated_bytes()` result at
 //! trace level. This test-only probe reads that one record for one synchronous

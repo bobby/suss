@@ -1,5 +1,6 @@
 //! Portable stream journals through real ABI2 runtime and compiled source.
 //! Raw runtime/core bindings only: no bootstrap or Session private handles.
+use suss_compile::portable_session::gc::*;
 include!("support/async_harness.rs");
 
 
@@ -7,7 +8,7 @@ impl Harness {
     fn void(&mut self, name: &str, args: &[Val]) {
         self.store.set_fuel(1_000_000).unwrap();
         self.function(name)
-            .call(&mut self.store, args, &mut [])
+            .call_rooted(&mut self.store, args, &mut [])
             .unwrap();
     }
     fn pending(&mut self) -> i32 {
@@ -41,7 +42,7 @@ fn stream_trapped_owner_orphan_withdraws_write_without_running_finally_or_accept
         .core
         .get_func(&mut h.store, "async-run-invocation")
         .unwrap()
-        .call(&mut h.store, &[Val::I32(1)], &mut output)
+        .call_rooted(&mut h.store, &[Val::I32(1)], &mut output)
         .unwrap_err();
     assert_eq!(
         error.downcast_ref::<wasmtime::Trap>(),
@@ -197,7 +198,7 @@ fn stream_service_fuel_sweep_retains_live_owner_and_delivers_eof_once() {
             .core
             .get_func(&mut h.store, "stream-service")
             .unwrap()
-            .call(&mut h.store, &[], &mut []);
+            .call_rooted(&mut h.store, &[], &mut []);
         match result {
             Err(error) => {
                 assert_eq!(
@@ -253,7 +254,7 @@ fn stream_active_owner_fuel_sweep_recovers_orphan_without_duplicate_acceptance()
             .core
             .get_func(&mut h.store, "async-run-invocation")
             .unwrap()
-            .call(&mut h.store, &[Val::I32(1)], &mut output);
+            .call_rooted(&mut h.store, &[Val::I32(1)], &mut output);
         if let Err(error) = result {
             assert_eq!(
                 error.downcast_ref::<wasmtime::Trap>(),
@@ -274,7 +275,7 @@ fn stream_active_owner_fuel_sweep_recovers_orphan_without_duplicate_acceptance()
                 .core
                 .get_func(&mut h.store, "async-run-invocation")
                 .unwrap()
-                .call(&mut h.store, &[Val::I32(1)], &mut output)
+                .call_rooted(&mut h.store, &[Val::I32(1)], &mut output)
                 .unwrap_err();
             assert_eq!(
                 error.downcast_ref::<wasmtime::Trap>(),
@@ -334,7 +335,7 @@ fn interrupted_read_journal_is_recovered_before_new_close_mutates_snapshot() {
             .core
             .get_func(&mut h.store, "async-run-invocation")
             .unwrap()
-            .call(&mut h.store, &[Val::I32(1)], &mut output);
+            .call_rooted(&mut h.store, &[Val::I32(1)], &mut output);
         let Err(error) = result else {
             continue;
         };
@@ -443,7 +444,7 @@ fn later_published_write_receipt_survives_earlier_read_service_or_retirement() {
                 .core
                 .get_func(&mut h.store, "async-run-invocation")
                 .unwrap()
-                .call(&mut h.store, &[Val::I32(1)], &mut [Val::I32(0)]);
+                .call_rooted(&mut h.store, &[Val::I32(1)], &mut [Val::I32(0)]);
             let Err(error) = result else { continue };
             assert_eq!(
                 error.downcast_ref::<wasmtime::Trap>(),
@@ -452,14 +453,14 @@ fn later_published_write_receipt_survives_earlier_read_service_or_retirement() {
             // The write has already been published when the snapshot contains
             // a StreamReceipt. Observe it without editing the interrupted store.
             fn fields(store: &mut Store<()>, value: Val) -> wasmtime::Rooted<wasmtime::ArrayRef> {
-                let object = value.unwrap_anyref().unwrap().as_struct(&*store).unwrap().unwrap();
-                object.field(&mut *store, 1).unwrap().unwrap_anyref().unwrap()
-                    .as_array(&*store).unwrap().unwrap()
+                let object = value.unwrap_anyref().unwrap().rooted_struct(&mut *store).unwrap().unwrap();
+                object.rooted_field(&mut *store, 1).unwrap().unwrap_anyref().unwrap()
+                    .rooted_array(&mut *store).unwrap().unwrap()
             }
             let mut endpoint = h.source("writer");
             // Writer.state -> State.snapshot -> Snapshot.write
             for index in [0, 0, 6] {
-                endpoint = fields(&mut h.store, endpoint).get(&mut h.store, index).unwrap();
+                endpoint = fields(&mut h.store, endpoint).rooted_get(&mut h.store, index).unwrap();
             }
             if endpoint.unwrap_anyref().is_none() {
                 continue;
@@ -468,8 +469,8 @@ fn later_published_write_receipt_survives_earlier_read_service_or_retirement() {
             if receipt.len(&h.store).unwrap() != 3 {
                 continue; // Transfer is still an uncommitted request.
             }
-            let request = receipt.get(&mut h.store, 0).unwrap();
-            let operation = fields(&mut h.store, request).get(&mut h.store, 1).unwrap();
+            let request = receipt.rooted_get(&mut h.store, 0).unwrap();
+            let operation = fields(&mut h.store, request).rooted_get(&mut h.store, 1).unwrap();
             let completion = h.value("stream-operation-future", &[operation]);
             if h.integer("future-status", &[completion.clone()]) != 0 {
                 continue;

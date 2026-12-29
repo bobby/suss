@@ -1,4 +1,5 @@
 //! Execute recursive WIT schemas as native persistent source values.
+use suss_compile::portable_session::gc::*;
 use std::sync::OnceLock;
 use suss_compile::Compiler;
 use wasmtime::{
@@ -293,21 +294,21 @@ fn language_message(store: &mut Store<Limits>) -> String {
         .as_context_mut()
         .take_pending_exception()
         .expect("expected a pending language boundary exception");
-    let fields = exception.fields(&mut *store).unwrap().collect::<Vec<_>>();
+    let fields = exception.rooted_fields(&mut *store).unwrap();
     assert_eq!(fields.len(), 1);
     let payload = fields[0].unwrap_anyref().unwrap();
-    let array = if let Some(array) = payload.as_array(&*store).unwrap() {
+    let array = if let Some(array) = payload.rooted_array(&mut *store).unwrap() {
         array
     } else {
         payload
-            .as_struct(&*store)
+            .rooted_struct(&mut *store)
             .unwrap()
             .unwrap()
-            .field(&mut *store, 1)
+            .rooted_field(&mut *store, 1)
             .unwrap()
             .unwrap_anyref()
             .unwrap()
-            .as_array(&*store)
+            .rooted_array(&mut *store)
             .unwrap()
             .unwrap()
     };

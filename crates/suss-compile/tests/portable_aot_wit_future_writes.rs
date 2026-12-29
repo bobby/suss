@@ -325,7 +325,7 @@ fn public_typed_future_unit_nested_and_context_payloads_remain_distinct() {
                     produce.call_concurrent(a, (value.clone(),)).await
                 }))??;
                 store.gc(None)?;
-                // Wasmtime 51.0.0-rc.1 cannot copy contexts from guest
+                // Wasmtime 52.0.1 cannot copy contexts from guest
                 // to guest through future.read. The native consumer can
                 // compare their identities without lowering them again.
                 let (a, b, c) = receive(&mut store, report)?;

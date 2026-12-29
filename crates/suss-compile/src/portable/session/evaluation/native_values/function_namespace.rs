@@ -1,5 +1,6 @@
 //! Implicit thread namespace context follows calls while code/cells retain
 //! their phase owner. Explicit Namespace arguments still retain actual owners.
+use crate::portable_session::gc::*;
 use super::*;
 
 pub(super) enum FunctionNamespace {
@@ -14,7 +15,7 @@ impl SessionHost<'_> {
             let mut roots = RootScope::new(&mut self.store);
             // An unused deferred context must not throw while being forwarded.
             let get = self.runtime.get_func(&mut roots, "binding-read-unforced").unwrap();
-            let cell = cell.get(&mut roots);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
             call(&mut roots, self.runtime, get, &[cell], self.identity, &self.handles)?
         };
         // Namespace is an ordinary authenticated value here. Preserve its

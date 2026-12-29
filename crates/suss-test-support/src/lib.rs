@@ -1,4 +1,5 @@
 //! Test infrastructure shared by semantic suites (not production runtime code).
+use suss_compile::portable_session::gc::*;
 pub mod portable_decode;
 pub mod portable_compare;
 pub mod compilation_fuel;
@@ -79,7 +80,7 @@ pub fn link_cell(
     cell: wasmtime::Val,
 ) -> wasmtime::Result<()> {
     use wasmtime::{Global, GlobalType, Mutability, RefType, ValType};
-    let ty = cell.unwrap_anyref().unwrap().as_struct(&*store)?.unwrap().ty(&*store)?;
+    let ty = cell.unwrap_anyref().unwrap().rooted_struct(&mut *store)?.unwrap().ty(&*store)?;
     let global = Global::new(
         &mut *store,
         GlobalType::new(ValType::Ref(RefType::new(false, ty.into())), Mutability::Const),

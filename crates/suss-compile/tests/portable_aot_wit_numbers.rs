@@ -2,6 +2,7 @@
 //! leaving Suss; numeric lists also leave from packed arrays (ADR-0003 "WIT
 //! boundary", #336).
 
+use suss_compile::portable_session::gc::*;
 use std::{
     collections::HashMap,
     sync::{Mutex, OnceLock},
@@ -243,18 +244,18 @@ fn thrown(mut store: Store<BoundaryLimits>, instance: Instance, name: &str, args
         .as_context_mut()
         .take_pending_exception()
         .expect("language exception, not canonical or cast trap");
-    let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+    let fields = exception.rooted_fields(&mut store).unwrap();
     let value = fields[0].unwrap_anyref().unwrap();
-    let array = if let Some(array) = value.as_array(&store).unwrap() {
+    let array = if let Some(array) = value.rooted_array(&mut store).unwrap() {
         array
     } else {
-        let object = value.as_struct(&store).unwrap().unwrap();
+        let object = value.rooted_struct(&mut store).unwrap().unwrap();
         object
-            .field(&mut store, 1)
+            .rooted_field(&mut store, 1)
             .unwrap()
             .unwrap_anyref()
             .unwrap()
-            .as_array(&store)
+            .rooted_array(&mut store)
             .unwrap()
             .unwrap()
     };

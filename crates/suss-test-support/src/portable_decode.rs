@@ -1,5 +1,6 @@
 //! Independent ABI2 observations. Never call the guest printer or equality.
 //! Inspect canonical storage directly; unknown objects and malformed layouts fail.
+use suss_compile::portable_session::gc::*;
 use suss_compile::portable_session::{
     RuntimeNumber, Session, SessionError, SessionValue, runtime_number, sentinel_tag,
 };
@@ -137,17 +138,17 @@ impl Decoder {
         runtime
             .get_func(&mut *store, "bigint-from-long")
             .unwrap()
-            .call(&mut *store, &[Val::I64(1)], &mut integer)?;
+            .call_rooted(&mut *store, &[Val::I64(1)], &mut integer)?;
         let mut denominator = [Val::null_any_ref()];
         runtime
             .get_func(&mut *store, "bigint-from-long")
             .unwrap()
-            .call(&mut *store, &[Val::I64(3)], &mut denominator)?;
+            .call_rooted(&mut *store, &[Val::I64(3)], &mut denominator)?;
         let mut ratio = [Val::null_any_ref()];
         runtime
             .get_func(&mut *store, "ratio-literal")
             .unwrap()
-            .call(
+            .call_rooted(
                 &mut *store,
                 &[integer[0].clone(), denominator[0].clone()],
                 &mut ratio,
@@ -156,7 +157,7 @@ impl Decoder {
         runtime
             .get_func(&mut *store, "decimal-literal")
             .unwrap()
-            .call(
+            .call_rooted(
                 &mut *store,
                 &[integer[0].clone(), Val::I32(0)],
                 &mut decimal,
@@ -164,19 +165,19 @@ impl Decoder {
         let mut decoder = Self::new(remaining);
         decoder.decimal_type = Some(
             non_null_ref(&decimal[0])?
-                .as_struct(&*store)?
+                .rooted_struct(&mut *store)?
                 .unwrap()
                 .ty(&*store)?,
         );
         decoder.integer_type = Some(
             non_null_ref(&integer[0])?
-                .as_struct(&*store)?
+                .rooted_struct(&mut *store)?
                 .unwrap()
                 .ty(&*store)?,
         );
         decoder.ratio_type = Some(
             non_null_ref(&ratio[0])?
-                .as_struct(&*store)?
+                .rooted_struct(&mut *store)?
                 .unwrap()
                 .ty(&*store)?,
         );
@@ -363,7 +364,7 @@ impl Decoder {
         let anchor = session.eval_probe(source)?;
         let (descriptor, owner_type) = session.inspect(&anchor, |mut store, value| {
             let owner_type = non_null_ref(&value)?
-                .as_struct(&store)?
+                .rooted_struct(&mut store)?
                 .ok_or_else(|| wasmtime::Error::msg("Invalid canonical object storage"))?
                 .ty(&store)?;
             let object = fields(&mut store, &value, 4)?;
@@ -468,7 +469,7 @@ impl Decoder {
         if let Some(RuntimeNumber::Long(long)) = runtime_number(&mut *store, value)? {
             return Ok(Observation::Long(long));
         }
-        if let Some(array) = reference.as_array(&*store)? {
+        if let Some(array) = reference.rooted_array(&mut *store)? {
             let ty = array.ty(&*store)?;
             if !matches!(ty.element_type(), StorageType::I16)
                 || ty.mutability() != wasmtime::Mutability::Var
@@ -488,8 +489,8 @@ impl Decoder {
                 .collect::<wasmtime::Result<Vec<_>>>()?;
             return Ok(Observation::String(units));
         }
-        if let Some(structure) = reference.as_struct(&*store)? {
-            let fields = structure.fields(&mut *store)?.collect::<Vec<_>>();
+        if let Some(structure) = reference.rooted_struct(&mut *store)? {
+            let fields = structure.rooted_fields(&mut *store)?;
             if let [Val::F64(_)] = fields.as_slice() {
                 return Ok(Observation::Number(number_bits(store, value)?));
             }
@@ -558,7 +559,7 @@ impl Decoder {
                     return Err(wasmtime::Error::msg("Malformed BigInt storage"));
                 };
                 let limbs = limbs
-                    .as_array(&*store)?
+                    .rooted_array(&mut *store)?
                     .ok_or_else(|| wasmtime::Error::msg("Malformed BigInt limbs"))?;
                 if !(-1..=1).contains(sign)
                     || *used < 0
@@ -571,7 +572,7 @@ impl Decoder {
                 self.spend(*used as usize)?;
                 let mut words = Vec::with_capacity(*used as usize);
                 for index in 0..*used as u32 {
-                    words.push(limbs.get(&mut *store, index)?.unwrap_i32() as u32);
+                    words.push(limbs.rooted_get(&mut *store, index)?.unwrap_i32() as u32);
                 }
                 if words.last() == Some(&0) {
                     return Err(wasmtime::Error::msg("Unnormalized BigInt magnitude"));
@@ -737,14 +738,14 @@ impl Decoder {
             let captured = canonical.descriptor.to_rooted(&mut *store);
             if Rooted::ref_eq(&*store, descriptor, &captured)? {
                 let ty = non_null_ref(value)?
-                    .as_struct(&*store)?
+                    .rooted_struct(&mut *store)?
                     .unwrap()
                     .ty(&*store)?;
                 if !wasmtime::StructType::eq(&ty, &canonical.owner_type) {
                     return Err(wasmtime::Error::msg("Malformed nominal owner layout"));
                 }
                 let args = non_null_ref(&owner[1])?
-                    .as_array(&*store)?
+                    .rooted_array(&mut *store)?
                     .ok_or_else(|| wasmtime::Error::msg("Malformed nominal field storage"))?;
                 let expected = match canonical.class {
                     Class::Keyword
@@ -784,7 +785,7 @@ impl Decoder {
                 if args.len(&*store)? != expected {
                     return Err(wasmtime::Error::msg("Malformed nominal field count"));
                 }
-                return Ok((canonical.class, args.elems(&mut *store)?.collect()));
+                return Ok((canonical.class, args.rooted_elements(&mut *store)?));
             }
         }
         Err(wasmtime::Error::msg("Unsupported ABI2 value layout"))
@@ -801,7 +802,7 @@ impl Decoder {
 
 fn non_null_ref(value: &Val) -> wasmtime::Result<&Rooted<AnyRef>> {
     match value {
-        Val::AnyRef(Some(reference)) => Ok(reference),
+        Val::AnyRef(Some(wasmtime::MaybeRooted::Rooted(reference))) => Ok(reference),
         _ => Err(wasmtime::Error::msg("Expected non-null ABI2 reference")),
     }
 }
@@ -812,9 +813,9 @@ fn fields(
     count: usize,
 ) -> wasmtime::Result<Vec<Val>> {
     let structure = non_null_ref(value)?
-        .as_struct(&*store)?
+        .rooted_struct(&mut *store)?
         .ok_or_else(|| wasmtime::Error::msg("Expected ABI2 structure"))?;
-    let fields = structure.fields(&mut *store)?.collect::<Vec<_>>();
+    let fields = structure.rooted_fields(&mut *store)?;
     if fields.len() != count {
         return Err(wasmtime::Error::msg(
             "Unexpected ABI2 structure field count",
@@ -830,7 +831,7 @@ fn number_bits(store: &mut StoreContextMut<'_, ()>, value: &Val) -> wasmtime::Re
         return Ok((long as f64).to_bits());
     }
     let structure = non_null_ref(value)?
-        .as_struct(&*store)?
+        .rooted_struct(&mut *store)?
         .ok_or_else(|| wasmtime::Error::msg("Expected ABI2 number box"))?;
     let ty = structure.ty(&*store)?;
     let field = ty
@@ -846,7 +847,7 @@ fn number_bits(store: &mut StoreContextMut<'_, ()>, value: &Val) -> wasmtime::Re
     {
         return Err(wasmtime::Error::msg("Malformed ABI2 number box"));
     }
-    let Val::F64(bits) = structure.field(&mut *store, 0)? else {
+    let Val::F64(bits) = structure.rooted_field(&mut *store, 0)? else {
         return Err(wasmtime::Error::msg("Malformed ABI2 number box"));
     };
     Ok(bits)
@@ -895,14 +896,14 @@ mod adversarial_owner {
         session
             .inspect(&anchor, |mut store, canonical| {
                 let owner = fields(&mut store, &canonical, 4)?;
-                let data = non_null_ref(&owner[1])?.as_array(&store)?.unwrap();
+                let data = non_null_ref(&owner[1])?.rooted_array(&mut store)?.unwrap();
                 let ty = wasmtime::ArrayType::new(
                     store.engine(),
                     wasmtime::FieldType::new(wasmtime::Mutability::Const, StorageType::I16),
                 );
                 let allocator = wasmtime::ArrayRefPre::new(&mut store, ty);
                 let backing = wasmtime::ArrayRef::new(&mut store, &allocator, &Val::I32(65), 1)?;
-                data.set(&mut store, 0, Val::AnyRef(Some(backing.to_anyref())))?;
+                data.set(&mut store, 0, Val::from(backing.to_anyref()))?;
                 assert!(
                     decoder.value(&mut store, &canonical, 0).is_err(),
                     "an indexed language string needs mutable ABI2 UTF16 backing"
@@ -922,7 +923,7 @@ mod adversarial_owner {
                 let canonical_type = canonical
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)?
+                    .rooted_struct(&mut store)?
                     .unwrap()
                     .ty(&store)?;
                 let ty = wasmtime::StructType::new(
@@ -942,7 +943,7 @@ mod adversarial_owner {
                 // This internal raw fixture shares the inspected Store and retains
                 // the genuine descriptor and fields. Only the owner Wasm layout is
                 // foreign; no ownership bypass is exposed by the decoder API.
-                let value = Val::AnyRef(Some(owner.to_anyref()));
+                let value = Val::from(owner.to_anyref());
                 assert!(
                     decoder.value(&mut store, &value, 0).is_err(),
                     "a canonical descriptor must not validate a foreign owner layout"

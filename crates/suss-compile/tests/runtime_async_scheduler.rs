@@ -1,5 +1,6 @@
 //! Execute compiled resumes, cancellation and rooted GC queues.
 //! These focused tests do not certify the complete async lifecycle.
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 use std::collections::BTreeMap;
 use suss_compile::{
@@ -283,18 +284,18 @@ impl Harness {
             adapter
                 .get_func(&mut store, &format!("make-{name}"))
                 .unwrap()
-                .call(&mut store, &[], &mut function)
+                .call_rooted(&mut store, &[], &mut function)
                 .unwrap();
             let mut cell = [Val::null_any_ref()];
             runtime
                 .get_func(&mut store, "binding-new")
                 .unwrap()
-                .call(&mut store, &function, &mut cell)
+                .call_rooted(&mut store, &function, &mut cell)
                 .unwrap();
             let ty = cell[0]
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&store)
+                .rooted_struct(&mut store)
                 .unwrap()
                 .unwrap()
                 .ty(&store)
@@ -334,14 +335,14 @@ impl Harness {
     fn value(&mut self, name: &str, args: &[Val]) -> Val {
         let mut result = [Val::null_any_ref()];
         self.function(name)
-            .call(&mut self.store, args, &mut result)
+            .call_rooted(&mut self.store, args, &mut result)
             .unwrap();
         result[0].clone()
     }
     fn integer(&mut self, name: &str, args: &[Val]) -> i32 {
         let mut result = [Val::I32(-1)];
         self.function(name)
-            .call(&mut self.store, args, &mut result)
+            .call_rooted(&mut self.store, args, &mut result)
             .unwrap();
         result[0].unwrap_i32()
     }
@@ -349,15 +350,15 @@ impl Harness {
         let mut result = [Val::I32(-1), Val::I32(-1)];
         self.core.get_func(&mut self.store, "async-scheduler-counts")
             .unwrap()
-            .call(&mut self.store, &[], &mut result)
+            .call_rooted(&mut self.store, &[], &mut result)
             .unwrap();
         (result[0].unwrap_i32(), result[1].unwrap_i32())
     }
     fn scalar(&mut self, value: u32) -> Val {
-        Val::AnyRef(Some(wasmtime::AnyRef::from_i31(
+        Val::from(wasmtime::AnyRef::from_i31(
             &mut self.store,
             wasmtime::I31::new_u32(value).unwrap(),
-        )))
+        ))
     }
     fn number(&mut self, n: i64) -> Val {
         self.value("long-box", &[Val::I64(n)])
@@ -381,7 +382,7 @@ impl Harness {
         instance
             .get_func(&mut self.store, "eval")
             .unwrap()
-            .call(&mut self.store, &[], &mut value)
+            .call_rooted(&mut self.store, &[], &mut value)
             .unwrap();
         value[0].clone()
     }
@@ -399,7 +400,7 @@ impl Harness {
             let ty = cell
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&self.store)
+                .rooted_struct(&mut self.store)
                 .unwrap()
                 .unwrap()
                 .ty(&self.store)
@@ -429,29 +430,29 @@ impl Harness {
         instance
             .get_func(&mut self.store, "eval")
             .unwrap()
-            .call(&mut self.store, &[], &mut result)
+            .call_rooted(&mut self.store, &[], &mut result)
             .unwrap();
         self.environment = prepared.environment;
         result[0].clone()
     }
     fn bind(&mut self, name: &str, value: Val) {
         self.install(&format!("(def {name} nil)"));
-        let cell = self.cells[&format!("user/{name}")].get(&mut self.store);
+        let cell = self.cells[&format!("user/{name}")].get(&mut self.store).to_rooted(&mut self.store).unwrap();
         self.runtime
             .get_func(&mut self.store, "binding-set")
             .unwrap()
-            .call(&mut self.store, &[cell, value], &mut [])
+            .call_rooted(&mut self.store, &[cell, value], &mut [])
             .unwrap();
     }
     fn dynamic_push(&mut self, n: i64) -> Val {
-        let cell = self.cells["user/*x*"].get(&mut self.store);
+        let cell = self.cells["user/*x*"].get(&mut self.store).to_rooted(&mut self.store).unwrap();
         let old = self.value("binding-get", &[cell.clone()]);
         let current = self.number(n);
         let entries = self.value("args-new", &[Val::I32(3)]);
         let array = entries
             .unwrap_anyref()
             .unwrap()
-            .as_array(&self.store)
+            .rooted_array(&mut self.store)
             .unwrap()
             .unwrap();
         for (index, value) in [cell, old, current].into_iter().enumerate() {
@@ -469,7 +470,7 @@ impl Harness {
         let array = state
             .unwrap_anyref()
             .unwrap()
-            .as_array(&self.store)
+            .rooted_array(&mut self.store)
             .unwrap()
             .unwrap();
         for (index, value) in [pc, slots, unwind, frame, producer, generation, event, nil]
@@ -490,10 +491,10 @@ impl Harness {
         snapshot
             .unwrap_anyref()
             .unwrap()
-            .as_array(&self.store)
+            .rooted_array(&mut self.store)
             .unwrap()
             .unwrap()
-            .get(&mut self.store, index)
+            .rooted_get(&mut self.store, index)
             .unwrap()
     }
     fn advance(&mut self, continuation: &Val, generation: u32) {
@@ -502,7 +503,7 @@ impl Harness {
         state
             .unwrap_anyref()
             .unwrap()
-            .as_array(&self.store)
+            .rooted_array(&mut self.store)
             .unwrap()
             .unwrap()
             .set(&mut self.store, 5, scalar)
@@ -514,21 +515,20 @@ impl Harness {
             .adapter
             .get_global(&mut self.store, "trace")
             .unwrap()
-            .get(&mut self.store);
+            .get(&mut self.store).to_rooted(&mut self.store).unwrap();
         let values: Vec<_> = value
             .unwrap_anyref()
             .unwrap()
-            .as_array(&self.store)
+            .rooted_array(&mut self.store)
             .unwrap()
             .unwrap()
-            .elems(&mut self.store)
-            .unwrap()
-            .collect();
+            .rooted_elements(&mut self.store)
+            .unwrap();
         values.iter().map(|value| self.decode(value)).collect()
     }
     fn rejected(&mut self, name: &str, args: &[Val]) {
         let error = self.function(name)
-            .call(&mut self.store, args, &mut [Val::null_any_ref()])
+            .call_rooted(&mut self.store, args, &mut [Val::null_any_ref()])
             .unwrap_err();
         assert!(
             error.is::<wasmtime::ThrownException>() && !error.is::<wasmtime::Trap>(),
@@ -549,7 +549,7 @@ impl Harness {
         // ABI v3 nil is a null eqref; two nils are the same value.
         match (a.unwrap_anyref(), b.unwrap_anyref()) {
             (None, None) => true,
-            (Some(a), Some(b)) => Rooted::ref_eq(&self.store, a, b).unwrap(),
+            (Some(a), Some(b)) => Rooted::ref_eq(&self.store, &a.unwrap_rooted(), &b.unwrap_rooted()).unwrap(),
             _ => false,
         }
     }
@@ -673,7 +673,7 @@ fn failed_and_cancelled_dependencies_deliver_distinct_events_not_task_cancellati
             status
                 .unwrap_anyref()
                 .unwrap()
-                .as_i31(&h.store)
+                .unwrap_rooted().as_i31(&h.store)
                 .unwrap()
                 .unwrap()
                 .get_u32(),
@@ -717,7 +717,7 @@ fn pending_producer_live_slots_and_captured_closure_survive_without_external_han
             let mut value = [Val::null_any_ref()];
             linker.get(&mut *scope, if name.starts_with("future-") || name.starts_with("async-") { "suss.bindings.runtime" } else { "suss.runtime" }, name).unwrap().into_func()
                 .unwrap()
-                .call(&mut *scope, args, &mut value)
+                .call_rooted(&mut *scope, args, &mut value)
                 .unwrap();
             value[0].clone()
         };
@@ -728,7 +728,7 @@ fn pending_producer_live_slots_and_captured_closure_survive_without_external_han
         slots
             .unwrap_anyref()
             .unwrap()
-            .as_array(&scope)
+            .rooted_array(&mut scope)
             .unwrap()
             .unwrap()
             .set(&mut scope, 0, one)
@@ -738,14 +738,14 @@ fn pending_producer_live_slots_and_captured_closure_survive_without_external_han
         let array = state
             .unwrap_anyref()
             .unwrap()
-            .as_array(&scope)
+            .rooted_array(&mut scope)
             .unwrap()
             .unwrap();
         // Private pc, generation and event-kind slots are i31 integers, not nil.
-        let zero = Val::AnyRef(Some(wasmtime::AnyRef::from_i31(
+        let zero = Val::from(wasmtime::AnyRef::from_i31(
             &mut scope,
             wasmtime::I31::new_u32(0).unwrap(),
-        )));
+        ));
         for (index, value) in [
             zero.clone(),
             slots,
@@ -767,7 +767,7 @@ fn pending_producer_live_slots_and_captured_closure_survive_without_external_han
         instance
             .get_func(&mut scope, "eval")
             .unwrap()
-            .call(&mut scope, &[], &mut resume)
+            .call_rooted(&mut scope, &[], &mut resume)
             .unwrap();
         call(
             &mut scope,
@@ -786,7 +786,7 @@ fn pending_producer_live_slots_and_captured_closure_survive_without_external_han
         .adapter
         .get_global(&mut h.store, "observed")
         .unwrap()
-        .get(&mut h.store);
+        .get(&mut h.store).to_rooted(&mut h.store).unwrap();
     assert_eq!(h.integer("future-status", &[producer.clone()]), 1);
     let result = h.value("future-result", &[producer]);
     assert_eq!(h.decode(&result), 42);
@@ -812,7 +812,7 @@ fn snapshot_validation_and_nominal_identity_fail_before_commit() {
         let next = h.value("async-continuation-snapshot", &[cont.clone()]);
         next.unwrap_anyref()
             .unwrap()
-            .as_array(&h.store)
+            .rooted_array(&mut h.store)
             .unwrap()
             .unwrap()
             .set(&mut h.store, index, invalid)
@@ -823,7 +823,7 @@ fn snapshot_validation_and_nominal_identity_fail_before_commit() {
     let old_generation = h.scalar(2);
     next.unwrap_anyref()
         .unwrap()
-        .as_array(&h.store)
+        .rooted_array(&mut h.store)
         .unwrap()
         .unwrap()
         .set(&mut h.store, 5, old_generation)
@@ -833,52 +833,46 @@ fn snapshot_validation_and_nominal_identity_fail_before_commit() {
     let a: Vec<_> = original
         .unwrap_anyref()
         .unwrap()
-        .as_array(&h.store)
+        .rooted_array(&mut h.store)
         .unwrap()
         .unwrap()
-        .elems(&mut h.store)
-        .unwrap()
-        .collect();
+        .rooted_elements(&mut h.store)
+        .unwrap();
     let b: Vec<_> = current
         .unwrap_anyref()
         .unwrap()
-        .as_array(&h.store)
+        .rooted_array(&mut h.store)
         .unwrap()
         .unwrap()
-        .elems(&mut h.store)
-        .unwrap()
-        .collect();
+        .rooted_elements(&mut h.store)
+        .unwrap();
     for (a, b) in a.iter().zip(&b) {
         assert!(h.same(a, b));
     }
     let object = cont
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&h.store)
+        .rooted_struct(&mut h.store)
         .unwrap()
         .unwrap();
-    let mut fields: Vec<_> = object.fields(&mut h.store).unwrap().collect();
+    let mut fields: Vec<_> = object.rooted_fields(&mut h.store).unwrap();
     let descriptor = fields[0]
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&h.store)
+        .rooted_struct(&mut h.store)
         .unwrap()
         .unwrap();
-    let descriptor_fields: Vec<_> = descriptor.fields(&mut h.store).unwrap().collect();
+    let descriptor_fields: Vec<_> = descriptor.rooted_fields(&mut h.store).unwrap();
     let descriptor_type = descriptor.ty(&h.store).unwrap();
     let pre = StructRefPre::new(&mut h.store, descriptor_type);
-    fields[0] = Val::AnyRef(Some(
-        StructRef::new(&mut h.store, &pre, &descriptor_fields)
+    fields[0] = Val::from(StructRef::new(&mut h.store, &pre, &descriptor_fields)
             .unwrap()
-            .to_anyref(),
-    ));
+            .to_anyref());
     let ty = object.ty(&h.store).unwrap();
     let pre = StructRefPre::new(&mut h.store, ty);
-    let fake = Val::AnyRef(Some(
-        StructRef::new(&mut h.store, &pre, &fields)
+    let fake = Val::from(StructRef::new(&mut h.store, &pre, &fields)
             .unwrap()
-            .to_anyref(),
-    ));
+            .to_anyref());
     h.rejected("async-continuation-snapshot", &[fake]);
 }
 
@@ -917,7 +911,7 @@ fn initial_start_is_queued_and_delivers_zero_nil_event_to_compiled_resume() {
         .adapter
         .get_global(&mut h.store, "observed")
         .unwrap()
-        .get(&mut h.store);
+        .get(&mut h.store).to_rooted(&mut h.store).unwrap();
     assert_eq!(
         sentinel_tag(&mut h.store, &event).unwrap(),
         Some(runtime_abi::NIL as u32)
@@ -939,7 +933,7 @@ fn owner_completion_requires_empty_unwind_and_preserves_first_terminal_outcome()
     state
         .unwrap_anyref()
         .unwrap()
-        .as_array(&h.store)
+        .rooted_array(&mut h.store)
         .unwrap()
         .unwrap()
         .set(&mut h.store, 2, unwind)
@@ -959,7 +953,7 @@ fn owner_completion_requires_empty_unwind_and_preserves_first_terminal_outcome()
     state
         .unwrap_anyref()
         .unwrap()
-        .as_array(&h.store)
+        .rooted_array(&mut h.store)
         .unwrap()
         .unwrap()
         .set(&mut h.store, 2, empty)
@@ -1010,7 +1004,7 @@ fn compiled_resumes_restore_caller_dynamic_context_on_normal_and_language_exits(
         assert_eq!(h.integer("async-scheduler-run-one", &[]), 1);
         let current = h.value("dynamic-save", &[]);
         assert!(h.same(&current, &caller));
-        let cell = h.cells["user/*x*"].get(&mut h.store);
+        let cell = h.cells["user/*x*"].get(&mut h.store).to_rooted(&mut h.store).unwrap();
         let caller_value = h.value("binding-get", &[cell]);
         assert_eq!(h.decode(&caller_value), 3);
         assert_eq!(h.trace(), [17]);
@@ -1065,7 +1059,7 @@ fn check_trapped_resume(unreachable: bool) {
     h.store.set_fuel(50_000).unwrap();
     let error = h.core.get_func(&mut h.store, "async-scheduler-run-one")
         .unwrap()
-        .call(&mut h.store, &[], &mut [Val::I32(-1)])
+        .call_rooted(&mut h.store, &[], &mut [Val::I32(-1)])
         .unwrap_err();
     assert_eq!(
         error.downcast_ref::<wasmtime::Trap>(),
@@ -1086,7 +1080,7 @@ fn check_trapped_resume(unreachable: bool) {
     );
     h.core.get_func(&mut h.store, "async-scheduler-recover")
         .unwrap()
-        .call(&mut h.store, &[], &mut [])
+        .call_rooted(&mut h.store, &[], &mut [])
         .unwrap();
     let restored = h.value("dynamic-save", &[]);
     assert!(h.same(&restored, &caller));
@@ -1149,7 +1143,7 @@ fn interrupted_trap_recovery_retries_root_retirement_without_replay() {
         let token = h.value("async-task-start", &[cont, resume.clone()]);
         let error = h.core.get_func(&mut h.store, "async-scheduler-run-one")
             .unwrap()
-            .call(&mut h.store, &[], &mut [Val::I32(-1)])
+            .call_rooted(&mut h.store, &[], &mut [Val::I32(-1)])
             .unwrap_err();
         assert_eq!(
             error.downcast_ref::<wasmtime::Trap>(),
@@ -1158,7 +1152,7 @@ fn interrupted_trap_recovery_retries_root_retirement_without_replay() {
         h.store.set_fuel(budget).unwrap();
         let recovery = h.core.get_func(&mut h.store, "async-scheduler-recover")
             .unwrap();
-        match recovery.call(&mut h.store, &[], &mut []) {
+        match recovery.call_rooted(&mut h.store, &[], &mut []) {
             Ok(()) => finished += 1,
             Err(error) => {
                 assert_eq!(
@@ -1171,8 +1165,8 @@ fn interrupted_trap_recovery_retries_root_retirement_without_replay() {
         }
         h.store.set_fuel(1_000_000).unwrap();
         // Retry twice, including the inactive path after a completed recovery.
-        recovery.call(&mut h.store, &[], &mut []).unwrap();
-        recovery.call(&mut h.store, &[], &mut []).unwrap();
+        recovery.call_rooted(&mut h.store, &[], &mut []).unwrap();
+        recovery.call_rooted(&mut h.store, &[], &mut []).unwrap();
         let restored = h.value("dynamic-save", &[]);
         assert!(h.same(&restored, &caller), "budget {budget}");
         assert_eq!(h.integer("future-status", &[owner.clone()]), 2);
@@ -1201,7 +1195,7 @@ fn interrupted_trap_recovery_retries_root_retirement_without_replay() {
             .core
             .get_func(&mut h.store, "future-reject")
             .unwrap()
-            .call(
+            .call_rooted(
                 &mut h.store,
                 &[owner.clone(), nil.clone()],
                 &mut [Val::I32(-1)],
@@ -1222,7 +1216,7 @@ fn interrupted_trap_recovery_retries_root_retirement_without_replay() {
         }
         h.core.get_func(&mut h.store, "async-scheduler-recover")
             .unwrap()
-            .call(&mut h.store, &[], &mut [])
+            .call_rooted(&mut h.store, &[], &mut [])
             .unwrap();
         assert_eq!(h.counts(), (0, 0), "inactive budget {budget}");
         let restored = h.value("dynamic-save", &[]);
@@ -1413,7 +1407,7 @@ fn cancellation_publication_fuel_sweep_keeps_old_waiter_or_complete_request() {
         h.store.set_fuel(budget).unwrap();
         let outcome = h.core.get_func(&mut h.store, "async-task-cancel")
             .unwrap()
-            .call(&mut h.store, &[owner.clone()], &mut [Val::I32(-1)]);
+            .call_rooted(&mut h.store, &[owner.clone()], &mut [Val::I32(-1)]);
         if let Err(error) = outcome {
             assert_eq!(
                 error.downcast_ref::<wasmtime::Trap>(),
@@ -1470,7 +1464,7 @@ fn yield_is_fifo_zero_nil_event_and_preserves_committed_continuation_state() {
     slots
         .unwrap_anyref()
         .unwrap()
-        .as_array(&h.store)
+        .rooted_array(&mut h.store)
         .unwrap()
         .unwrap()
         .set(&mut h.store, 0, saved)
@@ -1481,7 +1475,7 @@ fn yield_is_fifo_zero_nil_event_and_preserves_committed_continuation_state() {
     let state_array = state
         .unwrap_anyref()
         .unwrap()
-        .as_array(&h.store)
+        .rooted_array(&mut h.store)
         .unwrap()
         .unwrap();
     state_array.set(&mut h.store, 0, pc).unwrap();
@@ -1509,7 +1503,7 @@ fn yield_is_fifo_zero_nil_event_and_preserves_committed_continuation_state() {
         .adapter
         .get_global(&mut h.store, "observed")
         .unwrap()
-        .get(&mut h.store);
+        .get(&mut h.store).to_rooted(&mut h.store).unwrap();
     assert!(h.same(&observed, &nil));
     for (index, expected) in before.iter().enumerate() {
         let actual = h.snapshot_slot(&cont, index as u32);
@@ -1530,7 +1524,7 @@ fn yield_is_fifo_zero_nil_event_and_preserves_committed_continuation_state() {
     state
         .unwrap_anyref()
         .unwrap()
-        .as_array(&h.store)
+        .rooted_array(&mut h.store)
         .unwrap()
         .unwrap()
         .set(&mut h.store, 2, empty)
@@ -1643,7 +1637,7 @@ fn source_yields_preserve_shadowed_frames_and_cancelled_cleanup_across_gc() {
     assert_eq!(h.trace(), [17, 17, 17, 23, 23, 23, 23, 17]);
     let restored = h.value("dynamic-save", &[]);
     assert!(h.same(&restored, &caller));
-    let cell = h.cells["user/*x*"].get(&mut h.store);
+    let cell = h.cells["user/*x*"].get(&mut h.store).to_rooted(&mut h.store).unwrap();
     let current = h.value("binding-get", &[cell]);
     assert_eq!(h.decode(&current), 3);
     assert_eq!(h.counts(), (0, 0));
@@ -1783,7 +1777,7 @@ fn suspended_binding_initializers_preserve_prior_outer_frame_effects() {
     let mut trace = vec![7];
     trace.extend(expected);
     assert_eq!(h.trace(), trace, "initializer runs once and its prior-frame write survives cleanup");
-    let cell = h.cells["user/*x*"].get(&mut h.store);
+    let cell = h.cells["user/*x*"].get(&mut h.store).to_rooted(&mut h.store).unwrap();
     let current = h.value("binding-get", &[cell]);
     assert_eq!(h.decode(&current), 0, "scheduler restores the real caller context");
     assert_eq!(h.counts(), (0, 0));
@@ -1809,7 +1803,7 @@ fn suspended_binding_body_keeps_root_definition_and_selected_frame_after_gc() {
     assert_eq!(h.integer("future-status", &[owner.clone()]), 0);
     assert_eq!(h.trace(), [expected[0]]);
     h.store.gc(None).unwrap();
-    let cell = h.cells["user/*x*"].get(&mut h.store);
+    let cell = h.cells["user/*x*"].get(&mut h.store).to_rooted(&mut h.store).unwrap();
     let root = h.value("binding-get", &[cell]);
     assert_eq!(h.decode(&root), expected[1], "definition is a persistent root effect while suspended");
     let result = h.number(0);
@@ -1818,7 +1812,7 @@ fn suspended_binding_body_keeps_root_definition_and_selected_frame_after_gc() {
     assert_eq!(h.integer("future-status", &[owner]), 1);
     h.store.gc(None).unwrap();
     assert_eq!(h.trace(), [expected[0], expected[0]], "the selected binding survives suspension");
-    let cell = h.cells["user/*x*"].get(&mut h.store);
+    let cell = h.cells["user/*x*"].get(&mut h.store).to_rooted(&mut h.store).unwrap();
     let root = h.value("binding-get", &[cell]);
     assert_eq!(h.decode(&root), expected[1], "frame cleanup preserves the root definition");
     assert_eq!(h.counts(), (0, 0));
@@ -1838,7 +1832,7 @@ fn pending_root_redefinitions_are_global_and_restore_on_return_or_cancellation_a
         assert_eq!(h.integer("future-status", &[owner.clone()]), 0);
         assert_eq!(h.trace(), [2]);
         h.store.gc(None).unwrap();
-        let cell = h.cells["user/*x*"].get(&mut h.store);
+        let cell = h.cells["user/*x*"].get(&mut h.store).to_rooted(&mut h.store).unwrap();
         let value = h.value("binding-get", &[cell]);
         assert_eq!(h.decode(&value), 2, "root effects remain globally visible while the lease is pending");
         if cancel { assert_eq!(h.integer("async-task-cancel", &[owner.clone()]), 1); }
@@ -1848,7 +1842,7 @@ fn pending_root_redefinitions_are_global_and_restore_on_return_or_cancellation_a
         assert_eq!(h.integer("future-status", &[owner]), if cancel { 3 } else { 1 });
         h.store.gc(None).unwrap();
         assert_eq!(h.trace(), if cancel { vec![2] } else { vec![2, 2] });
-        let cell = h.cells["user/*x*"].get(&mut h.store);
+        let cell = h.cells["user/*x*"].get(&mut h.store).to_rooted(&mut h.store).unwrap();
         let value = h.value("binding-get", &[cell]);
         assert_eq!(h.decode(&value), 1, "owning return/cancellation restores the original root");
         assert_eq!(h.counts(), (0, 0));
@@ -1875,9 +1869,9 @@ fn registration_operations_reject_non_tokens_and_preserve_unsigned_generations()
             assert_eq!(h.integer("async-task-cancel", &[owner]), 1);
             assert_eq!(h.integer("async-scheduler-run-one", &[]), 1);
             let snapshot = h.value("async-continuation-snapshot", &[cont.clone()]);
-            let array = snapshot.unwrap_anyref().unwrap().as_array(&h.store).unwrap().unwrap();
-            let next = array.get(&mut h.store, 5).unwrap();
-            assert_eq!(next.unwrap_anyref().unwrap().as_i31(&h.store).unwrap().unwrap().get_u32(), generation + 1);
+            let array = snapshot.unwrap_anyref().unwrap().rooted_array(&mut h.store).unwrap().unwrap();
+            let next = array.rooted_get(&mut h.store, 5).unwrap();
+            assert_eq!(next.unwrap_anyref().unwrap().unwrap_rooted().as_i31(&h.store).unwrap().unwrap().get_u32(), generation + 1);
             h.advance(&cont, generation + 2);
         }
     }

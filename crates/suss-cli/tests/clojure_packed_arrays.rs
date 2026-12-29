@@ -2,12 +2,13 @@
 //! 1.12's, except where ADR-0003 differs: `float` elements are doubles, and
 //! `aset` converts with the element type's cast where Clojure's reflection
 //! fails to find a method.
+use suss_compile::portable_session::gc::*;
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
 
 fn units(session: &mut Session, value: &suss_cli::portable_session::SessionValue) -> String {
     let units = session
         .inspect(value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array
                 .elems(&mut store)?
                 .map(|unit| unit.unwrap_i32() as u16)

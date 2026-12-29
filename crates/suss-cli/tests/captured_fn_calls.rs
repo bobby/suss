@@ -3,6 +3,7 @@
 //! arity, a variadic fn, a wrong arity, recursion, captures two levels deep
 //! and redefinition answer as Clojure's do, in the REPL and in an AOT build,
 //! which direct-links. Named and multi-arity fns still direct-link.
+use suss_compile::portable_session::gc::*;
 use std::process::Command;
 use suss_cli::portable_session::Session;
 
@@ -36,7 +37,7 @@ fn number(session: &mut Session, source: &str) -> i64 {
     let value = session.eval(&format!("(str {source})")).unwrap_or_else(|error| panic!("{source}: {error}"));
     let units = session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
         })
         .unwrap();

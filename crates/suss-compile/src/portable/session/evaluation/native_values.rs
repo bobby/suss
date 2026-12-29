@@ -1,6 +1,7 @@
 //! Authenticated native value transport. GC capabilities retain real source
 //! roots; one shared invocation callback per destination never owns those roots.
 //! The source Store is borrowed only synchronously or leased by its own service.
+use crate::portable_session::gc::*;
 use super::*;
 mod operations;
 mod namespace_catalog;
@@ -169,7 +170,7 @@ impl SessionHost<'_> {
     }
     pub(crate) fn root_value(&mut self, root: &OwnedRooted<AnyRef>) -> Result<SessionValue, SessionError> {
         let mut roots = RootScope::new(&mut self.store);
-        let value = Val::AnyRef(Some(root.to_rooted(&mut roots)));
+        let value = Val::from(root.to_rooted(&mut roots));
         own(&mut roots, value, self.identity, &self.handles)
     }
     pub(crate) fn matches_imported_function_root(&mut self, value: &SessionValue, expected: &SessionValue)
@@ -188,9 +189,9 @@ impl SessionHost<'_> {
         let mut roots = RootScope::new(&mut self.store);
         let input = value.val(&mut roots.as_context_mut());
         let mut result = [Val::null_any_ref()];
-        runtime.get_func(&mut roots, "identity-uid").unwrap().call(&mut roots, &[input], &mut result)?;
+        runtime.get_func(&mut roots, "identity-uid").unwrap().call_rooted(&mut roots, &[input], &mut result)?;
         let mut integer = [Val::I64(0)];
-        runtime.get_func(&mut roots, "long-unbox").unwrap().call(&mut roots, &result, &mut integer)?;
+        runtime.get_func(&mut roots, "long-unbox").unwrap().call_rooted(&mut roots, &result, &mut integer)?;
         Ok(integer[0].unwrap_i64())
     }
     fn existing_native_value(
@@ -203,17 +204,17 @@ impl SessionHost<'_> {
             let runtime = self.runtime;
             let mut roots = RootScope::new(&mut self.store);
             let input = value.val(&mut roots.as_context_mut());
-            let Some(object) = root.to_rooted(&mut roots).as_struct(&roots)? else { return Ok(None); };
+            let Some(object) = root.to_rooted(&mut roots).rooted_struct(&mut roots)? else { return Ok(None); };
             if object.ty(&roots)?.fields().len() == 1 { return Ok(None); }
             let mut result = [Val::I32(0)];
-            runtime.get_func(&mut roots, "class-value-is").unwrap().call(&mut roots, &[input], &mut result)?;
+            runtime.get_func(&mut roots, "class-value-is").unwrap().call_rooted(&mut roots, &[input], &mut result)?;
             if result[0].unwrap_i32() != 0 { return Ok(None); }
-            runtime.get_func(&mut roots, "closure-value-test").unwrap().call(&mut roots, &[input], &mut result)?;
+            runtime.get_func(&mut roots, "closure-value-test").unwrap().call_rooted(&mut roots, &[input], &mut result)?;
             if result[0].unwrap_i32() != 0 { true } else {
-                runtime.get_func(&mut roots, "object-same-descriptor").unwrap().call(&mut roots, &[input, input], &mut result)?;
+                runtime.get_func(&mut roots, "object-same-descriptor").unwrap().call_rooted(&mut roots, &[input, input], &mut result)?;
                 if result[0].unwrap_i32() != 0 { true } else {
                     let mut result = [Val::null_any_ref()];
-                    runtime.get_func(&mut roots, "object-array-test").unwrap().call(&mut roots, &[input], &mut result)?;
+                    runtime.get_func(&mut roots, "object-array-test").unwrap().call_rooted(&mut roots, &[input], &mut result)?;
                     sentinel_tag(&mut roots.as_context_mut(), &result[0])? == Some(runtime_abi::TRUE as u32)
                 }
             }

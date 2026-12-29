@@ -30,7 +30,7 @@ fn char_at_public_method_identity_is_canonical_shared_after_gc() {
                 .inspect(&second, |store, value| wasmtime::Rooted::ref_eq(
                     &store,
                     &reference,
-                    value.unwrap_anyref().unwrap()
+                    &value.unwrap_anyref().unwrap().unwrap_rooted()
                 ))
                 .unwrap()
         );

@@ -6,7 +6,7 @@ assert json.loads((out/'oracle-command.json').read_text())['exit_code']==0
 verification=json.loads((out/'verification.json').read_text());assert verification['complete'] and len(verification['records'])==2+2*verification['cases'] and all(row['exit_code']==0 for row in verification['records']);assert verification['module_sha256']==hashlib.sha256(module.read_bytes()).hexdigest()
 encode=lambda v:''.join(f'{x:08x}' for x in v)
 number=lambda v:sum(x << (32*i) for i,x in enumerate(v))
-record={'engine':'workspace Wasmtime 51.0.0-rc.1','module_sha256':hashlib.sha256(module.read_bytes()).hexdigest(),'host_sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),'profiles':[],'allocation':[]};rng=random.Random(33801)
+record={'engine':'workspace Wasmtime 52.0.1','module_sha256':hashlib.sha256(module.read_bytes()).hexdigest(),'host_sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),'profiles':[],'allocation':[]};rng=random.Random(33801)
 def checkpoint(): (out/'measurement.json').write_text(json.dumps(record,indent=2)+'\n')
 def command(collector,a,b,name,n):return [str(binary),str(module),collector,'run',encode(a),encode(b),name,str(n)]
 from bigint_placement_data import SHAPES

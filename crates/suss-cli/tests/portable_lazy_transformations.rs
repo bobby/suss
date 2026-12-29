@@ -1,4 +1,5 @@
 //! Lazy map and filter: the corpus against JVM Clojure, and retention across GC.
+use suss_compile::portable_session::gc::*;
 use serde_json::{json, Value};
 use suss_cli::{portable_macro_data::FormBridge, portable_session::Session};
 use suss_reader::forms::{Form, Kind};
@@ -136,27 +137,27 @@ fn handed_chunk_preserves_actual_backing_array_identity_after_gc() {
         session.collect().unwrap();
         session
             .inspect(&storage, |mut store, value| {
-                let outer = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let outer = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 // The outer array is an object array (#425): {storage, uid}.
                 assert_eq!(outer.fields(&mut store)?.count(), 2, "object array");
                 let items = outer
-                    .field(&mut store, 0)?
+                    .rooted_field(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 assert_eq!(items.len(&store)?, 2);
                 let backing = items
-                    .get(&mut store, 0)?
+                    .rooted_get(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_eqref(&mut store)?
-                    .unwrap();
+                    .validate_rooted()?.as_eqref(&store)?
+                    .unwrap().to_rooted(&mut store)?;
                 let chunk = items
-                    .get(&mut store, 1)?
+                    .rooted_get(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)?
+                    .rooted_struct(&mut store)?
                     .unwrap();
                 assert_eq!(
                     chunk.fields(&mut store)?.count(),
@@ -164,10 +165,10 @@ fn handed_chunk_preserves_actual_backing_array_identity_after_gc() {
                     "canonical nominal object"
                 );
                 let chunk_fields = chunk
-                    .field(&mut store, 1)?
+                    .rooted_field(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 assert_eq!(
                     chunk_fields.len(&store)?,
@@ -175,11 +176,11 @@ fn handed_chunk_preserves_actual_backing_array_identity_after_gc() {
                     "complete ArrayChunk arr/off/end fields"
                 );
                 let handed_backing = chunk_fields
-                    .get(&mut store, 0)?
+                    .rooted_get(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_eqref(&mut store)?
-                    .unwrap();
+                    .validate_rooted()?.as_eqref(&store)?
+                    .unwrap().to_rooted(&mut store)?;
                 assert!(wasmtime::Rooted::ref_eq(&store, &backing, &handed_backing)?);
                 Ok(())
             })

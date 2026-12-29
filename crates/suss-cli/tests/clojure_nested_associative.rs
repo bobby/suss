@@ -1,11 +1,12 @@
 //! Execute nested associative core helpers against pinned JVM observations.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 fn printed(session: &mut Session, source: &str) -> String {
     let value = session.eval(source).unwrap();
     session.collect().unwrap();
     session
         .inspect(&value, |mut store, value| {
-            let string = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let string = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             let units = string
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)

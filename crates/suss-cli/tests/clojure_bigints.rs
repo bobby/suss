@@ -1,4 +1,5 @@
 //! BigInt language values execute through the compiled pipeline in both phases.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn text(session: &mut Session, source: &str) -> String {
@@ -8,7 +9,7 @@ fn text(session: &mut Session, source: &str) -> String {
     session.collect().unwrap();
     session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             let units = array
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)
@@ -46,7 +47,7 @@ fn macro_arguments_and_results_are_real_bigints() {
         session.collect().unwrap();
         let observed = session
             .inspect(&value, |mut store, value| {
-                let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 Ok(String::from_utf16(
                     &array
                         .elems(&mut store)?

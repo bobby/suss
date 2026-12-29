@@ -1,5 +1,6 @@
 //! Shared artifact validation, binding staging and instantiation for owned and
 //! borrowed Store contexts. Publication remains the caller's explicit step.
+use crate::portable_session::gc::*;
 use super::*;
 
 pub(super) struct Installation {
@@ -51,11 +52,11 @@ pub(super) fn install(
         runtime
             .get_func(&mut scope, "binding-unbound")
             .unwrap()
-            .call(&mut scope, &[], &mut result)?;
+            .call_rooted(&mut scope, &[], &mut result)?;
         let ty = result[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&scope)?
+            .rooted_struct(&mut scope)?
             .unwrap()
             .ty(&scope)?;
         let global = Global::new(
@@ -88,8 +89,8 @@ pub(super) fn install(
             let source=known_cells.get(&original).ok_or_else(|| wasmtime::Error::msg("Unknown native function constant source"))?;
             let mut scope = RootScope::new(&mut store);
             let mut result = [Val::null_any_ref()];
-            runtime.get_func(&mut scope,"binding-unbound").unwrap().call(&mut scope,&[],&mut result)?;
-            let cell_type=result[0].unwrap_anyref().unwrap().as_struct(&scope)?.unwrap().ty(&scope)?;
+            runtime.get_func(&mut scope,"binding-unbound").unwrap().call_rooted(&mut scope,&[],&mut result)?;
+            let cell_type=result[0].unwrap_anyref().unwrap().rooted_struct(&mut scope)?.unwrap().ty(&scope)?;
             let global=Global::new(&mut scope,GlobalType::new(ValType::Ref(RefType::new(false,cell_type.into())),Mutability::Const),result[0])?;
             linker.define(&scope,site.import_module(),&site.import_name(),global)?;
             drop(scope);
@@ -161,7 +162,7 @@ mod tests {
                     let eval = instance
                         .get_func(&mut caller, "eval")
                         .ok_or_else(|| wasmtime::Error::msg("Missing nested fragment eval"))?;
-                    eval.call(&mut caller, &[], results)?;
+                    eval.call_rooted(&mut caller, &[], results)?;
                     Ok(())
                 },
             )
@@ -169,7 +170,7 @@ mod tests {
             runtime
                 .get_func(&mut session.store, "evaluation-source-install")
                 .unwrap()
-                .call(&mut session.store, &[Val::FuncRef(Some(callback))], &mut [])
+                .call_rooted(&mut session.store, &[Val::FuncRef(Some(callback))], &mut [])
                 .unwrap();
             let module = wasmtime::Module::new(
                 &session.engine,
@@ -192,7 +193,7 @@ mod tests {
                     .store
                     .set_fuel(portable::DEFAULT_OPERATION_FUEL)
                     .unwrap();
-                go.call(&mut session.store, &[], &mut result).unwrap();
+                go.call_rooted(&mut session.store, &[], &mut result).unwrap();
                 assert!(
                     matches!(runtime_number(&mut session.store, &result[0]).unwrap(),
                     Some(RuntimeNumber::Long(value)) if value==wanted)
@@ -253,14 +254,14 @@ mod tests {
                     installed.instances[0]
                         .get_func(&mut caller, "eval")
                         .unwrap()
-                        .call(&mut caller, &[], results)
+                        .call_rooted(&mut caller, &[], results)
                 },
             )
             .unwrap();
             runtime
                 .get_func(&mut session.store, "evaluation-source-install")
                 .unwrap()
-                .call(&mut session.store, &[Val::FuncRef(Some(callback))], &mut [])
+                .call_rooted(&mut session.store, &[Val::FuncRef(Some(callback))], &mut [])
                 .unwrap();
             let module = wasmtime::Module::new(
                 &session.engine,
@@ -352,7 +353,7 @@ mod tests {
                         None,
                     )
                     .map_err(|error| wasmtime::Error::msg(error.to_string()))?;
-                    instances[0].get_func(&mut caller, "eval").unwrap().call(
+                    instances[0].get_func(&mut caller, "eval").unwrap().call_rooted(
                         &mut caller,
                         &[],
                         results,
@@ -363,7 +364,7 @@ mod tests {
             runtime
                 .get_func(&mut session.store, "evaluation-source-install")
                 .unwrap()
-                .call(&mut session.store, &[Val::FuncRef(Some(callback))], &mut [])
+                .call_rooted(&mut session.store, &[Val::FuncRef(Some(callback))], &mut [])
                 .unwrap();
             let module = wasmtime::Module::new(
                 &session.engine,

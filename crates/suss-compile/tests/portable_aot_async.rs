@@ -1,4 +1,5 @@
 //! Execute asynchronous canonical exports over ordinary compiled source bodies.
+use suss_compile::portable_session::gc::*;
 use std::{
     future::Future,
     pin::pin,
@@ -209,7 +210,7 @@ fn async_errors_preserve_boundary_and_source_language_payloads() {
                 .as_context_mut()
                 .take_pending_exception()
                 .expect("actual language exception payload");
-            let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+            let fields = exception.rooted_fields(&mut store).unwrap();
             assert_eq!(fields.len(), 1);
             if let Some(expected) = expected {
                 assert_eq!(
@@ -220,14 +221,14 @@ fn async_errors_preserve_boundary_and_source_language_payloads() {
                 let payload = fields[0]
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)
+                    .rooted_struct(&mut store)
                     .unwrap()
                     .unwrap();
-                let message = payload.field(&mut store, 1).unwrap();
+                let message = payload.rooted_field(&mut store, 1).unwrap();
                 let array = message
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)
+                    .rooted_array(&mut store)
                     .unwrap()
                     .unwrap();
                 let units = array

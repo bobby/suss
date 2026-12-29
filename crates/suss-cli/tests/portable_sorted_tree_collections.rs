@@ -1,4 +1,5 @@
 //! Execute retained sorted collections and independently decode their contracts.
+use suss_compile::portable_session::gc::*;
 use suss_test_support::portable_decode;
 use portable_decode::{Decoder, Observation};
 use serde_json::{Value, json};
@@ -57,36 +58,36 @@ fn nullable_field(
     session
         .inspect(anchor, |mut store, mut value| {
             for (names, wanted) in path {
-                let owner = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                let owner = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                 assert_eq!(owner.fields(&mut store)?.count(), 4);
                 let descriptor = owner
-                    .field(&mut store, 0)?
+                    .rooted_field(&mut store, 0)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)?
+                    .rooted_struct(&mut store)?
                     .unwrap();
                 assert_eq!(descriptor.fields(&mut store)?.count(), 6);
                 let schema = descriptor
-                    .field(&mut store, 1)?
+                    .rooted_field(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 assert_eq!(schema.len(&store)?, names.len() as u32);
                 let slots = owner
-                    .field(&mut store, 1)?
+                    .rooted_field(&mut store, 1)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 assert_eq!(slots.len(&store)?, names.len() as u32);
                 let mut observed = Vec::new();
                 for index in 0..schema.len(&store)? {
                     let name = schema
-                        .get(&mut store, index)?
+                        .rooted_get(&mut store, index)?
                         .unwrap_anyref()
                         .unwrap()
-                        .as_array(&store)?
+                        .rooted_array(&mut store)?
                         .unwrap();
                     assert!(name.len(&store)? <= 32);
                     assert!(matches!(
@@ -170,10 +171,10 @@ fn tree_map_update_sharing_comparator_identity_and_old_tree_survive_gc() {
             let anchor = s.eval_privileged(source).unwrap();
             let (descriptor, ty) = s
                 .inspect(&anchor, |mut store, value| {
-                    let owner = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+                    let owner = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
                     Ok((
                         owner
-                            .field(&mut store, 0)?
+                            .rooted_field(&mut store, 0)?
                             .unwrap_anyref()
                             .unwrap()
                             .to_owned_rooted(&mut store)?,
@@ -221,7 +222,7 @@ fn tree_map_update_sharing_comparator_identity_and_old_tree_survive_gc() {
         s.inspect(&original, |mut store, _| {
             let rooted = cnt.to_rooted(&mut store);
             assert_eq!(
-                suss_cli::portable_session::runtime_number(&mut store, &Val::AnyRef(Some(rooted)))?,
+                suss_cli::portable_session::runtime_number(&mut store, &Val::from(rooted))?,
                 Some(suss_cli::portable_session::RuntimeNumber::Long(3)),
                 "raw count long"
             );
@@ -388,14 +389,14 @@ fn assert_rotation_shape(
                     "tree cycle"
                 );
             }
-            let owner = rooted.as_struct(&store)?.expect("node storage");
+            let owner = rooted.rooted_struct(&mut store)?.expect("node storage");
             assert_eq!(owner.fields(&mut store)?.count(), 4);
-            let descriptor = owner.field(&mut store, 0)?;
+            let descriptor = owner.rooted_field(&mut store, 0)?;
             let descriptor = descriptor.unwrap_anyref().unwrap();
             let class = classes
                 .iter()
                 .find_map(|(_, known, ty, name)| {
-                    if wasmtime::Rooted::ref_eq(&store, known, descriptor).unwrap() {
+                    if wasmtime::Rooted::ref_eq(&store, known, &descriptor.unwrap_rooted()).unwrap() {
                         Some((ty, *name))
                     } else {
                         None
@@ -416,7 +417,7 @@ fn assert_rotation_shape(
             .inspect(anchor, |mut store, _| {
                 let rooted = value.to_rooted(&mut store);
                 assert_eq!(
-                    suss_cli::portable_session::runtime_number(&mut store, &Val::AnyRef(Some(rooted)))?,
+                    suss_cli::portable_session::runtime_number(&mut store, &Val::from(rooted))?,
                     Some(suss_cli::portable_session::RuntimeNumber::Long(
                         expected[name].as_i64().unwrap()
                     )),

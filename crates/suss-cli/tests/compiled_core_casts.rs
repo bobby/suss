@@ -2,6 +2,7 @@
 //! `double`, `unchecked-long` and `unchecked-double` answer and throw as a
 //! call of the var does, for raw and boxed longs and doubles and other
 //! values. Ratios and BigInts have no literals yet (#338, #339).
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn printed(session: &mut Session, source: &str) -> String {
@@ -10,7 +11,7 @@ fn printed(session: &mut Session, source: &str) -> String {
         .unwrap_or_else(|error| panic!("{source}: {error}"));
     let units = session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
         })
         .unwrap();

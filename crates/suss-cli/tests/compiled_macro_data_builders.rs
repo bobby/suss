@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::{portable_macro_data::FormBridge, portable_session::Session};
 use suss_compile::portable::hir::Literal;
 use suss_reader::forms::Kind;
@@ -215,7 +216,7 @@ fn native_macro_data_builders_preserve_bits_utf16_canonical_classes_and_shared_r
                     Ok(value
                         .unwrap_anyref()
                         .unwrap()
-                        .as_struct(&store)?
+                        .rooted_struct(&mut store)?
                         .unwrap()
                         .fields(&mut store)?
                         .next()

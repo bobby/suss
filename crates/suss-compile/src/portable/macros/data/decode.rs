@@ -1,3 +1,4 @@
+use crate::portable_session::gc::*;
 use super::*;
 
 pub(super) fn decode(
@@ -71,13 +72,13 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
             _ => return Err(error("Unknown language sentinel")),
         }
     } else if let Some(reference) = reference
-        && reference.as_array(&*store)?.is_some()
+        && reference.rooted_array(&mut *store)?.is_some()
     {
         DecodedKind::Plain(Kind::String(text(store, value, budget)?))
     } else {
         let structure = reference
             .expect("a non-sentinel value has a reference")
-            .as_struct(&*store)?
+            .rooted_struct(&mut *store)?
             .ok_or_else(|| error("Unsupported macro value"))?;
         // Scalar boxes and nominal objects have fixed ABI widths. Checking
         // metadata first keeps hostile arbitrary-width structs off the copying
@@ -85,7 +86,7 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
         if !matches!(structure.ty(&*store)?.fields().len(), 1 | 2 | 4) {
             return Err(error("Unexpected structure layout"));
         }
-        let values = structure.fields(&mut *store)?.collect::<Vec<_>>();
+        let values = structure.rooted_fields(&mut *store)?;
         if let [Val::F64(bits)] = values.as_slice() {
             DecodedKind::Plain(Kind::Number(f64::from_bits(*bits)))
         } else if let [Val::AnyRef(Some(_)), Val::AnyRef(Some(_))] = values.as_slice() {
@@ -112,12 +113,12 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
                 num_traits::Signed::is_negative(value), value.to_u32_digits().1, *scale)))
         } else if let [Val::I32(sign), Val::AnyRef(Some(limbs)), Val::I32(used), Val::I32(display)] = values.as_slice() {
             if !(-1..=1).contains(sign) || *used < 0 || !(0..=1).contains(display) { return Err(error("Invalid BigInt metadata")); }
-            let array = limbs.as_array(&*store)?.ok_or_else(|| error("Invalid BigInt magnitude"))?;
+            let array = limbs.rooted_array(&mut *store)?.ok_or_else(|| error("Invalid BigInt magnitude"))?;
             if *used as u32 > array.len(&*store)? { return Err(error("Invalid BigInt length")); }
             let mut digits = Vec::new();
             for index in 0..*used as u32 {
                 charge_read_work(store, 1, budget)?;
-                digits.push(array.get(&mut *store, index)?.unwrap_i32() as u32);
+                digits.push(array.rooted_get(&mut *store, index)?.unwrap_i32() as u32);
             }
             DecodedKind::Plain(Kind::Exact(suss_reader::forms::ExactNumber::integer(*sign < 0, digits, *display == 0)))
         } else {

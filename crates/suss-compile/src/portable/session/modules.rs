@@ -1,3 +1,4 @@
+use crate::portable_session::gc::*;
 use super::*;
 
 impl SessionHost<'_> {
@@ -169,7 +170,7 @@ impl SessionHost<'_> {
             .ok_or_else(|| wasmtime::Error::msg("Missing core callback binding"))?;
         let mut roots = RootScope::new(&mut self.store);
         let read = self.runtime.get_func(&mut roots, "binding-read").expect("runtime binding read");
-        let cell = cell.get(&mut roots);
+        let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
         call(&mut roots, self.runtime, read, &[cell], self.identity, &self.handles)
     }
     pub(crate) fn data_static(&mut self, constructor: &SessionValue, name: &str)
@@ -231,7 +232,7 @@ impl SessionHost<'_> {
                     .runtime
                     .get_global(&mut scope, name)
                     .expect("shared runtime boolean")
-                    .get(&mut scope);
+                    .get(&mut scope).to_rooted(&mut scope)?;
                 own(&mut scope, value, self.identity, &self.handles)
             }
             Literal::Number(value) | Literal::ObjectNumber(value) => {
@@ -264,14 +265,14 @@ impl SessionHost<'_> {
             }
             Literal::Ratio { .. } => {
                 let (numerator, denominator) = ratio.expect("prebuilt Ratio children");
-                let arguments = [Val::AnyRef(Some(numerator.object()?.to_rooted(&mut scope))),
-                    Val::AnyRef(Some(denominator.object()?.to_rooted(&mut scope)))];
+                let arguments = [Val::from(numerator.object()?.to_rooted(&mut scope)),
+                    Val::from(denominator.object()?.to_rooted(&mut scope))];
                 let function = self.runtime.get_func(&mut scope, "ratio-literal").expect("Ratio literal constructor");
                 call(&mut scope, self.runtime, function, &arguments, self.identity, &self.handles)
             }
             Literal::Decimal { scale, .. } => {
                 let unscaled = decimal.expect("prebuilt Decimal child");
-                let argument = Val::AnyRef(Some(unscaled.object()?.to_rooted(&mut scope)));
+                let argument = Val::from(unscaled.object()?.to_rooted(&mut scope));
                 let function = self.runtime.get_func(&mut scope, "decimal-literal").expect("Decimal literal constructor");
                 call(&mut scope, self.runtime, function, &[argument, Val::I32(*scale)], self.identity, &self.handles)
             }
@@ -279,18 +280,18 @@ impl SessionHost<'_> {
                 let length = i32::try_from(limbs.len()).map_err(|_| SessionError::Host(wasmtime::Error::msg("Compiler data BigInt exceeds runtime length")))?;
                 let allocate = self.runtime.get_func(&mut scope, "bigint-limbs-new").expect("BigInt limb allocator");
                 let value = call(&mut scope, self.runtime, allocate, &[Val::I32(length)], self.identity, &self.handles)?;
-                let array = value.object()?.to_rooted(&mut scope).as_array(&scope)?.expect("BigInt magnitude array");
+                let array = value.object()?.to_rooted(&mut scope).rooted_array(&mut scope)?.expect("BigInt magnitude array");
                 for (index, limb) in limbs.iter().enumerate() {
                     Self::consume_host_work(scope.as_context_mut(), 1, &interrupt)?;
                     array.set(&mut scope, index as u32, Val::I32(*limb as i32))?;
                 }
                 let sign = if limbs.is_empty() { 0 } else if *negative { -1 } else { 1 };
                 let construct = self.runtime.get_func(&mut scope, "bigint-new").expect("BigInt constructor");
-                let argument = Val::AnyRef(Some(value.object()?.to_rooted(&mut scope)));
+                let argument = Val::from(value.object()?.to_rooted(&mut scope));
                 let result = call(&mut scope, self.runtime, construct, &[Val::I32(sign), argument, Val::I32(length)], self.identity, &self.handles)?;
                 if *big_integer {
                     let convert = self.runtime.get_func(&mut scope, "integer-biginteger").expect("BigInteger constructor");
-                    let argument = Val::AnyRef(Some(result.object()?.to_rooted(&mut scope)));
+                    let argument = Val::from(result.object()?.to_rooted(&mut scope));
                     call(&mut scope, self.runtime, convert, &[argument], self.identity, &self.handles)
                 } else { Ok(result) }
             }
@@ -315,7 +316,7 @@ impl SessionHost<'_> {
                 let array = value
                     .object()?
                     .to_rooted(&mut scope)
-                    .as_array(&scope)?
+                    .rooted_array(&mut scope)?
                     .expect("runtime string is a UTF-16 array");
                 for (index, unit) in units.iter().enumerate() {
                     Self::consume_host_work(scope.as_context_mut(), 1, &interrupt)?;

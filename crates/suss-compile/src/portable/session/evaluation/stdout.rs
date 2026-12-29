@@ -1,5 +1,6 @@
 //! Native Runtime output is an explicit host capability. Formatting and
 //! *out* dispatch are compiled Suss, including user-supplied IWriter methods.
+use crate::portable_session::gc::*;
 use super::*;
 use std::io::Write;
 
@@ -30,9 +31,9 @@ impl SessionHost<'_> {
             &mut scope,
             invoke.clone(),
             move |mut caller, args, results| {
-                let arguments = args[1].unwrap_anyref().unwrap().as_array(&caller)?.unwrap();
+                let arguments = args[1].unwrap_anyref().unwrap().rooted_array(&mut caller)?.unwrap();
                 let written = if arguments.len(&caller)? == 1 {
-                    let text = arguments.get(&mut caller, 0)?;
+                    let text = arguments.rooted_get(&mut caller, 0)?;
                     write_text(caller.as_context_mut(), text, &destination)?
                 } else {
                     false
@@ -40,13 +41,13 @@ impl SessionHost<'_> {
                 results[0] = if written {
                     Val::null_any_ref()
                 } else {
-                    failure.get(&mut caller)
+                    failure.get(&mut caller).to_rooted(&mut caller)?
                 };
                 Ok(())
             },
         )?;
         let mut closure = [Val::null_any_ref()];
-        constructor.call(
+        constructor.call_rooted(
             &mut scope,
             &[
                 Val::null_any_ref(),
@@ -56,8 +57,8 @@ impl SessionHost<'_> {
             ],
             &mut closure,
         )?;
-        let cell = target.get(&mut scope);
-        runtime.get_func(&mut scope, "binding-set").unwrap().call(
+        let cell = target.get(&mut scope).to_rooted(&mut scope)?;
+        runtime.get_func(&mut scope, "binding-set").unwrap().call_rooted(
             &mut scope,
             &[cell, closure[0]],
             &mut [],
@@ -70,7 +71,7 @@ impl SessionHost<'_> {
 fn write_text(mut store: StoreContextMut<'_, ()>, value: Val, output: &crate::portable_session::OutputSink) -> wasmtime::Result<bool> {
     let Some(text) = value
         .unwrap_anyref()
-        .and_then(|v| v.as_array(&store).ok().flatten())
+        .and_then(|v| v.rooted_array(&mut store).ok().flatten())
     else {
         return Ok(false);
     };

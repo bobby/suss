@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 use suss_cli::{portable_macro_data::FormBridge, portable_session::Session};
@@ -190,14 +191,13 @@ fn compiled_macro_hamt_sequences_reject_corrupt_cursors_and_cycles_with_location
                 let fields = value
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&store)?
+                    .rooted_struct(&mut store)?
                     .unwrap()
-                    .fields(&mut store)?
-                    .collect::<Vec<_>>();
+                    .rooted_fields(&mut store)?;
                 let data = fields[1]
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)?
+                    .rooted_array(&mut store)?
                     .unwrap();
                 data.set(&mut store, 3, value.clone())?;
                 Ok(())

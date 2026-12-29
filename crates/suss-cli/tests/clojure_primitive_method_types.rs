@@ -1,4 +1,5 @@
 //! Primitive method checks use lexical source types, including captures (#337).
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 // Fresh JVM Clojure 1.12.6; results/m12-primitive-methods retains source and output.
@@ -33,7 +34,7 @@ fn runtime_and_macro_preserve_primitive_method_types() {
             let value = session.eval(&observed(source)).unwrap_or_else(|e| panic!("{source}: {e}"));
             session.collect().unwrap();
             let units = session.inspect(&value, |mut store, value| {
-                let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
             }).unwrap();
             assert_eq!(String::from_utf16(&units).unwrap(), *expected, "{source}");

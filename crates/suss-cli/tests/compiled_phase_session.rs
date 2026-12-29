@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::{Session, SessionError, SessionValue};
 use suss_compile::portable::resolve::Phase;
 
@@ -76,7 +77,7 @@ fn compiled_phase_session_uses_separate_store_cells_core_and_roots() {
     let name = macros.eval("(name (first '(macro/data)))").unwrap();
     let units = macros
         .inspect(&name, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array
                 .elems(&mut store)?
                 .map(|unit| unit.unwrap_i32() as u16)
@@ -188,7 +189,7 @@ fn compiled_phase_session_invokes_compiled_transformer_and_failed_reset_keeps_st
     let operator = macros.invoke(&name, &[&expansion]).unwrap();
     let units = macros
         .inspect(&operator, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array
                 .elems(&mut store)?
                 .map(|unit| unit.unwrap_i32() as u16)

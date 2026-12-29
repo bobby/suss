@@ -32,7 +32,7 @@ tempfile = { workspace = true }
 scoped-tls-hkt = "=0.1.5"
 
 [dev-dependencies]
-wat = "=1.263.0"
+wat = "=1.264.0"
 suss-test-support = { path = "../suss-test-support" }
 wasmtime = { workspace = true }
 pretty_assertions = { workspace = true }

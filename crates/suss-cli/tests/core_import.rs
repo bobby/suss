@@ -88,7 +88,7 @@ fn imported_identity_preserves_exact_values_and_object_identity_across_gc() {
             session
                 .inspect(&returned, |store, value| match (&root, value.unwrap_anyref()) {
                     (None, None) => Ok(true),
-                    (Some(root), Some(value)) => Rooted::ref_eq(&store, root, value),
+                    (Some(root), Some(value)) => Rooted::ref_eq(&store, root, &value.validate_rooted()?),
                     _ => Ok(false),
                 })
                 .unwrap(),
@@ -117,7 +117,7 @@ fn imported_core_aliases_and_captured_function_observe_live_redefinition() {
                 .inspect(&alias, |store, value| Rooted::ref_eq(
                     &store,
                     &root,
-                    value.unwrap_anyref().unwrap()
+                    &value.unwrap_anyref().unwrap().unwrap_rooted()
                 ))
                 .unwrap()
         );
@@ -234,7 +234,7 @@ fn imported_boolean_ports_keep_original_behavior_and_canonical_live_bindings() {
                 .inspect(&alias, |store, value| Rooted::ref_eq(
                     &store,
                     &root,
-                    value.unwrap_anyref().unwrap()
+                    &value.unwrap_anyref().unwrap().unwrap_rooted()
                 ))
                 .unwrap()
         );

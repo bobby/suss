@@ -1,6 +1,7 @@
 //! Addition, subtraction, bitwise operations and comparisons of two i31
 //! longs run inline (#361); every other operand takes the runtime's
 //! operation. Expected values are JVM Clojure 1.12.6's.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn printed(session: &mut Session, source: &str) -> String {
@@ -9,7 +10,7 @@ fn printed(session: &mut Session, source: &str) -> String {
         .unwrap_or_else(|error| panic!("{source}: {error}"));
     let units = session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array
                 .elems(&mut store)?
                 .map(|unit| unit.unwrap_i32() as u16)

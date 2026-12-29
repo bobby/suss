@@ -256,6 +256,7 @@ impl Plan {
 
 #[cfg(all(test, suss_host, not(suss_generator)))]
 mod tests {
+    use crate::portable_session::gc::*;
     use super::*;
     use crate::portable_session::{RuntimeNumber, runtime_number};
     use wasmtime::{AsContextMut, Config, Engine, Instance, Linker, Module, Rooted, Store, Val};
@@ -337,7 +338,7 @@ mod tests {
         instances[0]
             .get_func(&mut store, "eval")
             .unwrap()
-            .call(&mut store, &[], &mut result)
+            .call_rooted(&mut store, &[], &mut result)
             .unwrap();
         let get = runtime.get_func(&mut store, "binding-get").unwrap();
         let read = |store: &mut Store<()>, symbol: Symbol| {
@@ -352,9 +353,9 @@ mod tests {
             let cell = bindings
                 .get_global(&mut *store, &global.import_name())
                 .unwrap()
-                .get(&mut *store);
+                .get(&mut *store).to_rooted(&mut *store).unwrap();
             let mut result = [Val::null_any_ref()];
-            get.call(store, &[cell], &mut result).unwrap();
+            get.call_rooted(store, &[cell], &mut result).unwrap();
             result[0]
         };
         let before = read(&mut store, Symbol::namespaced("suss.core", "*ns*"));
@@ -367,7 +368,7 @@ mod tests {
         assert!(
             load.get_func(&mut store, "eval")
                 .unwrap()
-                .call(&mut store, &[], &mut result)
+                .call_rooted(&mut store, &[], &mut result)
                 .is_err()
         );
         let exception = store
@@ -384,8 +385,8 @@ mod tests {
         assert!(
             Rooted::ref_eq(
                 &store,
-                before.unwrap_anyref().unwrap(),
-                after.unwrap_anyref().unwrap()
+                &before.unwrap_anyref().unwrap().unwrap_rooted(),
+                &after.unwrap_anyref().unwrap().unwrap_rooted()
             )
             .unwrap()
         );
@@ -397,7 +398,7 @@ mod tests {
         runtime
             .get_func(&mut store, "dynamic-save")
             .unwrap()
-            .call(&mut store, &[], &mut result)
+            .call_rooted(&mut store, &[], &mut result)
             .unwrap();
         assert!(
             result[0].unwrap_anyref().is_none(),

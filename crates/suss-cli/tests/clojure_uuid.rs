@@ -1,4 +1,5 @@
 //! UUID values and tagged readers follow executed JVM controls.
+use suss_compile::portable_session::gc::*;
 use suss_cli::{portable_macros::CompiledMacros, portable_session::Session};
 
 fn observed(
@@ -14,7 +15,7 @@ fn observed(
     session.collect().map_err(|e| e.to_string())?;
     session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             let units = array
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)
@@ -93,7 +94,7 @@ fn all_uuid_runtime_parser_inputs_and_lossless_errors_follow_primary() {
             let value = session.eval_with_macros(&format!("(pr-str {source})"), &mut macros).unwrap();
             session.collect().unwrap();
             let units = session.inspect(&value, |mut store, value| {
-                let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 Ok(array.elems(&mut store)?.map(|v| v.unwrap_i32() as u16).collect::<Vec<_>>())
             }).unwrap();
             let expected: Vec<u16> = serde_json::from_value(row["expected_units"].clone()).unwrap();
@@ -337,7 +338,7 @@ fn ordinary_source_core_loads_uuid_readers_in_both_phases() {
             let text = if let SessionError::Language(payload) = &error {
                 session.invoke(&accessor, &[payload]).and_then(|value| session.inspect(&value, |mut store, value| {
                     let Some(reference) = value.unwrap_anyref() else { return Ok("nil diagnostic".into()); };
-                    let Some(array) = reference.as_array(&store)? else { return Ok("non-string diagnostic".into()); };
+                    let Some(array) = reference.rooted_array(&mut store)? else { return Ok("non-string diagnostic".into()); };
                     let units = array.elems(&mut store)?.map(|v| v.unwrap_i32() as u16).collect::<Vec<_>>();
                     Ok(String::from_utf16_lossy(&units))
                 })).unwrap_or_else(|e| e.to_string())

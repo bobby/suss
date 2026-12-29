@@ -58,8 +58,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 bytes.chunks_exact(4).map(|bytes| u32::from_le_bytes(bytes.try_into().unwrap())).collect::<Vec<_>>()
             } else {
                 let value = instance.get_global(&mut store, "sink").unwrap().get(&mut store);
-                let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
-                array.elems(&mut store)?.map(|value| value.unwrap_i32() as u32).collect::<Vec<_>>()
+                let array = value.unwrap_anyref().unwrap().to_unrooted(&store)?.as_array(&store)?.unwrap();
+                (0..array.len(&store)?).map(|i| array.get(&store, i).map(|v| v.unwrap_i32() as u32)).collect::<wasmtime::Result<Vec<_>>>()?
             };
             println!("{name} {used} {} {checksum}", hex(&result));
         } else {

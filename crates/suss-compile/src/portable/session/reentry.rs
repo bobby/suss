@@ -1,6 +1,7 @@
 //! A request-scoped native authority snapshot, excluding the Store itself.
 //! Capture immediately before entering a Store; configuration is fixed for that
 //! entry. Compiler publication, requests, recovery and budget depth remain shared.
+use crate::portable_session::gc::*;
 use super::*;
 
 pub(crate) struct ReentryProfile {
@@ -176,7 +177,7 @@ mod tests {
             runtime
                 .get_func(&mut session.store, "evaluation-source-install")
                 .unwrap()
-                .call(&mut session.store, &[Val::FuncRef(Some(callback))], &mut [])
+                .call_rooted(&mut session.store, &[Val::FuncRef(Some(callback))], &mut [])
                 .unwrap();
             let module = wasmtime::Module::new(
                 &session.engine,
@@ -248,7 +249,7 @@ mod tests {
             runtime
                 .get_func(&mut session.store, "evaluation-source-install")
                 .unwrap()
-                .call(
+                .call_rooted(
                     &mut session.store,
                     &[Val::FuncRef(Some(cancelled_entry))],
                     &mut [],
@@ -310,7 +311,7 @@ impl SessionHost<'_> {
             })?;
         runtime.get_func(&mut self.store, "evaluation-source-install")
             .ok_or_else(|| wasmtime::Error::msg("missing evaluation installer"))?
-            .call(&mut self.store, &[Val::FuncRef(Some(native))], &mut [])?;
+            .call_rooted(&mut self.store, &[Val::FuncRef(Some(native))], &mut [])?;
         let module = wasmtime::Module::new(&self.engine, r#"(module
           (import "runtime" "evaluate-form" (func $evaluate (param eqref) (result eqref)))
           (func (export "go") (param eqref) (result eqref) local.get 0 call $evaluate))"#)?;

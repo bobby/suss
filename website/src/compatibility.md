@@ -66,4 +66,4 @@ for alternatives.
 - **Browser boundary:** exports accept and return scalars, strings and byte lists. See the [browser limits](browser.md#limits).
 - **Verified host ecosystem:** End-to-end WIT hosting is currently tested on **Rust with Wasmtime**. Browsers are supported through [Suss's own ES module packages](browser.md). Other Component Model hosts (Go, Python, JavaScript) require host support for both WasmGC and Component Model async and have not yet been verified.
 - **Optional WASI timezone:** The pinned Wasmtime host does not yet provide `wasi:clocks/timezone@0.3.1`; `suss doctor` reports this explicitly.
-- **Wasmtime WasmGC maturity:** Suss pins Wasmtime `51.0.0-rc.1` with `Collector::Copying`; host-driven cancellation of individual concurrent tasks awaits upstream Wasmtime support (`wasmtime#11833`).
+- **Wasmtime WasmGC maturity:** Suss pins Wasmtime `52.0.1` with `Collector::Copying`; host-driven cancellation of individual concurrent tasks awaits upstream Wasmtime support (`wasmtime#11833`).

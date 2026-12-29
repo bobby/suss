@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use std::{collections::BTreeSet, sync::OnceLock};
 
 use suss_compile::{
@@ -113,7 +114,7 @@ impl Harness {
         self.store.set_fuel(1_000_000).unwrap();
         let mut result = [Val::null_any_ref()];
         self.function(name)
-            .call(&mut self.store, args, &mut result)
+            .call_rooted(&mut self.store, args, &mut result)
             .unwrap();
         result[0].clone()
     }
@@ -121,7 +122,7 @@ impl Harness {
         self.store.set_fuel(1_000_000).unwrap();
         let mut result = [Val::I32(-1)];
         self.function(name)
-            .call(&mut self.store, args, &mut result)
+            .call_rooted(&mut self.store, args, &mut result)
             .unwrap();
         result[0].unwrap_i32()
     }
@@ -144,7 +145,7 @@ impl Harness {
         self.core
             .get_func(&mut self.store, "async-invocation-counts")
             .unwrap()
-            .call(&mut self.store, &[Val::I32(key)], &mut result)
+            .call_rooted(&mut self.store, &[Val::I32(key)], &mut result)
             .unwrap();
         (
             result[0].unwrap_i32(),
@@ -156,7 +157,7 @@ impl Harness {
         self.store.set_fuel(1_000_000).unwrap();
         let error = self
             .function(name)
-            .call(&mut self.store, args, &mut [Val::null_any_ref()])
+            .call_rooted(&mut self.store, args, &mut [Val::null_any_ref()])
             .expect_err("runtime operation must reject this state");
         assert!(
             error.is::<wasmtime::ThrownException>(),
@@ -176,7 +177,7 @@ impl Harness {
             .get_tag(&mut self.store, "language-exception")
             .unwrap();
         assert!(wasmtime::Tag::eq(&tag, &expected, &self.store));
-        let payload = exception.field(&mut self.store, 0).unwrap();
+        let payload = exception.rooted_field(&mut self.store, 0).unwrap();
         assert_eq!(self.integer("language-error-is", &[payload]), 1);
         assert!(
             self.store.take_pending_exception().is_none(),
@@ -213,7 +214,7 @@ impl Harness {
         instance
             .get_func(&mut self.store, "eval")
             .unwrap()
-            .call(&mut self.store, &[], &mut result)
+            .call_rooted(&mut self.store, &[], &mut result)
             .unwrap();
         self.environment = prepared.environment;
         result[0].clone()
@@ -227,7 +228,7 @@ impl Harness {
         self.core
             .get_func(&mut self.store, "async-scheduler-counts")
             .unwrap()
-            .call(&mut self.store, &[], &mut result)
+            .call_rooted(&mut self.store, &[], &mut result)
             .unwrap();
         (result[0].unwrap_i32(), result[1].unwrap_i32())
     }

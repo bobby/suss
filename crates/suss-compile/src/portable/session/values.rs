@@ -1,3 +1,4 @@
+use crate::portable_session::gc::*;
 use super::*;
 
 impl SessionHost<'_> {
@@ -34,15 +35,15 @@ impl SessionHost<'_> {
         self.runtime
             .get_func(&mut scope, "args-new")
             .expect("shared runtime argument constructor")
-            .call(&mut scope, &[Val::I32(length)], &mut result)?;
+            .call_rooted(&mut scope, &[Val::I32(length)], &mut result)?;
         let array = result[0]
             .unwrap_anyref()
             .unwrap()
-            .as_array(&scope)?
+            .rooted_array(&mut scope)?
             .expect("runtime argument array");
         for (index, value) in values.iter().enumerate() {
             Self::consume_host_work(scope.as_context_mut(), 1, &interrupt)?;
-            let value = Val::AnyRef(value.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+            let value = Val::from(value.value.as_ref().map(|value| value.to_rooted(&mut scope)));
             array.set(&mut scope, index as u32, value)?;
         }
         let function = self
@@ -79,7 +80,7 @@ impl SessionHost<'_> {
             .runtime
             .get_func(&mut scope, "keyword-intern")
             .expect("shared runtime keyword interning");
-        let value = Val::AnyRef(keyword.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+        let value = Val::from(keyword.value.as_ref().map(|value| value.to_rooted(&mut scope)));
         call(&mut scope, self.runtime, function, &[value], self.identity, &self.handles)
     }
     pub(super) fn data_constructor_plan(
@@ -92,7 +93,7 @@ impl SessionHost<'_> {
                 .runtime
                 .get_func(&mut scope, "constructor-descriptor")
                 .expect("shared runtime class descriptor");
-            let value = Val::AnyRef(class.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+            let value = Val::from(class.value.as_ref().map(|value| value.to_rooted(&mut scope)));
             let descriptor = call(
                 &mut scope,
                 self.runtime,
@@ -105,7 +106,7 @@ impl SessionHost<'_> {
                 .runtime
                 .get_func(&mut scope, "source-constructor-plan")
                 .expect("shared runtime constructor preflight");
-            let value = Val::AnyRef(descriptor.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+            let value = Val::from(descriptor.value.as_ref().map(|value| value.to_rooted(&mut scope)));
             let plan = call(
                 &mut scope,
                 self.runtime,
@@ -131,22 +132,22 @@ impl SessionHost<'_> {
         self.runtime
             .get_func(&mut scope, "args-new")
             .unwrap()
-            .call(&mut scope, &[Val::I32(length)], &mut values)?;
+            .call_rooted(&mut scope, &[Val::I32(length)], &mut values)?;
         let array = values[0]
             .unwrap_anyref()
             .unwrap()
-            .as_array(&scope)?
+            .rooted_array(&mut scope)?
             .unwrap();
         for (index, value) in arguments.iter().enumerate() {
             Self::consume_host_work(scope.as_context_mut(), 1, &interrupt)?;
-            let value = Val::AnyRef(value.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+            let value = Val::from(value.value.as_ref().map(|value| value.to_rooted(&mut scope)));
             array.set(&mut scope, index as u32, value)?;
         }
         let function = self
             .runtime
             .get_func(&mut scope, "source-construct-from-plan")
             .expect("shared runtime constructor plan invocation");
-        let plan = Val::AnyRef(plan.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+        let plan = Val::from(plan.value.as_ref().map(|value| value.to_rooted(&mut scope)));
         call(
             &mut scope,
             self.runtime,
@@ -173,13 +174,13 @@ impl SessionHost<'_> {
                 &mut scope,
                 self.runtime,
                 function,
-                &[Val::AnyRef(Some(value))],
+                &[Val::from(value)],
                 self.identity,
                 &self.handles,
             )
         } else {
-            let object = value.as_struct(&scope)?.expect("canonical compiler object");
-            let descriptor = object.field(&mut scope, 0)?;
+            let object = value.rooted_struct(&mut scope)?.expect("canonical compiler object");
+            let descriptor = object.rooted_field(&mut scope, 0)?;
             own(&mut scope, descriptor, self.identity, &self.handles)
         }
     }
@@ -192,18 +193,18 @@ impl SessionHost<'_> {
         if let Some(fields) = self.native_live_fields(value)? { return Ok(fields); }
         let mut scope = RootScope::new(&mut self.store);
         let value = value.object()?.to_rooted(&mut scope);
-        let object = value.as_struct(&scope)?.ok_or_else(|| {
+        let object = value.rooted_struct(&mut scope)?.ok_or_else(|| {
             SessionError::Host(wasmtime::Error::msg("Compiler data needs object storage"))
         })?;
         let storage = object
-            .field(&mut scope, 1)?
+            .rooted_field(&mut scope, 1)?
             .unwrap_anyref()
             .unwrap()
-            .as_array(&scope)?
+            .rooted_array(&mut scope)?
             .ok_or_else(|| {
                 SessionError::Host(wasmtime::Error::msg("Compiler data needs field storage"))
             })?;
-        let fields = storage.elems(&mut scope)?.collect::<Vec<_>>();
+        let fields = storage.rooted_elements(&mut scope)?;
         fields
             .into_iter()
             .map(|field| own(&mut scope, field, self.identity, &self.handles))
@@ -234,18 +235,18 @@ impl SessionHost<'_> {
         self.runtime
             .get_func(&mut scope, "args-new")
             .unwrap()
-            .call(&mut scope, &[Val::I32(length)], &mut result)?;
+            .call_rooted(&mut scope, &[Val::I32(length)], &mut result)?;
         let array = result[0]
             .unwrap_anyref()
             .unwrap()
-            .as_array(&scope)?
+            .rooted_array(&mut scope)?
             .unwrap();
         for (index, value) in arguments.iter().enumerate() {
             Self::consume_host_work(scope.as_context_mut(), 1, &interrupt)?;
-            let value = Val::AnyRef(value.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+            let value = Val::from(value.value.as_ref().map(|value| value.to_rooted(&mut scope)));
             array.set(&mut scope, index as u32, value)?;
         }
-        let function = Val::AnyRef(function.value.as_ref().map(|value| value.to_rooted(&mut scope)));
+        let function = Val::from(function.value.as_ref().map(|value| value.to_rooted(&mut scope)));
         let invoke = self.runtime.get_func(&mut scope, export).unwrap();
         call(
             &mut scope,

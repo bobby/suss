@@ -1,5 +1,6 @@
 //! Native-profile source imports enqueue owned requests, never execute I/O or
 //! source callbacks. Each Store installation owns fresh ABI2 closure handles.
+use crate::portable_session::gc::*;
 use super::*;
 use std::collections::VecDeque;
 use wasmtime::{Caller, HeapType};
@@ -29,14 +30,14 @@ fn throw_message(
     let units: Vec<_> = message.encode_utf16().collect();
     let mut value = [Val::null_any_ref()];
     let new = runtime.get_func(&mut *caller, "string-new").unwrap();
-    new.call(&mut *caller, &[Val::I32(i32::try_from(units.len())?)], &mut value)?;
-    let array = value[0].unwrap_anyref().unwrap().as_array(&*caller)?.unwrap();
+    new.call_rooted(&mut *caller, &[Val::I32(i32::try_from(units.len())?)], &mut value)?;
+    let array = value[0].unwrap_anyref().unwrap().rooted_array(&mut *caller)?.unwrap();
     for (index, unit) in units.into_iter().enumerate() {
         array.set(&mut *caller, index as u32, Val::I32(i32::from(unit)))?;
     }
     let new = runtime.get_func(&mut *caller, "language-error-new").unwrap();
     let mut error = [Val::null_any_ref()];
-    new.call(&mut *caller, &value, &mut error)?;
+    new.call_rooted(&mut *caller, &value, &mut error)?;
     let tag = runtime.get_tag(&mut *caller, "language-exception").unwrap();
     let ty = wasmtime::ExnType::new(caller.engine(), tag.ty(&*caller).ty().params())?;
     let allocator = wasmtime::ExnRefPre::new(&mut *caller, ty);
@@ -283,7 +284,7 @@ impl SessionHost<'_> {
                 let array = params[1]
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&caller)?
+                    .rooted_array(&mut caller)?
                     .ok_or_else(|| {
                         wasmtime::Error::msg("Native factory requires ABI2 argument array")
                     })?;
@@ -295,15 +296,15 @@ impl SessionHost<'_> {
                     let unbox = runtime.get_func(&mut caller, "long-unbox").unwrap();
                     let mut args = Vec::with_capacity(arity);
                     for i in 0..arity {
-                        let value = array.get(&mut caller, i as u32)?;
+                        let value = array.rooted_get(&mut caller, i as u32)?;
                         let mut long = [Val::I32(0)];
-                        test.call(&mut caller, &[value.clone()], &mut long)?;
+                        test.call_rooted(&mut caller, &[value.clone()], &mut long)?;
                         if long[0].unwrap_i32() == 0 {
                             args.push(None);
                             continue;
                         }
                         let mut raw = [Val::I64(0)];
-                        unbox.call(&mut caller, &[value], &mut raw)?;
+                        unbox.call_rooted(&mut caller, &[value], &mut raw)?;
                         args.push(Some(raw[0].unwrap_i64()));
                     }
                     let result = match call(identity, &args) {
@@ -314,7 +315,7 @@ impl SessionHost<'_> {
                         },
                     };
                     return runtime.get_func(&mut caller, "long-box").unwrap()
-                        .call(&mut caller, &[Val::I64(result)], results);
+                        .call_rooted(&mut caller, &[Val::I64(result)], results);
                 }
                 // Reserve both publication containers before any Wasm call. Store
                 // execution serializes producers; controllers only remove requests.
@@ -346,11 +347,11 @@ impl SessionHost<'_> {
                 args.try_reserve(arity)
                     .map_err(|e| wasmtime::Error::msg(e.to_string()))?;
                 for index in 0..arity {
-                    let value = array.get(&mut caller, index as u32)?;
+                    let value = array.rooted_get(&mut caller, index as u32)?;
                     args.push(host_value(&mut caller, value, identity, &handles)?);
                 }
                 let mut result = [Val::null_any_ref()];
-                pending.call(&mut caller, &[], &mut result)?;
+                pending.call_rooted(&mut caller, &[], &mut result)?;
                 let future = host_value(&mut caller, result[0].clone(), identity, &handles)?;
                 let cancellation = Arc::new(Cancellation {
                     requested: AtomicBool::new(false),
@@ -383,9 +384,9 @@ impl SessionHost<'_> {
         let mut scope = RootScope::new(&mut self.store);
         let nil = self.runtime.get_func(&mut scope, "nil").unwrap();
         let mut env = [Val::null_any_ref()];
-        nil.call(&mut scope, &[], &mut env)?;
+        nil.call_rooted(&mut scope, &[], &mut env)?;
         let mut closure = [Val::null_any_ref()];
-        closure_new.call(
+        closure_new.call_rooted(
             &mut scope,
             &[
                 env[0].clone(),
@@ -402,11 +403,11 @@ impl SessionHost<'_> {
         self.runtime
             .get_func(&mut scope, "binding-unbound")
             .unwrap()
-            .call(&mut scope, &[], &mut cell)?;
+            .call_rooted(&mut scope, &[], &mut cell)?;
         let cell_type = cell[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&scope)?
+            .rooted_struct(&mut scope)?
             .unwrap()
             .ty(&scope)?;
         let global = Global::new(
@@ -427,7 +428,7 @@ impl SessionHost<'_> {
         self.runtime
             .get_func(&mut scope, "binding-set")
             .unwrap()
-            .call(&mut scope, &[cell[0].clone(), closure], &mut [])?;
+            .call_rooted(&mut scope, &[cell[0].clone(), closure], &mut [])?;
         drop(scope);
         {
             let mut code = registry_lock(&self.compiler);
@@ -464,7 +465,7 @@ impl SessionHost<'_> {
         let constructor = core.get_func(&mut scope, "core-exception-info")
             .ok_or_else(|| wasmtime::Error::msg("Missing core ExceptionInfo export"))?;
         let args = [message, data].map(|arg|
-            Val::AnyRef(arg.value.as_ref().map(|value| value.to_rooted(&mut scope))));
+            Val::from(arg.value.as_ref().map(|value| value.to_rooted(&mut scope))));
         call(&mut scope, self.runtime, constructor, &args, self.identity, &self.handles)
     }
     pub(super) fn sweep_native_requests(&self) {
@@ -550,15 +551,15 @@ pub(super) fn recovery_candidates<C: AsContextMut<Data = ()>>(
     runtime
         .get_func(&mut *scope, "async-scheduler-owner-snapshot")
         .unwrap()
-        .call(&mut *scope, &[], &mut result)?;
+        .call_rooted(&mut *scope, &[], &mut result)?;
     let array = result[0]
         .unwrap_anyref()
         .unwrap()
-        .as_array(&*scope)?
+        .rooted_array(&mut *scope)?
         .unwrap();
     let mut candidates = Vec::new();
     for index in 0..array.len(&*scope)? {
-        let value = array.get(&mut *scope, index)?;
+        let value = array.rooted_get(&mut *scope, index)?;
         candidates.push(value.unwrap_anyref().unwrap().to_owned_rooted(&mut *scope)?);
     }
     Ok(candidates)
@@ -575,15 +576,15 @@ pub(super) fn recovered_owner<C: AsContextMut<Data = ()>>(
         .unwrap();
     let mut owner = None;
     for candidate in candidates {
-        let future = Val::AnyRef(Some(candidate.to_rooted(&mut *scope)));
+        let future = Val::from(candidate.to_rooted(&mut *scope));
         let mut state = [Val::I32(0)];
-        status.call(&mut *scope, &[future.clone()], &mut state)?;
+        status.call_rooted(&mut *scope, &[future.clone()], &mut state)?;
         if state[0].unwrap_i32() != 2 {
             continue;
         }
         let mut payload = [Val::null_any_ref()];
-        result.call(&mut *scope, &[future], &mut payload)?;
-        marker.call(&mut *scope, &payload, &mut state)?;
+        result.call_rooted(&mut *scope, &[future], &mut payload)?;
+        marker.call_rooted(&mut *scope, &payload, &mut state)?;
         if state[0].unwrap_i32() != 0 {
             if owner.is_some() {
                 return Err(wasmtime::Error::msg("Ambiguous async recovery owner"));
@@ -620,7 +621,7 @@ impl SessionHost<'_> {
             .unwrap();
         self.inspect(payload, |mut store, value| {
             let mut result = [Val::I32(0)];
-            marker.call(&mut store, &[value], &mut result)?;
+            marker.call_rooted(&mut store, &[value], &mut result)?;
             Ok(result[0].unwrap_i32() != 0)
         })
     }

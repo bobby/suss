@@ -1,3 +1,4 @@
+use crate::portable_session::gc::*;
 use super::*;
 
 pub(super) fn sequence<T: DatumTarget>(
@@ -48,7 +49,7 @@ pub(super) fn sequence_inner<T: DatumTarget>(
         }
         cursor_roots.push(cursor.clone());
         spend(store, budget)?;
-        if reference(&cursor)?.as_array(&*store)?.is_some() {
+        if reference(&cursor)?.rooted_array(&mut *store)?.is_some() {
             for unit in text(store, &cursor, budget)? {
                 spend(store, budget)?;
                 items.push(T::plain(Form {
@@ -87,7 +88,7 @@ pub(super) fn sequence_inner<T: DatumTarget>(
                     eprintln!("macro-lazy-invoke call={} stage=before fuel={fuel_before:?}",
                         budget.lazy_calls.get());
                 }
-                let invoked = calls.invoke_method.call(
+                let invoked = calls.invoke_method.call_rooted(
                     &mut *store,
                     &[calls.function.clone(), cursor.clone()],
                     &mut result,
@@ -362,13 +363,13 @@ pub(super) fn append_indexed<T: DatumTarget>(
         return Err(error("Invalid IndexedSeq index"));
     }
     // A packed primitive array: its storage and identity UID (#336).
-    let fields = match reference(&data[0])?.as_struct(&*store)? {
-        Some(packed) => packed.fields(&mut *store)?.collect::<Vec<_>>(),
+    let fields = match reference(&data[0])?.rooted_struct(&mut *store)? {
+        Some(packed) => packed.rooted_fields(&mut *store)?,
         None => Vec::new(),
     };
     let packed = match fields.as_slice() {
         [Val::AnyRef(Some(storage)), _] => storage
-            .as_array(&*store)?
+            .rooted_array(&mut *store)?
             .filter(|storage| !matches!(storage.ty(&*store).map(|ty| ty.element_type()), Ok(wasmtime::StorageType::ValType(wasmtime::ValType::Ref(_))))),
         _ => None,
     };
@@ -381,7 +382,7 @@ pub(super) fn append_indexed<T: DatumTarget>(
         let index = index as u32;
         charge_read_work(store, u64::from(length - index), budget)?;
         for offset in index..length {
-            let value = storage.get(&mut *store, offset)?;
+            let value = storage.rooted_get(&mut *store, offset)?;
             spend(store, budget)?;
             let kind = match (&element, value) {
                 (wasmtime::StorageType::I8, Val::I32(n)) => Kind::Long(i64::from(n as i8)),
@@ -400,7 +401,7 @@ pub(super) fn append_indexed<T: DatumTarget>(
         }
         return Ok(());
     }
-    if reference(&data[0])?.as_array(&*store)?.is_none() {
+    if reference(&data[0])?.rooted_array(&mut *store)?.is_none() {
         if index > f64::from(u32::MAX) {
             return Err(error("IndexedSeq index exceeds source array storage"));
         }
@@ -421,7 +422,7 @@ pub(super) fn append_indexed<T: DatumTarget>(
         }
         return Ok(());
     }
-    let backing = reference(&data[0])?.as_array(&*store)?.unwrap();
+    let backing = reference(&data[0])?.rooted_array(&mut *store)?.unwrap();
     if !matches!(
         backing.ty(&*store)?.element_type(),
         wasmtime::StorageType::I16
@@ -435,7 +436,7 @@ pub(super) fn append_indexed<T: DatumTarget>(
     let index = index as u32;
     charge_read_work(store, u64::from(length - index), budget)?;
     for offset in index..length {
-        let value = backing.get(&mut *store, offset)?;
+        let value = backing.rooted_get(&mut *store, offset)?;
         spend(store, budget)?;
         let Val::I32(unit) = value else {
             return Err(error("Invalid UTF16 indexed unit"));
@@ -478,14 +479,14 @@ pub(super) fn object_array_elements(
     value: &Val,
     budget: &mut Budget,
 ) -> wasmtime::Result<Option<Vec<Val>>> {
-    let Some(object) = value.anyref().flatten().map(|value| value.as_struct(&*store)).transpose()?.flatten() else {
+    let Some(object) = value.anyref().flatten().map(|value| value.rooted_struct(&mut *store)).transpose()?.flatten() else {
         return Ok(None);
     };
     if object.ty(&*store)?.fields().len() != 2 {
         return Ok(None);
     }
-    let storage = object.field(&mut *store, 0)?;
-    let Some(storage) = storage.anyref().flatten().map(|value| value.as_array(&*store)).transpose()?.flatten() else {
+    let storage = object.rooted_field(&mut *store, 0)?;
+    let Some(storage) = storage.anyref().flatten().map(|value| value.rooted_array(&mut *store)).transpose()?.flatten() else {
         return Ok(None);
     };
     if !matches!(
@@ -496,7 +497,7 @@ pub(super) fn object_array_elements(
     }
     let length = storage.len(&*store)?;
     charge_read_work(store, u64::from(length), budget)?;
-    Ok(Some(storage.elems(&mut *store)?.collect()))
+    Ok(Some(storage.rooted_elements(&mut *store)?))
 }
 
 // Read the current sparse source-array ABI directly. Never execute guest code or

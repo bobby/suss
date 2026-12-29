@@ -1,4 +1,5 @@
 //! Operations on genuine source-owned Vars, Namespaces and namespace arrays.
+use crate::portable_session::gc::*;
 use super::*;
 use crate::portable::hir::Literal;
 use crate::runtime_abi::native_values as op;
@@ -68,7 +69,7 @@ impl SessionHost<'_> {
         self.runtime
             .get_func(&mut self.store, "native-value-install")
             .unwrap()
-            .call(&mut self.store, &[Val::FuncRef(Some(callback))], &mut [])?;
+            .call_rooted(&mut self.store, &[Val::FuncRef(Some(callback))], &mut [])?;
         Ok(())
     }
 
@@ -85,16 +86,16 @@ impl SessionHost<'_> {
         let (variable, metadata, getter, symbol, macro_on) = {
             let mut roots = RootScope::new(&mut self.store);
             let Val::AnyRef(Some(reference)) = receiver else { return Ok(false); };
-            let Some(object) = reference.as_struct(&roots)? else { return Ok(false); };
+            let Some(object) = reference.rooted_struct(&mut roots)? else { return Ok(false); };
             if object.ty(&roots)?.fields().len() != 4 { return Ok(false); }
-            let Val::AnyRef(Some(actual_descriptor)) = object.field(&mut roots, 0)? else { return Ok(false); };
+            let Val::AnyRef(Some(actual_descriptor)) = object.rooted_field(&mut roots, 0)? else { return Ok(false); };
             let expected = descriptor.to_rooted(&mut roots);
-            if !wasmtime::Rooted::<AnyRef>::ref_eq(&roots, &actual_descriptor, &expected)? { return Ok(false); }
-            let Val::AnyRef(Some(fields)) = object.field(&mut roots, 1)? else { return Ok(false); };
-            let Some(fields) = fields.as_array(&roots)? else { return Ok(false); };
+            if !wasmtime::Rooted::<AnyRef>::ref_eq(&roots, &actual_descriptor.validate_rooted()?, &expected)? { return Ok(false); }
+            let Val::AnyRef(Some(fields)) = object.rooted_field(&mut roots, 1)? else { return Ok(false); };
+            let Some(fields) = fields.rooted_array(&mut roots)? else { return Ok(false); };
             if fields.len(&roots)? != 3 { return Ok(false); }
-            let getter = fields.get(&mut roots, 0)?;
-            let symbol = fields.get(&mut roots, 1)?;
+            let getter = fields.rooted_get(&mut roots, 0)?;
+            let symbol = fields.rooted_get(&mut roots, 1)?;
             let macro_on = macro_flag.map(|value| sentinel_tag(&mut roots.as_context_mut(), &value)
                 .map(|tag| tag == Some(runtime_abi::TRUE as u32))).transpose()?;
             (own(&mut roots, receiver, self.identity, &self.handles)?,
@@ -107,7 +108,7 @@ impl SessionHost<'_> {
         {
             let mut roots = RootScope::new(&mut self.store);
             let Val::AnyRef(Some(reference)) = cell.val(&mut roots.as_context_mut()) else { return Ok(false); };
-            let Some(binding) = reference.as_struct(&roots)? else { return Ok(false); };
+            let Some(binding) = reference.rooted_struct(&mut roots)? else { return Ok(false); };
             if binding.ty(&roots)?.fields().len() != 3 { return Ok(false); }
         }
         let bridge = state.bridge(self)?;
@@ -128,10 +129,10 @@ impl SessionHost<'_> {
             let actual = variable.object()?.to_rooted(&mut roots);
             let mut registered = None;
             for (target, hidden) in candidates {
-                let holder = hidden.get(&mut roots).unwrap_anyref().unwrap().as_struct(&roots)?.unwrap();
-                if holder.field(&mut roots, 1)?.unwrap_i32() & runtime_abi::CELL_BOUND == 0 { continue; }
-                let Val::AnyRef(Some(canonical)) = holder.field(&mut roots, 0)? else { continue; };
-                if wasmtime::Rooted::<AnyRef>::ref_eq(&roots, &canonical, &actual)? { registered = Some(target); break; }
+                let holder = hidden.get(&mut roots).to_rooted(&mut roots)?.unwrap_anyref().unwrap().rooted_struct(&mut roots)?.unwrap();
+                if holder.rooted_field(&mut roots, 1)?.unwrap_i32() & runtime_abi::CELL_BOUND == 0 { continue; }
+                let Val::AnyRef(Some(canonical)) = holder.rooted_field(&mut roots, 0)? else { continue; };
+                if wasmtime::Rooted::<AnyRef>::ref_eq(&roots, &canonical.validate_rooted()?, &actual)? { registered = Some(target); break; }
             }
             registered
         };
@@ -139,8 +140,8 @@ impl SessionHost<'_> {
         {
             let mut roots = RootScope::new(&mut self.store);
             let Val::AnyRef(Some(reference)) = cell.val(&mut roots.as_context_mut()) else { return Ok(false); };
-            let Val::AnyRef(Some(actual)) = registered.get(&mut roots) else { return Ok(false); };
-            if !wasmtime::Rooted::<AnyRef>::ref_eq(&roots, &reference, &actual)? { return Ok(false); }
+            let Val::AnyRef(Some(actual)) = registered.get(&mut roots).to_rooted(&mut roots)? else { return Ok(false); };
+            if !wasmtime::Rooted::<AnyRef>::ref_eq(&roots, &reference.validate_rooted()?, &actual.validate_rooted()?)? { return Ok(false); }
         }
         if staged {
             let authority = self.owned_macro_authority()
@@ -150,10 +151,10 @@ impl SessionHost<'_> {
         // The receiver/cell/field shapes and values are now checked. No guest
         // execution or allocation separates the actual write and its marker.
         let mut roots = RootScope::new(&mut self.store);
-        let binding = cell.object()?.to_rooted(&mut roots).as_struct(&roots)?.unwrap();
-        let object = variable.object()?.to_rooted(&mut roots).as_struct(&roots)?.unwrap();
-        let fields = object.field(&mut roots, 1)?.unwrap_anyref().unwrap().as_array(&roots)?.unwrap();
-        let flags = binding.field(&mut roots, 1)?.unwrap_i32();
+        let binding = cell.object()?.to_rooted(&mut roots).rooted_struct(&mut roots)?.unwrap();
+        let object = variable.object()?.to_rooted(&mut roots).rooted_struct(&mut roots)?.unwrap();
+        let fields = object.rooted_field(&mut roots, 1)?.unwrap_anyref().unwrap().rooted_array(&mut roots)?.unwrap();
+        let flags = binding.rooted_field(&mut roots, 1)?.unwrap_i32();
         let mut flags = flags & !runtime_abi::CELL_STAGED_METADATA;
         if staged { flags |= runtime_abi::CELL_STAGED_METADATA; }
         if let Some(macro_on) = macro_on {
@@ -191,10 +192,10 @@ impl SessionHost<'_> {
             let function = self.runtime.get_func(&mut roots, name).unwrap();
             if boolean {
                 let mut result = [Val::I32(0)];
-                function.call(&mut roots, &params, &mut result)?;
+                function.call_rooted(&mut roots, &params, &mut result)?;
                 result[0].unwrap_i32() != 0
             } else if void {
-                function.call(&mut roots, &params, &mut [])?;
+                function.call_rooted(&mut roots, &params, &mut [])?;
                 false
             } else {
                 return call(
@@ -387,11 +388,11 @@ impl SessionHost<'_> {
         self.runtime
             .get_func(&mut roots, "args-new")
             .unwrap()
-            .call(&mut roots, &[Val::I32(imported.len() as i32)], &mut result)?;
+            .call_rooted(&mut roots, &[Val::I32(imported.len() as i32)], &mut result)?;
         let array = result[0]
             .unwrap_anyref()
             .unwrap()
-            .as_array(&roots)?
+            .rooted_array(&mut roots)?
             .unwrap();
         for (i, value) in imported.iter().enumerate() {
             let value = value.val(&mut roots.as_context_mut());
@@ -418,7 +419,7 @@ impl SessionHost<'_> {
             let array = arguments
                 .anyref()
                 .flatten()
-                .and_then(|r| r.as_array(&roots).ok().flatten())
+                .and_then(|r| r.rooted_array(&mut roots).ok().flatten())
                 .ok_or_else(|| {
                     wasmtime::Error::msg("Invalid native array copy argument storage")
                 })?;
@@ -427,7 +428,7 @@ impl SessionHost<'_> {
             }
             (0..5)
                 .map(|i| {
-                    let value = array.get(&mut roots, i)?;
+                    let value = array.rooted_get(&mut roots, i)?;
                     own(&mut roots, value, self.identity, &self.handles)
                 })
                 .collect::<Result<Vec<_>, SessionError>>()?

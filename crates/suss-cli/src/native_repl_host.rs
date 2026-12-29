@@ -436,7 +436,7 @@ impl<Out: Write, Err: Write> NativeReplHost<Out, Err> {
                     let Some(reference) = value.unwrap_anyref() else {
                         return Ok(false);
                     };
-                    let Some(array) = reference.as_array(&store)? else {
+                    let Some(array) = reference.to_unrooted(&store)?.as_array(&store)? else {
                         return Ok(false);
                     };
                     Ok(matches!(

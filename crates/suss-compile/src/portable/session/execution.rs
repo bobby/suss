@@ -1,3 +1,4 @@
+use crate::portable_session::gc::*;
 use super::*;
 
 impl SessionHost<'_> {
@@ -37,19 +38,19 @@ impl SessionHost<'_> {
         let mut roots = RootScope::new(&mut self.store);
         let get = self.runtime.get_func(&mut roots, "binding-get")
             .ok_or_else(|| wasmtime::Error::msg("Missing binding reader"))?;
-        let value = cell.get(&mut roots);
+        let value = cell.get(&mut roots).to_rooted(&mut roots)?;
         call(&mut roots, self.runtime, get, &[value], self.identity, &self.handles)
     }
     pub(crate) fn binding_root_value(&mut self, identity: &CellIdentity) -> Result<SessionValue, SessionError> {
         let cell = registry_lock(&self.compiler).cells.get(identity).copied()
             .ok_or_else(|| wasmtime::Error::msg("Missing published binding cell"))?;
         let mut roots = RootScope::new(&mut self.store);
-        let cell_value = cell.get(&mut roots);
+        let cell_value = cell.get(&mut roots).to_rooted(&mut roots)?;
         let reference = cell_value.unwrap_anyref()
             .ok_or_else(|| wasmtime::Error::msg("Missing binding cell storage"))?;
-        let structure = reference.as_struct(&roots)?
+        let structure = reference.rooted_struct(&mut roots)?
             .ok_or_else(|| wasmtime::Error::msg("Invalid binding cell storage"))?;
-        let value = structure.field(&mut roots, 0)?;
+        let value = structure.rooted_field(&mut roots, 0)?;
         own(&mut roots, value, self.identity, &self.handles)
     }
     pub(crate) fn identical_rooted_value(&mut self, root: &OwnedRooted<AnyRef>, value: &SessionValue)
@@ -154,17 +155,17 @@ impl SessionHost<'_> {
         let mut scope = RootScope::new(&mut self.store);
         for (identity, global) in code.cells.iter() {
             let cell = global
-                .get(&mut scope)
+                .get(&mut scope).to_rooted(&mut scope)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&scope)?
+                .rooted_struct(&mut scope)?
                 .unwrap();
             let value = cell
-                .field(&mut scope, 0)?
+                .rooted_field(&mut scope, 0)?
                 .unwrap_anyref()
                 .map(|value| value.to_owned_rooted(&mut scope))
                 .transpose()?;
-            let bound = cell.field(&mut scope, 1)?.unwrap_i32();
+            let bound = cell.rooted_field(&mut scope, 1)?.unwrap_i32();
             values.insert(identity.clone(), (value, bound));
         }
         Ok(BindingCheckpoint {
@@ -181,10 +182,10 @@ impl SessionHost<'_> {
         let global = code.cells.get(identity).copied()
             .ok_or_else(|| wasmtime::Error::msg("Completed source binding is missing"))?;
         let mut roots = RootScope::new(&mut self.store);
-        let cell = global.get(&mut roots).unwrap_anyref().unwrap().as_struct(&roots)?.unwrap();
-        let value = cell.field(&mut roots, 0)?.unwrap_anyref()
+        let cell = global.get(&mut roots).to_rooted(&mut roots)?.unwrap_anyref().unwrap().rooted_struct(&mut roots)?.unwrap();
+        let value = cell.rooted_field(&mut roots, 0)?.unwrap_anyref()
             .map(|value| value.to_owned_rooted(&mut roots)).transpose()?;
-        let flags = cell.field(&mut roots, 1)?.unwrap_i32();
+        let flags = cell.rooted_field(&mut roots, 1)?.unwrap_i32();
         checkpoint.values.insert(identity.clone(), (value, flags));
         checkpoint.environment.advance_declarations(&code.environment, std::slice::from_ref(identity), self.phase);
         Ok(())
@@ -195,8 +196,8 @@ impl SessionHost<'_> {
         let global = registry_lock(&self.compiler).cells.get(identity).copied();
         let Some(global) = global else { return Ok(None); };
         let mut roots = RootScope::new(&mut self.store);
-        let cell = global.get(&mut roots).unwrap_anyref().unwrap().as_struct(&roots)?.unwrap();
-        Ok(Some(cell.field(&mut roots, 1)?.unwrap_i32() & runtime_abi::CELL_STAGED_ROOT != 0))
+        let cell = global.get(&mut roots).to_rooted(&mut roots)?.unwrap_anyref().unwrap().rooted_struct(&mut roots)?.unwrap();
+        Ok(Some(cell.rooted_field(&mut roots, 1)?.unwrap_i32() & runtime_abi::CELL_STAGED_ROOT != 0))
     }
     pub(crate) fn mark_source_root(&mut self, identity: &CellIdentity, staged: bool)
         -> Result<(), SessionError> {
@@ -204,8 +205,8 @@ impl SessionHost<'_> {
         let global = registry_lock(&self.compiler).cells.get(identity).copied()
             .ok_or_else(|| wasmtime::Error::msg("Missing staged source binding"))?;
         let mut roots = RootScope::new(&mut self.store);
-        let cell = global.get(&mut roots).unwrap_anyref().unwrap().as_struct(&roots)?.unwrap();
-        let flags = cell.field(&mut roots, 1)?.unwrap_i32();
+        let cell = global.get(&mut roots).to_rooted(&mut roots)?.unwrap_anyref().unwrap().rooted_struct(&mut roots)?.unwrap();
+        let flags = cell.rooted_field(&mut roots, 1)?.unwrap_i32();
         let flags = if staged { flags | runtime_abi::CELL_STAGED_ROOT } else { flags & !runtime_abi::CELL_STAGED_ROOT };
         cell.set_field(&mut roots, 1, Val::I32(flags))?;
         Ok(())
@@ -219,10 +220,10 @@ impl SessionHost<'_> {
         let Some(global) = code.cells.get(identity).copied() else { return Ok(false); };
         let introduced = !checkpoint.environment.has_binding(self.phase, identity.namespace(), identity.name());
         let mut roots = RootScope::new(&mut self.store);
-        let cell = global.get(&mut roots).unwrap_anyref().unwrap().as_struct(&roots)?.unwrap();
-        let value = cell.field(&mut roots, 0)?.unwrap_anyref()
+        let cell = global.get(&mut roots).to_rooted(&mut roots)?.unwrap_anyref().unwrap().rooted_struct(&mut roots)?.unwrap();
+        let value = cell.rooted_field(&mut roots, 0)?.unwrap_anyref()
             .map(|value| value.to_owned_rooted(&mut roots)).transpose()?;
-        let flags = cell.field(&mut roots, 1)?.unwrap_i32();
+        let flags = cell.rooted_field(&mut roots, 1)?.unwrap_i32();
         checkpoint.values.insert(identity.clone(), (value, flags));
         if introduced {
             checkpoint.environment.advance_declarations(&code.environment, std::slice::from_ref(identity), self.phase);
@@ -238,18 +239,18 @@ impl SessionHost<'_> {
         for identity in globals {
             if let Some(global) = registry_lock(&self.compiler).cells.get(identity).copied() {
                 let cell = global
-                    .get(&mut scope)
+                    .get(&mut scope).to_rooted(&mut scope)?
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&scope)?
+                    .rooted_struct(&mut scope)?
                     .unwrap();
                 // A frame that held the cell since the checkpoint may still be
                 // reachable from a saved context, so the cell stays dynamic.
-                let current = cell.field(&mut scope, 1)?.unwrap_i32();
+                let current = cell.rooted_field(&mut scope, 1)?.unwrap_i32();
                 let dynamic = current & crate::runtime_abi::CELL_DYNAMIC;
                 let metadata = current & crate::runtime_abi::CELL_STAGED_METADATA;
                 if let Some((value, bound)) = checkpoint.values.get(identity) {
-                    let value = Val::AnyRef(value.as_ref().map(|value| value.to_rooted(&mut scope)));
+                    let value = Val::from(value.as_ref().map(|value| value.to_rooted(&mut scope)));
                     cell.set_field(&mut scope, 0, value)?;
                     cell.set_field(&mut scope, 1, Val::I32((*bound & !crate::runtime_abi::CELL_STAGED_METADATA) | dynamic | metadata))?;
                 } else {

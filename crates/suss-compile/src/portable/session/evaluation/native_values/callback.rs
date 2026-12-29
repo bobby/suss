@@ -1,5 +1,6 @@
 //! Borrow or lease the owning Store for the duration of a callback.
 //! The destination owns a shared trampoline, never a captured source root.
+use crate::portable_session::gc::*;
 use super::*;
 
 impl SessionHost<'_> {
@@ -59,7 +60,7 @@ impl SessionHost<'_> {
             let array = arguments
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&roots)?
+                .rooted_array(&mut roots)?
                 .ok_or_else(|| wasmtime::Error::msg("Invalid native invocation arguments"))?;
             let count = array.len(&roots)?;
             SessionHost::consume_host_work(
@@ -69,7 +70,7 @@ impl SessionHost<'_> {
             )?;
             let mut values = Vec::with_capacity(count as usize);
             for index in 0..count {
-                let value = array.get(&mut roots, index)?;
+                let value = array.rooted_get(&mut roots, index)?;
                 values.push(own(&mut roots, value, self.identity, &self.handles)?);
             }
             values

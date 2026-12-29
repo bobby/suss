@@ -1,4 +1,5 @@
 //! Executing native-profile factories; controllers perform no source evaluation.
+use suss_compile::portable_session::gc::*;
 use std::sync::{
     Arc,
     atomic::{AtomicUsize, Ordering},
@@ -225,28 +226,28 @@ fn genuine_native_exception_constructor_ignores_redefined_source_cells() {
     session.collect().unwrap();
     session
         .inspect(&exception, |mut store, value| {
-            let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+            let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
             let fields = object
-                .field(&mut store, 1)?
+                .rooted_field(&mut store, 1)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             assert_eq!(fields.len(&store)?, 3);
             let text = fields
-                .get(&mut store, 0)?
+                .rooted_get(&mut store, 0)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             let units = text
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)
                 .collect::<Vec<_>>();
             assert_eq!(String::from_utf16(&units).unwrap(), "native failure");
-            let data = fields.get(&mut store, 1)?;
+            let data = fields.rooted_get(&mut store, 1)?;
             assert_eq!(long_value(&mut store, &data)?, 37);
-            let cause = fields.get(&mut store, 2)?;
+            let cause = fields.rooted_get(&mut store, 2)?;
             assert_eq!(
                 sentinel_tag(&mut store, &cause)?,
                 Some(runtime_abi::NIL as u32)

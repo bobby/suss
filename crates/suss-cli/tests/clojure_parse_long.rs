@@ -1,4 +1,5 @@
 //! Exact decimal form parsing uses the Clojure JVM behavior, in both phases.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 #[test]
@@ -15,7 +16,7 @@ fn parse_long_preserves_exact_longs_and_primary_decimal_text_behavior() {
         session.collect().unwrap();
         let printed = session
             .inspect(&result, |mut store, value| {
-                let string = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let string = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 let units = string
                     .elems(&mut store)?
                     .map(|v| v.unwrap_i32() as u16)
@@ -35,7 +36,7 @@ fn printed(session: &mut Session, source: &str) -> String {
     session.collect().unwrap();
     session
         .inspect(&value, |mut store, value| {
-            let string = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let string = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             let units = string
                 .elems(&mut store)?
                 .map(|v| v.unwrap_i32() as u16)

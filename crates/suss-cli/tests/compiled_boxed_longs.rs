@@ -4,6 +4,7 @@
 //! any other operand converts as before. Each case's AOT result must equal
 //! the REPL's, and some fixed expected values. `n` is 0; `big` is an operand
 //! the compiler can't type, beyond i31.
+use suss_compile::portable_session::gc::*;
 use std::process::Command;
 use suss_cli::portable_session::Session;
 
@@ -57,7 +58,7 @@ fn boxed_long_arithmetic_matches_the_repl() {
         let value = repl.eval(&format!("((fn [n] (pr-str {source})) 0)")).unwrap_or_else(|error| panic!("{source}: {error}"));
         let live = repl
             .inspect(&value, |mut store, value| {
-                let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+                let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
                 Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
             })
             .unwrap();

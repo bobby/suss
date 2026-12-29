@@ -101,7 +101,7 @@ fn first_class_predicates_use_live_aliases_and_retained_original_closures() {
             s.inspect(&alias, |store, value| wasmtime::Rooted::ref_eq(
                 &store,
                 &root,
-                value.unwrap_anyref().unwrap()
+                &value.unwrap_anyref().unwrap().unwrap_rooted()
             ))
             .unwrap()
         );

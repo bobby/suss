@@ -1,5 +1,6 @@
 //! compare against JVM Clojure (#597), plus Suss's own fn->comparator:
 //! numeric results, error layout and a retained capture.
+use suss_compile::portable_session::gc::*;
 #[path = "support/jvm_oracle.rs"]
 mod jvm_oracle;
 use suss_cli::portable_session::{Session, SessionError, SessionValue};
@@ -94,23 +95,23 @@ fn comparator_numeric_return_bits_errors_and_retained_capture_after_gc() {
             session.collect().unwrap();
             session
                 .inspect(&payload, |mut store, value| {
-                    let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                    let fields = object.fields(&mut store)?.collect::<Vec<_>>();
+                    let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+                    let fields = object.rooted_fields(&mut store)?;
                     assert_eq!(fields.len(), 5, "Exception layout");
                     let descriptor = fields[0]
                         .unwrap_anyref()
                         .unwrap()
-                        .as_struct(&store)?
+                        .rooted_struct(&mut store)?
                         .unwrap();
                     assert_eq!(
-                        descriptor.field(&mut store, 0)?.unwrap_i64(),
+                        descriptor.rooted_field(&mut store, 0)?.unwrap_i64(),
                         7,
                         "Error descriptor"
                     );
                     let text = fields[1]
                         .unwrap_anyref()
                         .unwrap()
-                        .as_array(&store)?
+                        .rooted_array(&mut store)?
                         .unwrap();
                     let units = text
                         .elems(&mut store)?

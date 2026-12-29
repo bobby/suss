@@ -1,5 +1,6 @@
 //! Authenticate destination capabilities before touching a foreign Store.
 //! Only the destination constructs wrappers, and only for a live endpoint.
+use crate::portable_session::gc::*;
 use super::*;
 
 pub(super) fn capability(
@@ -9,17 +10,17 @@ pub(super) fn capability(
     let Some(reference) = value.anyref().flatten() else {
         return Ok(None);
     };
-    let Some(object) = reference.as_struct(&store)? else {
+    let Some(object) = reference.rooted_struct(&mut store)? else {
         return Ok(None);
     };
     if object.ty(&store)?.fields().len() != 1 {
         return Ok(None);
     }
-    let Val::ExternRef(Some(value)) = object.field(&mut store, 0)? else {
+    let Val::ExternRef(Some(value)) = object.rooted_field(&mut store, 0)? else {
         return Ok(None);
     };
     Ok(value
-        .data(store.as_context())?
+        .to_unrooted(&store)?.data(store.as_context())?
         .and_then(|value| value.downcast_ref::<Arc<ForeignValue>>())
         .cloned())
 }
@@ -66,7 +67,7 @@ impl SessionHost<'_> {
         self.runtime
             .get_func(&mut self.store, "native-identity-install")
             .unwrap()
-            .call(&mut self.store, &[Val::FuncRef(Some(callback))], &mut [])?;
+            .call_rooted(&mut self.store, &[Val::FuncRef(Some(callback))], &mut [])?;
         Ok(())
     }
     pub(super) fn native_value_endpoint(
@@ -81,7 +82,7 @@ impl SessionHost<'_> {
         runtime
             .get_func(&mut roots, "native-identity-capability")
             .unwrap()
-            .call(&mut roots, &[value], &mut result)?;
+            .call_rooted(&mut roots, &[value], &mut result)?;
         capability(roots.as_context_mut(), result[0]).map_err(Into::into)
     }
     fn new_value_capability(
@@ -106,7 +107,7 @@ impl SessionHost<'_> {
         let external = ExternRef::new(&mut roots, endpoint.clone())?;
         let allocator = StructRefPre::new(&mut roots, ty);
         let cap =
-            StructRef::new(&mut roots, &allocator, &[Val::ExternRef(Some(external))])?.to_anyref();
+            StructRef::new(&mut roots, &allocator, &[Val::from(external)])?.to_anyref();
         Ok(cap.to_owned_rooted(&mut roots)?)
     }
     fn attach_value_capability(
@@ -121,12 +122,12 @@ impl SessionHost<'_> {
         let original = value
             .object()?
             .to_rooted(&mut roots)
-            .as_struct(&roots)?
+            .rooted_struct(&mut roots)?
             .unwrap();
-        let mut fields = original.fields(&mut roots)?.collect::<Vec<_>>();
-        fields[2] = Val::AnyRef(Some(cap.to_rooted(&mut roots)));
+        let mut fields = original.rooted_fields(&mut roots)?;
+        fields[2] = Val::from(cap.to_rooted(&mut roots));
         let mut number = [Val::null_any_ref()];
-        runtime.get_func(&mut roots, "long-box").unwrap().call(
+        runtime.get_func(&mut roots, "long-box").unwrap().call_rooted(
             &mut roots,
             &[Val::I64(uid)],
             &mut number,
@@ -137,7 +138,7 @@ impl SessionHost<'_> {
         let object = StructRef::new(&mut roots, &allocator, &fields)?;
         own(
             &mut roots,
-            Val::AnyRef(Some(object.to_anyref())),
+            Val::from(object.to_anyref()),
             self.identity,
             &self.handles,
         )
@@ -181,21 +182,21 @@ impl SessionHost<'_> {
                 let original = object
                     .object()?
                     .to_rooted(&mut roots)
-                    .as_struct(&roots)?
+                    .rooted_struct(&mut roots)?
                     .unwrap();
-                let mut fields = original.fields(&mut roots)?.collect::<Vec<_>>();
+                let mut fields = original.rooted_fields(&mut roots)?;
                 let mut empty = [Val::null_any_ref()];
                 self.runtime
                     .get_func(&mut roots, "args-new")
                     .unwrap()
-                    .call(&mut roots, &[Val::I32(0)], &mut empty)?;
+                    .call_rooted(&mut roots, &[Val::I32(0)], &mut empty)?;
                 fields[1] = empty[0];
                 let ty = original.ty(&roots)?;
                 let allocator = StructRefPre::new(&mut roots, ty);
                 let object = StructRef::new(&mut roots, &allocator, &fields)?;
                 own(
                     &mut roots,
-                    Val::AnyRef(Some(object.to_anyref())),
+                    Val::from(object.to_anyref()),
                     self.identity,
                     &self.handles,
                 )?
@@ -210,24 +211,24 @@ impl SessionHost<'_> {
                 self.runtime
                     .get_func(&mut roots, "packed-array-new")
                     .unwrap()
-                    .call(&mut roots, &[kind, length], &mut original)?;
+                    .call_rooted(&mut roots, &[kind, length], &mut original)?;
                 let original = original[0]
                     .unwrap_anyref()
                     .unwrap()
-                    .as_struct(&roots)?
+                    .rooted_struct(&mut roots)?
                     .unwrap();
                 let mut uid = [Val::null_any_ref()];
                 self.runtime
                     .get_func(&mut roots, "long-box")
                     .unwrap()
-                    .call(&mut roots, &[Val::I64(endpoint.uid)], &mut uid)?;
+                    .call_rooted(&mut roots, &[Val::I64(endpoint.uid)], &mut uid)?;
                 let ty = original.ty(&roots)?;
                 let allocator = StructRefPre::new(&mut roots, ty);
-                let capability = Val::AnyRef(Some(cap.to_rooted(&mut roots)));
+                let capability = Val::from(cap.to_rooted(&mut roots));
                 let object = StructRef::new(&mut roots, &allocator, &[capability, uid[0]])?;
                 own(
                     &mut roots,
-                    Val::AnyRef(Some(object.to_anyref())),
+                    Val::from(object.to_anyref()),
                     self.identity,
                     &self.handles,
                 )?
@@ -255,7 +256,7 @@ impl SessionHost<'_> {
                 let invoke = self.value_invoke(&state, constructor)?;
                 let value = {
                     let mut roots = RootScope::new(&mut self.store);
-                    let env = Val::AnyRef(Some(cap.to_rooted(&mut roots)));
+                    let env = Val::from(cap.to_rooted(&mut roots));
                     let value = call(
                         &mut roots,
                         self.runtime,
@@ -267,13 +268,13 @@ impl SessionHost<'_> {
                     let object = value
                         .object()?
                         .to_rooted(&mut roots)
-                        .as_struct(&roots)?
+                        .rooted_struct(&mut roots)?
                         .unwrap();
                     let mut uid = [Val::null_any_ref()];
                     self.runtime
                         .get_func(&mut roots, "long-box")
                         .unwrap()
-                        .call(&mut roots, &[Val::I64(endpoint.uid)], &mut uid)?;
+                        .call_rooted(&mut roots, &[Val::I64(endpoint.uid)], &mut uid)?;
                     object.set_field(&mut roots, runtime_abi::CLOSURE_UID as usize, uid[0])?;
                     value
                 };

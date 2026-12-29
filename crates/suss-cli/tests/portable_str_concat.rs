@@ -2,6 +2,7 @@
 //! through a loop with no StringBuffer, and a long's digits are built at
 //! their exact length. Direct-linked calls are `compiled_str_calls`'. Expected values are
 //! `ebda997f`'s, before the change.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::Session;
 
 fn printed(session: &mut Session, source: &str) -> String {
@@ -10,7 +11,7 @@ fn printed(session: &mut Session, source: &str) -> String {
         .unwrap_or_else(|error| panic!("{source}: {error}"));
     let units = session
         .inspect(&value, |mut store, value| {
-            let array = value.unwrap_anyref().unwrap().as_array(&store)?.unwrap();
+            let array = value.unwrap_anyref().unwrap().rooted_array(&mut store)?.unwrap();
             Ok(array.elems(&mut store)?.map(|unit| unit.unwrap_i32() as u16).collect::<Vec<_>>())
         })
         .unwrap();

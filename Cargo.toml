@@ -47,8 +47,8 @@ rustyline = "14"
 
 # Testing
 pretty_assertions = "1.4"
-wasmtime = "=51.0.0-rc.1"
-wasmtime-wasi = "=51.0.0-rc.1"
+wasmtime = "=52.0.1"
+wasmtime-wasi = "=52.0.1"
 tokio = { version = "1.53", features = ["rt"] }
 tempfile = "3"
 

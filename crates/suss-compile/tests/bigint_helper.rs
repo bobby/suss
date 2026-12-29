@@ -1,4 +1,5 @@
 //! Execute production GC/helper/dispatch multiplication and inspect owned storage.
+use suss_compile::portable_session::gc::*;
 use suss_test_support as support;
 use suss_compile::runtime_abi;
 use wasmtime::{Instance, Module, Store, Val};
@@ -8,7 +9,7 @@ fn call<T>(store: &mut Store<T>, runtime: &Instance, name: &str, args: &[Val]) -
     runtime
         .get_func(&mut *store, name)
         .unwrap()
-        .call(&mut *store, args, &mut output)
+        .call_rooted(&mut *store, args, &mut output)
         .unwrap();
     output[0].clone()
 }
@@ -23,7 +24,7 @@ fn integer<T>(store: &mut Store<T>, runtime: &Instance, words: &[u32], sign: i32
     let array = value
         .unwrap_anyref()
         .unwrap()
-        .as_array(&*store)
+        .rooted_array(&mut *store)
         .unwrap()
         .unwrap();
     for (i, &word) in words
@@ -46,15 +47,15 @@ fn storage<T>(store: &mut Store<T>, value: &Val) -> (i32, usize, Vec<u32>, i32) 
     let object = value
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&*store)
+        .rooted_struct(&mut *store)
         .unwrap()
         .unwrap();
-    let sign = object.field(&mut *store, 0).unwrap().unwrap_i32();
-    let value = object.field(&mut *store, 1).unwrap();
+    let sign = object.rooted_field(&mut *store, 0).unwrap().unwrap_i32();
+    let value = object.rooted_field(&mut *store, 1).unwrap();
     let array = value
         .unwrap_anyref()
         .unwrap()
-        .as_array(&*store)
+        .rooted_array(&mut *store)
         .unwrap()
         .unwrap();
     let words = array
@@ -62,8 +63,8 @@ fn storage<T>(store: &mut Store<T>, value: &Val) -> (i32, usize, Vec<u32>, i32) 
         .unwrap()
         .map(|v| v.unwrap_i32() as u32)
         .collect();
-    let used = object.field(&mut *store, 2).unwrap().unwrap_i32() as usize;
-    let display = object.field(&mut *store, 3).unwrap().unwrap_i32();
+    let used = object.rooted_field(&mut *store, 2).unwrap().unwrap_i32() as usize;
+    let display = object.rooted_field(&mut *store, 3).unwrap().unwrap_i32();
     (sign, used, words, display)
 }
 fn words(value: &serde_json::Value) -> Vec<u32> {
@@ -112,7 +113,7 @@ fn production_bigint_multiply_paths_match_primary_limbs_and_keep_owned_values() 
                 let text = text
                     .unwrap_anyref()
                     .unwrap()
-                    .as_array(&store)
+                    .rooted_array(&mut store)
                     .unwrap()
                     .unwrap();
                 assert_eq!(
@@ -167,22 +168,22 @@ fn helper_scratch_growth_failure_is_a_language_error_and_preserves_inputs() {
     let error = runtime
         .get_func(&mut store, "bigint-multiply")
         .unwrap()
-        .call(&mut store, &[a.clone(), a.clone()], &mut output)
+        .call_rooted(&mut store, &[a.clone(), a.clone()], &mut output)
         .unwrap_err();
     assert!(error.is::<wasmtime::ThrownException>(), "{error:#}");
     let exception = store.take_pending_exception().unwrap();
-    let value = exception.field(&mut store, 0).unwrap();
+    let value = exception.rooted_field(&mut store, 0).unwrap();
     let value = value
         .unwrap_anyref()
         .unwrap()
-        .as_struct(&store)
+        .rooted_struct(&mut store)
         .unwrap()
         .unwrap();
-    let message = value.field(&mut store, 1).unwrap();
+    let message = value.rooted_field(&mut store, 1).unwrap();
     let message = message
         .unwrap_anyref()
         .unwrap()
-        .as_array(&store)
+        .rooted_array(&mut store)
         .unwrap()
         .unwrap();
     let units = message

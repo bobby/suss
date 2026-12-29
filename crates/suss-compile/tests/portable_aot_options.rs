@@ -1,5 +1,6 @@
 //! Execute optional canonical values through the compiled source pipeline.
 
+use suss_compile::portable_session::gc::*;
 use std::sync::OnceLock;
 use suss_compile::Compiler;
 use wasmtime::{
@@ -372,19 +373,19 @@ fn optional_small_integer_result_rejects_invalid_payload_with_language_exception
             .as_context_mut()
             .take_pending_exception()
             .expect("language boundary exception rather than a numeric trap");
-        let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+        let fields = exception.rooted_fields(&mut store).unwrap();
         assert_eq!(fields.len(), 1);
         let payload = fields[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&store)
+            .rooted_struct(&mut store)
             .unwrap()
             .unwrap();
-        let message = payload.field(&mut store, 1).unwrap();
+        let message = payload.rooted_field(&mut store, 1).unwrap();
         let message = message
             .unwrap_anyref()
             .unwrap()
-            .as_array(&store)
+            .rooted_array(&mut store)
             .unwrap()
             .unwrap();
         let units = message
@@ -446,19 +447,19 @@ fn malformed_option_results_are_language_errors_not_none() {
             .as_context_mut()
             .take_pending_exception()
             .expect("language schema exception");
-        let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+        let fields = exception.rooted_fields(&mut store).unwrap();
         assert_eq!(fields.len(), 1);
         let payload = fields[0]
             .unwrap_anyref()
             .unwrap()
-            .as_struct(&store)
+            .rooted_struct(&mut store)
             .unwrap()
             .unwrap();
-        let message = payload.field(&mut store, 1).unwrap();
+        let message = payload.rooted_field(&mut store, 1).unwrap();
         let message = message
             .unwrap_anyref()
             .unwrap()
-            .as_array(&store)
+            .rooted_array(&mut store)
             .unwrap()
             .unwrap();
         let units = message

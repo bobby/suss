@@ -1,5 +1,6 @@
 //! Native namespace catalogs contain the session's real live binding-cell Vars.
 //! Core materialization is lazy; no source initializer is reconstructed/replayed.
+use crate::portable_session::gc::*;
 use super::*;
 
 enum CatalogQuery {
@@ -26,8 +27,8 @@ impl SessionHost<'_> {
         {
             let mut roots = RootScope::new(&mut self.store);
             let declare = self.runtime.get_func(&mut roots, "binding-declare").unwrap();
-            let cell = cell.get(&mut roots);
-            declare.call(&mut roots, &[cell], &mut [Val::null_any_ref()])?;
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?;
+            declare.call_rooted(&mut roots, &[cell], &mut [Val::null_any_ref()])?;
         }
         // Clojure admits the Var during analysis but publishes new declaration
         // metadata only after successful initialization. In particular, failed
@@ -75,8 +76,8 @@ impl SessionHost<'_> {
     pub(super) fn catalog_cell_flags(&mut self, cell: Global) -> Result<i32, SessionError> {
         self.charge_host_work(1)?;
         let mut roots = RootScope::new(&mut self.store);
-        let cell = cell.get(&mut roots).unwrap_anyref().unwrap().as_struct(&roots)?.unwrap();
-        Ok(cell.field(&mut roots, 1)?.unwrap_i32())
+        let cell = cell.get(&mut roots).to_rooted(&mut roots)?.unwrap_anyref().unwrap().rooted_struct(&mut roots)?.unwrap();
+        Ok(cell.rooted_field(&mut roots, 1)?.unwrap_i32())
     }
 
     fn local_namespace_interns(
@@ -201,7 +202,7 @@ impl SessionHost<'_> {
         let flags = self.catalog_cell_flags(cell)?;
         let getter = {
             let mut roots = RootScope::new(&mut self.store);
-            let value = cell.get(&mut roots);
+            let value = cell.get(&mut roots).to_rooted(&mut roots)?;
             let get = self.runtime.get_func(&mut roots, "binding-getter").unwrap();
             call(&mut roots, self.runtime, get, &[value], self.identity, &self.handles)?
         };
@@ -260,14 +261,14 @@ impl SessionHost<'_> {
         let unbound = self.data_construct(&constructor, &[&variable])?;
         {
             let mut roots = RootScope::new(&mut self.store);
-            let cell = cell.get(&mut roots).unwrap_anyref().unwrap().as_struct(&roots)?.unwrap();
+            let cell = cell.get(&mut roots).to_rooted(&mut roots)?.unwrap_anyref().unwrap().rooted_struct(&mut roots)?.unwrap();
             let unbound = unbound.val(&mut roots.as_context_mut());
             cell.set_field(&mut roots, 2, unbound)?;
         }
         let target = registry_lock(&self.compiler).cells[&hidden];
         let mut roots = RootScope::new(&mut self.store);
         let set = self.runtime.get_func(&mut roots, "binding-root-set").unwrap();
-        let args = [target.get(&mut roots), variable.val(&mut roots.as_context_mut())];
+        let args = [target.get(&mut roots).to_rooted(&mut roots)?, variable.val(&mut roots.as_context_mut())];
         call(&mut roots, self.runtime, set, &args, self.identity, &self.handles)?;
         // Freshly constructed names are canonical and can also be the catalog
         // key. Existing user metadata is never trusted to choose an intern name.

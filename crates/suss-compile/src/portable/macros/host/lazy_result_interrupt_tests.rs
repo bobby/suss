@@ -1,5 +1,6 @@
 //! Test-only native rendezvous inside an actually returned lazy result's thunk.
 //! No timers select the interrupted stage and no production hook is installed.
+use crate::portable_session::gc::*;
 use super::*;
 use std::{
     sync::{
@@ -114,11 +115,11 @@ fn lazy_result_interrupt_is_synchronized_after_thunk_effects_and_recovers() {
                                 })?;
                             // Actual guest reentry observes the requested epoch interrupt.
                             // Never fabricate an Interrupted error in the host callback.
-                            invoke.call(callback.as_context_mut(), args, results)
+                            invoke.call_rooted(callback.as_context_mut(), args, results)
                         },
                     );
                     let mut replacement = [Val::null_any_ref()];
-                    closure_new.call(
+                    closure_new.call_rooted(
                         &mut store,
                         &[spin, Val::FuncRef(Some(host)), Val::I32(0), Val::I32(0)],
                         &mut replacement,
@@ -127,14 +128,14 @@ fn lazy_result_interrupt_is_synchronized_after_thunk_effects_and_recovers() {
                         .unwrap_anyref()
                         .ok_or_else(|| wasmtime::Error::msg("closure-new returned nil"))?;
                     let mut args = [Val::null_any_ref()];
-                    args_new.call(&mut store, &[Val::I32(1)], &mut args)?;
+                    args_new.call_rooted(&mut store, &[Val::I32(1)], &mut args)?;
                     let array: wasmtime::Rooted<ArrayRef> = args[0]
                         .unwrap_anyref()
                         .unwrap()
-                        .as_array(&store)?
+                        .rooted_array(&mut store)?
                         .ok_or_else(|| wasmtime::Error::msg("missing ARGS array"))?;
-                    array.set(&mut store, 0, Val::AnyRef(Some(*replacement)))?;
-                    invoke.call(
+                    array.set(&mut store, 0, Val::from(*replacement))?;
+                    invoke.call_rooted(
                         &mut store,
                         &[setter, args[0].clone()],
                         &mut [Val::null_any_ref()],

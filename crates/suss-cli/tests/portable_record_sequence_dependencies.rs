@@ -42,7 +42,7 @@ fn same(session: &mut Session, expected: &OwnedRooted<AnyRef>, source: &str) {
             assert!(Rooted::ref_eq(
                 &store,
                 &expected,
-                actual.unwrap_anyref().unwrap()
+                &actual.unwrap_anyref().unwrap().unwrap_rooted()
             )?);
             Ok(())
         })

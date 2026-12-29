@@ -1,3 +1,4 @@
+use suss_compile::portable_session::gc::*;
 use suss_cli::{
     portable_macros::CompiledMacros,
     portable_session::{Session, SessionOptions},
@@ -441,8 +442,8 @@ fn large_ir_artifact_key_decline_executes_every_expansion() {
         runtime.collect().unwrap();
         runtime
             .inspect(&value, |mut store, value| {
-                let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
-                assert_eq!(object.field(&mut store, 0)?.unwrap_f64(), 2000.0);
+                let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
+                assert_eq!(object.rooted_field(&mut store, 0)?.unwrap_f64(), 2000.0);
                 Ok(())
             })
             .unwrap();

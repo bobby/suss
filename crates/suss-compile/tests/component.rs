@@ -823,10 +823,11 @@ fn execute_file_compiled_s64_as_longs_with_overflow_checks() {
     let exception = wasmtime::AsContextMut::as_context_mut(&mut store)
         .take_pending_exception()
         .expect("signed overflow must be a language exception");
-    let fields = exception.fields(&mut store).unwrap().collect::<Vec<_>>();
+    use suss_compile::portable_session::gc::*;
+    let fields = exception.rooted_fields(&mut store).unwrap();
     // A language error: its message is field 1.
-    let error = fields[0].unwrap_anyref().unwrap().as_struct(&store).unwrap().unwrap();
-    let message = error.field(&mut store, 1).unwrap().unwrap_anyref().unwrap().as_array(&store).unwrap().unwrap();
+    let error = fields[0].unwrap_anyref().unwrap().rooted_struct(&mut store).unwrap().unwrap();
+    let message = error.field(&mut store, 1).unwrap().unwrap_anyref().unwrap().rooted_array(&mut store).unwrap().unwrap();
     let units = message.elems(&mut store).unwrap()
         .map(|value| value.unwrap_i32() as u16).collect::<Vec<_>>();
     assert_eq!(String::from_utf16(&units).unwrap(), "long overflow");

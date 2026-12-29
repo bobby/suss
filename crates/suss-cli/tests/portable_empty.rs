@@ -1,4 +1,5 @@
 //! Full retained empty prerequisite; focused native execution is a separate gate.
+use suss_compile::portable_session::gc::*;
 use suss_cli::portable_session::{Session, SessionError, SessionValue};
 const FIXTURE: &str = r#"(def empty-trace 0)
 (def saved-empty cljs.core/empty)
@@ -161,19 +162,19 @@ fn error(session: &mut Session, source: &str, descriptor_id: i64, message: &str)
     session.collect().unwrap();
     let observed = session
         .inspect(&payload, |mut store, value| {
-            let object = value.unwrap_anyref().unwrap().as_struct(&store)?.unwrap();
+            let object = value.unwrap_anyref().unwrap().rooted_struct(&mut store)?.unwrap();
             let descriptor = object
-                .field(&mut store, 0)?
+                .rooted_field(&mut store, 0)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_struct(&store)?
+                .rooted_struct(&mut store)?
                 .unwrap();
-            let id = descriptor.field(&mut store, 0)?.unwrap_i64();
+            let id = descriptor.rooted_field(&mut store, 0)?.unwrap_i64();
             let text = object
-                .field(&mut store, 1)?
+                .rooted_field(&mut store, 1)?
                 .unwrap_anyref()
                 .unwrap()
-                .as_array(&store)?
+                .rooted_array(&mut store)?
                 .unwrap();
             let units = text
                 .elems(&mut store)?
@@ -298,7 +299,7 @@ fn empty_preserves_throw_payloads_arity_and_recovery_after_gc() {
                 .inspect(&method_payload, |store, value| wasmtime::Rooted::ref_eq(
                     &store,
                     &root,
-                    value.unwrap_anyref().unwrap()
+                    &value.unwrap_anyref().unwrap().unwrap_rooted()
                 ))
                 .unwrap()
         );
@@ -317,7 +318,7 @@ fn empty_preserves_throw_payloads_arity_and_recovery_after_gc() {
                 .inspect(&payload, |store, value| wasmtime::Rooted::ref_eq(
                     &store,
                     &root,
-                    value.unwrap_anyref().unwrap()
+                    &value.unwrap_anyref().unwrap().unwrap_rooted()
                 ))
                 .unwrap()
         );

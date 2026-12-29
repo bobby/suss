@@ -1,5 +1,6 @@
 //! Publish actual source transformers in their caller's canonical Var cells.
 //! Preparation admits Vars; successful source linking publishes their roots.
+use crate::portable_session::gc::*;
 use super::*;
 use crate::portable::resolve::Global as CellIdentity;
 
@@ -23,10 +24,10 @@ impl SessionHost<'_> {
     fn var_metadata_root(&mut self, variable: &OwnedRooted<AnyRef>)
         -> Result<Option<OwnedRooted<AnyRef>>, SessionError> {
         let mut roots = RootScope::new(&mut self.store);
-        let variable = variable.to_rooted(&mut roots).as_struct(&roots)?.unwrap();
-        let fields = variable.field(&mut roots, 1)?.unwrap_anyref().unwrap().as_array(&roots)?.unwrap();
+        let variable = variable.to_rooted(&mut roots).rooted_struct(&mut roots)?.unwrap();
+        let fields = variable.rooted_field(&mut roots, 1)?.unwrap_anyref().unwrap().rooted_array(&mut roots)?.unwrap();
         if fields.len(&roots)? != 3 { return Err(wasmtime::Error::msg("Invalid canonical Var storage").into()); }
-        Ok(fields.get(&mut roots, 2)?.unwrap_anyref()
+        Ok(fields.rooted_get(&mut roots, 2)?.unwrap_anyref()
             .map(|value| value.to_owned_rooted(&mut roots)).transpose()?)
     }
 
@@ -42,8 +43,8 @@ impl SessionHost<'_> {
 
     fn metadata_checkpoint_staged(&mut self, checkpoint: &VarMetadataCheckpoint) -> Result<bool, SessionError> {
         let mut roots = RootScope::new(&mut self.store);
-        let cell = checkpoint.cell.get(&mut roots).unwrap_anyref().unwrap().as_struct(&roots)?.unwrap();
-        Ok(cell.field(&mut roots, 1)?.unwrap_i32() & runtime_abi::CELL_STAGED_METADATA != 0)
+        let cell = checkpoint.cell.get(&mut roots).to_rooted(&mut roots)?.unwrap_anyref().unwrap().rooted_struct(&mut roots)?.unwrap();
+        Ok(cell.rooted_field(&mut roots, 1)?.unwrap_i32() & runtime_abi::CELL_STAGED_METADATA != 0)
     }
 
     pub(crate) fn advance_var_metadata_checkpoint(&mut self, checkpoint: &mut VarMetadataCheckpoint,
@@ -62,8 +63,8 @@ impl SessionHost<'_> {
         let cell = registry_lock(&self.compiler).cells.get(identity).copied();
         let Some(cell) = cell else { return Ok(()); };
         let mut roots = RootScope::new(&mut self.store);
-        let cell = cell.get(&mut roots).unwrap_anyref().unwrap().as_struct(&roots)?.unwrap();
-        let flags = cell.field(&mut roots, 1)?.unwrap_i32();
+        let cell = cell.get(&mut roots).to_rooted(&mut roots)?.unwrap_anyref().unwrap().rooted_struct(&mut roots)?.unwrap();
+        let flags = cell.rooted_field(&mut roots, 1)?.unwrap_i32();
         let flags = if staged { flags | runtime_abi::CELL_STAGED_METADATA } else { flags & !runtime_abi::CELL_STAGED_METADATA };
         cell.set_field(&mut roots, 1, Val::I32(flags))?;
         Ok(())
@@ -73,25 +74,25 @@ impl SessionHost<'_> {
         -> Result<(), SessionError> {
         if !self.metadata_checkpoint_staged(&checkpoint)? { return Ok(()); }
         let mut roots = RootScope::new(&mut self.store);
-        let variable = checkpoint.variable.to_rooted(&mut roots).as_struct(&roots)?.unwrap();
-        let fields = variable.field(&mut roots, 1)?.unwrap_anyref().unwrap().as_array(&roots)?.unwrap();
+        let variable = checkpoint.variable.to_rooted(&mut roots).rooted_struct(&mut roots)?.unwrap();
+        let fields = variable.rooted_field(&mut roots, 1)?.unwrap_anyref().unwrap().rooted_array(&mut roots)?.unwrap();
         if fields.len(&roots)? != 3 { return Err(wasmtime::Error::msg("Invalid canonical Var storage").into()); }
-        let current_value = fields.get(&mut roots, 2)?;
+        let current_value = fields.rooted_get(&mut roots, 2)?;
         let current = current_value.unwrap_anyref();
         for written in checkpoint.written.iter().rev() {
             let matches = match (current, written) {
                 (None, None) => true,
                 (Some(current), Some(written)) => {
                     let written = written.to_rooted(&mut roots);
-                    wasmtime::Rooted::<AnyRef>::ref_eq(&roots, current, &written)?
+                    wasmtime::Rooted::<AnyRef>::ref_eq(&roots, &current.validate_rooted()?, &written)?
                 }
                 _ => false,
             };
             if matches {
-                let before = Val::AnyRef(checkpoint.before.as_ref().map(|value| value.to_rooted(&mut roots)));
+                let before = Val::from(checkpoint.before.as_ref().map(|value| value.to_rooted(&mut roots)));
                 fields.set(&mut roots, 2, before)?;
-                let cell = checkpoint.cell.get(&mut roots).unwrap_anyref().unwrap().as_struct(&roots)?.unwrap();
-                let flags = cell.field(&mut roots, 1)?.unwrap_i32() & !runtime_abi::CELL_STAGED_METADATA;
+                let cell = checkpoint.cell.get(&mut roots).to_rooted(&mut roots)?.unwrap_anyref().unwrap().rooted_struct(&mut roots)?.unwrap();
+                let flags = cell.rooted_field(&mut roots, 1)?.unwrap_i32() & !runtime_abi::CELL_STAGED_METADATA;
                 cell.set_field(&mut roots, 1, Val::I32(flags | if checkpoint.before_staged { runtime_abi::CELL_STAGED_METADATA } else { 0 }))?;
                 break;
             }
@@ -218,7 +219,7 @@ impl SessionHost<'_> {
             let getter = {
                 let mut roots = RootScope::new(&mut self.store);
                 let get = self.runtime.get_func(&mut roots, "binding-getter").unwrap();
-                let input = cell.get(&mut roots);
+                let input = cell.get(&mut roots).to_rooted(&mut roots)?;
                 call(&mut roots, self.runtime, get, &[input], self.identity, &self.handles)?
             };
             let public_namespace = if target.namespace() == "suss.core" { "clojure.core" } else { target.namespace() };
@@ -237,13 +238,13 @@ impl SessionHost<'_> {
         let mut scope = RootScope::new(&mut self.store);
         let root = function.val(&mut scope.as_context_mut());
         let variable_value = variable.val(&mut scope.as_context_mut());
-        let variable = variable_value.unwrap_anyref().unwrap().as_struct(&scope)?.unwrap();
-        let fields = variable.field(&mut scope, 1)?.unwrap_anyref().unwrap().as_array(&scope)?.unwrap();
+        let variable = variable_value.unwrap_anyref().unwrap().rooted_struct(&mut scope)?.unwrap();
+        let fields = variable.rooted_field(&mut scope, 1)?.unwrap_anyref().unwrap().rooted_array(&mut scope)?.unwrap();
         if fields.len(&scope)? != 3 { return Err(wasmtime::Error::msg("Invalid canonical Var storage").into()); }
         let metadata = metadata.val(&mut scope.as_context_mut());
-        let cell = cell.get(&mut scope).unwrap_anyref().unwrap().as_struct(&scope)?.unwrap();
-        let flags = cell.field(&mut scope, 1)?.unwrap_i32();
-        let hidden = hidden.get(&mut scope).unwrap_anyref().unwrap().as_struct(&scope)?.unwrap();
+        let cell = cell.get(&mut scope).to_rooted(&mut scope)?.unwrap_anyref().unwrap().rooted_struct(&mut scope)?.unwrap();
+        let flags = cell.rooted_field(&mut scope, 1)?.unwrap_i32();
+        let hidden = hidden.get(&mut scope).to_rooted(&mut scope)?.unwrap_anyref().unwrap().rooted_struct(&mut scope)?.unwrap();
         fields.set(&mut scope, 2, metadata)?;
         cell.set_field(&mut scope, 0, root)?;
         cell.set_field(&mut scope, 1, Val::I32((flags & !(runtime_abi::CELL_MACRO | runtime_abi::CELL_BOUND))
