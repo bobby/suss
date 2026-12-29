@@ -230,7 +230,7 @@ Bind `*out*` to a Suss `IWriter` to redirect writes and flushes. The default
 writer passes strings to `*print-fn*`. It sends an empty string to drain the
 sink. A false return signals an output error. The CLI installs stdout for
 scripts, expressions and the interactive Runtime, including after reset.
-Embedders can grant this with `Session::inherit_stdout`. No host sink is
+Embedders can grant this with `Session::inherit_stdio`. No host sink is
 installed automatically in Macro sessions or library components. Writing
 there requires a binding, otherwise it raises a catchable error.
 

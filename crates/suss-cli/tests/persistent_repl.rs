@@ -57,7 +57,7 @@ fn persistent_session_command_repl_recovers_without_publishing_failed_definition
         "#'user/keep\n17\n17\n23\n42\n"
     );
     let errors = String::from_utf8(output.stderr).unwrap();
-    assert_eq!(errors.lines().count(), 2, "{errors}");
+    assert_eq!(errors.matches("Error: ").count(), 2, "{errors}");
     assert!(errors.contains("missing"), "{errors}");
     assert!(
         errors.contains("Uncaught language exception: 31"),
@@ -104,7 +104,7 @@ fn persistent_session_command_repl_reads_multiline_inputs_before_executing() {
     );
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
-        "Error: Uncaught language exception: 31\n"
+        "Error: Uncaught language exception: 31\n  at top level (line 2)\n"
     );
 }
 
