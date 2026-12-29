@@ -218,3 +218,51 @@ fn source_namespace_local_macros_execute_in_actual_aot_with_original_positions()
     assert!(executed.status.success(), "{executed:?}");
     assert_eq!(String::from_utf8(executed.stdout).unwrap(), "1\n");
 }
+
+/// Referring to a namespace's names works for its functions and its own
+/// macros, in each spelling that Clojure and ClojureScript sources use (#949).
+#[test]
+fn namespaces_refer_the_public_functions_and_macros_of_another() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("lib.cljc"), r#"(ns lib (:require-macros [lib :as self]))
+(def one 1)
+(defn first [x] [:lib x])
+(defn- hidden [x] x)
+(defmacro twice [x] `(hidden* (+ ~x ~x)))
+(defn hidden* [x] x)
+(defmacro ^:private secret [] 1)
+(def level (self/twice (secret)))
+"#).unwrap();
+    for (declaration, expression, expected) in [
+        ("(:use lib)", "[one (first 5) (twice one) level]", "[1 [:lib 5] 2 2]"),
+        ("(:require [lib :as l :refer :all :rename {one uno, twice dbl}])", "[uno (dbl 4) (l/twice 3)]", "[1 8 6]"),
+        ("(:use [lib :rename {first head}])", "[(head 5) (first [1 2])]", "[[:lib 5] 1]"),
+        ("(:require [lib :refer [twice]])", "[(twice 4) (first [1 2])]", "[8 1]"),
+        ("(:require [lib :include-macros true :refer [one] :refer-macros [twice]])", "(twice one)", "2"),
+        // Private names stay free for the namespace's own use.
+        ("(:use lib)", "(do (defn hidden [] 7) (defn secret [] 8) [(hidden) (secret)])", "[7 8]"),
+    ] {
+        let mut session = Session::new_repl_with_options(SessionOptions {
+            source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+        }).unwrap();
+        let mut macros = CompiledMacros::new().unwrap();
+        session.eval_with_macros(&format!("(ns app {declaration})"), &mut macros).unwrap();
+        assert_eq!(value(&mut session, &mut macros, expression), expected, "{declaration}");
+    }
+    let mut session = Session::new_repl_with_options(SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+    }).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    value(&mut session, &mut macros, "(require '[lib :refer :all])");
+    assert_eq!(value(&mut session, &mut macros, "[(first 1) (twice 2)]"), "[[:lib 1] 4]");
+    for (source, message) in [
+        ("(hidden 1)", "Unresolved Runtime name hidden"),
+        ("(secret)", "Unresolved Runtime name secret"),
+        ("(require '[lib :refer :some])", "Expected namespace symbol sequence"),
+        ("(require '[lib :refer :all :rename {absent x}])", "Renamed name must be referred"),
+        ("(require '[lib :refer [absent]])", "absent"),
+    ] {
+        let error = session.eval_with_macros(source, &mut macros).unwrap_err().to_string();
+        assert!(error.contains(message), "{source}: {error}");
+    }
+}

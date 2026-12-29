@@ -518,6 +518,9 @@ impl SessionHost<'_> {
             .ok_or_else(|| wasmtime::Error::msg("Missing native namespace authority"))?;
         namespace.read(self)
     }
+    pub(crate) fn private_name(&self, namespace: &str, name: &str) -> Result<bool, crate::portable::Diagnostic> {
+        registry_lock(&self.compiler).environment.private_name(self.phase, namespace, name)
+    }
     pub(crate) fn check_macro_access(
         &self, global: &CellIdentity, caller: &str, span: std::ops::Range<usize>,
     ) -> Result<(), crate::portable::Diagnostic> {

@@ -213,15 +213,22 @@ host adapters), never afterwards.
 ## Referring to selected names
 
 The compiler processes dependency clauses in the leading `ns` declaration.
-`:use` and `:use-macros` require `:only` and accept `:rename`. They share
-the resolver and source loading order with `:require` and `:require-macros`.
+`:refer` takes a list of names or `:all`. `:use` refers to every public name
+unless it has `:only`. Both accept `:rename`, and both include the macros that
+the required namespace defines. Private names are left out. A referred name
+takes precedence over a core name.
 
 ```clojure
 (ns consumer
-  (:use [helper :only [bias]])
-  (:use-macros [tools :only [add-two] :rename {add-two plus}]))
-(def result (plus bias))
+  (:require [app.graph :as graph :refer [node with-node]])
+  (:use [helper :only [bias] :rename {bias offset}]))
 ```
+
+ClojureScript's `:refer-macros` and `:include-macros` are accepted in
+`:require`. A source can name its own namespace in `:require-macros`, which has
+no effect because its macros are already available. `:require-macros` and
+`:use-macros` load another namespace only for its macros, and `:use-macros`
+requires `:only`.
 
 After loading, `ns-publics`, `ns-interns`, `ns-resolve` and `resolve` inspect
 the live phase catalog. Imports are a source declaration feature. There is no

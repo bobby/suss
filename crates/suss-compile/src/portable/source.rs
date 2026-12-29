@@ -172,10 +172,12 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
                 symbol(&pair[1])?;
                 alias = Some(&pair[1]);
             }
-            "refer" if clause == "require" && keyword(&pair[1]).ok() == Some("all")
-                && super::stdlib::paired_exports(symbol(&items[0])?).is_some() => {
+            "refer" if clause == "require" && keyword(&pair[1]).ok() == Some("all") => {
                 refer_all = true;
             }
+            // ClojureScript's spellings. A macro is referred like a function.
+            "include-macros" if clause == "require" && matches!(pair[1].kind, Kind::Bool(_)) => {}
+            "refer-macros" if clause == "require" => referred.extend(sequence(&pair[1])?),
             "only" | "refer" if (key == "only") == use_clause => {
                 let mut names = std::collections::BTreeSet::new();
                 for name in sequence(&pair[1])? {
@@ -190,7 +192,13 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
         }
     }
     if use_clause && !options.contains("only") {
-        return Err(error(spec, "Use requires an :only sequence"));
+        if clause != "use" {
+            return Err(error(spec, "Use requires an :only sequence"));
+        }
+        refer_all = true;
+    }
+    for name in &referred {
+        symbol(name)?;
     }
     for (original, _) in &renamed {
         if !refer_all && !referred
@@ -244,15 +252,26 @@ fn apply_requirement(
         expander.refresh_native_environment(env, span)?;
         env.declare_macro_exports(phase, namespace, &macros)?;
         located(env.record_requirement(phase, namespace, true), requirement.namespace)?;
+    } else if requirement.refer_all || !requirement.referred.is_empty() {
+        // The macros that the namespace's own source defines.
+        macros = env.macro_export_names(phase, namespace);
+        macros.retain(|name| !env.source_macro_overridden(phase, namespace, name));
     }
     let mut names = Vec::new();
+    let publics;
     if requirement.refer_all {
-        if phase != Phase::Runtime {
-            return Err(error(requirement.namespace, "Refer-all requires a paired runtime namespace"));
+        match super::stdlib::paired_exports(namespace).filter(|_| phase == Phase::Runtime) {
+            Some(public) => names.extend(public.iter().map(|name| (*name, requirement.namespace))),
+            None => {
+                publics = located(env.public_names(phase, namespace), requirement.namespace)?;
+                names.extend(publics.iter().map(|name| (name.as_str(), requirement.namespace)));
+            }
         }
-        let public = super::stdlib::paired_exports(namespace).unwrap_or_default();
-        names.extend(public.iter().map(|name| (*name, requirement.namespace)));
-        names.extend(macros.iter().map(|name| (name.as_str(), requirement.namespace)));
+        for name in &macros {
+            if !located(expander.private_macro(namespace, name), requirement.namespace)? {
+                names.push((name, requirement.namespace));
+            }
+        }
         for (original, _) in &requirement.renamed {
             let requested = symbol(original)?;
             if !names.iter().any(|(name, _)| *name == requested) {
@@ -621,6 +640,14 @@ pub(crate) fn namespace(
             Clause::Macros(requirements) => {
                 for requirement in requirements {
                     let namespace = super::resolve::required(symbol(requirement.namespace)?);
+                    if namespace == symbol(header.name)? {
+                        // ClojureScript's way to use a namespace's own macros,
+                        // which a Suss source can always do.
+                        if let Some(alias) = requirement.alias {
+                            located(env.alias(phase, symbol(alias)?, namespace), alias)?;
+                        }
+                        continue;
+                    }
                     let exports = expander.load_macro_namespace_with_policy(
                         namespace,
                         requirement.reload,

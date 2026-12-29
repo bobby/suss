@@ -1,0 +1,128 @@
+{
+ "libraries": [
+  {
+   "library": "org.clojure/data.zip",
+   "version": "1.1.1",
+   "namespaces": [
+    "clojure.data.zip",
+    "clojure.data.zip.xml"
+   ],
+   "tests": {
+    "repo": "clojure/data.zip",
+    "revision": "7503d6afe69019afac7301ab8bd80003417cafeb",
+    "files": {
+     "src/test/clojurescript/clojure/data/zip/xml_test.cljs": {
+      "as": "clojure/data/zip/xml_test.cljs",
+      "sha256": "2ce89e4a499bc20d953e9c4b24d505a38b058533f0faf60b8636307d83f7e290",
+      "edits": {
+       "why": "The file requires cljs.test, then prints through JavaScript and runs itself",
+       "ns": "(ns clojure.data.zip.xml-test\n  (:require [clojure.zip :as zip]\n            [clojure.data.zip.xml :refer [xml-> xml1-> attr attr= text text= tag=]]\n            [clojure.test :refer [deftest is testing]]))",
+       "stop-before": "(defn js-print"
+      }
+     }
+    }
+   },
+   "ran": [
+    0,
+    0
+   ]
+  },
+  {
+   "library": "org.clojure/tools.namespace",
+   "version": "1.5.1",
+   "namespaces": [
+    "clojure.tools.namespace.dependency"
+   ],
+   "tests": {
+    "repo": "clojure/tools.namespace",
+    "revision": "b14a58a88cd5aa7605dc5bc77d8786cb264fabf7",
+    "files": {
+     "src/test/clojure/clojure/tools/namespace/dependency_test.clj": {
+      "as": "clojure/tools/namespace/dependency_test.cljc",
+      "sha256": "e7988d9d5e5081a137ff9ec594493a188b7018e786bf4ae06fc4fee54a4b8417"
+     }
+    }
+   },
+   "ran": [
+    0,
+    0
+   ],
+   "left-out": {
+    "clojure.tools.namespace.dependency-test/t-topo-comparator-1": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
+    "clojure.tools.namespace.dependency-test/t-topo-comparator-2": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript"
+   }
+  },
+  {
+   "library": "com.stuartsierra/dependency",
+   "version": "1.0.0",
+   "namespaces": [
+    "com.stuartsierra.dependency"
+   ],
+   "tests": {
+    "repo": "stuartsierra/dependency",
+    "revision": "3a467918cd0e5b6ab775d344cfb2a80b56daad6d",
+    "files": {
+     "test/com/stuartsierra/dependency_test.clj": {
+      "as": "com/stuartsierra/dependency_test.cljc",
+      "sha256": "52430e90aecba7ff6329b26e89b2d1d6e8aeb9dccccbfe62d462f54469d3a801"
+     }
+    }
+   },
+   "ran": [
+    0,
+    0
+   ],
+   "left-out": {
+    "com.stuartsierra.dependency-test/t-topo-comparator-1": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
+    "com.stuartsierra.dependency-test/t-topo-comparator-2": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript"
+   }
+  },
+  {
+   "library": "weavejester/dependency",
+   "version": "1.0.1",
+   "namespaces": [
+    "weavejester.dependency"
+   ],
+   "tests": {
+    "repo": "weavejester/dependency",
+    "revision": "45b3fd426352537f0213235a58f12c91b15ff845",
+    "files": {
+     "test/weavejester/dependency_test.clj": {
+      "as": "weavejester/dependency_test.cljc",
+      "sha256": "32621d6890200085ba9afd627cd0c538868a8cab176cd8657079dc8ceec328d3"
+     }
+    }
+   },
+   "ran": [
+    0,
+    0
+   ],
+   "left-out": {
+    "weavejester.dependency-test/t-topo-comparator-1": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
+    "weavejester.dependency-test/t-topo-comparator-2": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
+    "weavejester.dependency-test/t-topo-comparator-3": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript"
+   }
+  },
+  {
+   "library": "mvxcvi/arrangement",
+   "version": "2.1.0",
+   "namespaces": [
+    "arrangement.core"
+   ],
+   "tests": {
+    "repo": "greglook/clj-arrangement",
+    "revision": "4428958f130e93a170735c4b792a801041fdf23e",
+    "files": {
+     "test/arrangement/core_test.cljc": {
+      "as": "arrangement/core_test.cljc",
+      "sha256": "6f01550889e7dddc26e367556ca376165f7d7cbb11de52ebb9c48f1f47292737"
+     }
+    }
+   },
+   "ran": [
+    0,
+    0
+   ]
+  }
+ ]
+}

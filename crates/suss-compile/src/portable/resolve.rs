@@ -823,6 +823,12 @@ impl Environment {
     pub(crate) fn declaration_snapshot(&self) -> DeclarationSnapshot {
         DeclarationSnapshot(self.definitions.clone())
     }
+    pub(crate) fn defined_names(&self, phase: Phase, namespace: &str) -> impl Iterator<Item = &Global> {
+        self.definitions.get(&(phase, canonical(namespace).into())).into_iter().flat_map(PersistentMap::keys)
+    }
+    pub(crate) fn named_definition(&self, phase: Phase, namespace: &str, name: &str) -> Option<&DefinitionInfo> {
+        self.definition_info(&Global { phase, namespace: canonical(namespace).into(), name: name.into() })
+    }
     pub fn definition_info(&self, global: &Global) -> Option<&DefinitionInfo> {
         self.shared_definition_info(global).map(std::sync::Arc::as_ref)
     }

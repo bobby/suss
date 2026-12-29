@@ -163,6 +163,7 @@ pub trait ExpansionHost {
     /// is compiler authority, never a serialized GC reference or source token.
     #[doc(hidden)]
     fn macro_binding_owner(&self, _namespace: &str, _name: &str) -> Option<u64> { None }
+    fn private_macro(&self, _namespace: &str, _name: &str) -> Result<bool, Diagnostic> { Ok(false) }
     fn load_macro_namespace(
         &mut self,
         _namespace: &str,
@@ -514,6 +515,7 @@ impl ExpansionHost for ExpansionRequest<'_> {
     fn end_source_module(&mut self) -> Result<(), Diagnostic> { self.host.end_source_module() }
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> { self.host.declared_macro_exports(namespace) }
     fn macro_binding_owner(&self, namespace: &str, name: &str) -> Option<u64> { self.host.macro_binding_owner(namespace, name) }
+    fn private_macro(&self, namespace: &str, name: &str) -> Result<bool, Diagnostic> { self.host.private_macro(namespace, name) }
     fn load_macro_namespace(&mut self, namespace: &str, span: Range<usize>) -> Result<Vec<String>, Diagnostic> {
         self.host.load_macro_namespace(namespace, span)
     }

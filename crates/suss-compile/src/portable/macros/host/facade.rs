@@ -501,6 +501,9 @@ impl ExpansionHost for CompiledMacros {
     fn macro_binding_owner(&self, namespace: &str, name: &str) -> Option<u64> {
         self.read_host(|host| host.macro_binding_owner(namespace, name))
     }
+    fn private_macro(&self, namespace: &str, name: &str) -> Result<bool, Diagnostic> {
+        self.read_host(|host| host.private_macro(namespace, name))
+    }
     fn artifact_dependencies(&self) -> Option<Vec<(String, String)>> {
         self.read_host(MacroHost::artifact_dependencies)
     }
