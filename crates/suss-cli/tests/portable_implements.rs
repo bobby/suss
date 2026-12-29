@@ -53,7 +53,8 @@ fn implements_aliases_user_refers_exclusions_and_gc_preserve_direct_only_test() 
     let direct = session.eval("direct").unwrap();
     let item = session.eval("item").unwrap();
     session.collect().unwrap();
-    assert!(eval_bool(&mut session, "(implements? Probe item)"));
+    // A referred function owns its name, as in Clojure (#949).
+    assert_eq!(eval_number(&mut session, "(implements? Probe item)"), RuntimeNumber::Long(77));
     assert_eq!(
         eval_number(&mut session, "(p/implements? Probe item)"),
         RuntimeNumber::Long(77)

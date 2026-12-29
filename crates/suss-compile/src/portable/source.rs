@@ -162,6 +162,7 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
     let mut referred = Vec::new();
     let mut refer_all = false;
     let mut renamed = Vec::new();
+    let mut excluded = Vec::new();
     for pair in items[1..].chunks_exact(2) {
         let key = keyword(&pair[0])?;
         if !options.insert(key) {
@@ -172,25 +173,29 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
                 symbol(&pair[1])?;
                 alias = Some(&pair[1]);
             }
-            "refer" if clause == "require" && keyword(&pair[1]).ok() == Some("all")
-                && super::stdlib::paired_exports(symbol(&items[0])?).is_some() => {
+            "refer" if clause == "require" && keyword(&pair[1]).ok() == Some("all") => {
                 refer_all = true;
             }
+            // ClojureScript's spellings. A macro is referred like a function.
+            "include-macros" if clause == "require" && matches!(pair[1].kind, Kind::Bool(_)) => {}
+            "refer-macros" if clause == "require" => referred.extend(sequence(&pair[1])?),
             "only" | "refer" if (key == "only") == use_clause => {
-                let mut names = std::collections::BTreeSet::new();
-                for name in sequence(&pair[1])? {
-                    if !names.insert(symbol(name)?) {
-                        return Err(error(name, "Duplicate referred name"));
-                    }
-                    referred.push(name);
-                }
+                // Clojure lets a name occur more than once.
+                referred.extend(sequence(&pair[1])?);
             }
             "rename" => renamed = renames(&pair[1])?,
+            "exclude" if matches!(clause, "use" | "require") => excluded = sequence(&pair[1])?.iter().collect(),
             _ => return Err(error(&pair[0], "Require option is not supported")),
         }
     }
     if use_clause && !options.contains("only") {
-        return Err(error(spec, "Use requires an :only sequence"));
+        if clause != "use" {
+            return Err(error(spec, "Use requires an :only sequence"));
+        }
+        refer_all = true;
+    }
+    for name in &referred {
+        symbol(name)?;
     }
     for (original, _) in &renamed {
         if !refer_all && !referred
@@ -207,6 +212,7 @@ fn requirement<'a>(spec: &'a Form, clause: &str) -> Result<Requirement<'a>, Diag
         referred,
         refer_all,
         renamed,
+        excluded,
     })
 }
 struct Requirement<'a> {
@@ -216,6 +222,7 @@ struct Requirement<'a> {
     referred: Vec<&'a Form>,
     refer_all: bool,
     renamed: Vec<(&'a Form, &'a Form)>,
+    excluded: Vec<&'a Form>,
 }
 fn apply_requirement(
     env: &mut Environment,
@@ -238,21 +245,32 @@ fn apply_requirement(
     // Use the same isolated loader as :require-macros, including publication
     // after a nested native-host call. Runtime aliases already resolve macros.
     let mut macros = Vec::new();
-    if phase == Phase::Runtime && super::stdlib::paired_exports(namespace).is_some() {
+    if phase == Phase::Runtime && super::stdlib::paired(namespace) {
         let span = requirement.namespace.span.clone();
         macros = expander.load_macro_namespace(namespace, span.clone())?;
         expander.refresh_native_environment(env, span)?;
         env.declare_macro_exports(phase, namespace, &macros)?;
         located(env.record_requirement(phase, namespace, true), requirement.namespace)?;
+    } else if requirement.refer_all || !requirement.referred.is_empty() {
+        // The macros that the namespace's own source defines.
+        macros = env.macro_export_names(phase, namespace);
+        macros.retain(|name| !env.source_macro_overridden(phase, namespace, name));
     }
     let mut names = Vec::new();
+    let publics;
     if requirement.refer_all {
-        if phase != Phase::Runtime {
-            return Err(error(requirement.namespace, "Refer-all requires a paired runtime namespace"));
+        match super::stdlib::paired_exports(namespace).filter(|_| phase == Phase::Runtime) {
+            Some(public) => names.extend(public.iter().map(|name| (*name, requirement.namespace))),
+            None => {
+                publics = located(env.public_names(phase, namespace), requirement.namespace)?;
+                names.extend(publics.iter().map(|name| (name.as_str(), requirement.namespace)));
+            }
         }
-        let public = super::stdlib::paired_exports(namespace).unwrap_or_default();
-        names.extend(public.iter().map(|name| (*name, requirement.namespace)));
-        names.extend(macros.iter().map(|name| (name.as_str(), requirement.namespace)));
+        for name in &macros {
+            if !located(expander.private_macro(namespace, name), requirement.namespace)? {
+                names.push((name, requirement.namespace));
+            }
+        }
         for (original, _) in &requirement.renamed {
             let requested = symbol(original)?;
             if !names.iter().any(|(name, _)| *name == requested) {
@@ -262,6 +280,10 @@ fn apply_requirement(
     }
     for original in &requirement.referred {
         names.push((symbol(original)?, *original));
+    }
+    for name in &requirement.excluded {
+        let excluded = symbol(name)?;
+        names.retain(|(name, _)| *name != excluded);
     }
     for (name, original) in names {
         let rename = requirement.renamed.iter().find(|(old, _)| symbol(old).ok() == Some(name));
@@ -332,7 +354,7 @@ fn input_call(form: &Form) -> Option<(&suss_reader::Symbol, &[Form])> {
     let Kind::List(items) = &form.kind else { return None };
     let (head, args) = items.split_first()?;
     let Kind::Symbol(name) = &head.kind else { return None };
-    (matches!(name.name.as_str(), "require" | "in-ns")
+    (matches!(name.name.as_str(), "require" | "use" | "in-ns")
         && matches!(name.namespace.as_deref(), None | Some("clojure.core" | "suss.core" | "cljs.core")))
         .then_some((name, args))
 }
@@ -341,13 +363,14 @@ fn interactive_require<'a>(
     form: &'a Form, env: &Environment, phase: Phase,
 ) -> Result<Option<Vec<Requirement<'a>>>, Diagnostic> {
     let Some((name, specs)) = input_call(form) else { return Ok(None) };
-    if !env.resolves_bootstrap_name(phase, name, "require")
+    let clause = name.name.as_str();
+    if clause == "in-ns" || !env.resolves_bootstrap_name(phase, name, clause)
         || env.resolve_source_macro(phase, name).is_some()
     {
         return Ok(None);
     }
     if specs.is_empty() {
-        return Err(error(form, "require expects at least one quoted library"));
+        return Err(error(form, &format!("{clause} expects at least one quoted library")));
     }
     let mut requirements = Vec::new();
     for spec in specs {
@@ -355,14 +378,14 @@ fn interactive_require<'a>(
             && let [head, value] = quoted.as_slice()
             && symbol(head).ok() == Some("quote")
         {
-            requirements.push(requirement(value, "require")?);
+            requirements.push(requirement(value, clause)?);
         } else {
             let message = if reload_flag(spec).is_some() {
-                "Use :reload or :reload-all in a require submitted as its own input"
+                format!("Use :reload or :reload-all in a {clause} submitted as its own input")
             } else {
-                "Interactive require expects a quoted namespace or libspec"
+                format!("Interactive {clause} expects a quoted namespace or libspec")
             };
-            return Err(error(spec, message));
+            return Err(error(spec, &message));
         }
     }
     Ok(Some(requirements))
@@ -386,7 +409,7 @@ pub(crate) fn take_reload(
 ) -> Result<Option<(Vec<String>, bool)>, Diagnostic> {
     let [form] = forms else { return Ok(None) };
     if input_call(form).is_none_or(|(name, args)| {
-        !env.resolves_bootstrap_name(phase, name, "require")
+        !matches!(name.name.as_str(), "require" | "use") || !env.resolves_bootstrap_name(phase, name, &name.name)
             || env.resolve_source_macro(phase, name).is_some()
             || !args.iter().any(|arg| reload_flag(arg).is_some())
     }) {
@@ -621,6 +644,15 @@ pub(crate) fn namespace(
             Clause::Macros(requirements) => {
                 for requirement in requirements {
                     let namespace = super::resolve::required(symbol(requirement.namespace)?);
+                    if namespace == symbol(header.name)? && !super::stdlib::paired(namespace) {
+                        // ClojureScript's way to use a namespace's own macros,
+                        // which a Suss source can always do. Only a bundled
+                        // library has them in another source.
+                        if let Some(alias) = requirement.alias {
+                            located(env.alias(phase, symbol(alias)?, namespace), alias)?;
+                        }
+                        continue;
+                    }
                     let exports = expander.load_macro_namespace_with_policy(
                         namespace,
                         requirement.reload,

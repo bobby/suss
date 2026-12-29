@@ -465,6 +465,14 @@
 (def ^:private record-repl-error! (fn [e] (set! *e e) nil))
 (def ^:dynamic *command-line-args* nil)
 
+;; The method that x's metadata supplies for a protocol declared with
+;; :extend-via-metadata. An inline implementation takes precedence. The
+;; marker is true only for a type that implements the protocol inline.
+(def ^:private protocol-metadata-method
+  (fn [x marker method]
+    (when-not (true? marker)
+      (get (meta x) method))))
+
 ;; Capture the nominal primitive before installing a first-class function.
 ;; This also allows aliases and apply to use a runtime class descriptor.
 (def ^:private instance-predicate (fn [ty x] (instance? ty x)))

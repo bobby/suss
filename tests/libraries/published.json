@@ -1,0 +1,175 @@
+{
+ "libraries": [
+  {
+   "library": "org.clojure/data.zip",
+   "version": "1.1.1",
+   "artifacts": {
+    "org.clojure/data.zip": "3d3adc844dc474e85f5c8b3519a36e94a424217d4f640d8a878bc8365e75866c"
+   },
+   "namespaces": [
+    "clojure.data.zip",
+    "clojure.data.zip.xml"
+   ],
+   "tests": {
+    "repo": "clojure/data.zip",
+    "revision": "7503d6afe69019afac7301ab8bd80003417cafeb",
+    "files": {
+     "src/test/clojurescript/clojure/data/zip/xml_test.cljs": {
+      "as": "clojure/data/zip/xml_test.cljs",
+      "sha256": "2ce89e4a499bc20d953e9c4b24d505a38b058533f0faf60b8636307d83f7e290",
+      "edits": {
+       "why": "The file requires cljs.test, then prints through JavaScript and runs itself",
+       "ns": "(ns clojure.data.zip.xml-test\n  (:require [clojure.zip :as zip]\n            [clojure.data.zip.xml :refer [xml-> xml1-> attr attr= text text= tag=]]\n            [clojure.test :refer [deftest is testing]]))",
+       "stop-before": "(defn js-print"
+      }
+     }
+    }
+   },
+   "ran": [
+    9,
+    12
+   ]
+  },
+  {
+   "library": "org.clojure/tools.namespace",
+   "version": "1.5.1",
+   "artifacts": {
+    "org.clojure/java.classpath": "518bd2b6b8c2bef986e23d739c66dfde59b230f50885ca5aee5ed8b8a7e4b388",
+    "org.clojure/tools.namespace": "6e89dc0cf983e670ea75a2d77d4325599be1d4c30cf0a8275272cdac195cc401",
+    "org.clojure/tools.reader": "036dc155f3b62548df3da934791aa9d8ec36572a9c664ce2cc7f6551856436be"
+   },
+   "namespaces": [
+    "clojure.tools.namespace.dependency"
+   ],
+   "tests": {
+    "repo": "clojure/tools.namespace",
+    "revision": "b14a58a88cd5aa7605dc5bc77d8786cb264fabf7",
+    "files": {
+     "src/test/clojure/clojure/tools/namespace/dependency_test.clj": {
+      "as": "clojure/tools/namespace/dependency_test.cljc",
+      "sha256": "e7988d9d5e5081a137ff9ec594493a188b7018e786bf4ae06fc4fee54a4b8417"
+     }
+    }
+   },
+   "ran": [
+    9,
+    29
+   ],
+   "left-out": {
+    "clojure.tools.namespace.dependency-test/t-topo-comparator-1": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
+    "clojure.tools.namespace.dependency-test/t-topo-comparator-2": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript"
+   }
+  },
+  {
+   "library": "com.stuartsierra/dependency",
+   "version": "1.0.0",
+   "artifacts": {
+    "com.stuartsierra/dependency": "c3307480b6e2096dc3b4a7a907e20f8c8b55bdeefaa235e7262f1be4c89604dc"
+   },
+   "namespaces": [
+    "com.stuartsierra.dependency"
+   ],
+   "tests": {
+    "repo": "stuartsierra/dependency",
+    "revision": "3a467918cd0e5b6ab775d344cfb2a80b56daad6d",
+    "files": {
+     "test/com/stuartsierra/dependency_test.clj": {
+      "as": "com/stuartsierra/dependency_test.cljc",
+      "sha256": "52430e90aecba7ff6329b26e89b2d1d6e8aeb9dccccbfe62d462f54469d3a801"
+     }
+    }
+   },
+   "ran": [
+    9,
+    29
+   ],
+   "left-out": {
+    "com.stuartsierra.dependency-test/t-topo-comparator-1": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
+    "com.stuartsierra.dependency-test/t-topo-comparator-2": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript"
+   }
+  },
+  {
+   "library": "weavejester/dependency",
+   "version": "0.2.1",
+   "artifacts": {
+    "weavejester/dependency": "b0ae6ffa5c198c142d10fbc8dcc6155531e5e4242ecf58717947101d2f47abf4"
+   },
+   "namespaces": [
+    "weavejester.dependency"
+   ],
+   "tests": {
+    "repo": "weavejester/dependency",
+    "revision": "a92825a4bcf91c673e28cf2630c32244a2c2ff78",
+    "files": {
+     "test/weavejester/dependency_test.clj": {
+      "as": "weavejester/dependency_test.cljc",
+      "sha256": "d02eed0e149ffb790cc5504f76d3616bd57429b8f8c6bdfd110542c36b0991f3"
+     }
+    }
+   },
+   "ran": [
+    11,
+    33
+   ],
+   "left-out": {
+    "weavejester.dependency-test/t-topo-comparator-1": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
+    "weavejester.dependency-test/t-topo-comparator-2": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript",
+    "weavejester.dependency-test/t-topo-comparator-3": "`topo-comparator` starts from `Long/MAX_VALUE`, which the library defines only for the JVM and JavaScript"
+   }
+  },
+  {
+   "library": "dorothy/dorothy",
+   "version": "0.0.7",
+   "artifacts": {
+    "dorothy/dorothy": "3d3262d64b2920a049059a33c3585e44508e3e68e55bee1eb694a467da9bb39e"
+   },
+   "namespaces": [
+    "dorothy.core"
+   ],
+   "tests": {
+    "repo": "daveray/dorothy",
+    "revision": "7addbb976a275b3a287e2ed04d891d18507f8aea",
+    "files": {
+     "test/dorothy/test/core.cljc": {
+      "as": "dorothy/test/core.cljc",
+      "sha256": "abc697d0adbc752c371104c6216904021af3794e565019bdbbea40471461d02a",
+      "edits": {
+       "why": "The expected exception class has only :clj and :cljs branches",
+       "replace": {
+        "#?(:clj RuntimeException :cljs js/Error)": ":default"
+       }
+      }
+     }
+    }
+   },
+   "ran": [
+    14,
+    53
+   ]
+  },
+  {
+   "library": "mvxcvi/arrangement",
+   "version": "2.1.0",
+   "artifacts": {
+    "mvxcvi/arrangement": "f37251385d220df8951e68d5255abb5197adbcbd8fc6b3d3fca872a2339f39c8"
+   },
+   "namespaces": [
+    "arrangement.core"
+   ],
+   "tests": {
+    "repo": "greglook/clj-arrangement",
+    "revision": "4428958f130e93a170735c4b792a801041fdf23e",
+    "files": {
+     "test/arrangement/core_test.cljc": {
+      "as": "arrangement/core_test.cljc",
+      "sha256": "6f01550889e7dddc26e367556ca376165f7d7cbb11de52ebb9c48f1f47292737"
+     }
+    }
+   },
+   "ran": [
+    8,
+    100
+   ]
+  }
+ ]
+}

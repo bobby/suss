@@ -63,7 +63,7 @@ A leading top-level `ns` accepts a symbol name, optional docstring/attribute map
 `:require` symbol/libspecs with `:as`, `:refer` and `:rename`, and
 `:refer-clojure` exclusions/renames. Required namespaces and referred names must
 already exist in the supplied declaration catalog. Duplicate clauses/options,
-ambiguous aliases/refers, malformed names/options and missing declarations fail
+ambiguous aliases, malformed names/options and missing declarations fail
 with source byte locations. `cljs.core` selects the canonical `suss.core` identity.
 A fresh ns declaration replaces that phase's import/exclusion scope while retaining
 its existing cells; API `enter_namespace` preserves scopes for future REPL re-entry.

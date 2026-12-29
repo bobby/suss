@@ -665,6 +665,21 @@ impl Environment {
             None => Ok(false),
         }
     }
+    pub(crate) fn private_name(&self, phase: Phase, namespace: &str, name: &str) -> Result<bool, Diagnostic> {
+        self.named_definition(phase, namespace, name).map_or(Ok(false), |info| metadata_flag(&info.declaration, "private"))
+    }
+    /// The names of a namespace's definitions that other namespaces may use.
+    pub(crate) fn public_names(&self, phase: Phase, namespace: &str) -> Result<Vec<String>, Diagnostic> {
+        let mut names = Vec::new();
+        for global in self.defined_names(phase, namespace) {
+            // A record or type is a class in Clojure, which refer leaves alone.
+            let class = self.definition_info(global).is_some_and(|info| info.type_fields.is_some());
+            if !class && self.has_binding(phase, namespace, global.name()) && !self.private_var(global)? {
+                names.push(global.name().to_owned());
+            }
+        }
+        Ok(names)
+    }
     /// Macro expansion can consume a resolved call before HIR sees a Var read.
     pub(crate) fn check_var_access(&self, global: &Global, caller: &str, span: Range<usize>) -> Result<(), Diagnostic> {
         if global.namespace() == caller || !self.private_var(global)? {

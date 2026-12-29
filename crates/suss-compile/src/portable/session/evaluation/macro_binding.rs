@@ -128,6 +128,9 @@ impl ExpansionHost for CallerExpansion<'_, '_> {
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> {
         self.service.preparation_read(|host| host.declared_macro_exports(namespace))
     }
+    fn private_macro(&self, namespace: &str, name: &str) -> Result<bool, Diagnostic> {
+        self.service.preparation_read(|host| host.private_macro(namespace, name))
+    }
     fn load_macro_namespace(&mut self, namespace: &str, span: Range<usize>) -> Result<Vec<String>, Diagnostic> {
         self.step(span.clone(), true, |host| host.load_macro_namespace(namespace, span))
     }

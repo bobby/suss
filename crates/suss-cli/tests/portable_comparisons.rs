@@ -152,14 +152,11 @@ fn comparison_macro_arity_unary_evaluation_and_lexical_shadowing_remain_distinct
 #[test]
 fn comparison_macro_and_runtime_names_preserve_aliases_user_shadowing_and_gc() {
     let mut session = Session::new().unwrap();
-    // Explicit refers conflict with an own declaration under the accepted
-    // namespace contract. Auto-referred core values permit user shadowing.
-    assert!(matches!(
-        session.eval(
-            "(ns comparison-conflict (:require [cljs.core :refer [<]])) (def < (fn [x y] 77))"
-        ),
-        Err(SessionError::Compile(_))
-    ));
+    // An own definition replaces an explicit refer, as in Clojure (#949).
+    session.eval(
+        "(ns comparison-conflict (:require [cljs.core :refer [<]])) (def < (fn [x y] 77))"
+    ).unwrap();
+    assert_eq!(eval_number(&mut session, "(< 1 2)"), num(77.0));
     session
         .eval("(ns comparison-consumer (:require [cljs.core :as c])) (def retained <)")
         .unwrap();

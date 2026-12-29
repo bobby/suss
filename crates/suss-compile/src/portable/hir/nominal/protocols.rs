@@ -107,6 +107,37 @@ impl Analyzer<'_> {
             }),
         })
     }
+    /// The method that the receiver's metadata supplies, or nil.
+    fn metadata_method(&mut self, name: &Form, receiver: Hir, marker: Hir) -> Result<Hir, Diagnostic> {
+        let Kind::Symbol(symbol) = &name.kind else { unreachable!("protocol method name") };
+        let part = |kind| Form { span: name.span.clone(), metadata: Vec::new(), kind };
+        let node = |kind, ty| Hir {
+            source: None,
+            span: name.span.clone(),
+            metadata: Vec::new(),
+            ty,
+            kind: std::sync::Arc::new(kind),
+        };
+        let namespace = self.environment.current_namespace(self.phase).to_owned();
+        let key = self.form(&part(Kind::List(vec![
+            part(Kind::Symbol(suss_reader::Symbol::new("quote"))),
+            part(Kind::Symbol(suss_reader::Symbol::namespaced(&namespace, &symbol.name))),
+        ])))?;
+        let test = self.nominal(name, Nominal::IsObject, vec![receiver.clone()]);
+        let descriptor = self.nominal(name, Nominal::ObjectDescriptor, vec![receiver.clone()]);
+        let lookup = self.nominal(name, Nominal::MethodGet, vec![descriptor, marker]);
+        let marker = node(Expression::If {
+            condition: Box::new(test),
+            consequent: Box::new(lookup),
+            alternative: Box::new(self.literal_form(name, Literal::Nil)),
+        }, Type::Value);
+        let helper = suss_reader::Symbol::namespaced("suss.core", "protocol-metadata-method");
+        let (callee, ty) = self.global_value(&helper, name.span.clone())?;
+        Ok(node(Expression::Call {
+            callee: Box::new(node(callee, ty)),
+            arguments: vec![receiver, marker, key],
+        }, Type::Value))
+    }
     pub(super) fn protocol_definition(&mut self, form: &Form, args: &[Form]) -> Result<Hir, Diagnostic> {
         let Some(name) = args.first() else {
             return Err(fail(form.span.clone(), "defprotocol requires a name"));
@@ -135,11 +166,23 @@ impl Analyzer<'_> {
         }
         let mut method_names = BTreeSet::new();
         let mut declarations = &args[1..];
-        if declarations
-            .first()
-            .is_some_and(|arg| matches!(arg.kind, Kind::String(_)))
-        {
-            declarations = &declarations[1..];
+        let mut via_metadata = false;
+        // A docstring and keyword options, in any order. Clojure also ignores
+        // the options that it does not know.
+        loop {
+            declarations = match declarations {
+                [Form { kind: Kind::String(_), .. }, rest @ ..] => rest,
+                [Form { kind: Kind::Keyword(option), .. }, value, rest @ ..] => {
+                    if option.namespace.is_none() && option.name == "extend-via-metadata" {
+                        via_metadata = !matches!(value.kind, Kind::Nil | Kind::Bool(false));
+                    }
+                    rest
+                }
+                [option @ Form { kind: Kind::Keyword(_), .. }] => {
+                    return Err(fail(option.span.clone(), "Protocol option has no value"));
+                }
+                _ => break,
+            };
         }
         for declaration in declarations {
             let Kind::List(items) = &declaration.kind else {
@@ -266,6 +309,9 @@ impl Analyzer<'_> {
                 };
                 let dispatcher = self.fresh_binding(params, dispatcher);
                 captures.push(dispatcher.id);
+                if via_metadata && !captures.contains(&bindings[0].id) {
+                    captures.push(bindings[0].id);
+                }
                 let callee = self.local(params, dispatcher.id);
                 // Dispatcher locals are not part of the public protocol bundle.
                 let mut wrapper_params = Vec::new();
@@ -284,20 +330,34 @@ impl Analyzer<'_> {
                     });
                     arguments.push(self.local(parameter, id));
                 }
-                wrappers.push(Method {
-                    variadic: false,
-                    parameters: wrapper_params,
-                    body: Box::new(Hir {
+                let call = |callee, arguments| Hir {
+                    source: None,
+                    span: declaration.span.clone(),
+                    metadata: Vec::new(),
+                    ty: Type::Value,
+                    kind: std::sync::Arc::new(Expression::Call { callee: Box::new(callee), arguments }),
+                };
+                let mut body = call(callee, arguments.clone());
+                if via_metadata {
+                    let marker = self.local(params, bindings[0].id);
+                    let method = self.metadata_method(method_name, arguments[0].clone(), marker)?;
+                    let method = self.fresh_binding(method_name, method);
+                    let read = self.local(method_name, method.id);
+                    let node = |kind| Hir {
                         source: None,
                         span: declaration.span.clone(),
                         metadata: Vec::new(),
                         ty: Type::Value,
-                        kind: std::sync::Arc::new(Expression::Call {
-                            callee: Box::new(callee),
-                            arguments,
-                        }),
-                    }),
-                });
+                        kind: std::sync::Arc::new(kind),
+                    };
+                    let found = node(Expression::If {
+                        condition: Box::new(read.clone()),
+                        consequent: Box::new(call(read, arguments)),
+                        alternative: Box::new(body),
+                    });
+                    body = node(Expression::Let { bindings: vec![method], body: Box::new(found) });
+                }
+                wrappers.push(Method { variadic: false, parameters: wrapper_params, body: Box::new(body) });
                 definitions.push((method_name.clone(), dispatcher));
                 signatures.push((parameters.len(), key_index));
             }
@@ -323,6 +383,7 @@ impl Analyzer<'_> {
             methods.push(ProtocolMethod {
                 name: symbol.name.clone(),
                 signatures,
+                via_metadata,
             });
             // Store each complete method definition after its dispatcher bindings.
             definitions.push((

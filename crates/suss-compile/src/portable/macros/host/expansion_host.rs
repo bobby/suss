@@ -243,6 +243,12 @@ impl ExpansionHost for MacroHost<'_> {
         }
         self.fallback.as_ref().and_then(|service| service.preparation_read(|host| host.macro_binding_owner(namespace, name)))
     }
+    fn private_macro(&self, namespace: &str, name: &str) -> Result<bool, Diagnostic> {
+        if self.session.private_name(namespace, name)? {
+            return Ok(true);
+        }
+        self.fallback.as_ref().map_or(Ok(false), |service| service.preparation_read(|host| host.private_macro(namespace, name)))
+    }
     fn expansion_work_fuel(&self) -> u64 {
         self.session.compilation_work_allowance()
     }

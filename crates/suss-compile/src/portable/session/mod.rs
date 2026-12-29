@@ -1032,6 +1032,14 @@ impl SessionHost<'_> {
     pub(crate) fn record_macro_declaration(&mut self, namespace: &str, name: &str) {
         registry_lock(&self.compiler).environment.record_native_macro_definition(self.phase, namespace, name, self.identity);
     }
+    /// A macro entered at the REPL, which its namespace now has under `name`.
+    pub(crate) fn record_entered_macro(&mut self, name: &str, owner: Option<u64>) {
+        let environment = &mut registry_lock(&self.compiler).environment;
+        let namespace = environment.current_namespace(self.phase).to_owned();
+        environment.record_macro_export(self.phase, &namespace, name);
+        environment.record_macro_declaration(self.phase, &namespace, name);
+        environment.record_macro_owner(self.phase, &namespace, name, owner);
+    }
     pub(crate) fn native_macro_exports(&self, namespace: &str) -> Vec<String> {
         registry_lock(&self.compiler).environment.macro_export_names(self.phase, namespace)
     }

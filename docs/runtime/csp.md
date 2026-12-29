@@ -2,13 +2,12 @@
 
 `suss.core.async` implements a subset of Clojure core.async on the
 [cooperative scheduler](../design/suss-0.3.1.md#9-asynchronous-execution).
-Require both the runtime and macro phases when using parking forms.
+`:require` supplies the parking macros with the functions, as in Clojure.
 
 ```clojure
 (ns example
-  (:require [suss.async] [suss.core.async :as a])
-  (:require-macros [suss.async :refer [future await]]
-                   [suss.core.async :refer [go go-loop <! >! alts! alt!]]))
+  (:require [suss.async :refer [future await]]
+            [suss.core.async :as a :refer [go <!]]))
 
 (defn add-one [n]
   (future

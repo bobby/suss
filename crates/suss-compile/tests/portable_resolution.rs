@@ -435,8 +435,6 @@ fn namespace_configuration_and_compile_failures_do_not_change_resolution() {
         .resolve(Phase::Runtime, &Symbol::parse("dep/value"), 0..9)
         .unwrap();
     assert!(env.alias(Phase::Runtime, "dep", "two").is_err());
-    assert!(env.refer(Phase::Runtime, "x", "two", "value").is_err());
-    assert!(env.declare_cell(Phase::Runtime, "app", "x").is_err());
     assert!(env.alias(Phase::Runtime, "cljs.core", "two").is_err());
     assert!(env.declare_cell(Phase::Runtime, "../escape", "x").is_err());
     let error = portable::compile_in("(do dep/value unknown)", &env, Phase::Runtime).unwrap_err();
@@ -738,9 +736,11 @@ fn namespace_scopes_persist_independently_when_reentered() {
         &value
     );
     assert!(portable::compile_in("(+ 1 2)", &env, Phase::Runtime).is_err());
-    // A dormant scope also rejects declarations that would make its refer ambiguous.
+    // A definition replaces the refer of its name, also in a dormant scope (#949).
     env.enter_namespace(Phase::Runtime, "other").unwrap();
-    assert!(env.declare_cell(Phase::Runtime, "app", "x").is_err());
+    let own = env.declare_cell(Phase::Runtime, "app", "x").unwrap();
+    env.enter_namespace(Phase::Runtime, "app").unwrap();
+    assert_eq!(env.resolve(Phase::Runtime, &Symbol::new("x"), 0..1).unwrap().global(), &own);
 }
 
 #[test]

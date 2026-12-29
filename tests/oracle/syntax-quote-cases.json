@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "d1b4358146a886444c7587324dcb174cffc26fec95f34a96dd301a99d3075fa0",
+  "cases-sha256": "4e2c8daad9419a237434770abd03c4da5d82fec84b50192f333dc0a90fcf8d50",
   "cases": [
     {
       "id": "nested",
@@ -32,6 +32,11 @@
       "id": "empty-and-scalars",
       "source": "[(count `()) (if `nil 0 1) (if `false 0 1)]",
       "expected": "[0 1 1]"
+    },
+    {
+      "id": "definitions",
+      "source": "(do (define-adder add-five 5) [(add-five 1) (reading \"7\" (read-line))])",
+      "expected": "[6 \"7\"]"
     }
   ]
 }

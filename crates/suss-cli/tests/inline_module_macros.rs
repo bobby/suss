@@ -218,3 +218,100 @@ fn source_namespace_local_macros_execute_in_actual_aot_with_original_positions()
     assert!(executed.status.success(), "{executed:?}");
     assert_eq!(String::from_utf8(executed.stdout).unwrap(), "1\n");
 }
+
+/// Referring to a namespace's names works for its functions and its own
+/// macros, in each spelling that Clojure and ClojureScript sources use (#949).
+#[test]
+fn namespaces_refer_the_public_functions_and_macros_of_another() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("lib.cljc"), r#"(ns lib (:require-macros [lib :as self]))
+(def one 1)
+(defn first [x] [:lib x])
+(defn- hidden [x] x)
+(defmacro twice [x] `(hidden* (+ ~x ~x)))
+(defn hidden* [x] x)
+(defmacro ^:private secret [] 1)
+(def level (self/twice (secret)))
+"#).unwrap();
+    for (declaration, expression, expected) in [
+        ("(:use lib)", "[one (first 5) (twice one) level]", "[1 [:lib 5] 2 2]"),
+        ("(:require [lib :as l :refer :all :rename {one uno, twice dbl}])", "[uno (dbl 4) (l/twice 3)]", "[1 8 6]"),
+        ("(:use [lib :rename {first head}])", "[(head 5) (first [1 2])]", "[[:lib 5] 1]"),
+        ("(:require [lib :refer [twice]])", "[(twice 4) (first [1 2])]", "[8 1]"),
+        ("(:require [lib :include-macros true :refer [one] :refer-macros [twice]])", "(twice one)", "2"),
+        // Private names stay free for the namespace's own use.
+        ("(:use lib)", "(do (defn hidden [] 7) (defn secret [] 8) [(hidden) (secret)])", "[7 8]"),
+        // A bundled library whose macros have their own source.
+        ("(:require [suss.async :as s] [suss.core.async :as a :refer [go chan <! >!]])",
+            "(let [c (chan 1)] [(some? (go (>! c (<! c)))) (some? (a/go 1)) (some? (s/future 1)) (a/offer! c 1)])", "[true true true true]"),
+        ("(:refer-clojure :exclude [map into reduce merge]) (:require [suss.core.async :refer :all])", "(some? (go (<! (chan))))", "true"),
+    ] {
+        let mut session = Session::new_repl_with_options(SessionOptions {
+            source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+        }).unwrap();
+        let mut macros = CompiledMacros::new().unwrap();
+        session.eval_with_macros(&format!("(ns app {declaration})"), &mut macros).unwrap();
+        assert_eq!(value(&mut session, &mut macros, expression), expected, "{declaration}");
+    }
+    let mut session = Session::new_repl_with_options(SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+    }).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    value(&mut session, &mut macros, "(require '[lib :refer :all])");
+    assert_eq!(value(&mut session, &mut macros, "[(first 1) (twice 2)]"), "[[:lib 1] 4]");
+    for (source, message) in [
+        ("(hidden 1)", "Unresolved Runtime name hidden"),
+        ("(secret)", "Unresolved Runtime name secret"),
+        ("(require '[lib :refer :some])", "Expected namespace symbol sequence"),
+        ("(require '[lib :refer :all :rename {absent x}])", "Renamed name must be referred"),
+        ("(require '[lib :refer [absent]])", "absent"),
+    ] {
+        let error = session.eval_with_macros(source, &mut macros).unwrap_err().to_string();
+        assert!(error.contains(message), "{source}: {error}");
+    }
+}
+
+/// Collisions between referred names, core names and the namespace's own
+/// definitions follow Clojure 1.12.6, which also prints a warning (#949).
+#[test]
+fn colliding_names_resolve_as_in_clojure() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("lib.cljc"), r#"(ns lib (:refer-clojure :exclude [first and cond]))
+(def one 1)
+(defn first [x] [:lib x])
+(defn and [a b] [:and a b])
+(defmacro cond [x] `[:cond ~x])
+(defmacro twice [x] `(+ ~x ~x))
+(defrecord Sq [a])
+(deftype Pt [x])
+"#).unwrap();
+    std::fs::write(root.path().join("lib2.cljc"), "(ns lib2) (def one 33) (defn twice [x] [:fn2 x])").unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    for (inputs, expected) in [
+        (&["(ns app (:use lib))", "(def one 2)", "one"][..], "2"),
+        (&["(ns app (:use lib lib2))", "[one (twice 1)]"], "[33 [:fn2 1]]"),
+        (&["(ns app (:use lib2 lib))", "[one (twice 1)]"], "[1 2]"),
+        (&["(ns app (:require [lib :refer [one]] [lib2 :refer [one]]))", "one"], "33"),
+        (&["(ns app)", "(def one 2)", "(require '[lib :refer [one]])", "one"], "2"),
+        (&["(ns app)", "(defmacro twice [x] 7)", "(require '[lib :refer [twice]])", "(twice 1)"], "7"),
+        (&["(ns app (:use lib))", "(def before (twice 2))", "(defn twice [x] 7)", "[before (twice 1)]"], "[4 7]"),
+        (&["(ns app (:use lib))", "(defmacro twice [x] 7)", "(twice 1)"], "7"),
+        (&["(ns app)", "(defmacro twice [x] 7)", "(defn twice [x] 8)", "(twice 1)"], "8"),
+        (&["(ns app (:use lib))", "[(and 1 2) (cond 3) (first 4)]"], "[[:and 1 2] [:cond 3] [:lib 4]]"),
+        (&["(ns app (:use [lib :exclude [first and]]))", "[(first [1]) (and 1 2) one]"], "[1 2 1]"),
+        (&["(ns app (:use lib))", "(defrecord Sq [z])", "(deftype Pt [z])", "[(:z (->Sq 1)) (.-z (->Pt 2))]"], "[1 2]"),
+        (&["(ns app)", "(use '[lib :only [one]] '[lib2 :only [twice]])", "[one (twice 1)]"], "[1 [:fn2 1]]"),
+        (&["(ns app)", "(use 'lib :reload)", "(def one 3)", "[one (contains? (ns-refers 'app) 'one) (contains? (ns-refers 'app) 'Sq)]"], "[3 false false]"),
+    ] {
+        let mut session = Session::new_repl_with_options(SessionOptions {
+            source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+        }).unwrap();
+        let mut shown = String::new();
+        for input in inputs {
+            shown = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, input)
+                .unwrap_or_else(|error| panic!("{inputs:?}: {error}"));
+        }
+        assert_eq!(shown, expected, "{inputs:?}");
+        suss_cli::portable_repl::reset_compiled(&mut session, &mut macros).unwrap();
+    }
+}
