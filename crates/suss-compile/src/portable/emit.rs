@@ -1728,6 +1728,7 @@ fn emit_function(
                     function.instruction(&Br(1));
                 } else {
                     // Out of line, as `throw-value` explains.
+                    positions.push((function.byte_len(), ir.values[value.0].span.start));
                     function.instruction(&LocalGet(value.0 as u32 + offset))
                         .instruction(&Call(index("throw-value"))).instruction(&Unreachable);
                 }

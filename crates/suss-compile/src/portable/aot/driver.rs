@@ -825,6 +825,7 @@ fn prepare_inputs_with_hints(
     } else {
         super::link::Emission::Immediate
     });
+    environment.report_load = command;
     environment.set_export_param_hints(param_hints);
     let mut snapshot = CompilationSnapshot::new(
         environment,
@@ -950,6 +951,7 @@ fn prepare_inputs_with_hints(
     // reads the sealed artifact markers, not a sticky catalog policy (#312).
     for fragment in &mut fragments {
         fragment.environment.aot_load = None;
+        fragment.environment.report_load = false;
         fragment.environment.clear_import_definitions();
     }
     Ok(fragments)

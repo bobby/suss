@@ -47,10 +47,12 @@ Uncaught exception in demo.app/-main: Order rejected
 Caused by: Out of stock
 ```
 
-An exception thrown while the namespaces load says "while loading the program"
-instead. Components carry no source lines. To find the line, load the namespace
-in `suss repl` or `suss -e` and call the function there: those name the
-function, file and line of the throw.
+An exception thrown while the namespaces load names the top-level form instead,
+such as `Uncaught exception while loading demo/app.cljc:12`. Functions in a
+component carry no source lines. To find where one threw, load the namespace in
+`suss repl` or `suss -e` and call it there. Those give the innermost source
+function that was still running, with its file and line. A function whose last
+call threw has already returned to its caller, so the caller is named.
 
 Command sources can explicitly call `(wasi.cli/exit-with-code status)` or require
 `wasi.cli` with an alias. The status must be an integer from 0 through 255;
