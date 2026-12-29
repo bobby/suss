@@ -130,14 +130,7 @@ impl Context<'_> {
 
     fn download(&self, id: &str, version: &str, ext: &str) -> Result<Vec<u8>, String> {
         let (group, artifact) = id.split_once('/').ok_or("expected Maven group/artifact")?;
-        if ![group, artifact, version].into_iter().all(safe)
-            || version.ends_with("-SNAPSHOT")
-            || matches!(version, "RELEASE" | "LATEST")
-        {
-            return Err(format!(
-                "unsupported Maven coordinate {id} {version}, use a pinned release"
-            ));
-        }
+        pinned(group, artifact, version)?;
         let cache = self.cache.ok_or("Maven resolution needs a cache")?;
         let key = format!(
             "{}/{artifact}/{version}/{artifact}-{version}.{ext}",
@@ -194,28 +187,34 @@ impl Context<'_> {
 
     pub fn acquire(&self, id: &str, version: &str) -> Result<Source, String> {
         let pom = self.download(id, version, "pom")?;
-        let model = pom::Model::read(self, std::str::from_utf8(&pom).map_err(err)?, 0)?;
+        let data = self.download(id, version, "jar")?;
+        let model = self.model(std::str::from_utf8(&pom).map_err(err)?, &data)?;
         if model.identity != format!("{id}@{version}") {
             return Err(format!("POM identity mismatch for {id}"));
         }
-        let data = self.download(id, version, "jar")?;
-        let mut source = self.extract(data, model.manifest(None)?)?;
+        let manifest = model.manifest(None)?;
+        let mut source = self.extract(data, manifest)?;
         source.version = Some(version.into());
         Ok(source)
+    }
+    /// Suss compiles nothing from a JVM-only library. When its POM needs a
+    /// Maven feature that Suss does not have, skip only what needs it.
+    fn model(&self, pom: &str, jar: &[u8]) -> Result<pom::Model, String> {
+        pom::Model::read(self, pom, !portable(&open(jar)?), 0)
     }
     pub fn local(&self, path: &Path) -> Result<Source, String> {
         let bytes = fs::read(path).map_err(err)?;
         let pom = path.with_extension("pom");
         let manifest = if pom.try_exists().map_err(err)? {
-            pom::Model::read(self, &fs::read_to_string(pom).map_err(err)?, 0)?.manifest(None)?
+            self.model(&fs::read_to_string(pom).map_err(err)?, &bytes)?.manifest(None)?
         } else {
-            "{:paths [\"src\"]}".into()
+            LEAF.into()
         };
         self.extract(bytes, manifest)
     }
     pub fn pom(&self, root: PathBuf) -> Result<Source, String> {
         let input = fs::read_to_string(root.join("pom.xml")).map_err(err)?;
-        let model = pom::Model::read(self, &input, 0)?;
+        let model = pom::Model::read(self, &input, false, 0)?;
         let manifest = model.manifest(Some(&root))?;
         Ok(Source {
             root,
@@ -238,18 +237,20 @@ impl Context<'_> {
         let src = tmp.path().join("src");
         fs::create_dir(&src).map_err(err)?;
         fs::write(tmp.path().join("deps.edn"), manifest).map_err(err)?;
-        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data)).map_err(err)?;
+        let mut archive = open(&data)?;
         let mut remaining = 128 * 1024 * 1024u64;
-        let mut portable = false;
+        // A JVM-only library keeps just its Clojure sources, so that requiring
+        // one can say why Suss has nothing to compile.
+        let portable = portable(&archive);
         // File systems may ignore case, so compare names without it.
         let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
-        if archive.len() > 50000 {
-            return Err("too many JAR entries".into());
-        }
         archive.validate_header_consistency().map_err(err)?;
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).map_err(err)?;
             let name = file.name().map_err(err)?;
+            if !portable && (!name.ends_with(".clj") || name == "clojure/core.clj") {
+                continue;
+            }
             if !name.is_ascii()
                 || name.contains(['\\', ':', '\0'])
                 || name
@@ -293,11 +294,10 @@ impl Context<'_> {
             }
             folders.extend(parents.into_iter().map(String::from));
             files.insert(folded);
+            if files.len() > 50000 {
+                return Err("too many JAR entries".into());
+            }
             let dest = src.join(name.as_ref());
-            portable |= matches!(
-                dest.extension().and_then(|v| v.to_str()),
-                Some("cljc" | "sus" | "cljs")
-            );
             remaining = remaining
                 .checked_sub(file.size())
                 .ok_or("JAR expansion limit exceeded")?;
@@ -311,9 +311,6 @@ impl Context<'_> {
                 return Err("JAR entry size mismatch".into());
             }
             output.flush().map_err(err)?;
-        }
-        if !portable {
-            return Err("JAR has no portable .cljc, .cljs or .sus sources".into());
         }
         if root.try_exists().map_err(err)? {
             verify(tmp.path(), &root)?;
@@ -329,6 +326,30 @@ impl Context<'_> {
     }
 }
 
+fn pinned(group: &str, artifact: &str, version: &str) -> Result<(), String> {
+    if ![group, artifact, version].into_iter().all(safe)
+        || version.ends_with("-SNAPSHOT")
+        || matches!(version, "RELEASE" | "LATEST")
+    {
+        return Err(format!("unsupported Maven coordinate {group}/{artifact} {version}, use a pinned release"));
+    }
+    Ok(())
+}
+/// The manifest of a library with no dependencies.
+const LEAF: &str = "{:paths [\"src\"]}";
+
+type Archive<'a> = zip::ZipArchive<std::io::Cursor<&'a [u8]>>;
+
+fn open(data: &[u8]) -> Result<Archive<'_>, String> {
+    zip::ZipArchive::new(std::io::Cursor::new(data)).map_err(err)
+}
+/// Whether the JAR has source that Suss can compile.
+fn portable(archive: &Archive<'_>) -> bool {
+    archive.file_names().flatten().any(|name| {
+        let extension = name.rsplit_once('.').map(|(_, extension)| extension);
+        matches!(extension, Some("cljc" | "sus" | "cljs"))
+    })
+}
 fn lock(path: &Path) -> Result<fs::File, String> {
     let lock = fs::OpenOptions::new()
         .create(true)

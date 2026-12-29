@@ -124,7 +124,6 @@ fn local_archives_and_poms_are_data_only() {
     let jar = dir.path().join("app.jar");
     for bad in [
         b"not a jar".to_vec(),
-        archive(&[("app.class", "bytecode")]),
         archive(&[("../escape.cljc", "traversal")]),
         archive(&[("CLOJURE/core.cljc", "reserved")]),
         archive(&[("app.cljc", "1"), ("APP.cljc", "2")]),

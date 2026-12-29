@@ -30,8 +30,30 @@ pub fn locate_source_with_root(
 ) -> Result<LocatedSource, Diagnostic> {
     find(namespace, roots, span.clone())?.ok_or_else(|| Diagnostic {
         span,
-        message: format!("No source for namespace {}", canonical(namespace)),
+        message: missing_source(namespace, roots),
     })
+}
+
+/// The library that supplies each source root, for errors about its files.
+static LIBRARIES: std::sync::Mutex<BTreeMap<PathBuf, String>> = std::sync::Mutex::new(BTreeMap::new());
+
+/// Name the library whose sources are under `root` in error messages.
+pub fn name_source_root(root: PathBuf, library: String) {
+    LIBRARIES.lock().unwrap_or_else(|error| error.into_inner()).insert(root, library);
+}
+
+/// Say when the namespace exists, but only as JVM Clojure source.
+pub(crate) fn missing_source(namespace: &str, roots: &[impl AsRef<Path>]) -> String {
+    let namespace = canonical(namespace);
+    let file = namespace.replace('.', "/").replace('-', "_") + ".clj";
+    let missing = format!("No source for namespace {namespace}");
+    let Some(root) = roots.iter().map(AsRef::as_ref).find(|root| root.join(&file).is_file()) else {
+        return missing;
+    };
+    let libraries = LIBRARIES.lock().unwrap_or_else(|error| error.into_inner());
+    let owner = libraries.get(root).map_or_else(|| root.display().to_string(), String::clone);
+    format!("{missing} that Suss can compile. {owner} has only {file}, which is JVM source. \
+        Require it in a :clj branch, or supply a .cljc or .sus file")
 }
 
 /// Absence alone permits an embedded-library fallback. Ambiguity, invalid names

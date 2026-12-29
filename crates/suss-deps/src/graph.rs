@@ -27,6 +27,27 @@ pub struct Library {
     pub revision: Option<String>,
     pub digest: Option<String>,
     pub paths: Vec<PathBuf>,
+    /// Dependencies of a JVM-only library that Suss could not resolve, and why.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub skipped: Vec<String>,
+}
+
+impl Library {
+    /// Whether a source root holds anything Suss can use. A JVM-only library
+    /// resolves, so that a project can share its deps.edn with the JVM.
+    pub fn usable(&self) -> bool {
+        fn any(directory: &Path) -> bool {
+            let Ok(entries) = std::fs::read_dir(directory) else { return false };
+            entries.flatten().any(|entry| {
+                let path = entry.path();
+                match path.extension().and_then(|extension| extension.to_str()) {
+                    Some("cljc" | "cljs" | "sus" | "wit" | "wasm") => true,
+                    _ => path.is_dir() && !path.is_symlink() && any(&path),
+                }
+            })
+        }
+        self.paths.iter().any(|path| any(path))
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -671,6 +692,13 @@ impl Graph {
                                 .map(|c| c.digest.clone())
                                 .or_else(|| jar.as_ref()?.digest.clone()),
                             paths: project.paths(),
+                            skipped: match data.get(&Value::keyword("suss/skipped")) {
+                                Some(Value::Vector(items)) => items.iter().filter_map(|item| match item {
+                                    Value::String(text) => Some(text.clone()),
+                                    _ => None,
+                                }).collect(),
+                                _ => vec![],
+                            },
                         },
                     );
                     for item in &mut project.roots {

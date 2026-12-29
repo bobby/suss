@@ -1564,5 +1564,5 @@ impl Environment {
 }
 
 mod source;
-pub use source::{LocatedSource, locate_source, locate_source_with_root};
-pub(crate) use source::locate_source_if_present;
+pub use source::{LocatedSource, locate_source, locate_source_with_root, name_source_root};
+pub(crate) use source::{locate_source_if_present, missing_source};

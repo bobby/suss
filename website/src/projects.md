@@ -63,7 +63,9 @@ suss -Srepro --offline --locked compile      # Build from the verified copies
 A lockfile records the selected aliases. To use `--locked` with `-A:test`, create
 the lock with `-A:test` too.
 
-**A library must have portable source.** Suss reads `.cljc`, `.cljs` and `.sus`
+**Suss code can only require portable source.** Other dependencies still
+resolve, so the project can share its `deps.edn` with the JVM. `suss deps list`
+marks those without portable source. Suss reads `.cljc`, `.cljs` and `.sus`
 files, picks `:suss` or `:default` reader branches, and never runs Java class
 files. Many libraries only have `:clj` and `:cljs` branches, so check first:
 

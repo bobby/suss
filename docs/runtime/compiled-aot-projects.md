@@ -257,8 +257,7 @@ public artifact. Redefine `"central"` or `"clojars"` to use a mirror. Each
 artifact needs a SHA-256 or SHA-1 sidecar. For a private repository, set
 `SUSS_MVN_NETRC` to a netrc file and keep credentials out of EDN.
 
-A JAR must contain `.cljc`, `.cljs` or `.sus` sources. These files and other
-resources are extracted under `SUSS_GIT_DIR`, or `~/.suss/git`, and verified on
+A JAR's `.cljc`, `.cljs` and `.sus` sources and other resources are extracted under `SUSS_GIT_DIR`, or `~/.suss/git`, and verified on
 reuse. The lock, `--offline` and `--locked` rules match Git libraries. Local
 JARs work through `:local/root` and can have a sibling `lib.pom`. A local
 directory with `:deps/manifest :pom` uses the source and resource directories
@@ -277,8 +276,15 @@ These fail with an error:
   `pom.xml`, filtered resources
 - conflicts between versions with qualifiers, such as `1.0-beta1`. Add an
   `:override-deps` entry.
-- a dependency JAR without portable source, even if only JVM code needs it.
-  Exclude it with `:exclusions`.
+
+A dependency without portable source resolves, so a project can share its
+`deps.edn` with the JVM. Suss code cannot require it: the error names the
+library and its `.clj` file. Require such a namespace only in a `:clj` branch.
+If the POM of a JAR without portable source needs one of the unsupported
+features above, Suss keeps the library and skips the dependencies that need it.
+`suss deps list` marks these libraries "(no portable source)", and `suss deps
+check` lists them, with each dependency that it skipped. Add a skipped
+dependency to your own `:deps` if Suss code needs it.
 
 Requests for `org.clojure/clojure` and `org.clojure/clojurescript` appear in
 `-Strace` as `platform-provided`. They never replace the bootstrap, enable a
