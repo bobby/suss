@@ -20,6 +20,13 @@ Precedence, highest first:
 5. The user cache directory: `$XDG_CACHE_HOME/suss`, else `~/.cache/suss`. On
    macOS it is `~/Library/Caches/suss`; on Windows, `%LOCALAPPDATA%\suss`.
 
+Under rules 3 and 4, native code for the runtime and core goes to the user cache
+directory instead, since it is the same for every program (#936). Only the first
+run of a Suss version compiles it. On a terminal, that run says so. The
+installer compiles it too, with `suss -e nil`. The release archive does not
+include it, because it depends on the machine's CPU features and would
+roughly double the download. `suss cache clean` in a project leaves it in place.
+
 Relative directories resolve once against the starting working directory.
 
 Library embedders (`Session`, `CompiledMacros`, `portable_aot`) get no

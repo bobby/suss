@@ -20,6 +20,9 @@ libraries, `clojure.test` and nREPL. The same code can target the
 [browser](https://bobby.github.io/suss/browser.html), and an application can import
 [components written in other languages](https://bobby.github.io/suss/projects.html#use-components-in-other-languages).
 
+Many published libraries do not load yet. A library needs source that is not
+specific to the JVM or JavaScript, and `clojure.spec` is not available.
+
 The [quickstart](https://bobby.github.io/suss/quickstart.html) walks through
 a smaller example. The [compatibility guide](https://bobby.github.io/suss/compatibility.html)
 covers differences you might encounter when porting code. I’d especially
@@ -35,6 +38,7 @@ I’m looking for feedback on the first Suss Developer Preview. A good place
 to start is the [five-minute quickstart](https://bobby.github.io/suss/quickstart.html).
 You can try the REPL, compile a small WIT library, and invoke it without a JVM.
 Libraries come from your `deps.edn`, as long as their source is portable.
+Many published ones do not load yet, and `clojure.spec` is not available.
 
 For a larger example, the [pricing demo](https://github.com/bobby/suss/tree/main/examples/flagship)
 shares Clojure code between a Rust application and an HTTP component.

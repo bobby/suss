@@ -134,6 +134,9 @@ chmod +x "$staging"
 mv -f "$staging" "${INSTALL_DIR}/suss"
 
 echo "Installed suss to ${INSTALL_DIR}/suss"
+echo "Preparing the Suss runtime. This can take a minute..."
+(cd "$tmp" && "${INSTALL_DIR}/suss" -e nil >/dev/null) \
+  || echo "Could not prepare the runtime. The first suss command will do it instead." >&2
 case ":${PATH}:" in
   *":${INSTALL_DIR}:"*) ;;
   *) echo "Add ${INSTALL_DIR} to your PATH to run 'suss' directly." ;;

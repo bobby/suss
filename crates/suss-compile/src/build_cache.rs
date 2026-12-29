@@ -116,6 +116,24 @@ pub fn configure(settings: Settings) {
     *SETTINGS.lock().unwrap_or_else(|error| error.into_inner()) = Some(settings);
     *RESOLVED.lock().unwrap_or_else(|error| error.into_inner()) = None;
 }
+/// Modules at least this large are the runtime and core, which are the same for
+/// every program and take most of a first run.
+#[cfg(suss_host)]
+const RUNTIME_MODULE_BYTES: usize = 1024 * 1024;
+static RUNTIME_CACHE: Mutex<Option<&'static BuildDir>> = Mutex::new(None);
+static NOTICE: OnceLock<fn()> = OnceLock::new();
+
+/// Keep native code for the runtime and core in this directory, not in each
+/// project's, so that only the first project waits for it.
+pub fn share_runtime(root: PathBuf) {
+    let directory = Box::leak(Box::new(BuildDir::new(root)));
+    *RUNTIME_CACHE.lock().unwrap_or_else(|error| error.into_inner()) = Some(directory);
+}
+/// Call this once if the process has to compile the runtime.
+pub fn before_runtime_compilation(notice: fn()) {
+    let _ = NOTICE.set(notice);
+}
+
 /// The settings implied by the environment alone: `SUSS_NO_CACHE` disables,
 /// otherwise `SUSS_BUILD_DIR` selects a directory.
 pub fn environment_settings() -> Option<Settings> {
@@ -644,7 +662,9 @@ mod native {
     }
     /// Compile a core module, reusing validated native code when trusted.
     pub(crate) fn module(engine: &Engine, bytes: &[u8]) -> wasmtime::Result<Module> {
-        let Some(directory) = current() else {
+        let runtime = bytes.len() >= RUNTIME_MODULE_BYTES;
+        let shared = || *RUNTIME_CACHE.lock().unwrap_or_else(|error| error.into_inner());
+        let Some(directory) = current().map(|own| if runtime { shared().unwrap_or(own) } else { own }) else {
             return Module::new(engine, bytes);
         };
         let key = key(Layer::NativeModule, engine, bytes);
@@ -660,6 +680,10 @@ mod native {
                 }
                 Err(error) => trace(Layer::NativeModule, "reject", &key, &error.to_string()),
             }
+        }
+        if runtime && let Some(notice) = NOTICE.get() {
+            static NOTIFY: std::sync::Once = std::sync::Once::new();
+            NOTIFY.call_once(notice);
         }
         let module = Module::new(engine, bytes)?;
         if let Ok(serialized) = module.serialize() {
@@ -740,9 +764,14 @@ pub fn cli_settings(
             return Settings::Directory(directory.join("target").join("suss"));
         }
     }
-    user_cache_dir()
-        .map(|directory| Settings::Directory(directory.join("suss")))
+    user_directory()
+        .map(Settings::Directory)
         .unwrap_or(Settings::Disabled)
+}
+/// The directory for programs outside a project, which also holds the runtime
+/// for every project.
+pub fn user_directory() -> Option<PathBuf> {
+    user_cache_dir().map(|directory| directory.join("suss"))
 }
 fn user_cache_dir() -> Option<PathBuf> {
     let absolute = |value: std::ffi::OsString| Some(PathBuf::from(value)).filter(|path| path.is_absolute());

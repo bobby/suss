@@ -59,6 +59,17 @@ fn configure_cache(
             .as_ref()
             .map(|directory| build_cache::Settings::Directory(directory.into()))
     };
+    // An explicit choice holds everything. A project keeps only its own code.
+    if flag.is_none() && build_cache::environment_settings().is_none()
+        && let Some(directory) = build_cache::user_directory()
+    {
+        build_cache::share_runtime(directory);
+    }
+    if std::io::IsTerminal::is_terminal(&std::io::stderr()) {
+        build_cache::before_runtime_compilation(|| {
+            eprintln!("Preparing the Suss runtime. This happens once for each version and can take a minute.");
+        });
+    }
     build_cache::configure(build_cache::cli_settings(flag, project_build_dir, start));
 }
 
