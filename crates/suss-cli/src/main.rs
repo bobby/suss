@@ -333,6 +333,12 @@ fn evaluate_source(
         runtime.eval_with_macros(&init, &mut macros).map_err(|e| e.to_string())?;
     }
     let expression = path.is_none();
+    let qualified = if expression {
+        repl_sources::prepare(&mut runtime, &mut macros, source).map_err(|error| error.to_string())?
+    } else {
+        None
+    };
+    let source = qualified.as_deref().unwrap_or(source);
     let result = portable_repl::evaluate_script_with_display(&mut runtime, &mut macros, source, path, print_result)
         .map_err(|error| if expression {
             portable_repl::eval_error_display(&mut runtime, &macros, &error)

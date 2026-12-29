@@ -119,15 +119,17 @@ Differences from Clojure:
   order, not the JVM's `identityHashCode`.
 - Core types are named `suss.core.X`, not `clojure.lang.X`.
 - `#error` has no `:at` entries and `:trace` is always `[]`, because Suss
-  keeps no stack traces. Errors other than `ex-info` print as objects.
+  keeps no stack traces. The `:type` of an error other than `ex-info` is
+  `Exception`, where Clojure names a class such as
+  `java.lang.ArithmeticException`.
 - Functions still print as `#object[name]`, and `#js` objects and their
   printer helpers are not yet supported.
 - Under `*print-dup*`, Clojure prints a type value as `#=name` and has no
   `print-dup` method for other objects, references or errors, so printing them
   throws. Suss prints them as `pr-str` does.
-- `str` of an `ex-info` is `Error: x`, as in ClojureScript, where Clojure's is
+- `str` of an `ex-info` is `suss.core.ExceptionInfo: x {}`, where Clojure's is
   `clojure.lang.ExceptionInfo: x {}`.
-- Types of numbers, strings, functions and runtime errors are not named yet
+- Types of numbers, strings and functions are not named yet
   ([type names](type-names.md)), so they print as before.
 
 ## `print-method` and `print-dup`

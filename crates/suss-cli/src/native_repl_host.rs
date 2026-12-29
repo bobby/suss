@@ -641,6 +641,8 @@ impl<Out: Write, Err: Write> FrontendHost for NativeReplHost<Out, Err> {
                 }
             }
         }
+        let qualified = crate::repl_sources::prepare(&mut self.session, &mut self.macros, source)?;
+        let source = qualified.as_deref().unwrap_or(source);
         let result =
             portable_repl::evaluate_compiled_value(&mut self.session, &mut self.macros, source);
         match result {

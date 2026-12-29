@@ -14,6 +14,7 @@ pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]>
             "*print-pprint-dispatch*", "*print-pretty*", "*print-right-margin*", "pprint",
             "print-table", "set-pprint-dispatch", "simple-dispatch", "write", "write-out",
         ]),
+        "clojure.repl" => Some(&["apropos", "dir-fn", "find-doc", "pst", "root-cause"]),
         "clojure.test" => Some(&[
             "*initial-report-counters*", "*report-counters*", "*test-out*", "*testing-contexts*",
             "*testing-vars*", "compose-fixtures", "do-report", "inc-report-counter",
@@ -28,7 +29,7 @@ pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]>
 /// Bundled libraries meant to be required, for searches across them.
 pub const LIBRARIES: &[&str] = &[
     "clojure.core.reducers", "clojure.data", "clojure.edn", "clojure.math",
-    "clojure.pprint", "clojure.set", "clojure.string", "clojure.template",
+    "clojure.pprint", "clojure.repl", "clojure.set", "clojure.string", "clojure.template",
     "clojure.test", "clojure.walk", "clojure.zip", "suss.async", "suss.core.async",
     "suss.edn", "suss.io.utf8", "suss.io.wasi", "suss.result", "suss.wit",
 ];
@@ -100,6 +101,14 @@ pub(super) fn source(
         ("clojure.pprint", Phase::Macro) => Some((
             "<suss-stdlib>/clojure/pprint-macros.sus",
             concat!(include_str!("stdlib/clojure-pprint.sus"), include_str!("stdlib/clojure-pprint-macros.sus")),
+        )),
+        ("clojure.repl", Phase::Runtime) => Some((
+            "<suss-stdlib>/clojure/repl.sus",
+            include_str!("stdlib/clojure-repl.sus"),
+        )),
+        ("clojure.repl", Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/repl-macros.sus",
+            include_str!("stdlib/clojure-repl-macros.sus"),
         )),
         ("suss.io.utf8", Phase::Runtime | Phase::Macro) => Some((
             "<suss-stdlib>/suss/io/utf8.sus",

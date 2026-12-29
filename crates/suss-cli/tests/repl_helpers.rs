@@ -1,0 +1,68 @@
+//! `clojure.repl` at the prompt, in `-e` and in programs (#934).
+use std::{io::Write, path::Path, process::{Command, Stdio}};
+
+/// Standard output, with standard error after it.
+fn run(root: &Path, args: &[&str], input: &str) -> (String, String) {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root).arg("-Srepro").args(args)
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    let output = child.wait_with_output().unwrap();
+    (String::from_utf8(output.stdout).unwrap(), String::from_utf8(output.stderr).unwrap())
+}
+fn project() -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(root.path().join("src/app")).unwrap();
+    std::fs::write(root.path().join("deps.edn"), "{:paths [\"src\"]}").unwrap();
+    std::fs::write(root.path().join("src/app/tools.cljc"),
+        "(ns app.tools)\n(defn sprocket \"Makes a sprocket.\" [x] x)\n(defn- hidden [] 1)\n(def ^:private secret 2)\n(def ^{:private true} third 3)\n(def shown 4)\n").unwrap();
+    root
+}
+
+#[test]
+fn the_prompt_answers_helpers_from_source_files() {
+    let root = project();
+    let (output, errors) = run(root.path(), &["repl"], "(dir app.tools)
+(find-doc \"Makes a sprocket\")
+(apropos \"secret\")
+(defn typed \"Typed here.\" [x] x)
+(doc typed)
+(source typed)
+(require '[clojure.repl :as r :refer [doc]] '[app.tools :as tools])
+(r/dir tools)
+(doc tools/sprocket)
+(when true (doc typed))
+(def doc 7)
+doc
+");
+    assert!(output.starts_with("shown\nsprocket\nnil\napp.tools/sprocket ("), "{output}");
+    assert_eq!(output.matches("shown\nsprocket\nnil\n").count(), 2, "{output}");
+    assert_eq!(output.matches("[x]\nMakes a sprocket.\nnil\n").count(), 2, "{output}");
+    assert_eq!(output.matches("-------------------------\nuser/typed\n([x])\n  Typed here.\nnil\n").count(), 2, "{output}");
+    assert!(!output.contains("secret") && output.ends_with("7\n"), "{output}");
+    assert!(errors.contains("no source for user/typed") && errors.lines().count() == 1, "{errors}");
+}
+
+#[test]
+fn the_last_exception_prints() {
+    let root = project();
+    let (output, errors) = run(root.path(), &["repl"],
+        "(/ 1 0)\n*e\n(throw (ex-info \"outer\" {:a 1} (ex-info \"inner\" {:b 2})))\n(pst)\n(clojure.repl/pst *e)\n");
+    assert!(output.starts_with("#error {\n :cause \"Divide by zero\"\n"), "{output}");
+    let inner = "ExceptionInfo inner {:b 2}\n";
+    assert!(errors.ends_with(&format!("{inner}ExceptionInfo outer {{:a 1}}\nCaused by:\n{inner}")), "{errors}");
+}
+
+#[test]
+fn expressions_and_programs_use_loaded_vars() {
+    let root = project();
+    let (output, errors) = run(root.path(), &["-e", "(doc map)"], "");
+    assert!(output.starts_with("-------------------------\nsuss.core/map\n  Returns a lazy sequence"), "{output}{errors}");
+    let search = "(require '[clojure.repl :as r] 'app.tools)\n(r/dir app.tools)\n(println (r/apropos \"sproc\") (r/apropos #\"^sproc\"))\n(r/find-doc \"Makes a\")";
+    let (output, errors) = run(root.path(), &["-e", search, "--fuel", "100000000000"], "");
+    assert!(output.starts_with("shown\nsprocket\n(app.tools/sprocket) (app.tools/sprocket)\n-------------------------\napp.tools/sprocket\n([x])\n  Makes a sprocket.\n"), "{output}{errors}");
+    // A component has no list of its namespaces.
+    std::fs::write(root.path().join("src/app/main.cljc"),
+        "(ns app.main (:require [clojure.repl :as r] [app.tools :as tools]))\n(defn -main [& _]\n  (r/doc tools/sprocket)\n  (r/pst (Exception. \"caught\")))\n").unwrap();
+    let (output, errors) = run(root.path(), &["-M", "-m", "app.main"], "");
+    assert_eq!((&*output, &*errors), ("-------------------------\napp.tools/sprocket\n([x])\n  Makes a sprocket.\n", "Exception caught\n"));
+}

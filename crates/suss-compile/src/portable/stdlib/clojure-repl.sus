@@ -1,0 +1,82 @@
+;   Copyright (c) Rich Hickey. All rights reserved.
+;   The use and distribution terms for this software are covered by the
+;   Eclipse Public License 1.0 (http://opensource.org/licenses/eclipse-1.0.php)
+;   which can be found in the file epl-v10.html at the root of this distribution.
+;   By using this software in any fashion, you are agreeing to be bound by
+;   the terms of this license.
+;   You must not remove this notice, or any other, from this software.
+
+;; Adapted from clojure/repl.clj (Chris Houser, Christophe Grand, Stephen
+;; Gilardi, Michel Salim), org.clojure/clojure 1.12.6. EPL-1.0, see
+;; runtime/core-import/epl-v10.html.
+;; A Suss session answers doc, source, dir, apropos and find-doc from source
+;; files before evaluating them. These definitions serve every other use, from
+;; the Vars that are loaded.
+(ns clojure.repl)
+
+(defn- print-doc [{:keys [ns name arglists doc]}]
+  (println "-------------------------")
+  (println (str (when ns (str (ns-name ns) "/")) name))
+  (when arglists (prn arglists))
+  (println " " (or doc "No docstring")))
+
+(defn- loaded-vars []
+  (mapcat (fn [ns] (ns-publics (ns-name ns))) (all-ns)))
+
+(defn- matcher [str-or-pattern]
+  (let [text (str str-or-pattern)]
+    ;; A search for plain text is far cheaper than a regular expression.
+    (if (and (string? str-or-pattern) (nil? (re-find #"[^\w\s\-<>=!%&/:;,'\"]" text)))
+      #(<= 0 (.indexOf (str %) text))
+      (let [pattern (re-pattern str-or-pattern)]
+        #(clojure.core/some? (re-find pattern (str %)))))))
+
+(defn find-doc
+  "Prints documentation for any loaded var whose documentation or name
+  contains a match for re-string-or-pattern."
+  [re-string-or-pattern]
+  (let [matches? (matcher re-string-or-pattern)]
+    (doseq [m (sort-by (fn [m] [(str (ns-name (:ns m))) (name (:name m))])
+                (filter (fn [m] (and (:doc m) (or (matches? (:doc m)) (matches? (:name m)))))
+                  (map (comp meta val) (loaded-vars))))]
+      (print-doc m))))
+
+(defn apropos
+  "Given a regular expression or stringable thing, return a seq of all public
+  definitions in all currently-loaded namespaces that match it."
+  [str-or-pattern]
+  (let [matches? (matcher str-or-pattern)]
+    (sort (for [[sym v] (loaded-vars) :when (matches? sym)]
+            (symbol (str (ns-name (:ns (meta v)))) (name sym))))))
+
+(defn dir-fn
+  "Returns a sorted seq of symbols naming public vars in a namespace or
+  namespace alias."
+  [ns]
+  (sort (map first (ns-publics (get (ns-aliases *ns*) ns ns)))))
+
+(defn- no-source [name]
+  (throw (ex-info (str "source works only as the whole input at a Suss prompt: (source " name ")") {})))
+
+(defn root-cause
+  "Returns the initial cause of an exception."
+  [t]
+  (if-let [cause (ex-cause t)] (recur cause) t))
+
+(defn pst
+  "Prints an exception and its causes to *err*. If none is supplied, uses the
+  root cause of the most recent REPL exception, *e. Suss keeps no stack
+  traces, so depth, the number of frames to print, has no effect."
+  ([] (pst 12))
+  ([e-or-depth]
+   (if (number? e-or-depth)
+     (when-let [e *e] (pst (root-cause e) e-or-depth))
+     (pst e-or-depth 12)))
+  ([e depth]
+   (binding [*out* *err*]
+     (println (str (if (instance? ExceptionInfo e) "ExceptionInfo" "Exception")
+                   " " (ex-message e)
+                   (when-let [info (ex-data e)] (str " " (pr-str info)))))
+     (when-let [cause (ex-cause e)]
+       (println "Caused by:")
+       (pst cause depth)))))

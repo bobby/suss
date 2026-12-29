@@ -115,6 +115,11 @@ impl SessionHost<'_> {
         portable::source::take_reload(forms, &registry_lock(&self.compiler).environment, self.phase)
             .map_err(SessionError::Compile)
     }
+    /// Whether a loaded Var has this namespace and name.
+    pub fn defines(&self, namespace: &str, name: &str) -> bool {
+        let symbol = suss_reader::Symbol { namespace: Some(namespace.into()), name: name.into() };
+        registry_lock(&self.compiler).environment.resolve(self.phase, &symbol, 0..0).is_ok()
+    }
     /// The namespace and name that `symbol` denotes in the current namespace.
     pub fn qualify(&self, symbol: &suss_reader::Symbol) -> Option<(String, String)> {
         let compiler = registry_lock(&self.compiler);

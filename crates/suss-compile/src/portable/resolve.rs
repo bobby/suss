@@ -1555,7 +1555,7 @@ impl Environment {
             })
             .ok_or_else(|| Diagnostic {
                 span,
-                message: format!("Unresolved {phase:?} name {symbol}"),
+                message: format!("Unresolved {phase:?} name {symbol}{}", source::advice(symbol)),
             })
     }
 }

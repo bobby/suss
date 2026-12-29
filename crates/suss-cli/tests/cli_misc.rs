@@ -38,6 +38,7 @@ mod record_factory_preservation;
 mod record_label_preservation;
 mod reduce_paths;
 mod repl_default_budgets;
+mod repl_helpers;
 #[cfg(unix)]
 mod repl_interrupt;
 mod repl_value_display;

@@ -176,7 +176,7 @@ fn compile_error_text(session: &SessionHost<'_>, diagnostic: &crate::portable::D
     let Some((origin, at)) = compiler.input.as_ref()
         .and_then(|origin| Some((origin, origin.position(diagnostic.span.start)?)))
     else {
-        return diagnostic.to_string();
+        return diagnostic.message.clone();
     };
     match origin.path() {
         Some(path) => format!("{}:{}:{}: {}", path.display(), at.line, at.column, diagnostic.message),

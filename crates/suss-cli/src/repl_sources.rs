@@ -9,6 +9,7 @@ use suss_compile::portable::{
     resolve::locate_source_with_root,
     stdlib::{LIBRARIES, bundled},
 };
+use suss_compile::{portable_macros::CompiledMacros, portable_repl, portable_session::{Session, SessionError}};
 use suss_reader::forms::{Form, Kind, resolve_conditionals};
 
 pub fn lookup(basis: &suss_deps::Basis, command: &str, argument: &str) -> Result<String, String> {
@@ -32,21 +33,13 @@ pub fn lookup(basis: &suss_deps::Basis, command: &str, argument: &str) -> Result
         let qualified = format!("{namespace}/{}", found.name);
         match command {
             ":complete" if found.name.starts_with(query) => results.push(qualified),
-            ":apropos" if found.name.contains(query) => results.push(qualified),
+            ":apropos" if found.public && found.name.contains(query) => results.push(qualified),
             ":source" | ":doc" if found.name == query => {
-                let content = if command == ":source" {
-                    found.source
+                results.push(if command == ":source" {
+                    format!("{}\n{}", heading(namespace, &found), found.source)
                 } else {
-                    let mut lines = found.arguments;
-                    lines.push(found.doc.unwrap_or_else(|| "No docstring".into()));
-                    lines.join("\n")
-                };
-                results.push(format!(
-                    "{qualified} ({}:{}, {})\n{content}",
-                    found.path.display(),
-                    found.line,
-                    found.revision
-                ));
+                    describe(namespace, found)
+                });
             }
             _ => (),
         }
@@ -64,11 +57,19 @@ pub fn lookup(basis: &suss_deps::Basis, command: &str, argument: &str) -> Result
     Ok(results.join("\n"))
 }
 
-/// Matching definitions in every selected source file and bundled library.
-fn apropos(basis: &suss_deps::Basis, query: &str) -> Result<String, String> {
-    if query.is_empty() {
-        return Err(":apropos expects part of a name".into());
-    }
+fn heading(namespace: &str, found: &Definition) -> String {
+    format!("{namespace}/{} ({}:{}, {})", found.name, found.path.display(), found.line, found.revision)
+}
+
+fn describe(namespace: &str, found: Definition) -> String {
+    let mut lines = vec![heading(namespace, &found)];
+    lines.extend(found.arguments);
+    lines.push(found.doc.unwrap_or_else(|| "No docstring".into()));
+    lines.join("\n")
+}
+
+/// Every definition in the selected source files and bundled libraries.
+fn every(basis: &suss_deps::Basis) -> Result<Vec<(String, Definition)>, String> {
     let mut names = BTreeSet::from(["suss.core".to_owned()]);
     names.extend(LIBRARIES.iter().map(|name| name.to_string()));
     for root in basis.paths().iter().filter(|root| root.is_dir()) {
@@ -78,75 +79,108 @@ fn apropos(basis: &suss_deps::Basis, query: &str) -> Result<String, String> {
     for namespace in names {
         // One unreadable file must not hide matches in the others.
         let found = definitions(basis, &namespace).unwrap_or_default();
-        let matches = found.into_iter().filter(|d| d.name.contains(query));
-        results.extend(matches.map(|d| format!("{namespace}/{}", d.name)));
+        results.extend(found.into_iter().map(|d| (namespace.clone(), d)));
     }
-    Ok(results.join("\n"))
+    Ok(results)
 }
 
-/// `(doc name)`, `(source name)` or `(apropos "text")`, alone or qualified with
-/// `clojure.repl`, as a command and its argument.
-fn form(forms: &[Form]) -> Option<(&'static str, &suss_reader::Symbol, Argument<'_>)> {
+/// Matching definitions in every selected source file and bundled library.
+fn apropos(basis: &suss_deps::Basis, query: &str) -> Result<String, String> {
+    if query.is_empty() {
+        return Err(":apropos expects part of a name".into());
+    }
+    let matches = every(basis)?.into_iter().filter(|(_, d)| d.public && d.name.contains(query));
+    Ok(matches.map(|(namespace, d)| format!("{namespace}/{}", d.name)).collect::<Vec<_>>().join("\n"))
+}
+
+/// The name of a `clojure.repl` helper that a lone form calls: qualified,
+/// referred, or neither, unless the session defines the name itself.
+fn helper<'a>(session: &Session, forms: &'a [Form]) -> Option<(&'a str, &'a Form, &'a [Form])> {
     let [form] = forms else { return None };
     let Kind::List(items) = &form.kind else {
         return None;
     };
-    let [head, argument] = items.as_slice() else {
+    let (head, arguments) = items.split_first()?;
+    let Kind::Symbol(name) = &head.kind else {
         return None;
     };
-    let Kind::Symbol(head) = &head.kind else {
-        return None;
+    let known = matches!(name.name.as_str(), "apropos" | "dir" | "doc" | "find-doc" | "pst" | "source");
+    let ours = match session.qualify(name) {
+        Some((namespace, _)) => matches!(namespace.as_str(), "clojure.repl" | "cljs.repl"),
+        None => true,
     };
-    if !matches!(
-        head.namespace.as_deref(),
-        None | Some("clojure.repl" | "cljs.repl")
-    ) {
-        return None;
-    }
-    let argument = match &argument.kind {
-        Kind::Symbol(name) => Argument::Name(name),
-        Kind::String(text) => Argument::Text(String::from_utf16_lossy(text)),
-        _ => return None,
-    };
-    let command = match (head.name.as_str(), &argument) {
-        ("doc", Argument::Name(_)) => ":doc",
-        ("source", Argument::Name(_)) => ":source",
-        ("apropos", Argument::Text(_)) => ":apropos",
-        _ => return None,
-    };
-    Some((command, head, argument))
+    (known && ours).then_some((name.name.as_str(), head, arguments))
 }
 
-enum Argument<'a> {
-    Name(&'a suss_reader::Symbol),
-    Text(String),
-}
-
-/// Answer `(doc x)`, `(source x)` and `(apropos "x")` from the sources, unless
-/// the session defines the name itself.
-pub fn answer(
-    basis: &suss_deps::Basis,
-    session: &suss_compile::portable_session::Session,
-    forms: &[Form],
-) -> Result<Option<String>, String> {
-    let Some((command, head, argument)) = form(forms) else {
+/// Answer `(doc x)`, `(source x)`, `(dir x)`, `(apropos "x")` and
+/// `(find-doc "x")` from the sources. `None` leaves the form to be evaluated,
+/// which finds Vars defined at the prompt.
+pub fn answer(basis: &suss_deps::Basis, session: &Session, forms: &[Form]) -> Result<Option<String>, String> {
+    let Some((command, _, [argument])) = helper(session, forms) else {
         return Ok(None);
     };
-    if head.namespace.is_none() && session.qualify(head).is_some() {
-        return Ok(None);
-    }
-    let argument = match argument {
-        Argument::Text(text) => text,
-        Argument::Name(name) => {
-            let (namespace, name) = session
-                .qualify(name)
-                .ok_or_else(|| {
-                    format!("no source for {name}. It is undefined, or built into the compiler as defn and -> are")
-                })?;
-            format!("{namespace}/{name}")
+    match (command, &argument.kind) {
+        ("apropos", Kind::String(text)) => {
+            lookup(basis, ":apropos", &String::from_utf16_lossy(text)).map(Some)
         }
+        ("find-doc", Kind::String(text)) => find_doc(basis, &String::from_utf16_lossy(text)).map(Some),
+        ("dir", Kind::Symbol(name)) if name.namespace.is_none() => {
+            let member = suss_reader::Symbol { namespace: Some(name.name.clone()), name: "_".into() };
+            let namespace = session.qualify(&member).map_or_else(|| name.name.clone(), |(namespace, _)| namespace);
+            let Ok(found) = definitions(basis, &namespace) else {
+                return Ok(None);
+            };
+            let names: BTreeSet<_> = found.into_iter().filter(|d| d.public).map(|d| d.name).collect();
+            Ok(Some(names.into_iter().collect::<Vec<_>>().join("\n")))
+        }
+        ("doc" | "source", Kind::Symbol(name)) => {
+            let (namespace, name) = session.qualify(name).ok_or_else(|| {
+                format!("no source for {name}. It is undefined, or built into the compiler as defn and -> are")
+            })?;
+            match lookup(basis, &format!(":{command}"), &format!("{namespace}/{name}")) {
+                Err(_) if namespace != "suss.core" && session.defines(&namespace, &name) => match command {
+                    "doc" => Ok(None),
+                    _ => Err(format!("no source for {namespace}/{name}. It is not in a source file, so it was probably defined at the prompt")),
+                },
+                found => found.map(Some),
+            }
+        }
+        _ => Ok(None),
+    }
+}
+
+/// The source to evaluate for a helper that needs no `require` first, as in
+/// Clojure's `user` namespace, once `clojure.repl` is loaded.
+fn qualified(session: &Session, source: &str, forms: &[Form]) -> Option<String> {
+    let (_, head, _) = helper(session, forms)?;
+    let Kind::Symbol(name) = &head.kind else { return None };
+    if name.namespace.is_some() || session.qualify(name).is_some() {
+        return None;
+    }
+    let (before, after) = source.split_at(head.span.start);
+    Some(format!("{before}clojure.repl/{after}"))
+}
+
+/// Load `clojure.repl` for a helper used without requiring it, and return the
+/// source to evaluate.
+pub fn prepare(session: &mut Session, macros: &mut CompiledMacros, source: &str) -> Result<Option<String>, SessionError> {
+    let forms = memory::read_forms(source, None).unwrap_or_default();
+    let Some(source) = qualified(session, source, &forms) else {
+        return Ok(None);
     };
-    lookup(basis, command, &argument).map(Some)
+    portable_repl::evaluate_compiled(session, macros, "(require 'clojure.repl)")?;
+    Ok(Some(source))
+}
+
+/// Definitions whose name or docstring contains the text.
+fn find_doc(basis: &suss_deps::Basis, query: &str) -> Result<String, String> {
+    if query.is_empty() {
+        return Err("find-doc expects some text".into());
+    }
+    let found = every(basis)?.into_iter().filter(|(_, d)| {
+        d.public && d.doc.as_ref().is_some_and(|doc| doc.contains(query) || d.name.contains(query))
+    });
+    Ok(found.map(|(namespace, d)| describe(&namespace, d)).collect::<Vec<_>>().join("\n\n"))
 }
 
 #[derive(Clone)]
@@ -160,6 +194,8 @@ pub struct Definition {
     pub source: String,
     pub doc: Option<String>,
     pub arguments: Vec<String>,
+    /// Not `defn-`, nor marked `^:private`.
+    pub public: bool,
 }
 
 /// The selected top-level forms of a namespace and where they came from.
@@ -237,6 +273,15 @@ fn documented(form: &Form) -> Option<String> {
         })
 }
 
+/// Whether metadata is `^:private` or a map with a true `:private`.
+fn private(form: &Form) -> bool {
+    let key = |form: &Form| matches!(&form.kind, Kind::Keyword(key) if key.namespace.is_none() && key.name == "private");
+    match &form.kind {
+        Kind::Map(entries) => entries.chunks_exact(2).any(|pair| key(&pair[0]) && matches!(pair[1].kind, Kind::Bool(true))),
+        _ => key(form),
+    }
+}
+
 fn select(path: PathBuf, revision: String, source: &str, forms: Vec<Form>) -> Vec<Definition> {
     let mut found = Vec::new();
     for form in forms {
@@ -287,6 +332,7 @@ fn select(path: PathBuf, revision: String, source: &str, forms: Vec<Form>) -> Ve
         } else {
             Vec::new()
         };
+        let public = head.name != "defn-" && !metadata.iter().any(private);
         let define = |name: &str, form: &Form, doc, arguments| {
             let before = &source[..form.span.start];
             Definition {
@@ -298,6 +344,7 @@ fn select(path: PathBuf, revision: String, source: &str, forms: Vec<Form>) -> Ve
                 source: text(form),
                 doc,
                 arguments,
+                public,
             }
         };
         found.push(define(&name.name, &form, doc, arguments));

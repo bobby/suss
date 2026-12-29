@@ -90,3 +90,41 @@ fn the_repl_locates_both_kinds_of_error() {
     assert!(errors.contains("Divide by zero\n  at user/a (line 2)\n"), "{errors}");
     assert!(errors.contains("Unresolved Runtime name missing (line 2, column 3)\n"), "{errors}");
 }
+
+#[test]
+fn caught_errors_print_as_exceptions() {
+    let root = project(&[]);
+    for (source, expected) in [
+        ("(try (/ 1 0) (catch :default e [(str e) (type e)]))", "[\"Exception: Divide by zero\" Exception]"),
+        ("(try (/ 1 0) (catch :default e (pr-str e)))",
+            r##""#error {\n :cause \"Divide by zero\"\n :via\n [{:type Exception\n   :message \"Divide by zero\"}]\n :trace\n []}""##),
+        ("[(str (Exception. \"a\")) (str (Exception.)) (str Exception)]", "[\"Exception: a\" \"Exception\" \"class Exception\"]"),
+        ("[(str (ex-info \"a\" {:b 1})) (str (ex-info \"a\" {})) (str (ex-info nil {}))]",
+            "[\"suss.core.ExceptionInfo: a {:b 1}\" \"suss.core.ExceptionInfo: a {}\" \"suss.core.ExceptionInfo {}\"]"),
+    ] {
+        let output = suss(root.path(), &["-Srepro", "-e", source]);
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{source}: {output:?}");
+    }
+}
+
+#[test]
+fn test_errors_report_the_message() {
+    let root = project(&[("src/app/boom_test.cljc",
+        "(ns app.boom-test (:require [clojure.test :refer [deftest is]]))\n(deftest boom (is (= 1 (/ 1 0))))\n")]);
+    let output = suss(root.path(), &["-Srepro", "test"]);
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("ERROR in app.boom-test/boom") && text.contains(":cause \"Divide by zero\""), "{output:?}");
+}
+
+#[test]
+fn excluded_names_suggest_an_alternative() {
+    let root = project(&[]);
+    for (source, advice) in [
+        ("(time 1)", "name time. Suss leaves out time because a program has no clock of its own"),
+        ("(locking 1 2)", "name locking. Suss leaves out locking"),
+        ("(try 1 (catch ArithmeticException e 2))", "name ArithmeticException. Suss has no JVM exception classes. Use Exception"),
+    ] {
+        let error = failure(&suss(root.path(), &["-Srepro", "-e", source]));
+        assert!(error.contains(advice), "{error}");
+    }
+}
