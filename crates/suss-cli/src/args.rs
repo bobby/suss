@@ -927,7 +927,8 @@ OPTIONS:
                         Ctrl-C interrupts a running input; fuel does not bound memory
     -m <NS> [ARGS]  Run -main with all remaining arguments as strings
     -e <EXPR>       Evaluate an expression and print the result
-        --fuel <N>      Set evaluation and compilation fuel (default: 10000000)
+        --fuel <N>      Set evaluation and compilation fuel (default: 10000000,
+                        or no evaluation limit for a file)
         --compile-fuel <N>
                         Override only the compilation and macro budget
     -h, --help      Print this help message

@@ -377,9 +377,10 @@ pub(crate) fn prepare_selected_fragment_with_origin(
     )?;
     let mut analysis_forms = Vec::with_capacity(forms.len());
     let reported = origin.filter(|origin| environment.report_load && phase == resolve::Phase::Runtime && !origin.is_privileged());
-    let place = reported.map(|origin| load_file(environment.current_namespace(phase), origin));
+    // A component must not contain the directory it was built in.
+    let place = reported.map(|origin| origin.file().filter(|file| !std::path::Path::new(file).is_absolute()).unwrap_or("input"));
     for form in &forms {
-        if let Some(note) = reported.zip(place.as_deref()).and_then(|(origin, place)| load_note(form, origin, place)) { analysis_forms.push(note); }
+        if let Some(note) = reported.zip(place).and_then(|(origin, place)| load_note(form, origin, place)) { analysis_forms.push(note); }
         analysis_forms.push(clone_form_metered(form, &mut |work| {
             request.charge_expansion_work(work, span.clone())
         })?);
@@ -426,13 +427,6 @@ pub(crate) fn prepare_selected_fragment_with_origin(
         definition: hir::result_definition(&analyzed.hir) })
 }
 
-/// The file of a namespace below its source directory, such as `app/main.cljc`.
-/// A component must not contain the directory it was built in.
-fn load_file(namespace: &str, origin: &SourceOrigin) -> String {
-    let Some(path) = origin.path() else { return "input".into() };
-    let names: Vec<_> = path.iter().map(|name| name.to_string_lossy()).collect();
-    names[names.len().saturating_sub(namespace.split('.').count())..].join("/")
-}
 /// `(suss.core/--loading "file:line")`, to run before a form that may throw.
 fn load_note(form: &suss_reader::forms::Form, origin: &SourceOrigin, file: &str) -> Option<suss_reader::forms::Form> {
     use suss_reader::forms::{Form, Kind};

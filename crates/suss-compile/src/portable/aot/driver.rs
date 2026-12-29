@@ -767,6 +767,15 @@ fn export_param_hints(
     hints
 }
 
+fn declared_namespace(forms: &[suss_reader::forms::Form]) -> Option<String> {
+    use suss_reader::forms::Kind;
+    let Kind::List(items) = &forms.first()?.kind else { return None };
+    match (&items.first()?.kind, &items.get(1)?.kind) {
+        (Kind::Symbol(head), Kind::Symbol(name)) if head.name == "ns" => Some(name.name.clone()),
+        _ => None,
+    }
+}
+
 fn prepare_inputs_with_hints(
     inputs: &[SourceInput],
     source_paths: &[PathBuf],
@@ -871,7 +880,10 @@ fn prepare_inputs_with_hints(
         {
             continue;
         }
-        let origin = portable::SourceOrigin::new(source.source.as_str(), source.path.clone());
+        let mut origin = portable::SourceOrigin::new(source.source.as_str(), source.path.clone());
+        if let Some(namespace) = source.namespace.clone().or_else(|| declared_namespace(&source.forms)) {
+            origin = origin.in_namespace(&namespace);
+        }
         let (prepared, completed) = prepare_script_compiled_batch(
             snapshot,
             &mut macros,
