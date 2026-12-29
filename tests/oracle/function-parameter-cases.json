@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "7faff9da49557cc49b2c5e5e9142faf154c84f03d96947a16b55715532a13cff",
+  "cases-sha256": "cedb5b365b3ee959bfbb7633f86464d4ef8bf1a80eb992f692dca3a7358605bc",
   "cases": [
     {
       "id": "vector-missing",
@@ -673,6 +673,16 @@
       "id": "condition-percent-parameter",
       "source": "((fn [%] {:post [(= % 2)]} (inc %)) 1)",
       "expected": "2"
+    },
+    {
+      "id": "condition-extend-nil",
+      "source": "(do (defprotocol ConditionN (condition-n [x] [x y])) (extend-type nil ConditionN (condition-n ([x] {:pre [false]} 1) ([x y] {:post [(= % 2)]} y))) [(try (condition-n nil) (catch Throwable e (ex-message e))) (condition-n nil 2) (try (condition-n nil 3) (catch Throwable e (ex-message e)))])",
+      "expected": "[\"Assert failed: false\" 2 \"Assert failed: (= % 2)\"]"
+    },
+    {
+      "id": "extend-nil-destructured",
+      "source": "(do (defprotocol DestructuredN (destructured-n [x y])) (extend-protocol DestructuredN nil (destructured-n [_ [a {:keys [b]}]] [a b])) (destructured-n nil [1 {:b 2}]))",
+      "expected": "[1 2]"
     }
   ]
 }
