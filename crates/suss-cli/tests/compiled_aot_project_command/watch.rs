@@ -179,7 +179,7 @@ fn watch_rebuilds_only_affected_steps_and_keeps_the_last_output() {
     );
     let steps = watch.rebuild();
     assert!(
-        steps.contains("helper.cljc:2:1: ") && steps.contains("missing"),
+        steps.contains("helper.cljc:3:4: ") && steps.contains("missing"),
         "{steps}"
     );
     assert_eq!(run(), "41");
