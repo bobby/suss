@@ -23,13 +23,17 @@ fn main_reports_its_exception_on_standard_error() {
     let root = project(&[
         ("src/app/fail.cljc", "(ns app.fail)\n(defn -main [& _]\n  (println \"before\")\n  (throw (ex-info \"my message\" {:id 7} (ex-info \"inner\" {}))))\n"),
         ("src/app/load.cljc", "(ns app.load)\n(def x (/ 1 0))\n(defn -main [& _] nil)\n"),
+        ("src/app/data.cljc", "(ns app.data)\n(defn -main [& _]\n  (binding [*err* nil]\n    (throw (ex-info \"lazy data\" {:x (map (fn [y] (/ y 0)) [1])}))))\n"),
         ("src/app/warn.cljc", "(ns app.warn)\n(defn -main [& _]\n  (binding [*out* *err*] (println \"warning\"))\n  (println \"result\"))\n"),
     ]);
     let output = suss(root.path(), &["-Srepro", "-M", "-m", "app.fail"]);
     assert_eq!(failure(&output), "Uncaught exception in app.fail/-main: my message\n  {:id 7}\nCaused by: inner\n");
     assert_eq!(output.stdout, b"before\n");
     let output = suss(root.path(), &["-Srepro", "-M", "-m", "app.load"]);
-    assert_eq!(failure(&output), "Uncaught exception while loading the program: Divide by zero\n");
+    assert_eq!(failure(&output), "Uncaught exception while loading app/load.cljc:2: Divide by zero\n");
+    // Neither data that cannot be printed nor a broken *err* hides the message.
+    let output = suss(root.path(), &["-Srepro", "-M", "-m", "app.data"]);
+    assert!(failure(&output).starts_with("Uncaught exception in app.data/-main: lazy data\n  "), "{output:?}");
     let output = suss(root.path(), &["-Srepro", "-M", "-m", "app.warn"]);
     assert!(output.status.success(), "{output:?}");
     assert_eq!((&*output.stdout, &*output.stderr), (&b"result\n"[..], &b"warning\n"[..]));
@@ -84,9 +88,16 @@ fn the_repl_locates_both_kinds_of_error() {
     let mut repl = Command::new(env!("CARGO_BIN_EXE_suss")).arg("repl")
         .stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped())
         .spawn().unwrap();
-    repl.stdin.take().unwrap().write_all(b"(defn a [x]\n  (/ x 0))\n(a 1)\n(+ 1\n  missing)\n").unwrap();
+    repl.stdin.take().unwrap().write_all(b"(defn a [x]\n  (/ x 0))\n(a 1)\n(+ 1\n  missing)\n(foo))\n\
+        (try (throw :k) (catch :default _ 1))\n(do\n  (throw :k))\n(vec (partition-by odd? [1 \"x\"]))\n(foo").unwrap();
     let output = repl.wait_with_output().unwrap();
     let errors = String::from_utf8(output.stderr).unwrap();
     assert!(errors.contains("Divide by zero\n  at user/a (line 2)\n"), "{errors}");
     assert!(errors.contains("Unresolved Runtime name missing (line 2, column 3)\n"), "{errors}");
+    // A reader error is located in its own input, and a throw that was caught
+    // earlier does not lend its place to a later one.
+    assert!(errors.contains("Unexpected closing delimiter (line 1, column 6)\n"), "{errors}");
+    assert!(errors.contains(": :k\n  at top level (line 2)\n"), "{errors}");
+    assert!(errors.contains("Argument must be an integer: x\n  at top level (line 1)\n"), "{errors}");
+    assert!(errors.ends_with("Unclosed collection; expected ) (line 1, column 1)\n"), "{errors}");
 }
