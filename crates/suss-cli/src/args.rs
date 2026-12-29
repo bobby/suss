@@ -283,6 +283,10 @@ pub(crate) fn parse_invocation(mut parser: lexopt::Parser) -> Result<(GlobalFlag
             }
             Some(Value(val)) => {
                 let val_str = val.string()?;
+                let first = parser.try_raw_args().and_then(|args| args.peek().map(|arg| arg.to_owned()));
+                if first.is_some_and(|arg| arg == "--help" || arg == "-h") {
+                    break Command::Help;
+                }
                 break match val_str.as_str() {
                     "dev" | "watch" => Command::Watch(crate::watch::parse(&mut parser, val_str == "dev")?),
                     "nrepl" => {
