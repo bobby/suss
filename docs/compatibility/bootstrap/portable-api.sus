@@ -359,8 +359,10 @@
           (true? member) (str "Not callable: " kind)
           (nil? member) (str "No such method on this type: " kind)
           (nil? protocol) (str "No field or method " member " on this type: " kind)
+          (= member "suss.core/ISeqable -seq") (str "Don't know how to create ISeq from: " kind)
           core? (str (case method
                        "-lookup" "get"
+                       "-contains-key?" "contains?"
                        "-disjoin" "disj"
                        "-as-transient" "transient"
                        "-assoc-n" "assoc"
@@ -372,6 +374,9 @@
           :else (str "No implementation of method: :" method " of protocol: #'" protocol
                      " found for type: " kind))))))
 (suss.bootstrap/missing-method-install missing-method-error)
+
+(def ^:private compare-error
+  (fn [x y] (suss.bootstrap/error (str "Cannot compare values: " (class-name x) " and " (class-name y)))))
 
 ;; Compiler.CHAR_MAP from Clojure 1.12.6 and the corresponding table in
 ;; cljs/core.cljs lines 378–404. Use UTF-16 units and preserve symbols.

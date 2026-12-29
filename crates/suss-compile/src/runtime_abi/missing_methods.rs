@@ -28,7 +28,7 @@ pub(super) fn functions(b: &mut Builder) {
     b.function("missing-method", &[VALUE, VALUE], &[], &body);
     let mut body = vec![];
     handle(&mut body, &[sentinel_value(TRUE)], 0);
-    throw_error(&mut body, "Not callable");
+    throw_described(&mut body, 2, "Not callable"); // The fixed descriptor, before core loads.
     b.function("not-callable", &[VALUE], &[], &body);
 }
 

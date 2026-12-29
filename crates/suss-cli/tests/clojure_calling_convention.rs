@@ -129,9 +129,9 @@ fn values_that_arent_closures_are_called_out_of_line() {
         ("(do (def u) (u))", r#"[:error "Attempting to call unbound fn: #'user/u"]"#),
         // JVM Clojure throws ClassCastException (NullPointerException for
         // nil), naming JVM classes; Suss's message is its own.
-        ("(1 2)", r#"[:error "Not callable"]"#),
-        ("(nil 1)", r#"[:error "Not callable"]"#),
-        (r#"("s" 1)"#, r#"[:error "Not callable"]"#),
+        ("(1 2)", r#"[:error "Not callable: java.lang.Long"]"#),
+        ("(nil 1)", r#"[:error "Not callable: nil"]"#),
+        (r#"("s" 1)"#, r#"[:error "Not callable: java.lang.String"]"#),
     ]);
 }
 
@@ -154,7 +154,7 @@ fn cached_sites_follow_each_callee_and_class() {
          "[2 :thrown 0 [:inv 1] 2]"),
         ("(let [a (atom []) call (fn [c] (try (c (swap! a conj :arg)) (catch :default e (ex-message e))))]
             [(call 1) @a (call nil) @a])",
-         r#"["Not callable" [] "Not callable" [:arg]]"#),
+         r#"["Not callable: java.lang.Long" [] "Not callable: nil" [:arg]]"#),
         ("(let [t (fn [c x] (instance? c x))]
             [(t Long 1) (t Long \"a\") (t String \"a\") (t String 1) (t Long 1) (t Long 4611686018427387904)
              (t Number 1.5) (t Number 1) (t Number nil) (t Inv (Inv.)) (t Inv 1) (t Inv nil) (t Inv :k)

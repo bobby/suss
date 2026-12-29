@@ -64,10 +64,10 @@ integer-bigint-base integer-compare integer-float integer-test invoke invoke-ari
 invoke-arithmetic-divide invoke-arithmetic-multiply invoke-arithmetic-subtract js-method-invoke
 keyword-intern language-error-canonical? language-exception list-captured list-owner-env
 long-box-f64 long-box-i32 long-box-u32 long-string long-test map-assoc-node map-lookup
-named-field-slot named-property-get named-property-set named-site-get named-site-set
+missing-method named-field-slot named-property-get named-property-set named-site-get named-site-set
 native-identical-test native-local-field-set native-satisfies-function native-value-kind
 native-var-metadata-define nil nominal-source-constructor-new nominal-source-constructor-plan
-nominal-source-object-new not-callable-descriptor number-add number-box number-cast-byte
+nominal-source-object-new not-callable number-add number-box number-cast-byte
 number-cast-byte-object number-cast-byte-object-raw number-cast-byte-raw number-cast-char-float
 number-cast-char-float-raw number-cast-char-object number-cast-char-object-raw
 number-cast-char-primitive number-cast-char-primitive-raw number-cast-double

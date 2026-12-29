@@ -85,9 +85,9 @@ fn comparator_numeric_return_bits_errors_and_retained_capture_after_gc() {
         };
         assert!(f64::from_bits(nan).is_nan());
         for (source, message) in [
-            ("(compare 1 \"x\")", "Cannot compare values"),
-            ("(compare false 0)", "Cannot compare values"),
-            ("(compare [1 2] \"x\")", "Cannot compare values"),
+            ("(compare 1 \"x\")", "Cannot compare values: java.lang.Long and java.lang.String"),
+            ("(compare false 0)", "Cannot compare values: java.lang.Boolean and java.lang.Long"),
+            ("(compare [1 2] \"x\")", "Cannot compare values: suss.core.PersistentVector and java.lang.String"),
         ] {
             let Err(SessionError::Language(payload)) = session.eval(source) else {
                 panic!("language Error required: {source}")

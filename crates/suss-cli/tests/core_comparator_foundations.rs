@@ -176,7 +176,7 @@ fn private_predicates_and_scalar_comparison_preserve_live_publics_in_both_phases
             &mut session,
             error,
             7,
-            "Cannot compare values",
+            "Cannot compare values: java.lang.Long and [Ljava.lang.Object;",
             source,
         );
         boolean(&mut session, "(retained-number? 7)", true);
@@ -301,7 +301,7 @@ fn shipped_type_returns_retained_nominal_constructors_in_both_phases() {
             "(retained-type (fn [x] x))",
         ] {
             let error = session.eval(source).unwrap_err();
-            expect_language_error(&mut session, error, 7, "Invalid nominal operation", source);
+            expect_language_error(&mut session, error, 7, "type not supported on this type: function", source);
             boolean(
                 &mut session,
                 "(identical? (retained-type retained-instance) retained-class)",

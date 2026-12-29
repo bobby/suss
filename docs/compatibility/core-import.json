@@ -176,11 +176,11 @@
   "loader": {
     "before": {
       "path": "docs/compatibility/bootstrap/sequence-forward-declarations.sus",
-      "sha256": "eeaba66f144368b8156c985370b70c813f90b76c5dc35070dcee03b7aab6cf1b"
+      "sha256": "e22cc8f34fe7e90b4235b56c65bb96d1836920b67f1b4617e7dec76a6999c625"
     },
     "after": {
       "path": "docs/compatibility/bootstrap/sequence-initializers.sus",
-      "sha256": "bc1fe987e6f90bed29c53b3a80132f02ce3fa2f70090e74e812bed98467b68d8"
+      "sha256": "43df8e04ba8b67555bc0a80b98c4a98918b3d44895c8d9af5e2c325830f89ff6"
     },
     "literals": {
       "path": "docs/compatibility/bootstrap/literal-constructors.sus",
@@ -188,7 +188,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "fc6b802d7e5950d28ab748ce2d4f5a60d1b8d789e50c04a587d2a6aff0dfc08e"
+      "sha256": "f74c30c656c2b4c7e56ab944e44e69c9270681b9176b3b39df7e056b492144f5"
     },
     "strings": {
       "path": "docs/compatibility/bootstrap/string-methods.sus",
@@ -212,7 +212,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "bc9b15224b3224414ed7c313740451af9906f9a52b5cecb7e652d88785520f84"
+      "sha256": "5df16bd1beb22873c4b01627828ec3c898808c37862a6cbf02c29d5a6422caec"
     },
     "tasks": {
       "path": "docs/compatibility/bootstrap/portable-tasks.sus",

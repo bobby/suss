@@ -151,3 +151,59 @@ fn missing_clojure_libraries_suggest_an_alternative() {
         assert!(error.contains(advice), "{error}");
     }
 }
+
+/// A core function given the wrong kind of value names itself and the value's
+/// type (#935).
+#[test]
+fn core_functions_name_the_operation_and_the_type() {
+    let long = "java.lang.Long";
+    let cases = [
+        ("(map inc 5)", format!("Don't know how to create ISeq from: {long}")),
+        ("(first :a)", "Don't know how to create ISeq from: suss.core.Keyword".into()),
+        ("(reduce + 5)", format!("Don't know how to create ISeq from: {long}")),
+        ("(count 5)", format!("count not supported on this type: {long}")),
+        ("(conj 5 1)", format!("conj not supported on this type: {long}")),
+        ("(assoc 5 :a 1)", format!("assoc not supported on this type: {long}")),
+        ("(dissoc [1] 0)", "dissoc not supported on this type: suss.core.PersistentVector".into()),
+        ("(disj [1] 0)", "disj not supported on this type: suss.core.PersistentVector".into()),
+        ("(nth {:a 1} 0)", "nth not supported on this type: suss.core.PersistentArrayMap".into()),
+        ("(contains? 5 1)", format!("contains? not supported on this type: {long}")),
+        ("(peek 5)", format!("peek not supported on this type: {long}")),
+        ("(keys [1])", format!("key not supported on this type: {long}")),
+        ("(vals [1])", format!("val not supported on this type: {long}")),
+        ("(deref nil)", "deref not supported on this type: nil".into()),
+        ("(swap! {} inc)", "swap! not supported on this type: suss.core.PersistentArrayMap".into()),
+        ("(with-meta 5 {})", format!("with-meta not supported on this type: {long}")),
+        ("(compare 1 :a)", format!("Cannot compare values: {long} and suss.core.Keyword")),
+        ("(type inc)", "type not supported on this type: function".into()),
+        ("(5 1)", format!("Not callable: {long}")),
+        ("(nil 1)", "Not callable: nil".into()),
+        ("(.nope \"s\")", "No field or method .nope on this type: java.lang.String".into()),
+        ("(inc \"a\")", "inc requires number operands".into()),
+        ("(instance? 5 1)", "instance? requires a type as its first operand".into()),
+        ("(do (defprotocol P (m [x])) (m nil))", "No implementation of method: :m of protocol: #'user/P found for type: nil".into()),
+        ("(slurp \"a.txt\")", "slurp cannot open \"a.txt\". Suss has no access to files by name. Use suss.io.wasi in a component that its host grants a directory".into()),
+    ];
+    let source: String = cases.iter()
+        .map(|(source, _)| format!("(println (try {source} \"no error\" (catch :default e (ex-message e))))\n")).collect();
+    let root = project(&[("cases.cljc", &source)]);
+    let output = suss(root.path(), &["cases.cljc"]);
+    let text = String::from_utf8(output.stdout.clone()).unwrap();
+    let messages: Vec<_> = text.lines().take(cases.len()).collect();
+    assert_eq!(messages, cases.iter().map(|(_, message)| message.as_str()).collect::<Vec<_>>(), "{output:?}");
+}
+
+/// Printing an infinite sequence fills the heap. The REPL must then let go of
+/// it, or every later input fails too (#944).
+#[test]
+fn the_repl_recovers_after_printing_an_infinite_sequence() {
+    let root = project(&[]);
+    let mut repl = Command::new(env!("CARGO_BIN_EXE_suss")).args(["-Srepro", "repl"]).current_dir(root.path())
+        .env("SUSS_GC_INITIAL_MIB", "32").env("SUSS_GC_MAX_MIB", "64")
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    repl.stdin.take().unwrap().write_all(b"(def kept 41)\n(iterate inc 1)\n*1\n(inc kept)\n(reduce + (range 100000))\n").unwrap();
+    let output = repl.wait_with_output().unwrap();
+    let (out, errors) = (String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+    assert!(out.ends_with("nil\n42\n4999950000\n"), "{}\n{errors}", &out[out.len().saturating_sub(200)..]);
+    assert!(errors.contains("SUSS_GC_MAX_MIB"), "{errors}");
+}

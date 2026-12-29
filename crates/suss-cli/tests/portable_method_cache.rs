@@ -86,7 +86,7 @@ fn method_calls_preserve_receivers_and_unwind_on_throw() {
             ("(try (.boom o) (catch :default e (ex-message e)))", r#""boom""#),
             ("(do (try (.boom o) (catch :default e nil)) (this-as t (nil? t)))", "true"),
             ("(this-as t (nil? t))", "true"),
-            ("(.nope o)", r#"[:error "Invalid nominal operation"]"#),
+            ("(.nope o)", r#"[:error "No field or method .nope on this type: user.O"]"#),
             ("(reduce + (map #(.none (M. %)) (range 100)))", "4950"),
         ] {
             assert_eq!(printed(&mut session, source), expected, "{source}");
@@ -105,10 +105,10 @@ fn instance_checks_keep_their_answers() {
             ("[(instance? Reduced false) (instance? Reduced 1) (instance? Reduced 1.5) (instance? Reduced 3000000000) (instance? Reduced \"a\") (instance? Reduced nil)]", "[false false false false false false]"),
             ("[(instance? Reduced [1]) (instance? Reduced (reduced 1)) (instance? Exception 1) (instance? Exception (Exception. \"x\"))]", "[false true false true]"),
             ("[(reduced? 5) (reduced? (reduced 5)) (reduce (fn [a x] (if (> x 5) (reduced a) (+ a x))) 0 (range 100))]", "[false true 15]"),
-            ("(instance? 5 1)", r#"[:error "Invalid nominal operation"]"#),
-            ("(instance? (fn [] 1) 1)", r#"[:error "Invalid nominal operation"]"#),
-            ("(instance? :k 1)", r#"[:error "Invalid nominal operation"]"#),
-            ("(.call 5 nil)", r#"[:error "Invalid nominal operation"]"#),
+            ("(instance? 5 1)", r#"[:error "instance? requires a type as its first operand"]"#),
+            ("(instance? (fn [] 1) 1)", r#"[:error "instance? requires a type as its first operand"]"#),
+            ("(instance? :k 1)", r#"[:error "instance? requires a type as its first operand"]"#),
+            ("(.call 5 nil)", r#"[:error "No field or method .call on this type: java.lang.Long"]"#),
             ("(reduce + (long-array (range 1000)))", "499500"),
             ("(transduce (comp (map inc) (filter even?)) + 0 (range 1000))", "250500"),
         ] {

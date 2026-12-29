@@ -51,6 +51,14 @@ pub(super) fn functions(b: &mut Builder) {
             End,
         ]);
     }
+    // A function, for one, has no type value.
+    let mut unsupported = vec![];
+    let name: Vec<_> = "suss.core/type type".encode_utf16().collect();
+    unsupported.extend(name.iter().map(|unit| I32Const(i32::from(*unit))));
+    unsupported.extend([
+        ArrayNewFixed { array_type_index: STRING, array_size: name.len() as u32 },
+        LocalGet(0), Call(b.names["missing-method"]), Unreachable,
+    ]);
     body.extend([
         LocalGet(0), Call(b.names["language-error-canonical?"]),
         If(BlockType::Empty),
@@ -60,7 +68,7 @@ pub(super) fn functions(b: &mut Builder) {
         LocalGet(0), RefTestNonNull(HeapType::Concrete(OBJECT)),
         I32Eqz, If(BlockType::Empty),
     ]);
-    nominal::error(&mut body);
+    body.extend(unsupported.iter().cloned());
     body.extend([
         End,
         LocalGet(0),
@@ -77,7 +85,7 @@ pub(super) fn functions(b: &mut Builder) {
         I32Eqz,
         If(BlockType::Empty),
     ]);
-    nominal::error(&mut body);
+    body.extend(unsupported.iter().cloned());
     body.extend([End, LocalGet(1)]);
     b.function_with_locals(
         "value-constructor",

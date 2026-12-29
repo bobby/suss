@@ -47,7 +47,7 @@ A site starts with nil and the fallback. Calls with more arguments go to
 `call-spread`. `call-k` and `call-spread` invoke a closure, and bind any other value through IFn's
 `-invoke` key for the signature arity, which `(defprotocol IFn …)` registers
 with the runtime. Without a key, `invoke` reports Clojure's unbound-fn error
-or "Not callable". The callable is bound after its arguments are evaluated, as
+or "Not callable" with the value's type. The callable is bound after its arguments are evaluated, as
 Clojure's `invoke` dispatches.
 
 Compiled protocol lookup and direct marker sites retain four receiver descriptors,
