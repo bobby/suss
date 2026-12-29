@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "d4d42b30d21a8c7bb1917fdf4131d512eae463182c02788562452c6523f4712f",
+  "cases-sha256": "4e2c8daad9419a237434770abd03c4da5d82fec84b50192f333dc0a90fcf8d50",
   "cases": [
     {
       "id": "nested",
@@ -35,8 +35,8 @@
     },
     {
       "id": "definitions",
-      "source": "(do (define-adder add-five 5) (define-constant-macro seven 7) [(add-five 1) (seven)])",
-      "expected": "[6 7]"
+      "source": "(do (define-adder add-five 5) [(add-five 1) (reading \"7\" (read-line))])",
+      "expected": "[6 \"7\"]"
     }
   ]
 }
