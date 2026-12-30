@@ -1,6 +1,7 @@
 name: install-check
 
 # Runs the README's install command on a fresh machine for each release target.
+# A pull request uses its own copy of the installer.
 on:
   workflow_dispatch:
   pull_request:
@@ -21,9 +22,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Install the latest release and use it
+        env:
+          REF: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
         run: |
           set -eu
-          curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh
+          curl -fsSL "https://raw.githubusercontent.com/bobby/suss/$REF/scripts/install.sh" | sh
           export PATH="$HOME/.local/bin:$PATH"
           suss --version
           suss doctor
