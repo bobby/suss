@@ -4,6 +4,7 @@ Suss is an open-source project and welcomes bug reports, compatibility regressio
 
 ## Where to Connect
 
+- **Clojurians Slack:** Chat in [#suss](https://clojurians.slack.com/archives/C0D10QGERBL). If you are not a member yet, [join Clojurians](https://clojurians.net) first.
 - **GitHub Discussions:** Ask questions, share what you're building, and follow announcements on [github.com/bobby/suss/discussions](https://github.com/bobby/suss/discussions).
 - **Bug Reports:** File minimal, reproducible issues using the [Bug Report template](https://github.com/bobby/suss/issues/new/choose).
 

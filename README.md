@@ -23,8 +23,9 @@ code run without a JVM.
 ### Install
 
 The Developer Preview targets Apple Silicon Macs and Linux on x86-64 and
-Arm64. Once the first [release](https://github.com/bobby/suss/releases) is
-published, install the standalone binary with the following commands.
+Arm64 with glibc 2.34 or later. Install the latest
+[release](https://github.com/bobby/suss/releases) with the following commands.
+The installer also prepares the runtime, which can take a minute.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh
@@ -32,7 +33,7 @@ export PATH="$HOME/.local/bin:$PATH"
 suss doctor
 ```
 
-To try the current source before publication, run these commands from a
+To build the current source instead, run these commands from a
 checkout with Rust 1.98 or later.
 
 ```sh
@@ -120,6 +121,7 @@ Live milestone and issue state is tracked on [GitHub Milestones](https://github.
 
 ## Community
 
+- **Chat:** [#suss](https://clojurians.slack.com/archives/C0D10QGERBL) on Clojurians Slack ([join](https://clojurians.net))
 - **Discussions & Q&A:** [GitHub Discussions](https://github.com/bobby/suss/discussions)
 - **Bug Reports:** [Open an issue](https://github.com/bobby/suss/issues/new/choose)
 

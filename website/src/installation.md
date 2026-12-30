@@ -2,9 +2,9 @@
 
 Suss ships as a single native binary (`suss`) with an embedded Wasmtime runtime. **No JVM, Node.js, or Rust toolchain is required to run or compile Suss.**
 
-## Quick Install (macOS & Linux — Available Once First Release Tag Is Published)
+## Quick Install (macOS & Linux)
 
-> **Pre-release note:** Until the first tagged Developer Preview release is published on [GitHub Releases](https://github.com/bobby/suss/releases), build from source below. Once a release is published:
+These commands install the latest Developer Preview release. It supports Apple Silicon Macs, and Linux on x86-64 and Arm64 with glibc 2.34 or later (for example, Ubuntu 22.04 or Debian 12). The installer also prepares the runtime, which can take a minute.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh

@@ -1,0 +1,40 @@
+name: install-check
+
+# Runs the README's install command on a fresh machine for each release target.
+# A pull request uses its own copy of the installer.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/install.sh'
+      - '.github/workflows/install-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-22.04, ubuntu-22.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Install the latest release and use it
+        env:
+          REF: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
+        run: |
+          set -eu
+          curl -fsSL "https://raw.githubusercontent.com/bobby/suss/$REF/scripts/install.sh" | sh > install.log 2>&1 || { cat install.log; exit 1; }
+          cat install.log
+          # The installer only warns when it can't prepare the runtime.
+          if grep -q 'Could not prepare' install.log; then exit 1; fi
+          export PATH="$HOME/.local/bin:$PATH"
+          suss --version
+          suss doctor
+          test "$(suss -e '(+ 1 2 3)')" = 6
+          suss new app demo/hello
+          cd hello
+          test "$(suss -M:run)" = 42
+          suss -A:test test
