@@ -121,6 +121,7 @@ Live milestone and issue state is tracked on [GitHub Milestones](https://github.
 
 ## Community
 
+- **Chat:** [#suss](https://clojurians.slack.com/archives/C0D10QGERBL) on Clojurians Slack ([join](https://clojurians.net))
 - **Discussions & Q&A:** [GitHub Discussions](https://github.com/bobby/suss/discussions)
 - **Bug Reports:** [Open an issue](https://github.com/bobby/suss/issues/new/choose)
 
