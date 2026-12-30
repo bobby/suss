@@ -23,9 +23,9 @@ code run without a JVM.
 ### Install
 
 The Developer Preview targets Apple Silicon Macs and Linux on x86-64 and
-Arm64. Install the latest [release](https://github.com/bobby/suss/releases) with
-the following commands. The installer also prepares the runtime, which can take
-a minute.
+Arm64 with glibc 2.34 or later. Install the latest
+[release](https://github.com/bobby/suss/releases) with the following commands.
+The installer also prepares the runtime, which can take a minute.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh

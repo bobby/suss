@@ -26,12 +26,15 @@ jobs:
           REF: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
         run: |
           set -eu
-          curl -fsSL "https://raw.githubusercontent.com/bobby/suss/$REF/scripts/install.sh" | sh
+          curl -fsSL "https://raw.githubusercontent.com/bobby/suss/$REF/scripts/install.sh" | sh > install.log 2>&1 || { cat install.log; exit 1; }
+          cat install.log
+          # The installer only warns when it can't prepare the runtime.
+          if grep -q 'Could not prepare' install.log; then exit 1; fi
           export PATH="$HOME/.local/bin:$PATH"
           suss --version
           suss doctor
           test "$(suss -e '(+ 1 2 3)')" = 6
           suss new app demo/hello
           cd hello
-          suss -M:run
+          test "$(suss -M:run)" = 42
           suss -A:test test
