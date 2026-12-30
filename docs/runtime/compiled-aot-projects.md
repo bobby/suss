@@ -146,9 +146,9 @@ run and appear in the reports. JUnit counts affected test
 cases. The console counts individual failed assertions and errors.
 Fixture and test output appears on the console and in JUnit `system-out`.
 
-Use `--fuel` to set the per-input evaluation and compilation budgets.
-For macro-heavy suites, override just the compilation budget with
-`suss -A:test test --compile-fuel 1000000000`.
+Tests have no evaluation limit by default, and each input compiles with a limit
+of 1,000,000,000 units. `--fuel` sets both limits, and `--compile-fuel` only the
+compilation limit, for example `suss -A:test test --compile-fuel 2000000000`.
 
 Watch mode runs each test namespace in its own compiled session. The
 compiler records files and resolution probes for that run. An edit to an

@@ -18,14 +18,13 @@ Clojure's `Compiler/munge` does.
 | `ExceptionInfo` | `suss.core.ExceptionInfo` |
 | `(reify)` in `my-ns.core` | `my_ns.core$reify__N` |
 
-Core types are named in `suss.core`, where Clojure's are in `clojure.lang`. A
+Core types are named in `suss.core`, where Clojure's are in `clojure.lang`.
+Numbers, strings and booleans have Clojure's class names, such as
+`java.lang.Long` and `clojure.lang.Ratio`. A
 `reify` name includes its analysis site `N` within one top-level form, so,
 unlike Clojure's, two `reify` forms evaluated separately can share a name.
 
-Types without a descriptor are not named yet: numbers, strings, booleans,
-and functions. Their types print as before, such as `#object[Number]` for
-`(type 1)`, where Clojure prints `java.lang.Long`, and `str` of such a type
-fails. Errors raised by the runtime, such as division by zero, and those made
+Functions have no type yet, so `(type inc)` throws. Errors raised by the runtime, such as division by zero, and those made
 with `(Exception. "text")` have the type `Exception`. They print as
 `#error {...}`, and their `str` is `Exception: text`.
 

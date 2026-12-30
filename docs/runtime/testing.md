@@ -88,6 +88,8 @@ Inside `is`, use `(thrown? clojure.lang.ExceptionInfo ...)` or
 `ex-info` value. Suss also accepts `ExceptionInfo` and `suss.core/ExceptionInfo`.
 `Throwable` and `Exception` (including `java.lang` spellings) use the portable
 catch-all, as does `:default`. They cannot distinguish JVM exception classes.
+The qualified spellings work only in assertions. In `catch`, write
+`ExceptionInfo`, `Exception` or `Throwable`.
 Ordinary assertion events retain the source form and result. Simple equality
 and comparison failures include evaluated operands. The reporter cannot
 provide JVM stack frames.

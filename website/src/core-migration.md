@@ -68,9 +68,11 @@ Use a monotonic clock for elapsed durations.
 ;; => 300
 ```
 
-JVM exception classes such as `ArithmeticException` cannot be used as catch
-filters. Signal expected domain failures with `ex-info`. Catch `:default`,
-inspect `ex-data` and rethrow unrelated failures.
+Catch `Exception`, `Throwable` or `ExceptionInfo` as in Clojure. More specific JVM
+classes such as `ArithmeticException` do not exist, and naming one is a compile
+error. Signal expected domain failures with `ex-info`. Catch `:default` to also
+catch thrown values that are not exceptions, inspect `ex-data` and rethrow
+unrelated failures.
 
 ```clojure
 (try (throw (ex-info "Zero divisor" {:kind :zero-divisor})) (catch :default e (if (= :zero-divisor (:kind (ex-data e))) :undefined (throw e))))

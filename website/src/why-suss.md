@@ -14,7 +14,7 @@ Suss exists to bring **true Clojure semantics** to the **WebAssembly Component M
 ## What Suss Is Great For
 
 1. **Sandboxed, polyglot business logic & plugin engines (WIT libraries).**
-   Embed expressive, immutable, `BigDecimal`-accurate domain rules—pricing engines, policy evaluators, workflow transforms, or user-authored plugins—inside Rust, Go, TypeScript, or Python hosts with strict fuel bounds and typed WIT contracts, without embedding a JVM or V8.
+   Embed expressive, immutable, `BigDecimal`-accurate domain rules—pricing engines, policy evaluators, workflow transforms, or user-authored plugins—inside Rust hosts with strict fuel bounds and typed WIT contracts, without embedding a JVM or V8. Hosts in other languages need WasmGC and Component Model async first; see the [verified hosts](compatibility.md#current-limitations).
 2. **WASI 0.3.1 serverless, edge, and HTTP components.**
    Fast-starting, capability-sandboxed HTTP handlers, middleware, and CLI tools where explicit grants (`--dir`, `--env`, `--allow-loopback`) enforce least privilege by default.
 3. **Isomorphic Clojure logic without JS numeric drift.**

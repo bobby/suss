@@ -261,3 +261,18 @@ fn tree_shaking_applies_to_all_compilation_modes_and_normalizes_roots() {
         assert!(parse(invalid).is_err(), "{invalid:?}");
     }
 }
+
+#[test]
+fn help_directly_after_a_command_prints_help() {
+    let parse = |args: &[&str]| parse_command(lexopt::Parser::from_args(args.iter().copied()));
+    for command in ["compile", "check", "run", "test", "new", "deps", "repl", "nrepl", "watch", "dev", "wit", "cache", "doctor"] {
+        for flag in ["--help", "-h"] {
+            assert!(matches!(parse(&[command, flag]), Ok(Command::Help)), "{command} {flag}");
+        }
+    }
+    // A component's own arguments stay its own.
+    let Ok(Command::Run { args, .. }) = parse(&["run", "app.wasm", "--", "--help"]) else {
+        panic!("expected run")
+    };
+    assert_eq!(args, ["--help"]);
+}

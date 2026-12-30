@@ -25,9 +25,9 @@ uses the pricing library as a `:local/root` dependency.
 - **`--optimize` and async exports:** Binaryen `--optimize` currently runs
   synchronous exports only (`--sync-only` on `suss-flagship-host`); async WIT
   exports run on the unoptimized continuation profile.
-- **String byte conversion:** `http-service/app.sus` uses `.charCodeAt` because
-  Suss UTF-16 strings currently iterate as single-character strings rather than
-  numeric `char` values.
+- **Characters are strings:** a Suss string iterates as single-character
+  strings. `http-service/app.sus` reads their codes with `.charCodeAt`, and
+  `(int ch)` works too.
 
 ## Run Everything End-to-End
 

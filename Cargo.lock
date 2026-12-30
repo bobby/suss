@@ -1950,7 +1950,7 @@ dependencies = [
 
 [[package]]
 name = "suss-cli"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "ariadne",
  "bytes",
@@ -1982,7 +1982,7 @@ dependencies = [
 
 [[package]]
 name = "suss-compile"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "criterion",
  "getrandom 0.3.4",
@@ -2011,7 +2011,7 @@ dependencies = [
 
 [[package]]
 name = "suss-compile-generator"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "num-traits",
  "serde",
@@ -2030,7 +2030,7 @@ dependencies = [
 
 [[package]]
 name = "suss-core"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "num-bigint",
  "num-rational",
@@ -2041,7 +2041,7 @@ dependencies = [
 
 [[package]]
 name = "suss-deps"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "roxmltree",
  "serde",
@@ -2061,7 +2061,7 @@ dependencies = [
 
 [[package]]
 name = "suss-flagship-host"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "tokio",
  "wasmtime",
@@ -2069,7 +2069,7 @@ dependencies = [
 
 [[package]]
 name = "suss-reader"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "ariadne",
  "chumsky",
@@ -2086,7 +2086,7 @@ dependencies = [
 
 [[package]]
 name = "suss-test-support"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "suss-compile",
  "suss-core",
@@ -2095,7 +2095,7 @@ dependencies = [
 
 [[package]]
 name = "suss-usermanager-host"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "serde",
  "serde_json",

@@ -27,9 +27,9 @@ Each takes `size-or-seq`, or `size` and `init-val-or-seq`, as in Clojure:
   4294967297 makes one and `##NaN` none; a size with a fill value is checked,
   as Clojure's `RT.intCast` does, so `(int-array 4294967297 0)` throws
   "integer overflow". A negative size throws its value, "-1", as Java's
-  `NegativeArraySizeException` does. Sizes beyond 1,000,000 throw "Array
-  length out of range: 2147483647", the same resource bound as JS arrays
-  ([arrays](arrays.md)), where the JVM runs out of memory.
+  `NegativeArraySizeException` does. There is no fixed
+  size limit. A size too large to allocate ends the program with a trap, which
+  it cannot catch.
 - A sequence makes an array of its elements; nil makes an empty one.
 - With a size, a scalar of the element type fills the array. A sequence fills elements
   until it or the array ends; the rest stay zero.
@@ -42,7 +42,7 @@ Numeric elements from a sequence or a fill value are stored with the unchecked c
 Java's `Number.byteValue` and the like convert them: `(byte-array [200])` holds
 -56, `(int-array [3e10])` holds 2147483647 and `(float-array [1e300])` holds
 `##Inf`. A non-number throws, for example "unchecked-long requires a number
-operand".
+operand". An integer array stores a character as its UTF-16 code.
 
 `int-array` is the patched ClojureScript declaration
 (`dependency-3840-int-array-patch.json`); the others are in core's appendix
@@ -60,8 +60,8 @@ the runtime's `packed-array-new`, and `suss.bootstrap/packed-store`, its
   throws "Value out of range for byte: 200", and an `int-array` throws "integer
   overflow" for a long beyond 32 bits, as `int` does. A `float-array` rounds, so
   1e300 stores `##Inf`.
-- `alength`, `aclone` and the `length` property work as for JS arrays. Packed
-  arrays have no other properties; setting one throws.
+- `alength` and `aclone` work as for JS arrays. Packed arrays have no
+  properties, not even `length`.
 
 `array?` is true of packed arrays, so core's `seq`, `count`, `nth`, `get`,
 `contains?`, `reduce` and `into` read them as ClojureScript reads arrays. `get`
@@ -74,7 +74,7 @@ arrays.
 
 ## Types, strings and printing
 
-`type` gives one value per element type. Its name, for `str`, `class-name` and
+`type` gives one value per element type. Its name, for `str` and
 the printer, is the JVM's array class name: `[B`, `[S`, `[I`, `[F`, `[J`,
 `[D`, `[Z` or `[C`, so `(str (type (long-array 1)))` is "class [J". Calling it throws. `str` is Java's
 `Object.toString` of an array, and `pr` is Clojure's `#object` form for one,

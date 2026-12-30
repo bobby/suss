@@ -3,7 +3,7 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh
-#   sh scripts/install.sh [--version v0.1.0] [--dir ~/.local/bin]
+#   sh scripts/install.sh [--version v0.1.0-alpha] [--dir ~/.local/bin]
 #   sh scripts/install.sh --archive FILE.tar.gz --checksum FILE.sha256 [--dir DIR]
 set -eu
 
@@ -19,7 +19,7 @@ Install a prebuilt Suss binary from GitHub Releases (or a local archive for test
 
 Usage:
   curl -fsSL https://raw.githubusercontent.com/bobby/suss/main/scripts/install.sh | sh
-  sh scripts/install.sh [--version v0.1.0] [--dir ~/.local/bin]
+  sh scripts/install.sh [--version v0.1.0-alpha] [--dir ~/.local/bin]
   sh scripts/install.sh --archive FILE.tar.gz --checksum FILE.sha256 [--dir DIR]
 EOF
 }

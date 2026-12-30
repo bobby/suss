@@ -33,6 +33,10 @@ Start the REPL with `suss repl` (or just `suss`). Every form compiles to WasmGC 
 ;; => 60.17M
 ```
 
+The usual helpers work at the prompt: `(doc map)`, `(source my.ns/f)`, `(apropos "split")`,
+`(dir clojure.string)`, and `*1` and `*e` for the last result and error. Press Ctrl-C
+to stop a running expression.
+
 ## 3. Compile a WIT Library
 
 Create `math.wit`:

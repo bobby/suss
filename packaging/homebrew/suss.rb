@@ -2,7 +2,7 @@
 class Suss < Formula
   desc "Idiomatic Clojure compiled to WebAssembly GC and WASI 0.3.1"
   homepage "https://github.com/bobby/suss"
-  version "0.1.0"
+  version "0.1.0-alpha"
   license any_of: ["MIT", "Apache-2.0"]
 
   on_macos do

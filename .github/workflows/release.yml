@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag label for dry-run artifacts (e.g. v0.1.0-alpha.1)'
+        description: 'Release tag label for dry-run artifacts (e.g. v0.1.0-alpha; one ending in -dev need not match the version)'
         required: false
         default: 'v0.1.0-dev'
 
@@ -68,6 +68,7 @@ jobs:
       - name: Smoke-test standalone binary and installer outside the repository
         env:
           ARCHIVE: ${{ steps.pkg.outputs.archive }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
         run: |
           set -eu
           work="$(mktemp -d)"
@@ -86,6 +87,10 @@ jobs:
             env -i HOME="$work/home" PATH="$install_dir" suss "$@"
           }
           standalone --version
+          case "$TAG" in
+            *-dev) ;;
+            *) test "$(standalone --version)" = "suss ${TAG#v}" ;;
+          esac
           standalone doctor > doctor.txt
           cat doctor.txt
           grep -q 'Optional Binaryen unavailable' doctor.txt
@@ -107,6 +112,38 @@ jobs:
           standalone compile math.sus -w math.wit --wit-world api -o math.wasm
           run_out="$(standalone run math.wasm --invoke add 40 2)"
           test "$run_out" = "42"
+          standalone new app demo/hello
+          (
+            cd hello
+            test "$(standalone -M:run)" = "42"
+            standalone -A:test test
+          )
+          standalone new component demo/adder
+          (cd adder && standalone -A:test test && standalone compile)
+      - name: Measure first and later runs
+        run: |
+          set -eu
+          work="$(mktemp -d)"
+          cp target/release/suss "$work/suss"
+          cd "$work"
+          echo '(ns hello) (defn -main [& _] (println 42))' > hello.sus
+          measure() {
+            label="$1"
+            shift
+            start="$(date +%s%N 2>/dev/null)"
+            case "$start" in *N) start="$(perl -MTime::HiRes=time -e 'printf "%d", time * 1e9')" ;; esac
+            env -i HOME="$work/home" ./suss "$@" > /dev/null
+            end="$(date +%s%N 2>/dev/null)"
+            case "$end" in *N) end="$(perl -MTime::HiRes=time -e 'printf "%d", time * 1e9')" ;; esac
+            echo "| $label | $(( (end - start) / 1000000 )) ms |" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          mkdir home
+          printf '| ${{ matrix.target }} | Time |\n| --- | --- |\n' | tee -a "$GITHUB_STEP_SUMMARY"
+          measure 'First `suss -e`' -Srepro -e nil
+          measure 'Later `suss -e`' -Srepro -e nil
+          measure 'First `suss compile`' compile hello.sus --main hello -o hello.wasm
+          measure 'First `suss run`' run hello.wasm
+          measure 'Later `suss run`' run hello.wasm
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
         with:
@@ -133,6 +170,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" --verify-tag dist/* \
+          # An alpha is the newest release until there is a stable one, so it
+          # isn't marked as a prerelease. The installer asks for the latest.
+          gh release create "$TAG" --verify-tag --latest dist/* \
             --title "Suss $TAG" \
             --generate-notes
