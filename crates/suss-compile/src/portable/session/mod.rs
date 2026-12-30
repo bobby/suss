@@ -241,6 +241,8 @@ pub struct SessionHost<'store> {
     handles: Arc<AtomicUsize>,
     interrupt: Arc<AtomicBool>,
     operation_budget_depth: Arc<AtomicUsize>,
+    /// The files that the current input ran.
+    module_progress: portable::ModuleProgress,
     store: store_access::StoreAccess<'store>,
     runtime: Instance,
     scheduler: Instance,
@@ -308,6 +310,13 @@ pub(crate) struct CompilationSnapshot {
 }
 /// Declaration journals belong to one preparation through its linking result.
 /// The operation excludes other threads without retaining a Macro Store lease.
+/// What an input defines, and whether an input around it does too.
+pub(crate) struct NewDefinitions {
+    recorded: u64,
+    names: Vec<(bool, (String, String), bool)>,
+    /// The progress of the input around it.
+    outer: portable::ModuleProgress,
+}
 pub(crate) struct SourcePreparation {
     authority: Option<crate::portable_macros::MacroAuthority>,
     _operation: Option<crate::portable_macros::MacroOperation>,
@@ -737,6 +746,7 @@ impl SessionHost<'_> {
             handles: Arc::new(AtomicUsize::new(0)),
             interrupt,
             operation_budget_depth: Arc::new(AtomicUsize::new(0)),
+            module_progress: Default::default(),
             store: store_access::StoreAccess::Owned(store),
             runtime,
             scheduler,

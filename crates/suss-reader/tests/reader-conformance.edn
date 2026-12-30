@@ -3,7 +3,8 @@
 ;; Each :valid entry is read to equal data by all of them. Each :malformed entry
 ;; fails in every reader with the same message at the same position. Each
 ;; :edn-malformed entry fails in the EDN readers only: the compiler's reader and
-;; read-string support auto-resolved keywords (#30) and vector metadata (#851).
+;; read-string support auto-resolved keywords (#30) and maps (#963) and vector
+;; metadata (#851).
 ;; Each :exact entry is one Clojure numeric literal a long or double can't hold (#333):
 ;; the compiler's reader reads it, evaluating it fails, and the other readers
 ;; fail on it with the same message, until Suss has Clojure's numbers (#335).
@@ -24,7 +25,8 @@
   "#^{:doc \"demo\"} value #^:outer ^{:outer false} [x] ^:k #^String sym #^:m #_a {}"
   "^:k [x] ^{:a 1} {} ^T sym ^\"S\" (x) ^:a ^:b ^{:a 2} [y] #queue [1 2] #queue ^:m [] ^{:a ^:b [c]} d"
   "[1 #_ 2 3] [#_ #_ 4 5 6] (a ; comment\n b) {:a #_ :x 1} [#_#_1 2 3] #queue [] #queue [1 [2]]"
-  "  ,,    x y"]
+  "  ,,    x y"
+  "#:foo{:bar 1 :baz {:buzz 2}} #:a.b {:x 1 :y/k 2 :_/z 3 x 4 y/k 5 _/z 6 7 :v} #:foo,{:x #:bar{:y 2} :v [:a {:k 3}]} #:x{^:m k 1 ^:m _/b 2} #:e{}"]
  :malformed
  ["\"abc"
   "\"\\x\""
@@ -98,9 +100,17 @@
   "\"a\\"
   "#{1 2"
   "^"
-  "#queue"]
+  "#queue"
+  "#:foo{:a}"
+  "#:foo[]"
+  "#:foo"
+  "#:foo/bar{}"
+  "#:nil{}"
+  "#:1{}"
+  "#:{}"
+  "#:foo ;comment\n{:x 1}"]
  :edn-malformed
- ["::a" "^[] x" "#^[String] x"]
+ ["#::{:a 1}" "#::foo{:a 1}" "::a" "^[] x" "#^[String] x"]
  ;; EDN-only identifiers are triples of input, namespace ("nil" for absent), name.
  :edn-identifiers
  [":/" "nil" "/"
@@ -136,9 +146,8 @@
   "#:foo{d/e 1 _/d/e 2}" "d" "e" "nil" "d/e"]
  :edn-invalid
  ["/a/a" "://" ":/a/1" "foo/bar/" ":foo/bar/2" "foo/a::b" "foo/a:/b" ":/a" "//"
-  "#:foo{:a 1 :foo/a 2}" "#:foo{foo/a 1 a 2}" "#:foo{:a}"
-  "#:foo[]" "#:foo/bar{}" "#:nil{}" "#:1{}" "#::foo{}" "#:{}"
-  "#:foo ;comment\n{:x 1}" "#:x{:k #=(+ 1 2)}" "#:x{:k ::auto}"]
+  "#:foo{:a 1 :foo/a 2}" "#:foo{foo/a 1 a 2}"
+  "#::foo{}" "#:x{:k #=(+ 1 2)}" "#:x{:k ::auto}"]
  :exact
  ["1/2"
   "-1/2"

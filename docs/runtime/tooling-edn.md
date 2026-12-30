@@ -113,7 +113,6 @@ malformed text with the same message and span.
 
 - `#queue` and `#suss/biginteger` are Suss additions matching the language
   reader's built-in tags. `#inst` stores signed UTC epoch milliseconds.
-- Namespaced maps (`#:ns{...}`) are not supported, as in the compiler's reader.
 - Duplicate numeric keys use reader identities in addition to structural
   order. Long/BigInt/BigInteger integers coalesce by value, and Decimal keys
   coalesce across scales, including inside nested keys. `#{1 1.0}` and

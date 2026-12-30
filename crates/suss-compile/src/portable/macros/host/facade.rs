@@ -409,8 +409,9 @@ impl CompiledMacros {
         form: Form,
         span: std::ops::Range<usize>,
         origin: Option<&crate::portable::SourceOrigin>,
+        runtime: Option<&crate::portable::resolve::Environment>,
     ) -> Result<SessionValue, SessionError> {
-        self.with_host_mut(|host| host.define_form_with_origin(form, span, origin))
+        self.with_host_mut(|host| host.define_form_with_origin(form, span, origin, runtime))
     }
     pub(crate) fn replacement(&self) -> Result<Self, SessionError> {
         let mut replacement = Self::from_host(self.read_host(MacroHost::replacement)?);
@@ -494,6 +495,19 @@ impl ExpansionHost for CompiledMacros {
     }
     fn end_source_module(&mut self) -> Result<(), Diagnostic> {
         self.with_host_mut(MacroHost::end_source_module)
+    }
+    fn helper_revision(&self) -> u64 {
+        self.read_host(|host| catalog(&host.catalog).helpers.revision())
+    }
+    fn redefined(&self, revision: u64) -> Vec<((String, String), bool)> {
+        self.read_host(|host| catalog(&host.catalog).helpers.redefined(revision))
+    }
+    fn settle_helpers(&mut self, revision: u64, failed: Option<&crate::portable::FailedInput>) {
+        self.with_host_mut(|host| catalog(&host.catalog).helpers.settle(revision, failed));
+    }
+    fn defined(&mut self, form: &Form, defined: &[crate::portable::resolve::Global], namespace: &str,
+        origin: &crate::portable::SourceOrigin) -> Result<(), Diagnostic> {
+        self.with_host_mut(|host| host.defined(form, defined, namespace, origin))
     }
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> {
         self.read_host(|host| host.declared_macro_exports(namespace))

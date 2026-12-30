@@ -978,9 +978,7 @@ fn prepare_inputs_with_hints(
 // This changes neither caller Runtime options nor the generated artifact's execution policy.
 fn compilation_macros(compile_fuel: Option<u64>) -> Result<CompiledMacros, SessionError> {
     let mut macros = CompiledMacros::new()?;
-    if let Some(fuel) = compile_fuel {
-        macros.set_operation_fuel(fuel);
-    }
+    macros.set_operation_fuel(compile_fuel.unwrap_or(portable::DEFAULT_COMPILE_FUEL));
     Ok(macros)
 }
 
@@ -991,7 +989,7 @@ mod compilation_budget_tests {
     fn aot_compilation_options_preserve_default_and_explicit_zero() {
         assert_eq!(AotOptions::default().compile_fuel, None);
         let mut macros = compilation_macros(None).unwrap();
-        assert_eq!(portable::ExpansionHost::expansion_work_fuel(&macros), portable::DEFAULT_OPERATION_FUEL);
+        assert_eq!(portable::ExpansionHost::expansion_work_fuel(&macros), portable::DEFAULT_COMPILE_FUEL);
         macros = compilation_macros(Some(0)).unwrap();
         assert_eq!(portable::ExpansionHost::expansion_work_fuel(&macros), 0);
         macros = compilation_macros(Some(10_000_000_000)).unwrap();

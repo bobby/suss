@@ -16,6 +16,13 @@ completed analysis, while an initializer under analysis has not completed.
 Expanded syntax remains expansion/call-site provenance, not proof that generated
 syntax appears in the original source text.
 
+A macro gets `&form` and `&env` only when its definition, or the expansion of
+another macro inside it, mentions them. Otherwise they are nil. An ordinary
+macro's `&env` leaves out `:suss/definition-form`, `:suss/initializer-form`,
+`:suss/declaration` and `:suss/source-function`, which would bring in the source
+and the analyzed body of every function of the namespace and of each core function
+it calls (#965). A macro with `^{:suss/compiler-catalog true}` on its name gets all four.
+
 Three executing regressions failed before the implicit argument was added with
 an unresolved `&env` diagnostic. They pass after it is added, in Runtime and Macro
 caller sessions with GC before result inspection. They check lexical initializer

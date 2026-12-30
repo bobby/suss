@@ -177,11 +177,12 @@ debugger, are unavailable. See
 
 ## If a Build Runs Out of Fuel
 
-Compilation has a computation limit, so that a macro cannot run forever. Large
-projects can reach it and report `all fuel consumed`. Raise it for that command:
+Compilation has a computation limit, so that a macro cannot run forever. The
+default is one billion units for each input, which is enough for a file with
+hundreds of functions. If a very large file reaches it, raise it for that command:
 
 ```sh
-suss compile --build native --compile-fuel 100000000
+suss compile --build native --compile-fuel 10000000000
 ```
 
 ## Move from `deps.sus`

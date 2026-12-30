@@ -196,6 +196,7 @@ fn source_namespace_local_macros_execute_in_actual_aot_with_original_positions()
         "(swap! state/effects inc)\n",
         "(defmacro data [text] (same (list 'quote (edn/read-string text))))\n",
         "(defmacro where [] (list 'quote [(get (meta &form) :line) (get (meta &form) :column) (get (meta &form) :file)]))\n",
+        "(def table {:a 40}) (defn- pick [k] (get table k)) (defmacro picked [k] (pick k))\n",
         "(def location (where))\n",
         r##"(def result (data "[1.25M #uuid \"1-2-3-4-5\"]"))
 "##,
@@ -205,11 +206,11 @@ fn source_namespace_local_macros_execute_in_actual_aot_with_original_positions()
     let path = "\"app.sus\""; // relative to the source directory, as in Clojure
     let check = format!(r#"(def check (fn [unused] (if (and
       (= result [1.25M #uuid "1-2-3-4-5"])
-      (= @state/effects 1) (= location [5 15 {path}])) 1 0)))"#);
+      (= @state/effects 1) (= location [6 15 {path}]) (= (picked :a) 40)) 1 0)))"#);
     std::fs::write(&file, format!("{source}{check}\n")).unwrap();
     std::fs::write(&wit, "package test:inline; world w { export check: func(unused: u32) -> u32; }").unwrap();
     let compiled = Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root.path())
-        .args(["--no-cache", "compile"]).arg(&file).args(["--src"]).arg(root.path())
+        .args(["--no-cache", "compile", "--compile-fuel", "30000000"]).arg(&file).args(["--src"]).arg(root.path())
         .args(["-w"]).arg(&wit).args(["--export", "check=app/check", "-o"]).arg(&wasm)
         .output().unwrap();
     assert!(compiled.status.success(), "{compiled:?}");
@@ -269,6 +270,327 @@ fn namespaces_refer_the_public_functions_and_macros_of_another() {
         let error = session.eval_with_macros(source, &mut macros).unwrap_err().to_string();
         assert!(error.contains(message), "{source}: {error}");
     }
+}
+
+/// A macro uses what its namespace defined before it, as in Clojure (#962).
+#[test]
+fn macros_use_their_namespaces_definitions_as_on_the_jvm() {
+    #[path = "support/jvm_oracle.rs"]
+    mod jvm_oracle;
+    let mut session = Session::new_repl().unwrap();
+    session.set_operation_fuel(200_000_000);
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.set_operation_fuel(200_000_000);
+    suss_cli::portable_repl::evaluate_script_compiled(&mut session, &mut macros,
+        include_str!("../../../tests/oracle/preludes/macro-helpers.cljc"), None).unwrap();
+    let (failures, _) = jvm_oracle::differences(
+        include_str!("../../../tests/oracle/macro-helpers-cases.json"), &mut session, &mut macros);
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Evaluate one REPL input and return what the REPL shows.
+fn enter(session: &mut Session, macros: &mut CompiledMacros, source: &str) -> String {
+    suss_cli::portable_repl::evaluate_compiled(session, macros, source).unwrap()
+}
+
+#[test]
+fn macro_helpers_follow_the_repl_and_are_evaluated_only_when_used() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("lib.cljc");
+    std::fs::write(&file, "(ns lib) (def unused (throw (ex-info \"unused\" {})))
+        (defn- step [x] (inc x)) (defmacro stepped [x] (step x))").unwrap();
+    let mut session = Session::new_repl_with_options(SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+    }).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    // At run time `unused` throws. Expansion must not get that far.
+    let error = session.eval_with_macros("(require 'lib)", &mut macros).unwrap_err().to_string();
+    assert!(!error.contains("macro"), "{error}");
+    let safe = "(ns lib) (defn- step [x] (inc x)) (defmacro stepped [x] (step x)) (def at-load (stepped 1))";
+    std::fs::write(&file, safe).unwrap();
+    for (source, expected) in [
+        ("(require 'lib :reload)", "nil"),
+        ("[lib/at-load (lib/stepped 5)]", "[2 6]"),
+        // Names entered at the REPL, with an alias and a referred name.
+        ("(ns made)", "nil"),
+        ("(defn text [s] [:text s])", "#'made/text"),
+        ("(ns app (:require [made :as m :refer [text]] [clojure.string :as str :refer [join]]))", "nil"),
+        ("(defmacro shout [s] (text (str/upper-case (join [s s]))))", "#'app/shout"),
+        ("(shout \"a\")", "[:text \"AA\"]"),
+        ("(in-ns 'made)", ""),
+        ("(defn text [s] [:changed s])", "#'made/text"),
+        ("(in-ns 'app)", ""),
+        ("(shout \"a\")", "[:changed \"AA\"]"),
+        ("(defmacro aliased [s] (m/text s))", "#'app/aliased"),
+        ("(aliased \"b\")", "[:changed \"b\"]"),
+    ] {
+        let shown = enter(&mut session, &mut macros, source);
+        assert!(expected.is_empty() || shown == expected, "{source}: {shown}");
+    }
+    // A rejected input leaves the earlier definition in use.
+    for source in ["(do (defn text [s] :rejected) (absent))", "(do (defn text2 [s] :rejected) (absent))"] {
+        assert!(suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source).is_err());
+    }
+    assert_eq!(enter(&mut session, &mut macros, "(shout \"a\")"), "[:changed \"AA\"]");
+    std::fs::write(&file, safe.replace("inc", "dec")).unwrap();
+    enter(&mut session, &mut macros, "(require 'lib :reload)");
+    assert_eq!(enter(&mut session, &mut macros, "[lib/at-load (lib/stepped 5)]"), "[0 4]");
+    for (source, message) in [
+        ("(do (def config (atom nil)) (defn port [] (:port (or @config (throw (ex-info \"no config\" {}))))) (def fixed (port)))", "no config"),
+        // It has no value, and is no name in Clojure either.
+        ("(defmacro use-fixed [] fixed)", "Unresolved Macro name fixed"),
+        ("(defmacro too-early [] (defined-later))", "Unresolved Macro name defined-later"),
+    ] {
+        let error = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source).unwrap_err();
+        let error = suss_cli::portable_repl::error_display(&mut session, &error);
+        assert!(error.contains(message), "{source}: {error}");
+    }
+}
+
+/// A definition that macros can't use concerns only the macros that use it,
+/// and a rejected one leaves the earlier definition in use (#962).
+#[test]
+fn unusable_definitions_leave_other_macros_alone() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("shapes.cljc");
+    let source = "(ns shapes) (defmulti size identity) (defmethod size :a [_] 1) (defmacro sized [x] (size x))";
+    std::fs::write(&file, source).unwrap();
+    let mut session = Session::new_repl_with_options(SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+    }).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    // `Err` is part of the message.
+    for (source, expected) in [
+        ("(def width 1)", Ok("#'user/width")),
+        ("(defmacro width-of [] width)", Ok("#'user/width-of")),
+        ("(defn unrelated [] :ok)", Ok("#'user/unrelated")),
+        ("(defmacro other [] (unrelated))", Ok("#'user/other")),
+        ("[(width-of) (other)]", Ok("[1 :ok]")),
+        // Macros have their own atom, so this one fails for them only.
+        ("(def box (atom nil))", Ok("#'user/box")),
+        ("(reset! box 2)", Ok("2")),
+        ("(def width (or @box (throw (ex-info \"empty\" {}))))", Ok("#'user/width")),
+        ("(other)", Ok(":ok")),
+        ("(width-of)", Err("user/width can't be used by a macro: ")),
+        ("(def width 3)", Ok("#'user/width")),
+        ("(width-of)", Ok("3")),
+        ("(def width (throw (ex-info \"rejected\" {})))", Err("rejected")),
+        ("[(width-of) (other)]", Ok("[3 :ok]")),
+        // What an input redefined before it failed stays, for macros too.
+        ("(do (def width 4) (throw (ex-info \"later\" {})))", Err("later")),
+        ("[width (width-of)]", Ok("[4 4]")),
+        // What it did not reach keeps its value, or has none.
+        ("(do (throw (ex-info \"early\" {})) (def width 5))", Err("early")),
+        ("(width-of)", Ok("4")),
+        ("(defonce once (throw (ex-info \"first\" {})))", Err("first")),
+        ("(defonce once 5)", Ok("#'user/once")),
+        ("(defmulti kind (throw (ex-info \"first\" {})))", Err("first")),
+        ("(defmulti kind identity)", Ok("#'user/kind")),
+        ("(defmethod kind 1 [_] :one)", Ok("#object[suss.core.MultiFn 0x1 \"suss.core.MultiFn@1\"]")),
+        ("(defmacro once-and-kind [] [once (kind 1)])", Ok("#'user/once-and-kind")),
+        ("(once-and-kind)", Ok("[5 :one]")),
+        // A parameter is not the definition of the same name, and the text of
+        // an error doesn't look like Ctrl-C.
+        ("(def width (or @box (throw (ex-info \"Interrupted\" {}))))", Ok("#'user/width")),
+        ("(defmacro local-width [width] (inc width))", Ok("#'user/local-width")),
+        ("(local-width 1)", Ok("2")),
+        ("(width-of)", Err("user/width can't be used by a macro: ")),
+        ("(def width 4)", Ok("#'user/width")),
+        ("(width-of)", Ok("4")),
+        // A method that macros can't use doesn't hide the others.
+        ("(def limit (or @box (throw (ex-info \"empty\" {}))))", Ok("#'user/limit")),
+        ("(defmulti rate identity)", Ok("#'user/rate")),
+        ("(do (defmethod rate :a [_] 1) (defmethod rate :b [_] limit) :done)", Ok(":done")),
+        ("(defmacro rated [x] (rate x))", Ok("#'user/rated")),
+        ("(defn plain-rate [] (rate :a))", Ok("#'user/plain-rate")),
+        ("(defmacro plain-rated [] (plain-rate))", Ok("#'user/plain-rated")),
+        ("[(rated :a) (plain-rated)]", Ok("[1 1]")),
+        ("(rated :b)", Err("user/limit can't be used by a macro: ")),
+        ("(def limit 7)", Ok("#'user/limit")),
+        ("[(rated :a) (rated :b) (plain-rated)]", Ok("[1 7 1]")),
+        // Aliases and refers of the prompt, in templates too.
+        ("(require '[clojure.set :as set :refer [union]])", Ok("nil")),
+        ("(defn template [x] `[union set/union ::set/key ~x])", Ok("#'user/template")),
+        ("(defmacro templated [x] (list 'quote (template x)))", Ok("#'user/templated")),
+        ("(templated 1)", Ok("[clojure.set/union clojure.set/union :clojure.set/key 1]")),
+        ("(require 'shapes)", Ok("nil")),
+        ("(shapes/sized :a)", Ok("1")),
+    ] {
+        match (suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source), expected) {
+            (Ok(shown), Ok(expected)) => assert_eq!(shown, expected, "{source}"),
+            (Err(error), Err(expected)) => {
+                let error = suss_cli::portable_repl::error_display(&mut session, &error);
+                assert!(error.contains(expected), "{source}: {error}");
+            }
+            (shown, _) => panic!("{source}: {shown:?}"),
+        }
+    }
+    // A failed reload keeps the methods that macros use.
+    std::fs::write(&file, format!("{source} (absent)")).unwrap();
+    assert!(suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, "(require 'shapes :reload)").is_err());
+    std::fs::write(&file, format!("{source} (defmethod size :b [_] 2)")).unwrap();
+    enter(&mut session, &mut macros, "(require 'shapes :reload)");
+    assert_eq!(enter(&mut session, &mut macros, "[(shapes/sized :a) (shapes/sized :b)]"), "[1 2]");
+}
+
+/// A later namespace of a file uses the earlier ones, which have no file (#962).
+#[test]
+fn macros_use_earlier_namespaces_of_their_file() {
+    let mut session = Session::new_repl().unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    let shown = suss_cli::portable_repl::evaluate_script_compiled(&mut session, &mut macros, "
+        (ns first.part)
+        (defn step [x] (inc x))
+        (defmacro stepped [x] (step x))
+        (ns second.part (:require [first.part :as part :refer [step]]))
+        (defn twice [x] (step (part/step x)))
+        (defmacro both [x] [(twice x) (part/step x) (part/stepped 5) (list 'quote `step)])
+        (both 1)", None).unwrap();
+    assert_eq!(shown, "[3 2 6 first.part/step]");
+}
+
+/// Macros share one copy of a library, however they come to use it.
+#[test]
+fn macros_keep_the_state_of_a_library_they_used_in_parts() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("counter.cljc"), "(ns counter)
+        (def seen (atom 0))
+        (defn next! [] (swap! seen inc))
+        (defn total [] @seen)
+        (defmacro number [] (next!))").unwrap();
+    std::fs::write(root.path().join("user_of.cljc"), "(ns user-of (:require [counter]))
+        (defmacro totals [] [(counter/next!) (counter/total)])").unwrap();
+    std::fs::write(root.path().join("registry.cljc"), "(ns registry)
+        (def known (atom {}))
+        (swap! known assoc :a 1)
+        (defn find-known [k] (get @known k :none))").unwrap();
+    std::fs::write(root.path().join("registry_user.cljc"), "(ns registry-user (:require [registry]))
+        (defmacro found [k] (registry/find-known k))").unwrap();
+    std::fs::write(root.path().join("plain.cljc"), "(ns plain) (defn answer [] 1)").unwrap();
+    let mut session = Session::new_repl_with_options(SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+    }).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    for (source, expected) in [
+        ("(require 'counter 'plain)", "nil"),
+        ("(counter/number)", "1"),
+        ("(counter/number)", "2"),
+        // This loads the whole library for macros.
+        ("(require 'user-of)", "nil"),
+        ("(user-of/totals)", "[3 3]"),
+        ("(counter/number)", "4"),
+        // A function of a library without macros, redefined.
+        ("(defmacro answered [] (plain/answer))", "#'user/answered"),
+        ("(answered)", "1"),
+        ("(ns plain)", "nil"),
+        ("(defn answer [] 2)", "#'plain/answer"),
+        ("(ns user)", "nil"),
+        ("(answered)", "2"),
+        // Reloading runs the whole file for macros too.
+        ("(require 'registry-user)", "nil"),
+        ("(registry-user/found :a)", "1"),
+        ("(require 'registry :reload)", "nil"),
+        ("(registry-user/found :a)", "1"),
+    ] {
+        let shown = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source);
+        assert_eq!(shown.map_err(|error| error.to_string()).as_deref(), Ok(expected), "{source}");
+    }
+    // Macros keep what the program has when a reload fails.
+    std::fs::write(root.path().join("registry.cljc"), "(ns registry)
+        (def known (atom {:a (/ 1 0)}))
+        (defn find-known [k] :never)").unwrap();
+    assert!(suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, "(require 'registry :reload)").is_err());
+    let shown = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, "[(registry-user/found :b) (registry/find-known :b)]");
+    assert_eq!(shown.unwrap(), "[:none :none]");
+}
+
+/// What macros use follows the program when an input or a reload fails. The
+/// values are those of Clojure 1.12.6.
+#[test]
+fn macros_follow_the_program_when_inputs_fail() {
+    let root = tempfile::tempdir().unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.path().join(name), text).unwrap();
+    write("registry.cljc", "(ns registry) (def known (atom {})) (swap! known assoc :a 1) (defn find-known [k] (get @known k :none))");
+    write("registry_user.cljc", "(ns registry-user (:require [registry])) (defmacro found [k] (registry/find-known k))");
+    write("shape.cljc", "(ns shape) (def ready 1) (defmulti area identity) (defmethod area :sq [_] :square)
+        (defmacro area-of [k] (try (area k) (catch Throwable e :nomethod)))");
+    // The third form fails only for macros, whose session has another `flag`.
+    write("other.cljc", "(ns other) (def flag (atom false))");
+    write("once.cljc", "(ns once (:require [other])) (def seen (atom 0)) (swap! seen inc)
+        (def checked (when-not @other/flag (throw (ex-info \"no\" {})))) (defn total [] @seen) (defn one [] 1) (defmacro uno [] (one))");
+    write("kept.cljc", "(ns kept) (defonce st (atom 0)) (swap! st inc) (defn look [] @st)");
+    write("kept_user.cljc", "(ns kept-user (:require [kept])) (defmacro m [] (kept/look))");
+    write("base.cljc", "(ns base) (def reg (atom {})) (defn add! [k v] (swap! reg assoc k v)) (defn look [] @reg)");
+    write("plug.cljc", "(ns plug (:require [base])) (def v 1) (base/add! :p v)");
+    write("base_user.cljc", "(ns base-user (:require [base] [plug])) (defmacro m [] (base/look))");
+    write("broken.cljc", "(ns broken) (def q (/ 1 0))");
+    write("once_user.cljc", "(ns once-user (:require [once])) (defmacro tot [] (once/total))");
+    let mut session = Session::new_repl_with_options(SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..SessionOptions::default()
+    }).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    let mut check = |cases: &[(&str, &str)]| for (source, expected) in cases {
+        let shown = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source);
+        assert_eq!(shown.as_deref().unwrap_or("ERR"), *expected, "{source}");
+    };
+    check(&[
+        // An input that fails after a reload does not cancel the reload.
+        ("(require 'registry-user)", "nil"),
+        ("(registry-user/found :a)", "1"),
+        ("(require 'registry :reload)", "nil"),
+        ("(/ 1 0)", "ERR"),
+        ("(registry-user/found :a)", "1"),
+        ("(require 'registry :reload)", "nil"),
+        ("(no-such-name 1)", "ERR"),
+        ("(registry-user/found :a)", "1"),
+        // The effects of a file run once, also if a later form fails.
+        ("(require 'other)", "nil"),
+        ("(reset! other/flag true)", "true"),
+        ("(require 'once)", "nil"),
+        ("(once/uno)", "1"),
+        ("(require 'once-user)", "nil"),
+        ("[(once-user/tot) (once/total)]", "[1 1]"),
+        // Defining an equal value again is progress, whatever the value is.
+        ("(do (def w :a) (def n 1) (def s \"s\") (defmulti k identity))", "#'user/k"),
+        ("(defmacro kk [x] (try (k x) (catch Throwable e :nomethod)))", "#'user/kk"),
+        ("(do (def w :a) (defmethod k 1 [_] :one) (throw (ex-info \"x\" {})))", "ERR"),
+        ("(do (def n 1) (defmethod k 2 [_] :two) (throw (ex-info \"x\" {})))", "ERR"),
+        ("(do (def n (/ 1 0)) (defmethod k 3 [_] :three))", "ERR"),
+        ("[(kk 1) (kk 2) (kk 3)]", "[:one :two :nomethod]"),
+        // A temporary root is not a definition.
+        ("(defmacro nn [] n)", "#'user/nn"),
+        ("(do (with-redefs [n 2] nil) (/ 1 0) (def n 9))", "ERR"),
+        ("[(nn) n]", "[1 1]"),
+        // What a reload keeps is there for the forms after it.
+        ("(require 'kept-user)", "nil"),
+        ("(kept-user/m)", "1"),
+        ("(require 'kept :reload)", "nil"),
+        ("[(kept/look) (kept-user/m)]", "[2 2]"),
+        ("(require 'base-user)", "nil"),
+        ("(base-user/m)", "{:p 1}"),
+        ("(require 'base :reload)", "nil"),
+        ("(require 'plug :reload)", "nil"),
+        ("(require 'shape)", "nil"),
+        ("(shape/area-of :sq)", ":square"),
+    ]);
+    // A reload that fails before a method leaves the old one.
+    write("shape.cljc", "(ns shape) (def ready (/ 1 0)) (defmulti area identity) (defmethod area :sq [_] :new)
+        (defmacro area-of [k] (try (area k) (catch Throwable e :nomethod)))");
+    // One that fails late has the effects from before that.
+    write("registry.cljc", "(ns registry) (def known (atom {})) (swap! known assoc :a 2) (defn find-known [k] (get @known k :none)) (/ 1 0)");
+    write("plug.cljc", "(ns plug (:require [base])) (def v (/ 1 0)) (base/add! :p v)");
+    // This one does not begin, because a file that it needs now fails.
+    write("kept.cljc", "(ns kept (:require [broken])) (def st (atom 10)) (defn look [] @st)");
+    check(&[
+        ("(require 'plug :reload)", "ERR"),
+        ("[(base-user/m) (base/look)]", "[{:p 1} {:p 1}]"),
+        ("(require 'kept :reload)", "ERR"),
+        ("[(kept/look) (kept-user/m)]", "[2 2]"),
+        ("(require 'shape :reload)", "ERR"),
+        ("[(shape/area-of :sq) (shape/area :sq)]", "[:square :square]"),
+        ("(require 'registry :reload)", "ERR"),
+        ("[(registry-user/found :a) (registry/find-known :a)]", "[2 2]"),
+    ]);
 }
 
 /// Collisions between referred names, core names and the namespace's own

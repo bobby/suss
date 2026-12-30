@@ -8,15 +8,11 @@ impl MacroHost<'_> {
     ) -> Result<Option<Form>, Diagnostic> {
         if self.fallback.is_none() { return Ok(None); }
         let result = self.fallback_step(form.span.clone(), true, |host| host.expand_with_handler(form, context, on_throw));
-        if matches!(&result, Ok(Some(_))) { catalog(&self.catalog).source_expansions += 1; }
         // Context entry and restoration run outside the transformer's
         // own stage tracking. Fuel exhaustion there still belongs to this
         // source invocation. Keep cancellation and guest payloads intact.
         if result.is_err()
-            && let Some(error) = self.invocation_error.take_if(|error| {
-                matches!(error, SessionError::Trap(trap)
-                    if trap.downcast_ref::<wasmtime::Trap>() == Some(&wasmtime::Trap::OutOfFuel))
-            })
+            && let Some(error) = self.invocation_error.take_if(|error| out_of_fuel(error))
         {
             return Err(Diagnostic {
                 span: form.span.clone(),
@@ -71,7 +67,7 @@ impl MacroHost<'_> {
             self.define_inline_macro(form, context.environment, context.phase)
                 .map_err(|error| Diagnostic {
                     span: form.span.clone(),
-                    message: format!("Compiled local macro declaration failed: {error}"),
+                    message: format!("Compiled local macro declaration failed: {}", reason(&error)),
                 })?;
             return Ok(Some(Form {
                 span: form.span.clone(),
@@ -276,7 +272,9 @@ impl MacroHost<'_> {
                 }
             }
         }
-        catalog(&self.catalog).source_expansions += 1;
+        if context.phase == crate::portable::resolve::Phase::Runtime {
+            self.update_helpers(&target, context.environment, form.span.clone())?;
+        }
         let native_owner = context.origin.and_then(|origin| origin.native_owner());
         let before = native.then(|| self.session.compilation_snapshot().environment);
         let mut stage = String::from("caller form provenance");
@@ -286,6 +284,7 @@ impl MacroHost<'_> {
             .to_owned();
         let origin = context.origin;
         let inspecting = on_throw.is_some();
+        let runtime = (context.phase == crate::portable::resolve::Phase::Runtime).then_some(context.environment);
         let result = crate::portable::expansion::invoke(
             &mut self.session,
             form,
@@ -360,7 +359,7 @@ impl MacroHost<'_> {
                         None if native_owner.is_some() => {
                             graph.native_evaluation_locals(context)?
                         }
-                        None => graph.expansion(context)?,
+                        None => graph.ordinary_expansion(context)?,
                     });
                 }
                 trace_fuel(session, &target, "caller-environment")?;
@@ -529,6 +528,10 @@ impl MacroHost<'_> {
                     }
                     _ => error.to_string(),
                 };
+                let detail = if ["No method in multimethod", "No implementation of method"].iter().any(|missing| detail.contains(missing))
+                    && let Some(reason) = runtime.and_then(|runtime| ExpansionHost::missing_extension(self, &target, runtime)) {
+                    format!("{detail} ({reason})")
+                } else { detail };
                 let message = format!("Compiled macro expansion failed during {stage}: {detail}");
                 if native || native_owner.is_some() {
                     self.invocation_error = Some(match error {
@@ -666,4 +669,11 @@ fn restore_written_positions(
         }
     }
     Ok(())
+}
+/// An error to quote in another one, which has its own position.
+pub(super) fn reason(error: &SessionError) -> String {
+    match error {
+        SessionError::Compile(diagnostic) => diagnostic.message.clone(),
+        _ => error.to_string(),
+    }
 }

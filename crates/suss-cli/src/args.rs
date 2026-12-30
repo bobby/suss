@@ -927,8 +927,8 @@ OPTIONS:
                         Ctrl-C interrupts a running input; fuel does not bound memory
     -m <NS> [ARGS]  Run -main with all remaining arguments as strings
     -e <EXPR>       Evaluate an expression and print the result
-        --fuel <N>      Set evaluation and compilation fuel (default: 10000000,
-                        or no evaluation limit for a file)
+        --fuel <N>      Set evaluation and compilation fuel (default: 10000000 to evaluate
+                        an expression, no limit for a file, and 1000000000 to compile)
         --compile-fuel <N>
                         Override only the compilation and macro budget
     -h, --help      Print this help message
@@ -987,7 +987,7 @@ COMMANDS:
         -c, --config <FILE>  Config file path (default: nearest deps.edn or deps.sus)
 
     compile - Shared options:
-        --compile-fuel <N>   Set compilation and macro-expansion fuel (default 10000000); artifact execution is unchanged
+        --compile-fuel <N>   Set compilation and macro-expansion fuel (default 1000000000); artifact execution is unchanged
         -O, --optimize       Merge the component's modules and optimize them with Binaryen 133 or later
                              (wasm-opt and wasm-merge, from SUSS_WASM_OPT or PATH); not yet with --main
         --link-report        Print JSON retention paths and fragment sizes to stderr

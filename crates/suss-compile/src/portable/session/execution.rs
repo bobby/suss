@@ -305,8 +305,10 @@ impl SessionHost<'_> {
         prepare: impl FnOnce(&CompilationSnapshot, &mut dyn portable::ExpansionHost)
             -> Result<Vec<super::inputs::StagedInput>, SessionError>,
     ) -> Result<(SessionValue, Option<portable::hir::ResultDefinition>), SessionError> {
+        let recorded = expander.helper_revision();
         let (prepared, preparation) = self.prepare_source_input(expander, prepare)?;
         let mut preparation = Some(preparation);
+        let definitions = self.new_definitions(expander, recorded);
         let definition = prepared.last().and_then(|step| step.input.fragment.definition.clone());
         let outcome = self.eval_inputs(prepared, |session| {
             session.finish_source_input(preparation.take().expect("source preparation"), expander, true)
@@ -315,7 +317,52 @@ impl SessionHost<'_> {
             Some(preparation) => self.finish_source_input(preparation, expander, false),
             None => Ok(()),
         };
+        self.settle_definitions(expander, definitions, outcome.is_err())?;
         match outcome { Err(error) => Err(error), Ok(value) => { cleanup?; Ok((value, definition)) } }
+    }
+    /// What an accepted input is about to define, for macros that use it.
+    pub(crate) fn new_definitions(&mut self, expander: &dyn portable::ExpansionHost, recorded: u64) -> NewDefinitions {
+        let names = expander.redefined(recorded).into_iter()
+            .map(|(key, multimethod)| (self.await_root(&key, true).unwrap_or(false), key, multimethod)).collect();
+        NewDefinitions { recorded, names, outer: std::mem::take(&mut self.module_progress) }
+    }
+    /// An input finished. Macros keep what a failed one did not get to define.
+    pub(crate) fn settle_definitions(&mut self, expander: &mut dyn portable::ExpansionHost, definitions: NewDefinitions, failed: bool)
+        -> Result<(), SessionError> {
+        let modules = std::mem::replace(&mut self.module_progress, definitions.outer);
+        let mut input = portable::FailedInput { modules, kept: Vec::new() };
+        for (outer, key, multimethod) in definitions.names {
+            // An input around this one may still wait for the same name.
+            let awaited = self.await_root(&key, outer);
+            if !failed { continue; }
+            let value = self.bound_root(&key).filter(|value| !multimethod || value.value.is_some());
+            if awaited == Some(true) || value.is_none() { input.kept.push(key); }
+        }
+        if !failed { expander.settle_helpers(definitions.recorded, None); return Ok(()); }
+        expander.settle_helpers(definitions.recorded, Some(&input));
+        Ok(())
+    }
+    /// Set whether an input is about to define a name, and return what it was.
+    /// A name without a cell has no value either.
+    fn await_root(&mut self, (namespace, name): &(String, String), awaited: bool) -> Option<bool> {
+        let global = portable::resolve::Environment::default().declare_cell(self.phase, namespace, name).ok()?;
+        let cell = registry_lock(&self.compiler).cells.get(&global).copied()?;
+        let mut roots = RootScope::new(&mut self.store);
+        let cell = cell.get(&mut roots).to_rooted(&mut roots).ok()?.unwrap_anyref()?.rooted_struct(&mut roots).ok()??;
+        let flags = cell.rooted_field(&mut roots, 1).ok()?.unwrap_i32();
+        let changed = if awaited { flags | runtime_abi::CELL_AWAITED } else { flags & !runtime_abi::CELL_AWAITED };
+        cell.set_field(&mut roots, 1, Val::I32(changed)).ok()?;
+        Some(flags & runtime_abi::CELL_AWAITED != 0)
+    }
+    fn bound_root(&mut self, (namespace, name): &(String, String)) -> Option<SessionValue> {
+        let global = portable::resolve::Environment::default().declare_cell(self.phase, namespace, name).ok()?;
+        let cell = registry_lock(&self.compiler).cells.get(&global).copied()?;
+        let bound = {
+            let mut roots = RootScope::new(&mut self.store);
+            let cell = cell.get(&mut roots).to_rooted(&mut roots).ok()?.unwrap_anyref()?.rooted_struct(&mut roots).ok()??;
+            cell.rooted_field(&mut roots, 1).ok()?.unwrap_i32() & runtime_abi::CELL_BOUND != 0
+        };
+        if bound { self.binding_root_value(&global).ok() } else { None }
     }
     pub(crate) fn prepare_source_input<T>(
         &mut self,

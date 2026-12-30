@@ -14,6 +14,7 @@ mod facade;
 mod evaluation;
 mod transformer;
 mod definitions;
+mod helpers;
 mod native_invocation;
 pub(crate) use evaluation::{PreparedEvaluation, prepare_with_expander};
 pub use facade::CompiledMacros;
@@ -58,8 +59,9 @@ struct MacroCatalog {
     // This transport policy is rolled back with the corresponding macro binding.
     compiler_catalog_macros: BTreeMap<(String, String), CompilerCatalogMode>,
     environment_materializations: u64,
-    // Source macro expansions performed by this host, in any context.
-    source_expansions: u64,
+    // Whether an expansion in the macro definition being compiled mentions
+    // &env or &form.
+    expanded_parameters: Option<[bool; 2]>,
     declaration_sources: BTreeMap<(String, String), String>,
     loaded_sources: BTreeMap<String, String>,
     incomplete_sources: BTreeSet<String>,
@@ -70,6 +72,7 @@ struct MacroCatalog {
     macro_namespace: Option<String>,
     inline_modules: Vec<InlineModule>,
     declaration_transactions: Vec<DeclarationTransaction>,
+    helpers: helpers::Helpers,
 }
 // Catalog guards cover native metadata work only. Clone roots/modes before any
 // guest invocation, form transport, compilation or namespace initialization.
@@ -89,6 +92,7 @@ struct DeclarationTransaction {
     checkpoint: Option<MacroCheckpoint>,
     globals: BTreeSet<crate::portable::resolve::Global>,
     metadata: BTreeMap<crate::portable::resolve::Global, crate::portable_session::VarMetadataCheckpoint>,
+    helpers: helpers::Journal,
 }
 // Hash the identical legacy Debug/source/path stream without retaining a copy of
 // that stream. The meter error must survive fmt::Error's intentionally tiny API.
@@ -462,18 +466,22 @@ impl MacroHost<'_> {
             let index = module.declarations.partition_point(|declaration| declaration.span.start <= form.span.start);
             if let Some(index) = index.checked_sub(1) {
                 if module.active_declaration != Some(index) {
-                    let declaration = crate::portable::clone_form_metered(&module.declarations[index], &mut |work| {
+                    let mut declaration = crate::portable::clone_form_metered(&module.declarations[index], &mut |work| {
                         self.session.charge_host_work(work).map_err(|error| Diagnostic { span: form.span.clone(), message: error.to_string() })
                     }).map_err(SessionError::Compile)?;
+                    let earlier: Vec<_> = module.declarations[..index].iter().filter_map(helpers::declared_namespace).collect();
+                    if !earlier.is_empty() { helpers::without_imports(&mut declaration, &earlier); }
                     // Required Macro dependencies that initialize successfully
                     // keep their existing once-only loading contract even when
                     // the caller's later declaration preparation fails.
                     let transactions = std::mem::take(&mut catalog(&self.catalog).declaration_transactions);
                     let imported = crate::portable::analysis_record::internal_setup(|| {
                         let span = declaration.span.clone();
-                        let prepared = self.session.compilation_snapshot().prepare_with_origin(
-                            vec![declaration], span, self, Some(&module.origin),
-                        )?;
+                        let prepared = self.prepare_imports(environment, |host| {
+                            let declaration = host.copy(&declaration)?;
+                            host.session.compilation_snapshot().prepare_with_origin(vec![declaration], span.clone(), host, Some(&module.origin))
+                        })?;
+                        let texts: Vec<_> = prepared.modules.iter().map(|unit| (unit.identity.namespace().to_owned(), unit.source.clone())).collect();
                         let mut sources = Vec::new();
                         for unit in &prepared.modules {
                             let work = unit.dependencies.iter().fold(
@@ -500,6 +508,7 @@ impl MacroHost<'_> {
                             }
                         }
                         initialized?;
+                        for (namespace, text) in texts { self.adopt_module(&namespace, &text)?; }
                         Ok::<_, SessionError>(())
                     });
                     debug_assert!(catalog(&self.catalog).declaration_transactions.is_empty());
@@ -542,7 +551,7 @@ impl MacroHost<'_> {
                 std::slice::from_mut(&mut declaration), environment, phase,
             ).map_err(SessionError::Compile)?;
             let span = declaration.span.clone();
-            let pending = self.prepare_macro_definition(&declaration, span, Some(&module.origin), true)?;
+            let pending = self.prepare_macro_definition(&declaration, span, Some(&module.origin), true, Some(environment))?;
             if let Some(global) = metadata_global.as_ref() {
                 let Kind::List(items) = &declaration.kind else { unreachable!() };
                 self.checkpoint_prepared_metadata(global, &items[1])?;
@@ -651,6 +660,7 @@ impl MacroHost<'_> {
             forms.into_iter().next().unwrap(),
             0..source.len(),
             Some(&origin),
+            None,
         )
         .map(|_| ())
     }
@@ -751,7 +761,7 @@ impl MacroHost<'_> {
                         head.namespace = Some("suss.core".into());
                         head.name = "defmacro".into();
                         let span = form.span.clone();
-                        let pending = self.prepare_macro_definition(&form, span, Some(&origin), false)?;
+                        let pending = self.prepare_macro_definition(&form, span, Some(&origin), false, None)?;
                         let target = destination.map(|(owner, phase)| {
                             crate::portable::resolve::Environment::default()
                                 .declare_cell(phase, pending.binding.namespace(), pending.binding.name())
@@ -802,6 +812,7 @@ impl MacroHost<'_> {
                 catalog(&self.catalog).loaded_sources
                     .insert(unit.identity.namespace().to_owned(), source_identity);
                 catalog(&self.catalog).incomplete_sources.remove(unit.identity.namespace());
+                self.adopt_module(unit.identity.namespace(), &unit.source)?;
             }
             Ok(catalog(&self.catalog)
                 .definitions
@@ -906,9 +917,10 @@ impl MacroHost<'_> {
     pub(crate) fn define_form_with_origin(
         &mut self, form: Form, span: std::ops::Range<usize>,
         origin: Option<&crate::portable::SourceOrigin>,
+        runtime: Option<&crate::portable::resolve::Environment>,
     ) -> Result<SessionValue, SessionError> {
         let _budget = self.session.operation_budget_scope()?;
-        let pending = self.prepare_macro_definition(&form, span, origin, false)?;
+        let pending = self.prepare_macro_definition(&form, span, origin, false, runtime)?;
         self.commit_macro_definition(pending).map(|(function, _variable)| function)
     }
 

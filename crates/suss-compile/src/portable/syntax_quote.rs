@@ -244,7 +244,9 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
                 .aliases
                 .get(namespace)
                 .or_else(|| scope.macro_aliases.get(namespace))
-                .map_or(namespace.as_str(), String::as_str);
+                .map(String::as_str)
+                .or_else(|| self.environment.runtime_alias(scope.namespace, namespace))
+                .unwrap_or(namespace);
             return Symbol::namespaced(
                 if matches!(namespace, "suss.core" | "clojure.core" | "cljs.core") {
                     core
@@ -253,6 +255,9 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
                 },
                 &symbol.name,
             );
+        }
+        if let Some((namespace, name)) = self.environment.runtime_meaning(scope.namespace, &symbol.name) {
+            return Symbol::namespaced(if namespace == "suss.core" { core } else { &namespace }, &name);
         }
         if let Ok(binding) = self
             .environment

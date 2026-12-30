@@ -25,14 +25,15 @@ Save the runner as `tests.cljc` beside `src`.
 ```
 
 ```sh
-suss tests.cljc --compile-fuel 10000000000
+suss tests.cljc
 ```
 
 The runner decides when to fail. The CLI exits with status 1 on the uncaught
 exception. `run-tests` itself returns a summary with `:type :summary` and
-counts for `:test`, `:pass`, `:fail` and `:error`. The compilation allowance
-covers the expansion of the tests and their dependencies. Use `--fuel` for
-the separate execution limit. Raising a fuel limit does not bound memory.
+counts for `:test`, `:pass`, `:fail` and `:error`. The expansion of the tests
+and their dependencies counts against the compilation limit, which
+`--compile-fuel` raises. Neither a script nor `suss test` limits how long tests
+run. Set such a limit with `--fuel`. It does not bound memory.
 
 Use a literal require with an alias, a `:refer` list or `:refer :all`.
 The compiler imports the library's macro companion in the isolated macro
@@ -44,9 +45,8 @@ vendored-suite observation harness is absent from this library.
 The native script runner and REPL discover tests in loaded namespaces
 through Var metadata and `ns-interns`. They do not scan a classpath.
 Load the namespaces before calling the runner. An unfiltered
-`(run-all-tests)` inspects every loaded namespace, including core. Allow
-for this work with `suss tests.cljc --compile-fuel 10000000000 --fuel 10000000000`
-or select just your test namespaces with a regex. A namespace can supply a
+`(run-all-tests)` inspects every loaded namespace, including core. Select just
+your test namespaces with a regex to avoid this work. A namespace can supply a
 zero-argument `test-ns-hook` for explicit ordering or selection. A pure
 component lacks the native namespace-inspection capability.
 
@@ -102,7 +102,7 @@ provide JVM stack frames.
   compiler. Use predicates with `is` or publish an event with `do-report`.
 
 For paired executable examples see the [shared project](../../tests/oracle/fixtures/public-tests).
-From that directory run `suss pass.cljc --compile-fuel 10000000000`,
+From that directory run `suss pass.cljc`,
 then repeat for `hooks.cljc` and `fail.cljc`. Run the same files with
 `clojure -Srepro -M` and Clojure 1.12.6 with `src` on the classpath.
 The last script intentionally fails.

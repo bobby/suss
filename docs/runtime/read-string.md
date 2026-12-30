@@ -35,6 +35,8 @@ Code forms read as Clojure's reader reads them:
 - `::k` and `::alias/k` resolve against `*ns*`, through its declared aliases
   only, as in Clojure. An export called by the host runs with `*ns*` at its
   root, `suss.core`.
+- `#:ns{…}`, `#::{…}` and `#::alias{…}` read as
+  [namespaced maps](reader-forms.md), with the same rule for aliases.
 - `#(...)` expands as the compiler expands it, to `(fn* [p1__N# ...] ...)`.
 - `#js {...}` reads as the compiler reads it, as a `js-obj` call.
 - Tags use `*data-readers*`, then the built-in readers for `#queue`,
@@ -62,7 +64,7 @@ input. `(suss.edn/read-string opts s)` takes `clojure.edn`'s options:
 - `:default`: a function of the tag and the value, for any other tag.
 
 It reads data only. Quote, syntax quote, unquote and deref sugar, `#()`, `#'`,
-reader conditionals and `::k` fail, as in the tooling EDN contract
+reader conditionals, `::k` and `#::{…}` fail, as in the tooling EDN contract
 (`docs/runtime/tooling-edn.md`). A record literal is an ordinary tag: an error
 unless `:readers` or `:default` handles it.
 
