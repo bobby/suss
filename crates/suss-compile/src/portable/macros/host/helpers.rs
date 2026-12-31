@@ -299,12 +299,14 @@ impl Helpers {
     fn record(&mut self, form: &Form, defined: &[Global], namespace: &str, origin: &SourceOrigin, exact: bool, mut journal: Option<&mut Journal>) {
         let mut extended = std::mem::take(&mut self.expanded);
         let head = head(form);
-        // The form itself follows what its expansion defined.
-        if head == "defmulti" { self.multimethod = None; }
+        let expanded = self.multimethod.take();
         extended.add(form, namespace);
-        if defined.is_empty() && extended.is_empty() { return; }
+        // A form of an expansion can only be found here, so its effect counts
+        // too: macros that load the whole file run it.
+        let effect = exact && origin.path().is_some() && !matches!(head, "" | "defmacro" | "comment");
+        if defined.is_empty() && extended.is_empty() && !effect { return; }
         self.revision += 1;
-        let multimethod = head == "defmulti" || self.multimethod.as_ref()
+        let multimethod = head == "defmulti" || expanded.as_ref()
             .is_some_and(|span| span.start <= form.span.start && form.span.end <= span.end);
         let declared = !multimethod && matches!(&form.kind, Kind::List(items) if head == "declare" || head == "def" && items.len() == 2);
         let definition = Definition {
@@ -333,7 +335,7 @@ impl Helpers {
             if self.ready.contains_key(&key) { self.changed = true; }
             else if adopted { self.ready.insert(key, Ready { revision: self.revision, multimethod, source: String::new() }); }
         }
-        if !extended.is_empty() {
+        if !extended.is_empty() || defined.is_empty() {
             let extension = Extension { namespace: namespace.to_owned(), names: extended.names, hierarchy: extended.hierarchy, definition };
             if adopted { self.applied.insert(self.revision); }
             self.changed |= !adopted && self.uses(&extension).is_some();

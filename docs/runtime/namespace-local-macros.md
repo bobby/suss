@@ -24,7 +24,9 @@ so a later form can use a macro that an earlier one defined:
 
 `ns`, `in-ns`, `require` and `use` work there too, in the REPL, in scripts and in
 the files that `suss compile` is given. Their arguments must be quoted forms, not
-computed ones. A file that another one requires can define macros in a `do`, but
+computed ones, and `:reload` works only in a `require` that is its own input. A
+file with a `-main` needs its `ns` form first, outside a `do`. A file that
+another one requires can define macros in a `do`, but
 must name its libraries in its `ns` form, and can't change its namespace later.
 
 ## Definitions a macro uses

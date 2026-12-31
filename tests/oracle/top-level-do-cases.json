@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "a7f09a142eed8999e703456c9a341365c75bd800f171888bd881d3061a4cc495",
+  "cases-sha256": "6f130f957d14d33b45c887853a64396f252b1d92ad03c206cfc2042fb8c39826",
   "cases": [
     {
       "id": "later-form-uses-the-macro",
@@ -47,6 +47,21 @@
       "id": "expansion-has-a-helper",
       "source": "[helped (use-helper 4) (read-helper 5)]",
       "expected": "[[:helped 3] [:helped 4] [:helped 5]]"
+    },
+    {
+      "id": "macro-call-in-an-expansion",
+      "source": "[level-first level-second (read-level) late-value]",
+      "expected": "[1 2 2 :late]"
+    },
+    {
+      "id": "value-beside-a-multimethod",
+      "source": "[beside-first (read-beside)]",
+      "expected": "[1 2]"
+    },
+    {
+      "id": "methods-around-a-macro",
+      "source": "[(count-sides :triangle) (count-sides :square) (between)]",
+      "expected": "[3 4 1]"
     },
     {
       "id": "local-name",

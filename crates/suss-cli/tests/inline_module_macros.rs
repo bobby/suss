@@ -311,6 +311,11 @@ fn a_top_level_do_works_in_the_repl_and_in_builds() {
     let write = |name: &str, text: &str| std::fs::write(root.path().join(name), text).unwrap();
     write("lib.cljc", "(ns lib) (do (defn- twice [x] (* 2 x)) (defmacro doubled [x] (twice x)))
         (defmacro constant [name value] `(defmacro ~name [] ~value)) (constant three 3) (def six (doubled 3))");
+    // Macros that load a whole library run every form of its expansions once.
+    write("effects.cljc", "(ns effects) (def log (atom []))
+        (defmacro noted [name] `(do (defmacro ~name [] 1) (swap! log conj 1) (def ~'z 1))) (noted foo)
+        (defmacro only-noted [] `(do (swap! log conj 2) (def ~'zz 1))) (only-noted)
+        (do (swap! log conj 3) (defmacro read-log [] @log))");
     write("late.cljc", "(ns late) (do (def a 1) (require 'lib))");
     let options = SessionOptions { source_paths: vec![root.path().to_owned()], ..SessionOptions::default() };
     let mut session = Session::new_repl_with_options(options).unwrap();
@@ -322,6 +327,8 @@ fn a_top_level_do_works_in_the_repl_and_in_builds() {
         ("(defmacro three [] 3) [(one) (two) (three)]", "[1 2 3]"),
         ("(do (require '[lib :as l]) [(l/doubled 4) (l/three) l/six])", "[8 3 6]"),
         ("(do (ns made) (def x 1) (do (in-ns 'user) (def y made/x)) [y (str *ns*)])", "[1 \"user\"]"),
+        ("(ns uses-effects (:require [effects :as e]))", "nil"),
+        ("(defmacro logged [] [@e/log e/z e/zz]) [(logged) (e/read-log)]", "[[[1 2 3] 1 1] [1 2 3]]"),
         // A function of that name is not Clojure's.
         ("(ns own (:refer-clojure :exclude [require]))", "nil"),
         ("(defn require [x] [:own x])", "#'own/require"),

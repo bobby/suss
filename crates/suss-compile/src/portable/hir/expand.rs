@@ -166,11 +166,12 @@ impl Analyzer<'_> {
             self.rest.push(change);
             expanded = Form { span: form.span.clone(), metadata: vec![], kind: Kind::Nil };
         }
-        let outer = std::mem::replace(&mut self.expanding, true);
+        let user = matches!(&form.kind, Kind::List(items) if matches!(items.first().map(|head| &head.kind), Some(Kind::Symbol(head))
+            if self.environment.resolve_source_macro(self.phase, head).is_some_and(|(namespace, _)| namespace != "suss.core")));
+        let outer = self.expanding.replace(if user { Expanding::User } else { Expanding::Core });
         self.top_level = true;
         let result = self.form_in_named(&expanded, context, tail, name_hint);
         self.expanding = outer;
-        if !outer { self.expansion_declares = false; }
         result
     }
 
@@ -192,10 +193,6 @@ impl Analyzer<'_> {
                     && (self.locals.contains_key(&symbol.name)
                         || self.fields.contains_key(&symbol.name));
                 if !shadowed {
-                    if top_level && self.expanding
-                        && self.environment.resolves_bootstrap_name(self.phase, symbol, "defmacro") {
-                        self.report_expansion()?;
-                    }
                     let expanded = self.expand_compiled_macro(form, context, top_level, None)?;
                     if let Some(expanded) = expanded {
                         let mut declaration_placeholder = None;

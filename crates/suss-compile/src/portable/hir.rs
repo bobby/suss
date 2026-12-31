@@ -747,12 +747,10 @@ pub(super) struct Analyzer<'a> {
     evaluation_depth: usize,
     /// Whether the next form analyzed is a top-level form (#960).
     top_level: bool,
-    /// Whether the expansion of a top-level macro call is analyzed.
-    expanding: bool,
-    /// The forms of that expansion so far, with what they defined.
-    expansion_forms: Vec<(Form, Vec<Global>)>,
-    /// Whether that expansion has defined a macro.
-    expansion_declares: bool,
+    /// Whose expansion is analyzed at the top level.
+    expanding: Option<Expanding>,
+    /// Whether the macro host knows each form of the top-level form just analyzed.
+    reported: bool,
     /// A nested change of namespace and the top-level forms after it.
     rest: Vec<Form>,
     dynamic_declarations: BTreeMap<Global, Hir>,
@@ -769,6 +767,12 @@ pub(super) struct Analyzer<'a> {
     target: Option<(LoopId, usize)>,
     method_recurrence: Vec<(LoopId, bool)>,
     primitive_methods: HashMap<LoopId, primitive_returns::Method>,
+}
+/// The macro of a top-level call.
+#[derive(Clone, Copy, PartialEq)]
+enum Expanding {
+    Core,
+    User,
 }
 impl Analyzer<'_> {
     fn capture_source_namespace(&mut self) -> std::sync::Arc<SourceNamespace> {
@@ -823,6 +827,7 @@ impl Analyzer<'_> {
                 break;
             }
         }
+        self.reported = top_level && self.expanding != Some(Expanding::Core);
         let ty = items.last().map_or(Type::Nil, |item| item.ty);
         Ok(Hir {
             source: None,
@@ -838,31 +843,15 @@ impl Analyzer<'_> {
         super::source::namespace_change(form, &self.environment, self.phase)
     }
     /// Tell the macro host what a top-level form defined, once it is analyzed.
+    /// Macros in the forms after it can use that.
     fn report_top_level(&mut self, form: &Form) -> Result<(), Diagnostic> {
-        // The forms of a `do` were reported one by one.
-        if matches!(&form.kind, Kind::List(items) if matches!(items.first().map(|head| &head.kind),
-            Some(Kind::Symbol(head)) if head.namespace.is_none() && head.name == "do")) { return Ok(()); }
-        let Some(mut defined) = self.environment.take_definitions() else { return Ok(()) };
-        if self.expanding {
-            if self.expansion_declares { return self.report_definitions(form, &defined, true); }
-            // An expansion is part of its call, and is reported with it.
-            self.expander.charge_expansion_work(1, form.span.clone())?;
-            self.expansion_forms.push((form.clone(), defined));
-            return Ok(());
-        }
-        defined.splice(..0, std::mem::take(&mut self.expansion_forms).into_iter().flat_map(|(_, defined)| defined));
-        self.report_definitions(form, &defined, false)
-    }
-    /// The expansion is about to define a macro, which can use what the
-    /// expansion defined so far but nothing after it. So its forms count one by one.
-    fn report_expansion(&mut self) -> Result<(), Diagnostic> {
-        self.expansion_declares = true;
-        for (form, defined) in std::mem::take(&mut self.expansion_forms) { self.report_definitions(&form, &defined, true)?; }
-        Ok(())
-    }
-    fn report_definitions(&mut self, form: &Form, defined: &[Global], exact: bool) -> Result<(), Diagnostic> {
+        // The forms of a `do`, also of one that a macro expands to, were
+        // reported one by one. A core macro's expansion is part of its call.
+        if std::mem::take(&mut self.reported) || self.expanding == Some(Expanding::Core) { return Ok(()); }
+        let Some(defined) = self.environment.take_definitions() else { return Ok(()) };
         let Some(origin) = &self.origin else { return Ok(()) };
-        self.expander.defined(form, defined, self.environment.current_namespace(self.phase), origin, exact || origin.is_detached())
+        let exact = self.expanding.is_some() || origin.is_detached();
+        self.expander.defined(form, &defined, self.environment.current_namespace(self.phase), origin, exact)
     }
     /// Build a reader constant through its captured compiler-owned core cell.
     fn tagged_literal<const N: usize>(
@@ -1292,9 +1281,8 @@ pub(crate) fn prepare_fragment(
         analysis_depth: 0,
         evaluation_depth: 0,
         top_level: true,
-        expanding: false,
-        expansion_forms: Vec::new(),
-        expansion_declares: false,
+        expanding: None,
+        reported: false,
         rest: Vec::new(),
         dynamic_declarations: BTreeMap::new(),
         analysis_contexts: Vec::new(),

@@ -31,6 +31,28 @@
 (with-helper)
 (defmacro read-helper [x] (helper x))
 
+;; Macros called in an expansion see what it defined, also without a new macro.
+(def level 1)
+(defmacro read-level [] level)
+(def level-first (read-level))
+(declare late)
+(defmacro call-late [] (late))
+(defmacro raise-level []
+  `(do (def ~'level 2) (def ~'level-second (read-level)) (defn ~'late [] :late) (def ~'late-value (call-late))))
+(raise-level)
+
+;; A value next to a multimethod is updated, and methods are kept.
+(defmacro value-and-multi [value] `(do (def ~'beside ~value) (defmulti ~'sides :shape)))
+(value-and-multi 1)
+(defmacro read-beside [] beside)
+(def beside-first (read-beside))
+(value-and-multi 2)
+(defmacro defsides [shape n] `(defmethod sides ~shape [_#] ~n))
+(defmacro sides-around-a-macro []
+  `(do (def ~'other 1) (defsides :triangle 3) (defmacro ~'between [] 1) (defsides :square 4)))
+(sides-around-a-macro)
+(defmacro count-sides [shape] (sides {:shape shape}))
+
 ;; A local name is not the macro.
 (do (defmacro shadowed [] :macro) (def shadowed-value [(shadowed) (let [shadowed (fn [] :local)] (shadowed))]))
 
