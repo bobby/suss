@@ -403,6 +403,9 @@ impl Analyzer<'_> {
                         "instance? requires exactly two operands",
                     ));
                 }
+                if self.names_object(&args[0]) {
+                    return Err(fail(args[0].span.clone(), "No value is an instance of Object in Suss. Use some? to test for a value other than nil"));
+                }
                 let arguments = args
                     .iter()
                     .map(|argument| self.form(argument))
@@ -500,6 +503,9 @@ impl Analyzer<'_> {
                 let Some(class) = args.first() else {
                     return Err(fail(form.span.clone(), "extend-type requires a type"));
                 };
+                if self.names_object(class) {
+                    return Err(fail(class.span.clone(), "A protocol can't be extended to Object in Suss. Use default, which applies to every value whose type has no implementation"));
+                }
                 self.check_builtin_extension(class, &args[1..])?;
                 if let Some(kind) = NativeKind::from_form(class) {
                     let mut effects = self.native_protocol_extensions(form, &args[1..], kind)?;

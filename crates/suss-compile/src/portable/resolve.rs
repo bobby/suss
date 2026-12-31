@@ -1580,11 +1580,12 @@ impl Environment {
             })
             .ok_or_else(|| Diagnostic {
                 span,
-                message: format!("{}{symbol}{}", unresolved_prefix(phase), source::advice(symbol)),
+                message: format!("{}{symbol}{}", unresolved_prefix(phase), advice::advice(symbol)),
             })
     }
 }
 
+mod advice;
 mod helpers;
 pub(crate) use helpers::unresolved_name;
 use helpers::unresolved_prefix;

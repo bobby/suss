@@ -141,6 +141,13 @@ fn excluded_names_suggest_an_alternative() {
         ("(time 1)", "name time. Suss leaves out time because a program has no clock of its own"),
         ("(locking 1 2)", "name locking. Suss leaves out locking"),
         ("(try 1 (catch ArithmeticException e 2))", "name ArithmeticException. Suss has no JVM exception classes. Use Exception"),
+        ("(try 1 (catch java.io.IOException e 2))", "name java.io.IOException. Suss has no JVM exception classes. Use Exception"),
+        ("(instance? clojure.lang.Keyword :a)", "Suss has no JVM class names. Use keyword? to test a value, or Keyword to extend a protocol"),
+        ("(do (defprotocol P (p [x])) (extend-protocol P clojure.lang.IPersistentVector (p [x] x)))", "Use vector? to test a value, or PersistentVector to"),
+        ("(java.util.Date.)", "Suss has no JVM class names. Use inst?"),
+        ("java.util.List", "Suss has no JVM class names. A .cljc file can have a :suss reader branch"),
+        ("(do (defprotocol P (p [x])) (extend-type Object P (p [x] x)))", "A protocol can't be extended to Object in Suss. Use default"),
+        ("(instance? Object 1)", "Use some? to test for a value other than nil"),
     ] {
         let error = failure(&suss(root.path(), &["-Srepro", "-e", source]));
         assert!(error.contains(advice), "{error}");

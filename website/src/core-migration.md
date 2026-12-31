@@ -68,6 +68,19 @@ Use a monotonic clock for elapsed durations.
 ;; => 300
 ```
 
+Suss has no JVM class names such as `clojure.lang.Keyword`. Test values with
+predicates such as `keyword?`. Extend protocols to Suss's own types, with
+`default` in place of `Object`. A library that also runs on the JVM can put
+each in its own reader branch:
+
+```cljc
+(defprotocol Label (label [x]))
+(extend-protocol Label
+  #?(:suss Keyword :clj clojure.lang.Keyword) (label [x] (name x))
+  #?(:suss string :clj String) (label [x] x)
+  #?(:suss default :clj Object) (label [x] (str x)))
+```
+
 Catch `Exception`, `Throwable` or `ExceptionInfo` as in Clojure. More specific JVM
 classes such as `ArithmeticException` do not exist, and naming one is a compile
 error. Signal expected domain failures with `ex-info`. Catch `:default` to also

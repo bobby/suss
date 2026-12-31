@@ -13,6 +13,13 @@ impl Analyzer<'_> {
                 || self.named_global(protocol).is_ok_and(|global| self.privileged_definition(&global))
         })
     }
+    /// Whether user code names core's `Object`. No value of another type
+    /// belongs to it, unlike the class of Clojure.
+    pub(super) fn names_object(&self, class: &Form) -> bool {
+        !self.privileged && matches!(&class.kind, Kind::Symbol(symbol) if symbol.name == "Object"
+            && (symbol.namespace.is_some() || !self.locals.contains_key("Object")))
+            && self.named_global(class).is_ok_and(|global| self.privileged_definition(&global))
+    }
     pub(super) fn check_builtin_extension(&self, class: &Form, args: &[Form]) -> Result<(), Diagnostic> {
         if self.privileged {
             return Ok(());
