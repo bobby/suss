@@ -978,6 +978,7 @@ fn prepare_inputs_with_hints(
 // This changes neither caller Runtime options nor the generated artifact's execution policy.
 fn compilation_macros(compile_fuel: Option<u64>) -> Result<CompiledMacros, SessionError> {
     let mut macros = CompiledMacros::new()?;
+    macros.print_to_stderr()?;
     macros.set_operation_fuel(compile_fuel.unwrap_or(portable::DEFAULT_COMPILE_FUEL));
     Ok(macros)
 }

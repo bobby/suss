@@ -84,6 +84,7 @@ pub(crate) fn prepare_with_compile_fuel(
         ]),
     );
     let mut macros = CompiledMacros::new()?;
+    macros.print_to_stderr()?;
     macros.set_operation_fuel(compile_fuel.unwrap_or(portable::DEFAULT_COMPILE_FUEL));
     let origin = portable::SourceOrigin::new(source, None);
     let (prepared, _) =

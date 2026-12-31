@@ -65,6 +65,7 @@ impl Session {
         runtime
             .redirect_stdout(send("out"))
             .and_then(|()| runtime.redirect_stderr(send("err")))
+            .and_then(|()| macros.print_with(&runtime))
             .map_err(|e| e.to_string())?;
         Ok(Self {
             runtime,

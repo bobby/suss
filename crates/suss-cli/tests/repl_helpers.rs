@@ -79,3 +79,29 @@ fn expressions_and_programs_use_loaded_vars() {
     let (output, errors) = run(root.path(), &["-M", "-m", "app.main"], "");
     assert_eq!((&*output, &*errors), ("-------------------------\napp.tools/sprocket\n([x])\n  Makes a sprocket.\n", "Exception caught\n"));
 }
+
+/// A macro prints where the input that expands it prints (#964).
+#[test]
+fn macros_print_when_they_are_expanded() {
+    let root = project();
+    let write = |name: &str, text: &str| std::fs::write(root.path().join(name), text).unwrap();
+    write("src/app/loud.cljc", "(ns app.loud (:require [clojure.pprint :refer [pprint]]))
+(defn note [x] (println \"helper\" x) x)
+(defmacro loud [x] (print \"p\") (pr \"q\") (prn :r) (pprint {:a 1}) (binding [*out* *err*] (println \"error\")) (note x))");
+    write("app.cljc", "(ns app (:require [app.loud :refer [loud]]))\n(defn -main [] (println \"run\" (loud 5)))\n(-main)");
+    let printed = "p\"q\":r\n{:a 1}\nhelper 5\n";
+    let (output, errors) = run(root.path(), &["app.cljc"], "");
+    assert_eq!((output.as_str(), errors.as_str()), (format!("{printed}run 5\nnil\n").as_str(), "error\n"));
+    // A build's own output can be piped.
+    let (output, errors) = run(root.path(), &["compile", "app.cljc", "--main", "app", "-o", "app.wasm"], "");
+    assert!(output.starts_with("Compiled"), "{output}{errors}");
+    assert_eq!(errors, "p\"q\":r\n{:a 1}\nerror\nhelper 5\n");
+    let macros = "(defmacro m [] (println \"expanding\") 1)\n";
+    let (output, errors) = run(root.path(), &["repl"], &format!("{macros}(m)\n(with-out-str (m))\n(eval '(m))\n:reset\n{macros}(m)\n"));
+    assert_eq!((output.as_str(), errors.as_str()),
+        ("#'user/m\nexpanding\n1\nexpanding\n\"\"\nexpanding\n1\nnil\n#'user/m\nexpanding\n1\n", ""));
+    for input in ["(read-line)", "(read)"] {
+        let (output, errors) = run(root.path(), &["-e", &format!("(defmacro m [] {input}) (m)")], "typed\n");
+        assert!(output.is_empty() && errors.contains("No input stream is installed"), "{output}{errors}");
+    }
+}
