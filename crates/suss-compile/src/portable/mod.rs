@@ -182,10 +182,11 @@ pub trait ExpansionHost {
     fn declare_source_namespace(&mut self, _declaration: &suss_reader::forms::Form) -> Result<(), Diagnostic> { Ok(()) }
     fn end_source_module(&mut self) -> Result<(), Diagnostic> { Ok(()) }
     /// A top-level Runtime form of `namespace` was analyzed. Its macros can use
-    /// what it defined. An exact form is not the one at its place in the source.
+    /// what it defined. A form with a `call` is not the one at its place in the
+    /// source: it is a part of what the call there expands to.
     #[doc(hidden)]
     fn defined(&mut self, _form: &suss_reader::forms::Form, _defined: &[resolve::Global],
-        _namespace: &str, _origin: &SourceOrigin, _exact: bool) -> Result<(), Diagnostic> { Ok(()) }
+        _namespace: &str, _origin: &SourceOrigin, _call: Option<Range<usize>>) -> Result<(), Diagnostic> { Ok(()) }
     /// A macro call at the top level of `namespace` was expanded.
     #[doc(hidden)]
     fn expanded(&mut self, _form: &suss_reader::forms::Form, _expanded: Option<&suss_reader::forms::Form>, _namespace: &str) {}
@@ -570,8 +571,8 @@ impl ExpansionHost for ExpansionRequest<'_> {
     }
     fn end_source_module(&mut self) -> Result<(), Diagnostic> { self.host.end_source_module() }
     fn defined(&mut self, form: &suss_reader::forms::Form, defined: &[resolve::Global],
-        namespace: &str, origin: &SourceOrigin, exact: bool) -> Result<(), Diagnostic> {
-        self.host.defined(form, defined, namespace, origin, exact)
+        namespace: &str, origin: &SourceOrigin, call: Option<Range<usize>>) -> Result<(), Diagnostic> {
+        self.host.defined(form, defined, namespace, origin, call)
     }
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> { self.host.declared_macro_exports(namespace) }
     fn macro_binding_owner(&self, namespace: &str, name: &str) -> Option<u64> { self.host.macro_binding_owner(namespace, name) }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "6f130f957d14d33b45c887853a64396f252b1d92ad03c206cfc2042fb8c39826",
+  "cases-sha256": "95279bbf8d1ef58158e9a48071e2b38cb121ee63b5cb2b697969a65a0cd873ad",
   "cases": [
     {
       "id": "later-form-uses-the-macro",
@@ -62,6 +62,11 @@
       "id": "methods-around-a-macro",
       "source": "[(count-sides :triangle) (count-sides :square) (between)]",
       "expected": "[3 4 1]"
+    },
+    {
+      "id": "defines-and-registers",
+      "source": "[alpha-first (read-beta) (count (last (read-alpha)))]",
+      "expected": "[[1 [1]] [1 2 2 [1 2]] 2]"
     },
     {
       "id": "local-name",

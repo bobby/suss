@@ -226,10 +226,10 @@ impl ExpansionHost for MacroHost<'_> {
         Ok(())
     }
     fn defined(&mut self, form: &Form, defined: &[crate::portable::resolve::Global], namespace: &str,
-        origin: &crate::portable::SourceOrigin, exact: bool) -> Result<(), Diagnostic> {
+        origin: &crate::portable::SourceOrigin, call: Option<std::ops::Range<usize>>) -> Result<(), Diagnostic> {
         match &self.fallback {
-            Some(service) => service.preparation_cleanup(|host| host.defined(form, defined, namespace, origin, exact)),
-            None => { self.record_helpers(form, defined, namespace, origin, exact); Ok(()) }
+            Some(service) => service.preparation_cleanup(|host| host.defined(form, defined, namespace, origin, call)),
+            None => { self.record_helpers(form, defined, namespace, origin, call); Ok(()) }
         }
     }
     fn expanded(&mut self, form: &Form, expanded: Option<&Form>, namespace: &str) {

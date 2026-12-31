@@ -53,6 +53,16 @@
 (sides-around-a-macro)
 (defmacro count-sides [shape] (sides {:shape shape}))
 
+;; A macro that defines a name and registers it.
+(def registry (atom []))
+(defmacro defregistered [name value]
+  `(do (def ~name ~value) (swap! registry conj '~name) (def ~(symbol (str name "-count")) (count @registry))))
+(defregistered alpha 1)
+(defmacro read-alpha [] [alpha @registry])
+(def alpha-first (read-alpha))
+(defregistered beta 2)
+(defmacro read-beta [] [alpha beta beta-count @registry])
+
 ;; A local name is not the macro.
 (do (defmacro shadowed [] :macro) (def shadowed-value [(shadowed) (let [shadowed (fn [] :local)] (shadowed))]))
 

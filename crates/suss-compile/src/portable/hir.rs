@@ -749,6 +749,8 @@ pub(super) struct Analyzer<'a> {
     top_level: bool,
     /// Whose expansion is analyzed at the top level.
     expanding: Option<Expanding>,
+    /// Where the outermost call of that expansion is.
+    call: Range<usize>,
     /// Whether the macro host knows each form of the top-level form just analyzed.
     reported: bool,
     /// A nested change of namespace and the top-level forms after it.
@@ -850,8 +852,8 @@ impl Analyzer<'_> {
         if std::mem::take(&mut self.reported) || self.expanding == Some(Expanding::Core) { return Ok(()); }
         let Some(defined) = self.environment.take_definitions() else { return Ok(()) };
         let Some(origin) = &self.origin else { return Ok(()) };
-        let exact = self.expanding.is_some() || origin.is_detached();
-        self.expander.defined(form, &defined, self.environment.current_namespace(self.phase), origin, exact)
+        let call = if self.expanding.is_some() { Some(self.call.clone()) } else { origin.is_detached().then(|| form.span.clone()) };
+        self.expander.defined(form, &defined, self.environment.current_namespace(self.phase), origin, call)
     }
     /// Build a reader constant through its captured compiler-owned core cell.
     fn tagged_literal<const N: usize>(
@@ -1282,6 +1284,7 @@ pub(crate) fn prepare_fragment(
         evaluation_depth: 0,
         top_level: true,
         expanding: None,
+        call: 0..0,
         reported: false,
         rest: Vec::new(),
         dynamic_declarations: BTreeMap::new(),

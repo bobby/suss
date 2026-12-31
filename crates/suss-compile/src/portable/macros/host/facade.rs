@@ -518,8 +518,8 @@ impl ExpansionHost for CompiledMacros {
         self.with_host_mut(|host| catalog(&host.catalog).helpers.settle(revision, failed));
     }
     fn defined(&mut self, form: &Form, defined: &[crate::portable::resolve::Global], namespace: &str,
-        origin: &crate::portable::SourceOrigin, exact: bool) -> Result<(), Diagnostic> {
-        self.with_host_mut(|host| host.defined(form, defined, namespace, origin, exact))
+        origin: &crate::portable::SourceOrigin, call: Option<std::ops::Range<usize>>) -> Result<(), Diagnostic> {
+        self.with_host_mut(|host| host.defined(form, defined, namespace, origin, call))
     }
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> {
         self.read_host(|host| host.declared_macro_exports(namespace))

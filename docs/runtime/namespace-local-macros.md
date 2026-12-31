@@ -73,7 +73,9 @@ These differences from Clojure follow from the separate session:
 - A macro doesn't see other changes to a definition than new definitions,
   methods, protocol extensions, `derive` and `prefer-method`. For example, a
   top-level `(swap! registry assoc :k 1)` or `alter-var-root` changes only the
-  running program. A library that another namespace's macros `require` is the
+  running program. In the expansion of a macro call, it does reach the macros
+  that use something the same call defines, as in a macro that defines a name and
+  registers it. A library that another namespace's macros `require` is the
   exception: macros load its whole file, and again when it is reloaded.
 - A macro doesn't see what `eval` defined, nor methods that a function adds when
   it is called, as in `(register! :key handler)`.

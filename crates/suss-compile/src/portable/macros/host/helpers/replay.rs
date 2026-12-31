@@ -3,11 +3,11 @@ use super::*;
 use crate::portable::modules::PreparedModule;
 
 impl MacroHost<'_> {
-    pub(in crate::portable::macros::host) fn record_helpers(&mut self, form: &Form, defined: &[Global], namespace: &str, origin: &SourceOrigin, exact: bool) {
+    pub(in crate::portable::macros::host) fn record_helpers(&mut self, form: &Form, defined: &[Global], namespace: &str, origin: &SourceOrigin, call: Option<std::ops::Range<usize>>) {
         let mut state = catalog(&self.catalog);
         let state = &mut *state;
         let journal = state.declaration_transactions.last_mut().map(|transaction| &mut transaction.helpers);
-        state.helpers.record(form, defined, namespace, origin, exact, journal);
+        state.helpers.record(form, defined, namespace, origin, call, journal);
     }
     pub(in crate::portable::macros::host) fn record_expansion(&mut self, form: &Form, expanded: Option<&Form>, namespace: &str) {
         let mut state = catalog(&self.catalog);
@@ -130,7 +130,7 @@ impl MacroHost<'_> {
             let Some(definition) = state.helpers.visible(key) else { return Ok(false) };
             definition
         };
-        if let Err(error) = self.evaluate_change(key, &definition, None, runtime) {
+        if let Err(error) = self.evaluate_with_call(key, &definition, runtime) {
             // A function uses the name when it is called. The newest value is
             // then the right one, also if the first can't be used.
             let newest = {
@@ -196,8 +196,26 @@ impl MacroHost<'_> {
                 next
             };
             let Some((key, definition, extension)) = next else { return Ok(()) };
-            if let Err(error) = self.evaluate_change(&key, &definition, None, runtime) { self.set_aside(key, &definition, extension, error)?; }
+            if let Err(error) = self.evaluate_with_call(&key, &definition, runtime) { self.set_aside(key, &definition, extension, error)?; }
         }
+    }
+    /// Evaluate a change, and if it is a part of a macro call that also has
+    /// effects, the other parts of the call around it in their order.
+    fn evaluate_with_call(&mut self, key: &Key, definition: &Definition, runtime: &Environment) -> Result<(), SessionError> {
+        let parts = if definition.call == 0 { Vec::new() } else { catalog(&self.catalog).helpers.call_parts(definition) };
+        self.session.charge_host_work(parts.len() as u64 + 1)?;
+        let later = parts.partition_point(|(_, part, _)| part.revision < definition.revision);
+        self.evaluate_parts(&parts[..later], runtime)?;
+        self.evaluate_change(key, definition, None, runtime)?;
+        self.evaluate_parts(&parts[later..], runtime)
+    }
+    fn evaluate_parts(&mut self, parts: &[(Key, Definition, bool)], runtime: &Environment) -> Result<(), SessionError> {
+        for (key, definition, extension) in parts {
+            // One part can need another.
+            if catalog(&self.catalog).helpers.has(key, definition, *extension) { continue; }
+            if let Err(error) = self.evaluate_change(key, definition, None, runtime) { self.set_aside(key.clone(), definition, *extension, error)?; }
+        }
+        Ok(())
     }
     /// Remember why a change can't be used. When the work was cut short, only a
     /// macro that needs the change tries again.
@@ -205,7 +223,9 @@ impl MacroHost<'_> {
         let interrupted = self.interrupts(&error);
         let reason = (!interrupted).then(|| transformer::reason(&error));
         let mut state = catalog(&self.catalog);
-        if extension {
+        if definition.effect {
+            // It isn't tried again: a part of it can have happened.
+        } else if extension {
             state.helpers.applied.insert(definition.revision);
             state.helpers.failed.insert(definition.revision, reason);
         } else {
@@ -289,14 +309,10 @@ impl MacroHost<'_> {
                 }
                 if key.is_some() || found.is_none() { found = Some((definition, key)); }
             }
-            let recorded = |state: &MacroCatalog, (definition, key): &(Definition, Option<Key>)| match key {
-                Some(key) => state.helpers.ready.get(key).is_some_and(|ready| ready.revision >= definition.revision),
-                None => state.helpers.applied.contains(&definition.revision),
-            };
             // An expansion that defines macros was recorded in parts.
             if !parts.is_empty() {
                 for part in parts {
-                    if recorded(&catalog(&self.catalog), &part) { continue; }
+                    if has_part(&catalog(&self.catalog).helpers, &part) { continue; }
                     let unit = Unit { first: part.0.revision, last: part.0.revision };
                     pending.push((part.0.form.clone().expect("exact form"), Some(part), unit));
                 }
@@ -305,7 +321,7 @@ impl MacroHost<'_> {
             let done = {
                 let state = catalog(&self.catalog);
                 match &found {
-                    Some(found) => recorded(&state, found),
+                    Some(found) => has_part(&state.helpers, found),
                     None => matches!(head(form), "" | "ns" | "defmacro" | "comment")
                         || state.helpers.effects[namespace].1.contains(&form.span.start),
                 }
@@ -335,6 +351,8 @@ impl MacroHost<'_> {
                 }
             }
             for (form, found, unit) in batch {
+                // An earlier part of the file can have needed it.
+                if found.as_ref().is_some_and(|part| part.0.form.is_some() && has_part(&catalog(&self.catalog).helpers, part)) { continue; }
                 let ends = until == Some(usize::MAX) && !matches!(found, Some((_, Some(_))));
                 let result = match found {
                     Some((definition, Some(key))) => self.evaluate_change(&key, &definition, None, runtime),
@@ -346,7 +364,7 @@ impl MacroHost<'_> {
                         }
                     }
                     None => {
-                        let effect = Definition { revision: unit.last, origin: origin.clone(), span: form.span.clone(), form: None, multimethod: false, declared: false };
+                        let effect = Definition { revision: unit.last, origin: origin.clone(), span: form.span.clone(), form: None, call: 0, effect: false, multimethod: false, declared: false };
                         let result = self.evaluate_change(&(namespace.to_owned(), String::new()), &effect, Some(unit), runtime);
                         if !result.as_ref().is_err_and(|error| self.interrupts(error)) { ran(self, &form); }
                         result
@@ -660,6 +678,12 @@ impl MacroHost<'_> {
         }).map_err(SessionError::Compile)?);
         catalog(&self.catalog).helpers.parsed = Some((origin.clone(), forms.clone()));
         Ok(forms)
+    }
+}
+fn has_part(helpers: &Helpers, (definition, key): &(Definition, Option<Key>)) -> bool {
+    match key {
+        Some(key) => helpers.has(key, definition, false),
+        None => helpers.has(&Key::default(), definition, true),
     }
 }
 const UNUSABLE: &str = " can't be used by a macro";
