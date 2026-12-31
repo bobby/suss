@@ -240,7 +240,9 @@ A macro prints when it is expanded, to the output of the program, REPL or
 nREPL client that expands it. A `binding` of `*out*` around the macro call has
 no effect on it, as in Clojure. `suss compile` and `suss check` send what
 macros print to standard error. A build that reuses its cached result expands
-nothing, so nothing is printed.
+nothing, so nothing is printed. When macros use a definition or a library of the
+program, Suss [evaluates it again](namespace-local-macros.md) for them. What it
+prints then is dropped, as the program prints it too.
 
 [Command components](compiled-official-command.md) use the official CLI
 output stream. A completed write has already drained the stream. Text is

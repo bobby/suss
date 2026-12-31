@@ -475,6 +475,7 @@ impl MacroHost<'_> {
                     // keep their existing once-only loading contract even when
                     // the caller's later declaration preparation fails.
                     let transactions = std::mem::take(&mut catalog(&self.catalog).declaration_transactions);
+                    let _muted = self.session.mute();
                     let imported = crate::portable::analysis_record::internal_setup(|| {
                         let span = declaration.span.clone();
                         let prepared = self.prepare_imports(environment, |host| {

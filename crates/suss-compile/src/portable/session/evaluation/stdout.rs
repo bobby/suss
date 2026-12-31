@@ -17,6 +17,14 @@ impl SessionHost<'_> {
         Ok(())
     }
 
+    /// Drop what this session prints until the result is dropped. Macros use it
+    /// for code that the program itself also runs, and prints from.
+    pub(crate) fn mute(&self) -> Muted {
+        let muted = registry_lock(&self.compiler).muted.clone();
+        muted.fetch_add(1, Ordering::SeqCst);
+        Muted(muted)
+    }
+
     /// Grant stdout and stderr to this session and its subsequent resets.
     pub fn inherit_stdio(&mut self) -> Result<(), SessionError> {
         self.redirect_stderr(standard_error())?;
@@ -44,6 +52,7 @@ impl SessionHost<'_> {
             return Err(wasmtime::Error::msg("Output requires a bootstrapped session").into());
         }
         let target = self.core_cell(name)?;
+        let muted = registry_lock(&self.compiler).muted.clone();
         let runtime = self.runtime;
         let mut scope = RootScope::new(&mut self.store);
         let constructor = runtime.get_func(&mut scope, "closure-new").unwrap();
@@ -57,7 +66,9 @@ impl SessionHost<'_> {
             invoke.clone(),
             move |mut caller, args, results| {
                 let arguments = args[1].unwrap_anyref().unwrap().rooted_array(&mut caller)?.unwrap();
-                let written = if arguments.len(&caller)? == 1 {
+                let written = if muted.load(Ordering::SeqCst) > 0 {
+                    true
+                } else if arguments.len(&caller)? == 1 {
                     let text = arguments.rooted_get(&mut caller, 0)?;
                     write_text(caller.as_context_mut(), text, &destination)?
                 } else {
@@ -90,6 +101,11 @@ impl SessionHost<'_> {
         )?;
         Ok(())
     }
+}
+
+pub(crate) struct Muted(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+impl Drop for Muted {
+    fn drop(&mut self) { self.0.fetch_sub(1, Ordering::SeqCst); }
 }
 
 pub(crate) fn standard_error() -> OutputSink {
