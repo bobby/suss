@@ -81,9 +81,9 @@ fn catalog(state: &Mutex<MacroCatalog>) -> MutexGuard<'_, MacroCatalog> {
 }
 struct InlineModule {
     external: bool,
+    /// The `ns` forms so far.
     declarations: Vec<Form>,
     active_declaration: Option<usize>,
-    top_level_heads: BTreeMap<(usize, usize), suss_reader::Symbol>,
     origin: crate::portable::SourceOrigin,
     caller: Option<String>,
 }
@@ -463,8 +463,7 @@ impl MacroHost<'_> {
                 module.caller = Some(self.session.current_namespace().to_owned());
             }
             self.enter_namespace(&namespace)?;
-            let index = module.declarations.partition_point(|declaration| declaration.span.start <= form.span.start);
-            if let Some(index) = index.checked_sub(1) {
+            if let Some(index) = module.declarations.len().checked_sub(1) {
                 if module.active_declaration != Some(index) {
                     let mut declaration = crate::portable::clone_form_metered(&module.declarations[index], &mut |work| {
                         self.session.charge_host_work(work).map_err(|error| Diagnostic { span: form.span.clone(), message: error.to_string() })

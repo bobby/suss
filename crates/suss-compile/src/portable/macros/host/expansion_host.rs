@@ -189,12 +189,12 @@ impl ExpansionHost for MacroHost<'_> {
         }
         Ok(())
     }
-    fn begin_source_module(&mut self, forms: &[Form], origin: &crate::portable::SourceOrigin) -> Result<(), Diagnostic> {
+    fn begin_source_module(&mut self, origin: &crate::portable::SourceOrigin) -> Result<(), Diagnostic> {
         let external = self.fallback.is_some() && origin.native_owner().is_none();
         if external {
             let mut began = false;
             let result = self.fallback_step(0..0, false, |host| {
-                host.begin_source_module(forms, origin)?;
+                host.begin_source_module(origin)?;
                 began = true;
                 Ok(())
             });
@@ -205,26 +205,15 @@ impl ExpansionHost for MacroHost<'_> {
                 return Err(error);
             }
         }
-        let result = (|| {
-        let mut declarations = Vec::new();
-        let mut top_level_heads = BTreeMap::new();
-        for form in forms {
-            self.charge_expansion_work(1, form.span.clone())?;
-            let Kind::List(items) = &form.kind else { continue };
-            let Some(Form { kind: Kind::Symbol(head), .. }) = items.first() else { continue };
-            self.charge_expansion_work((std::mem::size_of::<(usize, usize, suss_reader::Symbol)>() + head.name.len() + head.namespace.as_ref().map_or(0, String::len)) as u64, form.span.clone())?;
-            top_level_heads.insert((form.span.start, form.span.end), head.clone());
-            if head.name == "ns" && (head.namespace.is_none() || matches!(head.namespace.as_deref(), Some("suss.core" | "clojure.core" | "cljs.core"))) {
-                declarations.push(crate::portable::clone_form_metered(form, &mut |work| self.charge_expansion_work(work, form.span.clone()))?);
-            }
-        }
-        catalog(&self.catalog).inline_modules.push(InlineModule { external, declarations, active_declaration: None, top_level_heads, origin: origin.clone(), caller: None });
+        catalog(&self.catalog).inline_modules.push(InlineModule { external, declarations: Vec::new(), active_declaration: None, origin: origin.clone(), caller: None });
         Ok(())
-        })();
-        if result.is_err() && external {
-            let _ = self.fallback.as_ref().unwrap().preparation_cleanup(|host| host.end_source_module());
-        }
-        result
+    }
+    fn declare_source_namespace(&mut self, declaration: &Form) -> Result<(), Diagnostic> {
+        let Some(external) = catalog(&self.catalog).inline_modules.last().map(|module| module.external) else { return Ok(()) };
+        if external { return self.fallback_step(0..0, false, |host| host.declare_source_namespace(declaration)); }
+        let declaration = crate::portable::clone_form_metered(declaration, &mut |work| self.charge_expansion_work(work, declaration.span.clone()))?;
+        if let Some(module) = catalog(&self.catalog).inline_modules.last_mut() { module.declarations.push(declaration); }
+        Ok(())
     }
     fn end_source_module(&mut self) -> Result<(), Diagnostic> {
         let module = catalog(&self.catalog).inline_modules.pop().expect("source module scope");
@@ -237,10 +226,10 @@ impl ExpansionHost for MacroHost<'_> {
         Ok(())
     }
     fn defined(&mut self, form: &Form, defined: &[crate::portable::resolve::Global], namespace: &str,
-        origin: &crate::portable::SourceOrigin) -> Result<(), Diagnostic> {
+        origin: &crate::portable::SourceOrigin, call: Option<std::ops::Range<usize>>) -> Result<(), Diagnostic> {
         match &self.fallback {
-            Some(service) => service.preparation_cleanup(|host| host.defined(form, defined, namespace, origin)),
-            None => { self.record_helpers(form, defined, namespace, origin); Ok(()) }
+            Some(service) => service.preparation_cleanup(|host| host.defined(form, defined, namespace, origin, call)),
+            None => { self.record_helpers(form, defined, namespace, origin, call); Ok(()) }
         }
     }
     fn expanded(&mut self, form: &Form, expanded: Option<&Form>, namespace: &str) {

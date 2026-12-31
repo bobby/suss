@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "93c55952c79bbd4f0984831dcca612010a0b754915a4b32648b09a4b2a5afdea",
+  "cases": [
+    {
+      "id": "later-form-uses-the-macro",
+      "source": "[one-value (one)]",
+      "expected": "[1 1]"
+    },
+    {
+      "id": "nested-do",
+      "source": "[above-value (above)]",
+      "expected": "[2 2]"
+    },
+    {
+      "id": "uses-the-functions-of-the-do",
+      "source": "[doubled-value (doubled 4)]",
+      "expected": "[42 8]"
+    },
+    {
+      "id": "has-the-values-of-that-time",
+      "source": "[first-n second-n (read-n)]",
+      "expected": "[1 10 10]"
+    },
+    {
+      "id": "follows-methods-of-the-do",
+      "source": "[square-area round-area (read-area {:shape :round})]",
+      "expected": "[:four :pi :pi]"
+    },
+    {
+      "id": "expands-to-a-macro",
+      "source": "(five)",
+      "expected": "5"
+    },
+    {
+      "id": "expands-to-a-macro-and-its-use",
+      "source": "[six-value (six)]",
+      "expected": "[6 6]"
+    },
+    {
+      "id": "expands-to-expansions",
+      "source": "[(seven) (eight)]",
+      "expected": "[7 8]"
+    },
+    {
+      "id": "expansion-has-a-helper",
+      "source": "[helped (use-helper 4) (read-helper 5)]",
+      "expected": "[[:helped 3] [:helped 4] [:helped 5]]"
+    },
+    {
+      "id": "macro-call-in-an-expansion",
+      "source": "[level-first level-second (read-level) late-value]",
+      "expected": "[1 2 2 :late]"
+    },
+    {
+      "id": "value-beside-a-multimethod",
+      "source": "[beside-first (read-beside)]",
+      "expected": "[1 2]"
+    },
+    {
+      "id": "methods-around-a-macro",
+      "source": "[(count-sides :triangle) (count-sides :square) (between)]",
+      "expected": "[3 4 1]"
+    },
+    {
+      "id": "defines-and-registers",
+      "source": "[alpha-first (read-beta) (count (last (read-alpha)))]",
+      "expected": "[[1 [1]] [1 2 2 [1 2]] 2]"
+    },
+    {
+      "id": "effects-beside-methods-and-in-a-do",
+      "source": "[sized-first (read-plain) (read-sized :huge)]",
+      "expected": "[[1 [:small :large]] [1 [:small :large :do :huge :end]] [3 [:small :large :do :huge :end]]]"
+    },
+    {
+      "id": "local-name",
+      "source": "shadowed-value",
+      "expected": "[:macro :local]"
+    },
+    {
+      "id": "macro-defined-anew",
+      "source": "[changed-first changed-second (changed)]",
+      "expected": "[1 2 2]"
+    },
+    {
+      "id": "require-in-a-do",
+      "source": "upper",
+      "expected": "\"A\""
+    },
+    {
+      "id": "expands-to-require",
+      "source": "united",
+      "expected": "#{1 2}"
+    },
+    {
+      "id": "ns-in-a-do",
+      "source": "[top.first/here (top.first/reversed \"xyz\")]",
+      "expected": "[[\"cba\" \"top.first\"] \"zyx\"]"
+    },
+    {
+      "id": "in-ns-in-a-do",
+      "source": "[top.first/there top.second/here]",
+      "expected": "[\"top.first\" \"top.second\"]"
+    },
+    {
+      "id": "expands-to-ns",
+      "source": "[top.third/called (top.third/five) (top.third/call-five)]",
+      "expected": "[5 5 5]"
+    },
+    {
+      "id": "eval-of-a-do",
+      "source": "(eval '(do (defmacro from-eval [] 3) (from-eval)))",
+      "expected": "3"
+    }
+  ]
+}

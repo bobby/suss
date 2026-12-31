@@ -140,7 +140,7 @@ mod tests {
                         context: crate::portable::AnalysisContext::Expression,
                         locals: &std::collections::HashMap::new(),
                         fields: &std::collections::HashMap::new(),
-                        function_scopes: &[],
+                        function_scopes: &[], top_level: false,
                     }).map_err(|error| wasmtime::Error::msg(error.to_string()))?;
                     let value = view
                         .invoke(&transformer, &[&input, &environment])

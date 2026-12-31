@@ -430,7 +430,8 @@ pub struct SourceAnalysis {
     /// A source macro declaration was already recorded in its owning phase.
     /// Its compiler-generated nil keeps the Runtime pipeline staged, but is not
     /// another source form. Real nils and nil-valued macro calls remain nodes.
-    pub(crate) declaration_placeholder: bool,
+    /// The macro that a `defmacro` defined. The form itself is nil.
+    pub(crate) declaration_placeholder: Option<Global>,
     /// Set only for analyzer-generated body regions, before runtime lowering.
     pub is_body: bool,
     pub tags: SourceTags,
@@ -744,6 +745,16 @@ pub(super) struct Analyzer<'a> {
     // semantics. A compiled expression can intern nested dynamic Vars at
     // its own evaluation site, even when their function never runs.
     evaluation_depth: usize,
+    /// Whether the next form analyzed is a top-level form (#960).
+    top_level: bool,
+    /// Whose expansion is analyzed at the top level.
+    expanding: Option<Expanding>,
+    /// Where the source form is that the top-level form is a part of.
+    outermost: Option<Range<usize>>,
+    /// Whether the macro host knows each form of the top-level form just analyzed.
+    reported: bool,
+    /// A nested change of namespace and the top-level forms after it.
+    rest: Vec<Form>,
     dynamic_declarations: BTreeMap<Global, Hir>,
     analysis_contexts: Vec<super::AnalysisContext>,
     source_namespace: Option<(u64, Phase, String, std::sync::Arc<SourceNamespace>)>,
@@ -758,6 +769,12 @@ pub(super) struct Analyzer<'a> {
     target: Option<(LoopId, usize)>,
     method_recurrence: Vec<(LoopId, bool)>,
     primitive_methods: HashMap<LoopId, primitive_returns::Method>,
+}
+/// The macro of a top-level call.
+#[derive(Clone, Copy, PartialEq)]
+enum Expanding {
+    Core,
+    User,
 }
 impl Analyzer<'_> {
     fn capture_source_namespace(&mut self) -> std::sync::Arc<SourceNamespace> {
@@ -786,25 +803,36 @@ impl Analyzer<'_> {
     ) -> Result<Hir, Diagnostic> {
         // Intermediate forms discard their result; only the final form inherits
         // its caller context. A fragment itself is a sequence of statements.
-        let items = forms
-            .iter()
-            .enumerate()
-            .map(|(index, form)| {
-                let item = self.form_in(
-                    form,
-                    if index + 1 < forms.len() {
-                        super::AnalysisContext::Statement
-                    } else if forms.len() > 1 {
-                        context.returning()
-                    } else {
-                        context
-                    },
-                    tail && index + 1 == forms.len(),
-                )?;
-                self.report_definitions(form)?;
-                Ok(item)
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let top_level = std::mem::take(&mut self.top_level);
+        let outermost = self.outermost.clone();
+        let mut items = Vec::with_capacity(forms.len());
+        for (index, form) in forms.iter().enumerate() {
+            if top_level && let Some(change) = self.namespace_change(form) {
+                self.rest.push(change);
+                self.rest.extend_from_slice(&forms[index + 1..]);
+                break;
+            }
+            self.top_level = top_level;
+            if top_level && outermost.is_none() { self.outermost = Some(form.span.clone()); }
+            items.push(self.form_in(
+                form,
+                if index + 1 < forms.len() {
+                    super::AnalysisContext::Statement
+                } else if forms.len() > 1 {
+                    context.returning()
+                } else {
+                    context
+                },
+                tail && index + 1 == forms.len(),
+            )?);
+            if top_level { self.report_top_level(form, outermost.clone())?; }
+            if !self.rest.is_empty() {
+                self.rest.extend_from_slice(&forms[index + 1..]);
+                break;
+            }
+        }
+        self.outermost = outermost;
+        self.reported = top_level && self.expanding != Some(Expanding::Core);
         let ty = items.last().map_or(Type::Nil, |item| item.ty);
         Ok(Hir {
             source: None,
@@ -814,12 +842,21 @@ impl Analyzer<'_> {
             kind: std::sync::Arc::new(Expression::Do(items)),
         })
     }
+    /// The change of namespace that `form` is, if the caller continues there.
+    fn namespace_change(&self, form: &Form) -> Option<Form> {
+        if !self.origin.as_ref().is_some_and(super::SourceOrigin::is_continued) { return None; }
+        super::source::namespace_change(form, &self.environment, self.phase)
+    }
     /// Tell the macro host what a top-level form defined, once it is analyzed.
-    fn report_definitions(&mut self, form: &Form) -> Result<(), Diagnostic> {
-        if self.evaluation_depth != 0 || !self.function_scopes.is_empty() || !self.locals.is_empty() { return Ok(()); }
+    /// Macros in the forms after it can use that. It can be a part of `outermost`.
+    fn report_top_level(&mut self, form: &Form, outermost: Option<Range<usize>>) -> Result<(), Diagnostic> {
+        // The forms of a `do`, also of one that a macro expands to, were
+        // reported one by one. A core macro's expansion is part of its call.
+        if std::mem::take(&mut self.reported) || self.expanding == Some(Expanding::Core) { return Ok(()); }
         let Some(defined) = self.environment.take_definitions() else { return Ok(()) };
         let Some(origin) = &self.origin else { return Ok(()) };
-        self.expander.defined(form, &defined, self.environment.current_namespace(self.phase), origin)
+        let part_of = outermost.or_else(|| origin.is_detached().then(|| form.span.clone()));
+        self.expander.defined(form, &defined, self.environment.current_namespace(self.phase), origin, part_of)
     }
     /// Build a reader constant through its captured compiler-owned core cell.
     fn tagged_literal<const N: usize>(
@@ -1133,6 +1170,9 @@ pub struct ResultDefinition {
 /// Find it through `do`, `let` and `binding` bodies, such as the scope each
 /// input runs in.
 pub(crate) fn result_definition(hir: &Hir) -> Option<ResultDefinition> {
+    if let Some(global) = hir.source.as_ref().and_then(|source| source.declaration_placeholder.clone()) {
+        return Some(ResultDefinition { global, conditional: false });
+    }
     match &*hir.kind {
         // A repeated defonce returns nil without defining, as Clojure's does.
         Expression::Definition { global, once, .. } => Some(ResultDefinition {
@@ -1196,7 +1236,7 @@ pub(crate) fn prepare_with_expander(
     phase: Phase,
     expander: &mut dyn super::ExpansionHost,
 ) -> Result<(Hir, Environment), Diagnostic> {
-    prepare_with_origin(forms, span, environment, environment, phase, expander, None)
+    prepare_with_origin(forms, span, environment, environment, phase, expander, None, &mut Vec::new())
 }
 pub(crate) fn prepare_with_origin(
     forms: &[Form],
@@ -1206,8 +1246,9 @@ pub(crate) fn prepare_with_origin(
     phase: Phase,
     expander: &mut dyn super::ExpansionHost,
     origin: Option<&super::SourceOrigin>,
+    rest: &mut Vec<Form>,
 ) -> Result<(Hir, Environment), Diagnostic> {
-    prepare_fragment(forms, span, before, environment, phase, expander, origin, &mut (0, 0), Default::default())
+    prepare_fragment(forms, span, before, environment, phase, expander, origin, &mut (0, 0), Default::default(), rest)
 }
 
 /// Fragments lowered together must share a supply of local and loop IDs.
@@ -1221,6 +1262,7 @@ pub(crate) fn prepare_fragment(
     origin: Option<&super::SourceOrigin>,
     ids: &mut (usize, usize),
     private_slots: PrivateLayout,
+    rest: &mut Vec<Form>,
 ) -> Result<(Hir, Environment), Diagnostic> {
     let mut analyzer = Analyzer {
         suspension: None,
@@ -1243,6 +1285,11 @@ pub(crate) fn prepare_fragment(
         next_loop: ids.1,
         analysis_depth: 0,
         evaluation_depth: 0,
+        top_level: true,
+        expanding: None,
+        outermost: None,
+        reported: false,
+        rest: Vec::new(),
         dynamic_declarations: BTreeMap::new(),
         analysis_contexts: Vec::new(),
         source_namespace: None,
@@ -1326,6 +1373,7 @@ pub(crate) fn prepare_fragment(
         };
     }
     *ids = (analyzer.next, analyzer.next_loop);
+    *rest = analyzer.rest;
     Ok((hir, analyzer.environment))
 }
 

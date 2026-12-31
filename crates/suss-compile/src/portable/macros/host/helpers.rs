@@ -23,6 +23,12 @@ struct Definition {
     revision: u64,
     origin: Arc<SourceOrigin>,
     span: std::ops::Range<usize>,
+    /// The form itself, if it is a part of a `do` or of an expansion.
+    form: Option<Arc<Form>>,
+    /// Which `do` or macro call it is a part of, or zero.
+    call: u64,
+    /// It defines and extends nothing, but can change what the same call defines.
+    effect: bool,
     /// A multimethod keeps the methods it has when it is defined again.
     multimethod: bool,
     /// It has no value yet, as after `declare`.
@@ -53,6 +59,9 @@ struct Scope {
     unit: Unit,
     /// It only defines functions, which use most names later.
     deferred: bool,
+    /// How many source modules were being read. A library that the form
+    /// requires is read for the first time.
+    modules: usize,
 }
 /// A file that is read again after the Macro session loaded it whole.
 struct Reread {
@@ -95,6 +104,14 @@ pub(super) struct Helpers {
     failed: BTreeMap<u64, Option<String>>,
     /// Whether macros use the global hierarchy.
     hierarchy: bool,
+    /// The last `do` or macro call that was recorded in parts.
+    last_call: Option<(Arc<SourceOrigin>, std::ops::Range<usize>, u64)>,
+    /// The calls that gave something the Macro session has.
+    used_calls: BTreeSet<u64>,
+    /// Parts of failed inputs that Runtime may not have come to.
+    doubtful: BTreeSet<u64>,
+    /// Those of them that it did not come to.
+    stopped: BTreeSet<u64>,
     /// The form being evaluated.
     limit: Option<Scope>,
     revision: u64,
@@ -291,20 +308,29 @@ impl Helpers {
         self.adopted = Some((origin.clone(), adopted));
         adopted
     }
-    fn record(&mut self, form: &Form, defined: &[Global], namespace: &str, origin: &SourceOrigin, mut journal: Option<&mut Journal>) {
+    fn record(&mut self, form: &Form, defined: &[Global], namespace: &str, origin: &SourceOrigin, call: Option<std::ops::Range<usize>>, mut journal: Option<&mut Journal>) {
         let mut extended = std::mem::take(&mut self.expanded);
         let head = head(form);
-        // The form itself follows what its expansion defined.
-        if head == "defmulti" { self.multimethod = None; }
+        let expanded = self.multimethod.take();
         extended.add(form, namespace);
-        if defined.is_empty() && extended.is_empty() { return; }
+        // The effects in a `do` or an expansion count too. Macros that use what its call
+        // defines, or load the whole file, run them.
+        let effect = call.is_some() && defined.is_empty() && extended.is_empty() && !matches!(head, "" | "defmacro" | "comment");
+        if defined.is_empty() && extended.is_empty() && !effect { return; }
         self.revision += 1;
-        let multimethod = head == "defmulti" || self.multimethod.as_ref()
+        let multimethod = head == "defmulti" || expanded.as_ref()
             .is_some_and(|span| span.start <= form.span.start && form.span.end <= span.end);
         let declared = !multimethod && matches!(&form.kind, Kind::List(items) if head == "declare" || head == "def" && items.len() == 2);
         let definition = Definition {
             revision: self.revision, origin: self.shared_origin(namespace, origin, journal.as_deref_mut()), span: form.span.clone(), multimethod, declared,
+            form: call.is_some().then(|| Arc::new(form.clone())), call: 0, effect,
         };
+        let mut definition = definition;
+        if let Some(span) = call {
+            let known = self.last_call.as_ref().filter(|(origin, last, _)| Arc::ptr_eq(origin, &definition.origin) && *last == span);
+            definition.call = known.map_or(self.revision, |(.., call)| *call);
+            self.last_call = Some((definition.origin.clone(), span, definition.call));
+        }
         let adopted = self.is_adopted(namespace, &definition.origin);
         for global in defined {
             if global.namespace() != namespace { continue; }
@@ -327,7 +353,7 @@ impl Helpers {
             if self.ready.contains_key(&key) { self.changed = true; }
             else if adopted { self.ready.insert(key, Ready { revision: self.revision, multimethod, source: String::new() }); }
         }
-        if !extended.is_empty() {
+        if !extended.is_empty() || effect {
             let extension = Extension { namespace: namespace.to_owned(), names: extended.names, hierarchy: extended.hierarchy, definition };
             if adopted { self.applied.insert(self.revision); }
             self.changed |= !adopted && self.uses(&extension).is_some();
@@ -342,9 +368,15 @@ impl Helpers {
             let Some(version) = versions.iter().rev().find(|version| (unit.first..=unit.last).contains(&version.revision)) else { continue };
             self.ready.insert(name.clone(), Ready { revision: version.revision, multimethod: version.multimethod, source: source.to_owned() });
             self.broken.remove(name);
+            // Later effects of the same call follow.
+            if version.call != 0 { self.used_calls.insert(version.call); self.changed = true; }
         }
-        self.applied.extend(self.extensions.iter().map(|extension| extension.definition.revision)
-            .filter(|revision| (unit.first..=unit.last).contains(revision)));
+        for extension in &self.extensions {
+            let definition = &extension.definition;
+            if !(unit.first..=unit.last).contains(&definition.revision) { continue; }
+            self.applied.insert(definition.revision);
+            if definition.call != 0 { self.used_calls.insert(definition.call); self.changed = true; }
+        }
     }
     /// The Macro session loaded the whole file of `namespace`. Everything in it
     /// is ready, so that later changes follow.
@@ -447,6 +479,13 @@ impl Helpers {
             reread.complete = true;
             self.changed = true;
         }
+        // Of a name that the input defines twice, only the first is sure.
+        let sure = self.redefined(revision).iter().map(|(key, _)| key).filter(|key| !kept.contains(key))
+            .filter_map(|key| self.definitions.get(key)?.iter().map(|version| version.revision).find(|version| *version > revision))
+            .max().unwrap_or(revision);
+        let doubtful: Vec<_> = self.extensions.iter().map(|extension| &extension.definition).chain(self.definitions.values().flatten())
+            .filter(|definition| definition.call != 0 && definition.revision > sure).map(|definition| definition.revision).collect();
+        self.doubtful.extend(doubtful);
         self.put_back(recent.rereads.into_iter().filter(|reread| !modules.finished.contains(&reread.namespace)).collect());
         // The methods of a file's earlier text stay until it replaces them.
         self.withdraw(|version| stopped.as_ref().is_some_and(|stopped| version >= stopped.revision), recent.replaced);
@@ -474,8 +513,9 @@ impl Helpers {
     /// What the source at `span` defined and extended.
     fn unit(&self, definition: &Definition, span: &std::ops::Range<usize>) -> Unit {
         let mut unit = Unit { first: definition.revision, last: definition.revision };
+        if definition.form.is_some() { return unit; }
         for other in self.definitions.values().flatten().chain(self.extensions.iter().map(|extension| &extension.definition)) {
-            if Arc::ptr_eq(&other.origin, &definition.origin) && span.start <= other.span.start && other.span.end <= span.end {
+            if other.form.is_none() && Arc::ptr_eq(&other.origin, &definition.origin) && span.start <= other.span.start && other.span.end <= span.end {
                 unit.first = unit.first.min(other.revision);
                 unit.last = unit.last.max(other.revision);
             }
@@ -494,8 +534,50 @@ impl Helpers {
         }
         (missing, later)
     }
+    /// Whether the Macro session has what a form gave.
+    fn has(&self, key: &Key, definition: &Definition, extension: bool) -> bool {
+        if self.stopped.contains(&definition.revision) { return true; }
+        if extension { self.applied.contains(&definition.revision) }
+        else { self.ready.get(key).is_some_and(|ready| ready.revision >= definition.revision) }
+    }
+    /// An effect failed. If its input failed too, that is where it stopped, and
+    /// Runtime did not come to what follows.
+    fn stop_at(&mut self, effect: &Definition) {
+        if !self.doubtful.contains(&effect.revision) { return; }
+        let later = |other: &Definition, doubtful: &BTreeSet<u64>| other.revision > effect.revision
+            && doubtful.contains(&other.revision) && Arc::ptr_eq(&other.origin, &effect.origin);
+        self.stopped.extend(self.extensions.iter().map(|extension| &extension.definition)
+            .filter(|definition| later(definition, &self.doubtful)).map(|definition| definition.revision));
+        let changed: Vec<_> = self.definitions.iter().filter(|(_, versions)| versions.iter().any(|version| later(version, &self.doubtful)))
+            .map(|(key, versions)| (key.clone(), versions.clone())).collect();
+        for (key, versions) in changed {
+            let (gone, kept): (Vec<_>, Vec<_>) = versions.into_iter().partition(|version| later(version, &self.doubtful));
+            self.stopped.extend(gone.iter().map(|version| version.revision));
+            self.restore(key, kept);
+        }
+    }
+    /// The other parts of a `do` or a macro call that come with `definition`, in order,
+    /// if the call has effects that the Macro session has not seen.
+    fn call_parts(&self, definition: &Definition) -> Vec<(Key, Definition, bool)> {
+        let limit = self.limits().first;
+        let part = |other: &Definition| other.call == definition.call && other.revision < limit && other.revision != definition.revision;
+        let mut parts: Vec<_> = self.extensions.iter().filter(|extension| part(&extension.definition))
+            .map(|extension| ((extension.namespace.clone(), extension.names.first().cloned().unwrap_or_default()), extension.definition.clone(), true))
+            .filter(|(key, definition, extension)| !self.has(key, definition, *extension)).collect();
+        if !definition.effect && !parts.iter().any(|(_, definition, _)| definition.effect) { return Vec::new(); }
+        for (key, versions) in &self.definitions {
+            parts.extend(versions.iter().filter(|version| part(version) && !self.has(key, version, false))
+                .map(|version| (key.clone(), version.clone(), false)));
+        }
+        parts.sort_by_key(|(_, definition, _)| definition.revision);
+        parts.dedup_by_key(|(_, definition, _)| definition.revision);
+        parts
+    }
     /// Something the Macro session has that `extension` changes.
     fn uses(&self, extension: &Extension) -> Option<Key> {
+        if extension.definition.effect {
+            return self.used_calls.contains(&extension.definition.call).then(|| (extension.namespace.clone(), String::new()));
+        }
         if extension.hierarchy && self.hierarchy { return Some((extension.namespace.clone(), String::new())); }
         self.ready.iter().find(|(key, ready)| ready.multimethod && extension.hierarchy
             || extension.concerns(key) && extension.definition.revision > ready.revision)
@@ -511,7 +593,7 @@ impl Helpers {
             if !counts(version, &|reached| reached.contains(key)) { return None; }
             Some((key.clone(), version.clone(), false))
         });
-        let extensions = self.extensions.iter().filter(|extension| !self.applied.contains(&extension.definition.revision)
+        let extensions = self.extensions.iter().filter(|extension| !self.has(&Key::default(), &extension.definition, true)
                 && counts(&extension.definition, &|reached| extension.hierarchy || reached.iter().any(|key| extension.concerns(key))))
             .filter_map(|extension| Some((self.uses(extension)?, extension.definition.clone(), true)));
         definitions.chain(extensions).min_by_key(|(_, definition, _)| definition.revision)

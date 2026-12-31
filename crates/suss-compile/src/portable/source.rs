@@ -360,6 +360,24 @@ pub(crate) fn starts_input(form: &Form) -> bool {
     starts_namespace(form) || input_call(form).is_some()
 }
 
+/// The form of a top-level `do`, or of a macro's expansion, that changes the
+/// namespace. The forms after it are read in that namespace's scope, so they
+/// can't be part of the same fragment. Its head is made plain, as syntax quote
+/// qualifies it.
+pub(crate) fn namespace_change(form: &Form, env: &Environment, phase: Phase) -> Option<Form> {
+    let Kind::List(items) = &form.kind else { return None };
+    let Some(Kind::Symbol(head)) = items.first().map(|head| &head.kind) else { return None };
+    let name = head.name.as_str();
+    if !matches!(name, "ns" | "in-ns" | "require" | "use")
+        || !matches!(head.namespace.as_deref(), None | Some("clojure.core" | "suss.core" | "cljs.core")) { return None; }
+    if name != "ns" && (!env.resolves_bootstrap_name(phase, head, name) || env.resolve_source_macro(phase, head).is_some()) { return None; }
+    let mut form = form.clone();
+    if name == "ns" && let Kind::List(items) = &mut form.kind {
+        items[0].kind = Kind::Symbol(suss_reader::Symbol { namespace: None, name: "ns".into() });
+    }
+    Some(form)
+}
+
 fn input_call(form: &Form) -> Option<(&suss_reader::Symbol, &[Form])> {
     let Kind::List(items) = &form.kind else { return None };
     let (head, args) = items.split_first()?;

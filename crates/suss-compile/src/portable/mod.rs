@@ -86,6 +86,9 @@ pub struct ExpansionContext<'a> {
     pub locals: &'a std::collections::HashMap<String, hir::LocalBinding>,
     pub fields: &'a std::collections::HashMap<String, hir::FieldBinding>,
     pub function_scopes: &'a [std::sync::Arc<hir::FunctionScope>],
+    /// The form is evaluated by itself at the top level: a form of the source,
+    /// of a `do` there, or of what a macro call there expands to.
+    pub top_level: bool,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MacroReload {
@@ -174,15 +177,16 @@ pub trait ExpansionHost {
     /// Hosts without source declarations have no state to journal.
     fn begin_declarations(&mut self) -> Result<(), Diagnostic> { Ok(()) }
     fn end_declarations(&mut self, _commit: bool) -> Result<(), Diagnostic> { Ok(()) }
-    fn begin_source_module(
-        &mut self, _forms: &[suss_reader::forms::Form], _origin: &SourceOrigin,
-    ) -> Result<(), Diagnostic> { Ok(()) }
+    fn begin_source_module(&mut self, _origin: &SourceOrigin) -> Result<(), Diagnostic> { Ok(()) }
+    /// The source module came to this `ns` form. Its later macros use what it imports.
+    fn declare_source_namespace(&mut self, _declaration: &suss_reader::forms::Form) -> Result<(), Diagnostic> { Ok(()) }
     fn end_source_module(&mut self) -> Result<(), Diagnostic> { Ok(()) }
     /// A top-level Runtime form of `namespace` was analyzed. Its macros can use
-    /// what it defined.
+    /// what it defined. A form can be `part_of` the source form at a place: of
+    /// a `do`, or of what a macro call expands to.
     #[doc(hidden)]
     fn defined(&mut self, _form: &suss_reader::forms::Form, _defined: &[resolve::Global],
-        _namespace: &str, _origin: &SourceOrigin) -> Result<(), Diagnostic> { Ok(()) }
+        _namespace: &str, _origin: &SourceOrigin, _part_of: Option<Range<usize>>) -> Result<(), Diagnostic> { Ok(()) }
     /// A macro call at the top level of `namespace` was expanded.
     #[doc(hidden)]
     fn expanded(&mut self, _form: &suss_reader::forms::Form, _expanded: Option<&suss_reader::forms::Form>, _namespace: &str) {}
@@ -333,6 +337,9 @@ pub struct PreparedFragment {
     pub namespace_directive: Option<suss_reader::forms::Form>,
     /// The var a REPL displays as `#'ns/name`: the input's value is a `def`'s.
     pub definition: Option<hir::ResultDefinition>,
+    /// Top-level forms still to prepare: a nested change of namespace and what
+    /// follows it. Only a caller with a continued origin gets any.
+    pub(crate) rest: Vec<suss_reader::forms::Form>,
 }
 pub fn prepare_fragment(
     source: &str,
@@ -471,13 +478,15 @@ pub(crate) fn prepare_selected_fragment_with_origin(
     environment.clear_native_macro_status();
     Ok(PreparedFragment { wasm, pending, environment,
         cells: analyzed.cells, namespace_directive: analyzed.namespace_directive,
-        definition: hir::result_definition(&analyzed.hir) })
+        definition: hir::result_definition(&analyzed.hir), rest: analyzed.rest })
 }
 
 /// `(suss.core/--loading "file:line")`, to run before a form that may throw.
 fn load_note(form: &suss_reader::forms::Form, origin: &SourceOrigin, file: &str) -> Option<suss_reader::forms::Form> {
     use suss_reader::forms::{Form, Kind};
     let Kind::List(items) = &form.kind else { return None };
+    // A namespace change has to stay the first form.
+    if source::starts_input(form) { return None; }
     if let Some(Kind::Symbol(head)) = items.first().map(|item| &item.kind) {
         match head.name.as_str() {
             "ns" | "declare" | "comment" | "defn" | "defn-" | "defmacro" | "deftype" | "defrecord" | "defprotocol" => return None,
@@ -499,6 +508,7 @@ pub(crate) struct AnalyzedFragment {
     pub environment: resolve::Environment,
     pub cells: Vec<resolve::Global>,
     pub namespace_directive: Option<suss_reader::forms::Form>,
+    pub rest: Vec<suss_reader::forms::Form>,
 }
 pub(crate) struct ExpansionRequest<'a> {
     _memory: memory::Scope,
@@ -555,13 +565,14 @@ impl ExpansionHost for ExpansionRequest<'_> {
     fn source_paths(&mut self, paths: &[std::path::PathBuf]) { self.host.source_paths(paths) }
     fn begin_declarations(&mut self) -> Result<(), Diagnostic> { self.host.begin_declarations() }
     fn end_declarations(&mut self, commit: bool) -> Result<(), Diagnostic> { self.host.end_declarations(commit) }
-    fn begin_source_module(&mut self, forms: &[suss_reader::forms::Form], origin: &SourceOrigin) -> Result<(), Diagnostic> {
-        self.host.begin_source_module(forms, origin)
+    fn begin_source_module(&mut self, origin: &SourceOrigin) -> Result<(), Diagnostic> { self.host.begin_source_module(origin) }
+    fn declare_source_namespace(&mut self, declaration: &suss_reader::forms::Form) -> Result<(), Diagnostic> {
+        self.host.declare_source_namespace(declaration)
     }
     fn end_source_module(&mut self) -> Result<(), Diagnostic> { self.host.end_source_module() }
     fn defined(&mut self, form: &suss_reader::forms::Form, defined: &[resolve::Global],
-        namespace: &str, origin: &SourceOrigin) -> Result<(), Diagnostic> {
-        self.host.defined(form, defined, namespace, origin)
+        namespace: &str, origin: &SourceOrigin, call: Option<Range<usize>>) -> Result<(), Diagnostic> {
+        self.host.defined(form, defined, namespace, origin, call)
     }
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> { self.host.declared_macro_exports(namespace) }
     fn macro_binding_owner(&self, namespace: &str, name: &str) -> Option<u64> { self.host.macro_binding_owner(namespace, name) }
@@ -597,7 +608,8 @@ pub(crate) fn analyze_selected_fragment(
     let namespace_directive = source::namespace(&mut forms, &mut snapshot, phase, &mut request)?;
     source::resolve_auto_keywords(&mut forms, &snapshot, phase)?;
     analysis_record::clear_pending();
-    let (hir, environment) = hir::prepare_with_origin(&forms, span, environment, &snapshot, phase, &mut request, origin)?;
+    let mut rest = Vec::new();
+    let (hir, environment) = hir::prepare_with_origin(&forms, span, environment, &snapshot, phase, &mut request, origin, &mut rest)?;
     analysis_record::fragment(phase, origin, namespace_directive.as_ref(), &environment);
     let cells = environment
         .cells()
@@ -605,6 +617,6 @@ pub(crate) fn analyze_selected_fragment(
         .filter(|cell| cell.phase() == phase)
         .collect();
     Ok(AnalyzedFragment {
-        hir, environment, cells, namespace_directive,
+        hir, environment, cells, namespace_directive, rest,
     })
 }

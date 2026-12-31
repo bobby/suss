@@ -98,6 +98,7 @@ fn compile_selected(phase:Phase, source_cells:&[Global], synchronous:bool)->Resu
             } else {
                 Default::default()
             },
+            &mut Vec::new(),
         )?;
         environment = next;
         Ok::<_, Diagnostic>(hir)

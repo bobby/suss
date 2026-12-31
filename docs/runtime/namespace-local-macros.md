@@ -5,6 +5,30 @@ Macro session. Following forms use the resulting transformer through the same
 reader, analysis, IR and Wasm pipeline as imported macros and the compiled REPL.
 Script and AOT batches share this declaration preparation path.
 
+## Top-level `do` and macros that define macros
+
+As in Clojure, the forms of a top-level `do` are top-level forms, and so is what
+a top-level macro call expands to. Each is evaluated before the next is compiled,
+so a later form can use a macro that an earlier one defined:
+
+```clojure
+(do (defmacro one [] 1)
+    (one)) ;=> 1
+
+(defmacro defconstant [name value]
+  `(defmacro ~name [] ~value))
+
+(defconstant two 2)
+(two) ;=> 2
+```
+
+`ns`, `in-ns`, `require` and `use` work there too, in the REPL, in scripts and in
+the files that `suss compile` is given. Their arguments must be quoted forms, not
+computed ones, and `:reload` works only in a `require` that is its own input. A
+file with a `-main` needs its `ns` form first, outside a `do`. A file that
+another one requires can define macros in a `do`, but
+must name its libraries in its `ns` form, and can't change its namespace later.
+
 ## Definitions a macro uses
 
 A macro can call functions and read values that its namespace defines before it
@@ -49,7 +73,9 @@ These differences from Clojure follow from the separate session:
 - A macro doesn't see other changes to a definition than new definitions,
   methods, protocol extensions, `derive` and `prefer-method`. For example, a
   top-level `(swap! registry assoc :k 1)` or `alter-var-root` changes only the
-  running program. A library that another namespace's macros `require` is the
+  running program. In a `do` or the expansion of a macro call, it does reach
+  the macros that use something defined there, as when a macro defines a name and
+  registers it. A library that another namespace's macros `require` is the
   exception: macros load its whole file, and again when it is reloaded.
 - A macro doesn't see what `eval` defined, nor methods that a function adds when
   it is called, as in `(register! :key handler)`.

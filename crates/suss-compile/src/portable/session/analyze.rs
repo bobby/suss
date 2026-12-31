@@ -141,7 +141,7 @@ pub fn hir_document(fragments: &[RecordedFragment], path: &Path) -> Result<Value
             // Namespace declarations and compiled source macro declarations
             // have internal nil placeholders, not extra source forms. Keep
             // explicit nils and actual macro expansions that return nil.
-            let placeholder = form.source.as_ref().is_some_and(|source| source.declaration_placeholder)
+            let placeholder = form.source.as_ref().is_some_and(|source| source.declaration_placeholder.is_some())
                 || fragment.namespace_directive.as_ref().is_some_and(|directive| {
                 form.source.as_ref().is_some_and(|source| {
                     source.form.span == directive.span
