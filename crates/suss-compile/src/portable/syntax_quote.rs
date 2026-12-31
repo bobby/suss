@@ -232,10 +232,18 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
         Ok(result)
     }
     fn resolve(&self, symbol: &Symbol, form: &Form) -> Symbol {
-        if symbol.namespace.is_none() && symbol.name.contains('.') {
-            return symbol.clone();
-        }
         let scope = self.environment.namespace_scope(self.phase);
+        if symbol.namespace.is_none() {
+            // `(Point. x)` constructs a type.
+            let constructor = symbol.name.strip_suffix('.');
+            let name = constructor.unwrap_or(&symbol.name);
+            if !name.contains('.')
+                && let Some(class) = self.environment.quoted_class(self.phase, scope.namespace, &Symbol::new(name))
+            {
+                return Symbol::new(if constructor.is_some() { class + "." } else { class });
+            }
+            if symbol.name.contains('.') { return symbol.clone(); }
+        }
         // Bootstrap macros emit public names at their point of origin. A
         // later walk cannot distinguish these from equal caller symbols.
         let core = if scope.namespace == "suss.core" { "clojure.core" } else { "cljs.core" };

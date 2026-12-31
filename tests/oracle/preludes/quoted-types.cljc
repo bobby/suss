@@ -1,0 +1,16 @@
+;; Types are classes, which syntax quote names in full.
+(ns shapes.two-d)
+(defrecord Point [x])
+(deftype Pair [left right])
+(defmacro point [x] `(Point. ~x))
+(defmacro pair [left right] `(new Pair ~left ~right))
+(defmacro point? [x] `(instance? Point ~x))
+(defmacro describe [] `'[Point (Point. 1) Unknown (Unknown. 1) (.toString Point)])
+(defmacro shadowed [] (let [Point 1] `'(Point. ~Point)))
+;; The type also exists while macros run.
+(defmacro expanded [x] (let [made (Point. x)] [(instance? Point made) (:x made)]))
+(ns user (:require [shapes.two-d :as shapes]))
+(defrecord Local [x])
+(defprotocol Named (named [x]))
+(extend-type shapes.two_d.Point Named (named [_] :point))
+(extend-protocol Named shapes.two_d.Pair (named [_] :pair))

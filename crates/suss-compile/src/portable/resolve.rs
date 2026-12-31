@@ -1569,6 +1569,7 @@ impl Environment {
             .cloned()
             .or_else(|| {
                 if symbol.namespace.is_some() { return None; }
+                if let Some(class) = self.type_of_class(phase, &symbol.name) { return self.bindings.get(class).cloned(); }
                 let kind = crate::runtime_abi::numeric_classes::resolve(&symbol.name)?;
                 let (namespace, name) = crate::runtime_abi::numeric_classes::NAMES[kind as usize].rsplit_once('.')?;
                 Some(Binding::NumericClass { global: Global { phase, namespace: namespace.into(), name: name.into() }, kind })

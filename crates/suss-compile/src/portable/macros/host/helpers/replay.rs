@@ -88,6 +88,8 @@ impl MacroHost<'_> {
         match &name.namespace {
             Some(alias) if *alias != owner => import.extend([keyword("as"), word(alias)]),
             Some(_) => {}
+            // A class name needs no import.
+            None if name.name.contains('.') => {}
             None => {
                 import.extend([keyword("refer"), list(Kind::Vector, vec![word(&target)])]);
                 if name.name != target {
@@ -115,6 +117,7 @@ impl MacroHost<'_> {
         match &name.namespace {
             Some(alias) if alias != owner => snapshot.environment.alias(phase, alias, owner),
             Some(_) => Ok(()),
+            None if name.name.contains('.') => return Ok(()),
             None => snapshot.environment.refer(phase, &name.name, owner, target),
         }.map_err(SessionError::Compile)?;
         let nothing = Form { span: 0..0, metadata: vec![], kind: Kind::Nil };

@@ -81,8 +81,9 @@ pub(crate) fn munge_class_part(name: &str) -> String {
 /// A type's class name, `namespace-munge` of its namespace and its munged
 /// name: `my-ns/T` is `my_ns.T`, as in Clojure.
 pub(crate) fn class_name(namespace: &str, name: &str) -> String {
-    format!("{}.{}", namespace.replace('-', "_"), munge_class_part(name))
+    format!("{}.{}", class_package(namespace), munge_class_part(name))
 }
+pub(crate) fn class_package(namespace: &str) -> String { namespace.replace('-', "_") }
 
 /// Clojure's types inherit `Object/toString`, `Name@hex` (#304). Unless an
 /// `Object` section defines `toString`, add one that calls core's `helper`

@@ -576,6 +576,14 @@
       ]
     },
     {
+      "name": "quoted-types",
+      "corpus": "tests/oracle/quoted-type-cases.json",
+      "prelude": "tests/oracle/preludes/quoted-types.cljc",
+      "readers": [
+        "crates/suss-cli/tests/inline_module_macros.rs"
+      ]
+    },
+    {
       "name": "top-level-do",
       "corpus": "tests/oracle/top-level-do-cases.json",
       "prelude": "tests/oracle/preludes/top-level-do.cljc",
