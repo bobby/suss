@@ -23,6 +23,8 @@ struct Definition {
     revision: u64,
     origin: Arc<SourceOrigin>,
     span: std::ops::Range<usize>,
+    /// The form itself, if it is not the one at `span`: a part of an expansion.
+    form: Option<Arc<Form>>,
     /// A multimethod keeps the methods it has when it is defined again.
     multimethod: bool,
     /// It has no value yet, as after `declare`.
@@ -53,6 +55,9 @@ struct Scope {
     unit: Unit,
     /// It only defines functions, which use most names later.
     deferred: bool,
+    /// How many source modules were being read. A library that the form
+    /// requires is read for the first time.
+    modules: usize,
 }
 /// A file that is read again after the Macro session loaded it whole.
 struct Reread {
@@ -291,7 +296,7 @@ impl Helpers {
         self.adopted = Some((origin.clone(), adopted));
         adopted
     }
-    fn record(&mut self, form: &Form, defined: &[Global], namespace: &str, origin: &SourceOrigin, mut journal: Option<&mut Journal>) {
+    fn record(&mut self, form: &Form, defined: &[Global], namespace: &str, origin: &SourceOrigin, exact: bool, mut journal: Option<&mut Journal>) {
         let mut extended = std::mem::take(&mut self.expanded);
         let head = head(form);
         // The form itself follows what its expansion defined.
@@ -304,6 +309,7 @@ impl Helpers {
         let declared = !multimethod && matches!(&form.kind, Kind::List(items) if head == "declare" || head == "def" && items.len() == 2);
         let definition = Definition {
             revision: self.revision, origin: self.shared_origin(namespace, origin, journal.as_deref_mut()), span: form.span.clone(), multimethod, declared,
+            form: exact.then(|| Arc::new(form.clone())),
         };
         let adopted = self.is_adopted(namespace, &definition.origin);
         for global in defined {
@@ -474,8 +480,9 @@ impl Helpers {
     /// What the source at `span` defined and extended.
     fn unit(&self, definition: &Definition, span: &std::ops::Range<usize>) -> Unit {
         let mut unit = Unit { first: definition.revision, last: definition.revision };
+        if definition.form.is_some() { return unit; }
         for other in self.definitions.values().flatten().chain(self.extensions.iter().map(|extension| &extension.definition)) {
-            if Arc::ptr_eq(&other.origin, &definition.origin) && span.start <= other.span.start && other.span.end <= span.end {
+            if other.form.is_none() && Arc::ptr_eq(&other.origin, &definition.origin) && span.start <= other.span.start && other.span.end <= span.end {
                 unit.first = unit.first.min(other.revision);
                 unit.last = unit.last.max(other.revision);
             }

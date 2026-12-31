@@ -942,7 +942,7 @@ fn prepare_inputs_with_hints(
                     environment: input.fragment.environment.clone(),
                     cells: input.fragment.cells.clone(),
                     namespace_directive: None,
-                    definition: None,
+                    definition: None, rest: Vec::new(),
                 });
             }
             fragments.push(input.fragment);

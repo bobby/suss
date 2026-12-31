@@ -498,10 +498,12 @@ impl ExpansionHost for CompiledMacros {
     }
     fn begin_source_module(
         &mut self,
-        forms: &[Form],
         origin: &crate::portable::SourceOrigin,
     ) -> Result<(), Diagnostic> {
-        self.with_host_mut(|host| host.begin_source_module(forms, origin))
+        self.with_host_mut(|host| host.begin_source_module(origin))
+    }
+    fn declare_source_namespace(&mut self, declaration: &Form) -> Result<(), Diagnostic> {
+        self.with_host_mut(|host| host.declare_source_namespace(declaration))
     }
     fn end_source_module(&mut self) -> Result<(), Diagnostic> {
         self.with_host_mut(MacroHost::end_source_module)
@@ -516,8 +518,8 @@ impl ExpansionHost for CompiledMacros {
         self.with_host_mut(|host| catalog(&host.catalog).helpers.settle(revision, failed));
     }
     fn defined(&mut self, form: &Form, defined: &[crate::portable::resolve::Global], namespace: &str,
-        origin: &crate::portable::SourceOrigin) -> Result<(), Diagnostic> {
-        self.with_host_mut(|host| host.defined(form, defined, namespace, origin))
+        origin: &crate::portable::SourceOrigin, exact: bool) -> Result<(), Diagnostic> {
+        self.with_host_mut(|host| host.defined(form, defined, namespace, origin, exact))
     }
     fn declared_macro_exports(&self, namespace: &str) -> Option<Vec<String>> {
         self.read_host(|host| host.declared_macro_exports(namespace))

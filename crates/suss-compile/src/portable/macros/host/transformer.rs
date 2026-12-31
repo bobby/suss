@@ -37,18 +37,16 @@ impl MacroHost<'_> {
         else {
             return Ok(None);
         };
-        let inline_declaration = {
-            let state = catalog(&self.catalog);
-            state.inline_modules.last().is_some_and(|module| {
-                context
-                    .origin
-                    .is_some_and(|origin| origin.same_input(&module.origin))
-                    && module
-                        .top_level_heads
-                        .get(&(form.span.start, form.span.end))
-                        == Some(name)
-            })
-        };
+        // A form that is evaluated again for a macro defines no macros, and
+        // stays in the namespace it was in.
+        if context.top_level && self.is_replaying()
+            && (context.environment.resolves_bootstrap_name(context.phase, name, "defmacro")
+                || crate::portable::source::namespace_change(form, context.environment, context.phase).is_some())
+        {
+            return Ok(Some(Form { span: form.span.clone(), metadata: vec![], kind: Kind::Nil }));
+        }
+        let inline_declaration = context.top_level && catalog(&self.catalog).inline_modules.last()
+            .is_some_and(|module| context.origin.is_some_and(|origin| origin.same_input(&module.origin)));
         if inline_declaration
             && context.function_scopes.is_empty()
             && context.locals.is_empty()

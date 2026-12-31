@@ -52,7 +52,7 @@ pub(crate) fn prepare_with_expander(
                     context: crate::portable::AnalysisContext::Expression,
                     locals: &locals,
                     fields: &fields,
-                    function_scopes: &[],
+                    function_scopes: &[], top_level: false,
                 };
                 let expanded = request.expand(&form, context).map_err(SessionError::Compile)?;
                 request.refresh_native_environment(&mut environment, form.span.clone()).map_err(SessionError::Compile)?;

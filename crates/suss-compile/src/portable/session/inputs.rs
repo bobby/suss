@@ -85,7 +85,23 @@ impl CompilationSnapshot {
         .map_err(input_error)
     }
 
+    /// Prepare an input. A macro that one of its top-level forms defines can be
+    /// used in the later ones.
     pub(super) fn prepare_inputs(
+        &self,
+        forms: Vec<suss_reader::forms::Form>,
+        span: std::ops::Range<usize>,
+        expander: &mut dyn portable::ExpansionHost,
+        origin: Option<&portable::SourceOrigin>,
+    ) -> Result<Vec<StagedInput>, SessionError> {
+        let Some(origin) = origin else { return self.prepare_chunks(forms, span, expander, None) };
+        let origin = origin.continued();
+        expander.begin_source_module(&origin).map_err(SessionError::Compile)?;
+        let result = self.prepare_chunks(forms, span, expander, Some(&origin));
+        let cleanup = expander.end_source_module().map_err(SessionError::Compile);
+        match result { Err(error) => Err(error), Ok(inputs) => { cleanup?; Ok(inputs) } }
+    }
+    fn prepare_chunks(
         &self,
         forms: Vec<suss_reader::forms::Form>,
         span: std::ops::Range<usize>,
@@ -101,14 +117,19 @@ impl CompilationSnapshot {
                     && (portable::source::starts_input(form)
                         || matches!(form.kind, Kind::Conditional(_))))
         }) {
-            return self
-                .prepare_with_origin(forms, span, expander, origin)
-                .map(|input| {
-                    vec![StagedInput {
-                        input,
-                        publication: None,
-                    }]
-                });
+            if let Some(form) = forms.first().filter(|form| portable::source::starts_namespace(form)) {
+                expander.declare_source_namespace(form).map_err(SessionError::Compile)?;
+            }
+            let mut input = self.prepare_with_origin(forms, span.clone(), expander, origin)?;
+            let rest = std::mem::take(&mut input.fragment.rest);
+            let mut inputs = vec![StagedInput { input, publication: None }];
+            if !rest.is_empty() {
+                let mut snapshot = self.clone();
+                snapshot.advance(&inputs[0].input)?;
+                let origin = origin.map(portable::SourceOrigin::detached);
+                snapshot.stage_chunks(rest, span, expander, origin.as_ref(), &mut inputs)?;
+            }
+            return Ok(inputs);
         }
         let mut request = portable::ExpansionRequest::new(expander, span.clone())
             .map_err(SessionError::Compile)?;
@@ -126,23 +147,31 @@ impl CompilationSnapshot {
                 message: error.message,
             })
         })?;
-        let mut forms = selected.into_iter().peekable();
-        let mut snapshot = self.clone();
         let mut inputs = Vec::new();
+        self.clone().stage_chunks(selected, span, &mut request, origin, &mut inputs)?;
+        Ok(inputs)
+    }
+    /// Each change of namespace starts a new fragment, also in a `do`.
+    fn stage_chunks(
+        &mut self, forms: Vec<suss_reader::forms::Form>, span: std::ops::Range<usize>,
+        expander: &mut dyn portable::ExpansionHost, origin: Option<&portable::SourceOrigin>,
+        inputs: &mut Vec<StagedInput>,
+    ) -> Result<(), SessionError> {
+        let mut forms = std::collections::VecDeque::from(forms);
+        let mut origin = origin.cloned();
         loop {
             let mut chunk = Vec::new();
-            if let Some(first) = forms.next() {
-                chunk.push(first);
-                while let Some(next) =
-                    forms.next_if(|form| !portable::source::starts_input(form))
-                {
-                    chunk.push(next);
-                }
+            while let Some(form) = forms.pop_front_if(|form| chunk.is_empty() || !portable::source::starts_input(form)) {
+                chunk.push(form);
             }
-            inputs.push(snapshot.stage_input(chunk, span.clone(), &mut request, origin)?);
-            if forms.peek().is_none() {
-                return Ok(inputs);
+            if let Some(form) = chunk.first().filter(|form| portable::source::starts_namespace(form)) {
+                expander.declare_source_namespace(form).map_err(SessionError::Compile)?;
             }
+            let mut staged = self.stage_input(chunk, span.clone(), expander, origin.as_ref())?;
+            if !staged.input.fragment.rest.is_empty() { origin = origin.map(|origin| origin.detached()); }
+            for form in std::mem::take(&mut staged.input.fragment.rest).into_iter().rev() { forms.push_front(form); }
+            inputs.push(staged);
+            if forms.is_empty() { return Ok(()); }
         }
     }
 
@@ -157,10 +186,11 @@ impl CompilationSnapshot {
         origin: Option<&portable::SourceOrigin>,
     ) -> Result<StagedInput, SessionError> {
         let mut selected = self.clone();
+        let origin = origin.map(portable::SourceOrigin::continued);
         let capture = self
             .native_owner
             .map(|_| selected.environment.begin_publication());
-        let mut input = selected.prepare_with_origin(forms, span.clone(), expander, origin)?;
+        let mut input = selected.prepare_with_origin(forms, span.clone(), expander, origin.as_ref())?;
         input.fragment.environment.clear_publication();
         let publication = capture.map(|capture| capture.finish());
         if let Some(publication) = &publication {
@@ -168,13 +198,18 @@ impl CompilationSnapshot {
                 .charge(&mut |work| expander.charge_expansion_work(work, span.clone()))
                 .map_err(SessionError::Compile)?;
         }
+        self.advance(&input)?;
+        Ok(StagedInput { input, publication })
+    }
+    /// Later forms see what `input` declares.
+    fn advance(&mut self, input: &PreparedInput) -> Result<(), SessionError> {
         self.environment = input.fragment.environment.clone();
         self.provided
             .extend(input.modules.iter().map(|module| module.identity.clone()));
         if let Some(identity) = input.session_namespace(self.phase)? {
             self.provided.insert(identity);
         }
-        Ok(StagedInput { input, publication })
+        Ok(())
     }
 }
 

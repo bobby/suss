@@ -566,7 +566,7 @@ pub(crate) fn prepare_script_module(
     source_len: usize,
     origin: &crate::portable::SourceOrigin,
 ) -> Result<(Vec<PreparedScript>, crate::portable_session::CompilationSnapshot), SessionError> {
-    macros.begin_source_module(&forms, origin).map_err(SessionError::Compile)?;
+    macros.begin_source_module(origin).map_err(SessionError::Compile)?;
     let result = prepare_script_declarations(snapshot, macros, forms, source_len, origin);
     let cleanup = macros.end_source_module().map_err(SessionError::Compile);
     match result { Err(error) => Err(error), Ok(value) => { cleanup?; Ok(value) } }
@@ -578,7 +578,12 @@ fn prepare_script_declarations(
     origin: &crate::portable::SourceOrigin,
 ) -> Result<(Vec<PreparedScript>, crate::portable_session::CompilationSnapshot), SessionError> {
         let mut prepared = Vec::new();
-        for form in forms {
+        let mut forms = std::collections::VecDeque::from(forms);
+        // How many of the next forms an earlier one left to prepare.
+        let mut left: usize = 0;
+        while let Some(form) = forms.pop_front() {
+            let detached = (left > 0).then(|| origin.detached());
+            if crate::portable::source::starts_namespace(&form) { macros.declare_source_namespace(&form).map_err(SessionError::Compile)?; }
             let definition = matches!(&form.kind, suss_reader::forms::Kind::List(items)
             if matches!(items.first().map(|head| &head.kind),
                 Some(suss_reader::forms::Kind::Symbol(symbol))
@@ -593,8 +598,11 @@ fn prepare_script_declarations(
             // Source declarations use the same analyzer/expander path as
             // dependency modules. Their real phase owner enters the snapshot;
             // caller-owned eval declarations remain in their native catalog.
-            let super::inputs::StagedInput {input, publication} =
-                snapshot.stage_input(vec![form], 0..source_len, macros, Some(origin))?;
+            let super::inputs::StagedInput {mut input, publication} =
+                snapshot.stage_input(vec![form], 0..source_len, macros, Some(detached.as_ref().unwrap_or(origin)))?;
+            // A `do` or an expansion that changes the namespace continues there.
+            left = left.saturating_sub(1) + input.fragment.rest.len();
+            for form in std::mem::take(&mut input.fragment.rest).into_iter().rev() { forms.push_front(form); }
             prepared.push(match var {
                 Some(var) => PreparedScript::Macro(var, publication),
                 None => PreparedScript::Runtime(input, publication),

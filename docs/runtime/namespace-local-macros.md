@@ -5,6 +5,28 @@ Macro session. Following forms use the resulting transformer through the same
 reader, analysis, IR and Wasm pipeline as imported macros and the compiled REPL.
 Script and AOT batches share this declaration preparation path.
 
+## Top-level `do` and macros that define macros
+
+As in Clojure, the forms of a top-level `do` are top-level forms, and so is what
+a top-level macro call expands to. Each is evaluated before the next is compiled,
+so a later form can use a macro that an earlier one defined:
+
+```clojure
+(do (defmacro one [] 1)
+    (one)) ;=> 1
+
+(defmacro defconstant [name value]
+  `(defmacro ~name [] ~value))
+
+(defconstant two 2)
+(two) ;=> 2
+```
+
+`ns`, `in-ns`, `require` and `use` work there too, in the REPL, in scripts and in
+the files that `suss compile` is given. Their arguments must be quoted forms, not
+computed ones. A file that another one requires can define macros in a `do`, but
+must name its libraries in its `ns` form, and can't change its namespace later.
+
 ## Definitions a macro uses
 
 A macro can call functions and read values that its namespace defines before it

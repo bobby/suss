@@ -576,6 +576,14 @@
       ]
     },
     {
+      "name": "top-level-do",
+      "corpus": "tests/oracle/top-level-do-cases.json",
+      "prelude": "tests/oracle/preludes/top-level-do.cljc",
+      "readers": [
+        "crates/suss-cli/tests/inline_module_macros.rs"
+      ]
+    },
+    {
       "name": "transducer",
       "corpus": "tests/oracle/transducer-cases.json",
       "readers": [

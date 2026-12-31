@@ -673,8 +673,10 @@ fn compile_snapshot_declarations(
             .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
         let origin = super::SourceOrigin::new(unit.source.as_str(), Some(unit.path.clone()))
             .located(&unit.identity.namespace);
-        expander.begin_source_module(&unit.forms, &origin)
+        expander.begin_source_module(&origin)
             .map_err(|error| located(&unit.identity, Some(&unit.path), error))?;
+        let declaration = unit.forms.first().filter(|form| source::starts_namespace(form));
+        let declared = declaration.map_or(Ok(()), |form| expander.declare_source_namespace(form));
         // Linking publishes the protected names before initialization.
         // A failed load must be able to compile its embedded source again.
         // Discovery rejects any user file for these two namespaces.
@@ -682,9 +684,9 @@ fn compile_snapshot_declarations(
         if helper {
             snapshot.begin_wit_library(&unit.identity.namespace);
         }
-        let prepared = super::prepare_fragment_forms_with_origin(
+        let prepared = declared.and_then(|()| super::prepare_fragment_forms_with_origin(
             unit.forms, 0..unit.source.len(), &snapshot, phase, expander, Some(&origin),
-        );
+        ));
         let finished = expander.end_source_module();
         let PreparedFragment {
             wasm, pending, environment, ..

@@ -288,6 +288,73 @@ fn macros_use_their_namespaces_definitions_as_on_the_jvm() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// The forms of a top-level `do` and of a macro's expansion are top-level
+/// forms, as in Clojure (#960).
+#[test]
+fn a_top_level_do_evaluates_its_forms_in_turn_as_on_the_jvm() {
+    #[path = "support/jvm_oracle.rs"]
+    mod jvm_oracle;
+    let mut session = Session::new_repl().unwrap();
+    session.set_operation_fuel(200_000_000);
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.set_operation_fuel(200_000_000);
+    suss_cli::portable_repl::evaluate_script_compiled(&mut session, &mut macros,
+        include_str!("../../../tests/oracle/preludes/top-level-do.cljc"), None).unwrap();
+    let (failures, _) = jvm_oracle::differences(
+        include_str!("../../../tests/oracle/top-level-do-cases.json"), &mut session, &mut macros);
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn a_top_level_do_works_in_the_repl_and_in_builds() {
+    let root = tempfile::tempdir().unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.path().join(name), text).unwrap();
+    write("lib.cljc", "(ns lib) (do (defn- twice [x] (* 2 x)) (defmacro doubled [x] (twice x)))
+        (defmacro constant [name value] `(defmacro ~name [] ~value)) (constant three 3) (def six (doubled 3))");
+    write("late.cljc", "(ns late) (do (def a 1) (require 'lib))");
+    let options = SessionOptions { source_paths: vec![root.path().to_owned()], ..SessionOptions::default() };
+    let mut session = Session::new_repl_with_options(options).unwrap();
+    let mut macros = CompiledMacros::new().unwrap();
+    for (source, expected) in [
+        ("(do (defmacro one [] 1) (one))", "1"),
+        ("(do (one) (defmacro two [] 2))", "#'user/two"),
+        // Several forms in one input.
+        ("(defmacro three [] 3) [(one) (two) (three)]", "[1 2 3]"),
+        ("(do (require '[lib :as l]) [(l/doubled 4) (l/three) l/six])", "[8 3 6]"),
+        ("(do (ns made) (def x 1) (do (in-ns 'user) (def y made/x)) [y (str *ns*)])", "[1 \"user\"]"),
+        // A function of that name is not Clojure's.
+        ("(ns own (:refer-clojure :exclude [require]))", "nil"),
+        ("(defn require [x] [:own x])", "#'own/require"),
+        ("(do (def z 1) (require z))", "[:own 1]"),
+        ("(ns user)", "nil"),
+    ] {
+        assert_eq!(enter(&mut session, &mut macros, source), expected, "{source}");
+    }
+    // Later forms aren't evaluated, and their macros don't stay.
+    for (source, message) in [
+        ("(do (defmacro gone [] 1) (require 'missing.library) (gone))", "missing.library"),
+        ("(do (defmacro gone [] 1) (unknown-name))", "unknown-name"),
+        ("(gone)", "gone"),
+        // A library declares what it needs in its `ns` form.
+        ("(do (clojure.core/require 'late))", "require"),
+    ] {
+        let error = suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source).err()
+            .unwrap_or_else(|| panic!("{source} did not fail")).to_string();
+        assert!(error.contains(message), "{source}: {error}");
+    }
+    write("app.cljc", "(ns app) (do (require '[clojure.string :as s]) (require '[lib :as l]))
+        (defmacro use-as [name alias] `(require '[~name :as ~alias])) (use-as clojure.set sets)
+        (do (defmacro loud [x] (s/upper-case x)) (def hi (loud \"hi\")))
+        (defn -main [] (println hi (s/upper-case \"x\") l/six (l/three) (sets/union #{1} #{1})))");
+    let run = |args: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root.path()).args(args).output().unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stdout).unwrap()
+    };
+    run(&["compile", "app.cljc", "--main", "app", "--src", ".", "-o", "app.wasm"]);
+    assert_eq!(run(&["run", "app.wasm"]), "HI X 6 3 #{1}\n");
+}
+
 /// Evaluate one REPL input and return what the REPL shows.
 fn enter(session: &mut Session, macros: &mut CompiledMacros, source: &str) -> String {
     suss_cli::portable_repl::evaluate_compiled(session, macros, source).unwrap()

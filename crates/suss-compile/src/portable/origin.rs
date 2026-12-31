@@ -26,6 +26,11 @@ pub struct SourceOrigin {
     staged_macro_definition: bool,
     // Session fragments keep source lines for error reports; AOT ones do not.
     traced: bool,
+    // The caller prepares the forms that follow a change of namespace itself.
+    continued: bool,
+    // The forms are not where their spans are in the text: they are what an
+    // expansion or a `do` left to prepare.
+    detached: bool,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SourcePosition {
@@ -91,6 +96,8 @@ impl SourceOrigin {
             macro_definition: false,
             staged_macro_definition: false,
             traced: false,
+            continued: false,
+            detached: false,
         }
     }
     pub(crate) fn native_evaluation(owner: u64) -> Self {
@@ -107,6 +114,10 @@ impl SourceOrigin {
             native_owner: self.native_owner.map(|_| native_owner), ..self.clone() }
     }
     pub(crate) fn traced(&self) -> Self { Self { traced: true, ..self.clone() } }
+    pub(crate) fn continued(&self) -> Self { Self { continued: true, ..self.clone() } }
+    pub(crate) fn detached(&self) -> Self { Self { detached: true, ..self.clone() } }
+    pub(crate) fn is_detached(&self) -> bool { self.detached }
+    pub(crate) fn is_continued(&self) -> bool { self.continued }
     pub(crate) fn is_traced(&self) -> bool { self.traced }
     pub(crate) fn is_macro_definition(&self) -> bool { self.macro_definition }
     pub(crate) fn is_staged_macro_definition(&self) -> bool { self.staged_macro_definition }

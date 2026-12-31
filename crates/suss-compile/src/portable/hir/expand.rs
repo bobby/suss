@@ -12,6 +12,7 @@ impl Analyzer<'_> {
         &mut self,
         form: &Form,
         context: super::super::AnalysisContext,
+        top_level: bool,
         on_throw: Option<&mut dyn FnMut(String)>,
     ) -> Result<Option<Form>, Diagnostic> {
         let expansion_context = super::super::ExpansionContext {
@@ -26,6 +27,7 @@ impl Analyzer<'_> {
             locals: &self.locals,
             fields: &self.fields,
             function_scopes: &self.function_scopes,
+            top_level,
         };
         let expanded = self.expander.expand_with_handler(form, expansion_context, on_throw)?;
         self.expander.refresh_native_environment(&mut self.environment, form.span.clone())?;
@@ -121,7 +123,7 @@ impl Analyzer<'_> {
             }
             self.expander.charge_expansion_work(1, current.span.clone())?;
             let mut thrown = None;
-            let expansion = self.expand_compiled_macro(current, context, Some(&mut |message| thrown = Some(message)))?;
+            let expansion = self.expand_compiled_macro(current, context, false, Some(&mut |message| thrown = Some(message)))?;
             if let Some(message) = thrown {
                 return Ok(Some(message));
             }
@@ -155,6 +157,23 @@ impl Analyzer<'_> {
         Ok(None)
     }
 
+    /// Analyze what a top-level macro call expands to, which is at the top
+    /// level too.
+    fn top_level_expansion(
+        &mut self, form: &Form, mut expanded: Form, context: super::super::AnalysisContext, tail: bool, name_hint: Option<&Form>,
+    ) -> Result<Hir, Diagnostic> {
+        if let Some(change) = self.namespace_change(&expanded) {
+            self.rest.push(change);
+            expanded = Form { span: form.span.clone(), metadata: vec![], kind: Kind::Nil };
+        }
+        let outer = std::mem::replace(&mut self.expanding, true);
+        self.top_level = true;
+        let result = self.form_in_named(&expanded, context, tail, name_hint);
+        self.expanding = outer;
+        if !outer { self.expansion_declares = false; }
+        result
+    }
+
     pub(super) fn expand_or_analyze(
         &mut self,
         form: &Form,
@@ -162,6 +181,7 @@ impl Analyzer<'_> {
         tail: bool,
         name_hint: Option<&Form>,
     ) -> Result<Hir, Diagnostic> {
+        let top_level = std::mem::take(&mut self.top_level);
         if let Kind::List(items) = &form.kind {
             if let Some(Form {
                 kind: Kind::Symbol(symbol),
@@ -172,28 +192,41 @@ impl Analyzer<'_> {
                     && (self.locals.contains_key(&symbol.name)
                         || self.fields.contains_key(&symbol.name));
                 if !shadowed {
-                    let expanded = self.expand_compiled_macro(form, context, None)?;
+                    if top_level && self.expanding
+                        && self.environment.resolves_bootstrap_name(self.phase, symbol, "defmacro") {
+                        self.report_expansion()?;
+                    }
+                    let expanded = self.expand_compiled_macro(form, context, top_level, None)?;
                     if let Some(expanded) = expanded {
-                        let mut declaration_placeholder = false;
+                        let mut declaration_placeholder = None;
                         if self.environment.resolves_bootstrap_name(self.phase, symbol, "defmacro") {
                             let namespace = self.environment.current_namespace(self.phase).to_owned();
                             if let Some(names) = self.expander.declared_macro_exports(&namespace) {
-                                declaration_placeholder = matches!(expanded.kind, Kind::Nil);
                                 self.environment.declare_macro_exports(self.phase, &namespace, &names)?;
                                 if let Some(Form { kind: Kind::Symbol(name), .. }) = items.get(1) {
+                                    if matches!(expanded.kind, Kind::Nil) {
+                                        declaration_placeholder = Some(Environment::default().declare_cell(self.phase, &namespace, &name.name)?);
+                                    }
                                     self.environment.record_macro_declaration(self.phase, &namespace, &name.name);
                                     self.environment.record_macro_owner(self.phase, &namespace, &name.name,
                                         self.expander.macro_binding_owner(&namespace, &name.name));
                                 }
                             }
                         }
-                        return self.form_in_named(&expanded, context, tail, name_hint).map(|mut value| {
-                            if declaration_placeholder {
+                        let value = if top_level {
+                            self.top_level_expansion(form, expanded, context, tail, name_hint)?
+                        } else {
+                            self.form_in_named(&expanded, context, tail, name_hint)?
+                        };
+                        return Ok(match declaration_placeholder {
+                            Some(global) => {
+                                let mut value = value;
                                 if let Some(source) = &mut value.source {
-                                    std::sync::Arc::make_mut(source).declaration_placeholder = true;
+                                    std::sync::Arc::make_mut(source).declaration_placeholder = Some(global);
                                 }
+                                value
                             }
-                            value
+                            None => value,
                         });
                     }
                     for (name, mode) in [
@@ -273,7 +306,10 @@ impl Analyzer<'_> {
         self.source_nodes.push(None);
         let result = match coerced {
             Some(coerced) => self.reader_sequence_call(form, coerced),
-            None => self.form_inner(form, context, tail, name_hint),
+            None => {
+                self.top_level = top_level && matches!(symbol, Some(symbol) if symbol.namespace.is_none() && symbol.name == "do");
+                self.form_inner(form, context, tail, name_hint)
+            }
         };
         let callable = self
             .source_callables
@@ -293,7 +329,7 @@ impl Analyzer<'_> {
                     &mut |work| self.expander.charge_expansion_work(work, form.span.clone()),
                 )?;
                 let mut source = SourceAnalysis {
-                    declaration_placeholder: false,
+                    declaration_placeholder: None,
                     is_body: false,
                     tags,
                     form: form.clone(),

@@ -43,7 +43,7 @@ pub(super) fn load(
                 environment: entry.clone(),
                 cells: plan.cells.clone(),
                 namespace_directive: None,
-                definition: None,
+                definition: None, rest: Vec::new(),
             });
         }
     }
