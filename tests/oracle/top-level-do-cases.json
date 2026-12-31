@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "95279bbf8d1ef58158e9a48071e2b38cb121ee63b5cb2b697969a65a0cd873ad",
+  "cases-sha256": "93c55952c79bbd4f0984831dcca612010a0b754915a4b32648b09a4b2a5afdea",
   "cases": [
     {
       "id": "later-form-uses-the-macro",
@@ -67,6 +67,11 @@
       "id": "defines-and-registers",
       "source": "[alpha-first (read-beta) (count (last (read-alpha)))]",
       "expected": "[[1 [1]] [1 2 2 [1 2]] 2]"
+    },
+    {
+      "id": "effects-beside-methods-and-in-a-do",
+      "source": "[sized-first (read-plain) (read-sized :huge)]",
+      "expected": "[[1 [:small :large]] [1 [:small :large :do :huge :end]] [3 [:small :large :do :huge :end]]]"
     },
     {
       "id": "local-name",

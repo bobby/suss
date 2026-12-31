@@ -158,7 +158,7 @@ impl MacroHost<'_> {
                     .map(|extension| ((extension.namespace.clone(), extension.names.first().cloned().unwrap_or_default()), extension.definition.clone()))
             };
             let Some((key, extension)) = next else { return Ok(()) };
-            if let Err(error) = self.evaluate_change(&key, &extension, None, runtime) { self.set_aside(key, &extension, true, error)?; }
+            if let Err(error) = self.evaluate_with_call(&key, &extension, runtime) { self.set_aside(key, &extension, true, error)?; }
         }
     }
 
@@ -199,8 +199,8 @@ impl MacroHost<'_> {
             if let Err(error) = self.evaluate_with_call(&key, &definition, runtime) { self.set_aside(key, &definition, extension, error)?; }
         }
     }
-    /// Evaluate a change, and if it is a part of a macro call that also has
-    /// effects, the other parts of the call around it in their order.
+    /// Evaluate a change, and if it is a part of a `do` or a macro call that
+    /// also has effects, the other parts around it in their order.
     fn evaluate_with_call(&mut self, key: &Key, definition: &Definition, runtime: &Environment) -> Result<(), SessionError> {
         let parts = if definition.call == 0 { Vec::new() } else { catalog(&self.catalog).helpers.call_parts(definition) };
         self.session.charge_host_work(parts.len() as u64 + 1)?;
@@ -225,6 +225,7 @@ impl MacroHost<'_> {
         let mut state = catalog(&self.catalog);
         if definition.effect {
             // It isn't tried again: a part of it can have happened.
+            if !interrupted { state.helpers.stop_at(definition); }
         } else if extension {
             state.helpers.applied.insert(definition.revision);
             state.helpers.failed.insert(definition.revision, reason);

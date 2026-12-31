@@ -23,9 +23,9 @@ struct Definition {
     revision: u64,
     origin: Arc<SourceOrigin>,
     span: std::ops::Range<usize>,
-    /// The form itself, if it is not the one at `span`: a part of an expansion.
+    /// The form itself, if it is a part of a `do` or of an expansion.
     form: Option<Arc<Form>>,
-    /// Which macro call that expansion is of, or zero.
+    /// Which `do` or macro call it is a part of, or zero.
     call: u64,
     /// It defines and extends nothing, but can change what the same call defines.
     effect: bool,
@@ -104,10 +104,12 @@ pub(super) struct Helpers {
     failed: BTreeMap<u64, Option<String>>,
     /// Whether macros use the global hierarchy.
     hierarchy: bool,
-    /// The last macro call that was recorded in parts.
+    /// The last `do` or macro call that was recorded in parts.
     last_call: Option<(Arc<SourceOrigin>, std::ops::Range<usize>, u64)>,
-    /// The calls that defined something the Macro session has.
+    /// The calls that gave something the Macro session has.
     used_calls: BTreeSet<u64>,
+    /// Effects of failed inputs that Runtime may not have come to.
+    doubtful: BTreeSet<u64>,
     /// The form being evaluated.
     limit: Option<Scope>,
     revision: u64,
@@ -309,7 +311,7 @@ impl Helpers {
         let head = head(form);
         let expanded = self.multimethod.take();
         extended.add(form, namespace);
-        // The effects of an expansion count too. Macros that use what its call
+        // The effects in a `do` or an expansion count too. Macros that use what its call
         // defines, or load the whole file, run them.
         let effect = call.is_some() && defined.is_empty() && extended.is_empty() && !matches!(head, "" | "defmacro" | "comment");
         if defined.is_empty() && extended.is_empty() && !effect { return; }
@@ -367,8 +369,12 @@ impl Helpers {
             // Later effects of the same call follow.
             if version.call != 0 { self.used_calls.insert(version.call); self.changed = true; }
         }
-        self.applied.extend(self.extensions.iter().map(|extension| extension.definition.revision)
-            .filter(|revision| (unit.first..=unit.last).contains(revision)));
+        for extension in &self.extensions {
+            let definition = &extension.definition;
+            if !(unit.first..=unit.last).contains(&definition.revision) { continue; }
+            self.applied.insert(definition.revision);
+            if definition.call != 0 { self.used_calls.insert(definition.call); self.changed = true; }
+        }
     }
     /// The Macro session loaded the whole file of `namespace`. Everything in it
     /// is ready, so that later changes follow.
@@ -471,6 +477,8 @@ impl Helpers {
             reread.complete = true;
             self.changed = true;
         }
+        self.doubtful.extend(self.extensions.iter().map(|extension| &extension.definition)
+            .filter(|definition| definition.effect && definition.revision > reached.max(revision)).map(|definition| definition.revision));
         self.put_back(recent.rereads.into_iter().filter(|reread| !modules.finished.contains(&reread.namespace)).collect());
         // The methods of a file's earlier text stay until it replaces them.
         self.withdraw(|version| stopped.as_ref().is_some_and(|stopped| version >= stopped.revision), recent.replaced);
@@ -524,7 +532,14 @@ impl Helpers {
         if extension { self.applied.contains(&definition.revision) }
         else { self.ready.get(key).is_some_and(|ready| ready.revision >= definition.revision) }
     }
-    /// The other parts of a macro call that come with `definition`, in order,
+    /// An effect failed. If its input failed too, that is where it stopped.
+    fn stop_at(&mut self, effect: &Definition) {
+        if !self.doubtful.contains(&effect.revision) { return; }
+        self.applied.extend(self.extensions.iter().map(|extension| &extension.definition)
+            .filter(|later| later.revision > effect.revision && self.doubtful.contains(&later.revision) && Arc::ptr_eq(&later.origin, &effect.origin))
+            .map(|later| later.revision));
+    }
+    /// The other parts of a `do` or a macro call that come with `definition`, in order,
     /// if the call has effects that the Macro session has not seen.
     fn call_parts(&self, definition: &Definition) -> Vec<(Key, Definition, bool)> {
         let limit = self.limits().first;

@@ -337,6 +337,15 @@ fn a_top_level_do_works_in_the_repl_and_in_builds() {
     ] {
         assert_eq!(enter(&mut session, &mut macros, source), expected, "{source}");
     }
+    // Macros stop where a failed input did.
+    for source in ["(def seen (atom []))", "(def at 0)", "(defmacro look [] [at @seen])",
+        "(defmacro move-to [n] `(do (def ~'at ~n) (when (= ~n 2) (throw (ex-info \"stop\" {}))) (swap! seen conj ~n)))", "(move-to 1)"] {
+        enter(&mut session, &mut macros, source);
+    }
+    assert!(suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, "(move-to 2)").is_err());
+    assert_eq!(enter(&mut session, &mut macros, "[(look) at @seen]"), "[[2 [1]] 2 [1]]");
+    enter(&mut session, &mut macros, "(move-to 3)");
+    assert_eq!(enter(&mut session, &mut macros, "[(look) at @seen]"), "[[3 [1 3]] 3 [1 3]]");
     // Later forms aren't evaluated, and their macros don't stay.
     for (source, message) in [
         ("(do (defmacro gone [] 1) (require 'missing.library) (gone))", "missing.library"),

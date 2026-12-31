@@ -749,8 +749,8 @@ pub(super) struct Analyzer<'a> {
     top_level: bool,
     /// Whose expansion is analyzed at the top level.
     expanding: Option<Expanding>,
-    /// Where the outermost call of that expansion is.
-    call: Range<usize>,
+    /// Where the source form is that the top-level form is a part of.
+    outermost: Option<Range<usize>>,
     /// Whether the macro host knows each form of the top-level form just analyzed.
     reported: bool,
     /// A nested change of namespace and the top-level forms after it.
@@ -804,6 +804,7 @@ impl Analyzer<'_> {
         // Intermediate forms discard their result; only the final form inherits
         // its caller context. A fragment itself is a sequence of statements.
         let top_level = std::mem::take(&mut self.top_level);
+        let outermost = self.outermost.clone();
         let mut items = Vec::with_capacity(forms.len());
         for (index, form) in forms.iter().enumerate() {
             if top_level && let Some(change) = self.namespace_change(form) {
@@ -812,6 +813,7 @@ impl Analyzer<'_> {
                 break;
             }
             self.top_level = top_level;
+            if top_level && outermost.is_none() { self.outermost = Some(form.span.clone()); }
             items.push(self.form_in(
                 form,
                 if index + 1 < forms.len() {
@@ -823,12 +825,13 @@ impl Analyzer<'_> {
                 },
                 tail && index + 1 == forms.len(),
             )?);
-            if top_level { self.report_top_level(form)?; }
+            if top_level { self.report_top_level(form, outermost.clone())?; }
             if !self.rest.is_empty() {
                 self.rest.extend_from_slice(&forms[index + 1..]);
                 break;
             }
         }
+        self.outermost = outermost;
         self.reported = top_level && self.expanding != Some(Expanding::Core);
         let ty = items.last().map_or(Type::Nil, |item| item.ty);
         Ok(Hir {
@@ -845,15 +848,15 @@ impl Analyzer<'_> {
         super::source::namespace_change(form, &self.environment, self.phase)
     }
     /// Tell the macro host what a top-level form defined, once it is analyzed.
-    /// Macros in the forms after it can use that.
-    fn report_top_level(&mut self, form: &Form) -> Result<(), Diagnostic> {
+    /// Macros in the forms after it can use that. It can be a part of `outermost`.
+    fn report_top_level(&mut self, form: &Form, outermost: Option<Range<usize>>) -> Result<(), Diagnostic> {
         // The forms of a `do`, also of one that a macro expands to, were
         // reported one by one. A core macro's expansion is part of its call.
         if std::mem::take(&mut self.reported) || self.expanding == Some(Expanding::Core) { return Ok(()); }
         let Some(defined) = self.environment.take_definitions() else { return Ok(()) };
         let Some(origin) = &self.origin else { return Ok(()) };
-        let call = if self.expanding.is_some() { Some(self.call.clone()) } else { origin.is_detached().then(|| form.span.clone()) };
-        self.expander.defined(form, &defined, self.environment.current_namespace(self.phase), origin, call)
+        let part_of = outermost.or_else(|| origin.is_detached().then(|| form.span.clone()));
+        self.expander.defined(form, &defined, self.environment.current_namespace(self.phase), origin, part_of)
     }
     /// Build a reader constant through its captured compiler-owned core cell.
     fn tagged_literal<const N: usize>(
@@ -1284,7 +1287,7 @@ pub(crate) fn prepare_fragment(
         evaluation_depth: 0,
         top_level: true,
         expanding: None,
-        call: 0..0,
+        outermost: None,
         reported: false,
         rest: Vec::new(),
         dynamic_declarations: BTreeMap::new(),

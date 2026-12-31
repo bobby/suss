@@ -168,7 +168,6 @@ impl Analyzer<'_> {
         }
         let user = matches!(&form.kind, Kind::List(items) if matches!(items.first().map(|head| &head.kind), Some(Kind::Symbol(head))
             if self.environment.resolve_source_macro(self.phase, head).is_some_and(|(namespace, _)| namespace != "suss.core")));
-        if self.expanding.is_none() { self.call = form.span.clone(); }
         let outer = self.expanding.replace(if user { Expanding::User } else { Expanding::Core });
         self.top_level = true;
         let result = self.form_in_named(&expanded, context, tail, name_hint);

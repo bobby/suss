@@ -182,11 +182,11 @@ pub trait ExpansionHost {
     fn declare_source_namespace(&mut self, _declaration: &suss_reader::forms::Form) -> Result<(), Diagnostic> { Ok(()) }
     fn end_source_module(&mut self) -> Result<(), Diagnostic> { Ok(()) }
     /// A top-level Runtime form of `namespace` was analyzed. Its macros can use
-    /// what it defined. A form with a `call` is not the one at its place in the
-    /// source: it is a part of what the call there expands to.
+    /// what it defined. A form can be `part_of` the source form at a place: of
+    /// a `do`, or of what a macro call expands to.
     #[doc(hidden)]
     fn defined(&mut self, _form: &suss_reader::forms::Form, _defined: &[resolve::Global],
-        _namespace: &str, _origin: &SourceOrigin, _call: Option<Range<usize>>) -> Result<(), Diagnostic> { Ok(()) }
+        _namespace: &str, _origin: &SourceOrigin, _part_of: Option<Range<usize>>) -> Result<(), Diagnostic> { Ok(()) }
     /// A macro call at the top level of `namespace` was expanded.
     #[doc(hidden)]
     fn expanded(&mut self, _form: &suss_reader::forms::Form, _expanded: Option<&suss_reader::forms::Form>, _namespace: &str) {}

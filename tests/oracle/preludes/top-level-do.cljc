@@ -63,6 +63,17 @@
 (defregistered beta 2)
 (defmacro read-beta [] [alpha beta beta-count @registry])
 
+;; The same with a method, and in a `do`.
+(def kinds (atom []))
+(defmulti sized :kind)
+(defmacro defsized [kind n] `(do (defmethod sized ~kind [_#] ~n) (swap! kinds conj ~kind)))
+(defsized :small 1)
+(defsized :large 2)
+(defmacro read-sized [kind] [(sized {:kind kind}) @kinds])
+(def sized-first (read-sized :small))
+(do (def plain 1) (swap! kinds conj :do) (defsized :huge 3) (swap! kinds conj :end))
+(defmacro read-plain [] [plain @kinds])
+
 ;; A local name is not the macro.
 (do (defmacro shadowed [] :macro) (def shadowed-value [(shadowed) (let [shadowed (fn [] :local)] (shadowed))]))
 
