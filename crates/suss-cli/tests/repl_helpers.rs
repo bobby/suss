@@ -92,6 +92,10 @@ fn macros_print_when_they_are_expanded() {
     let printed = "p\"q\":r\n{:a 1}\nhelper 5\n";
     let (output, errors) = run(root.path(), &["app.cljc"], "");
     assert_eq!((output.as_str(), errors.as_str()), (format!("{printed}run 5\nnil\n").as_str(), "error\n"));
+    // Macros evaluate what they use of the program again, without its output.
+    write("src/app/noisy.cljc", "(ns app.noisy) (println \"loading\") (def one (do (println \"one\") 1)) (defn same [x] x) (defmacro nm [x] [one (same x)])");
+    write("twice.cljc", "(ns twice (:require [app.noisy :as n]))\n(def two (do (println \"two\") 2))\n(defmacro am [] (println \"am\") [two (n/same 2)])\n[(n/nm 1) (am)]");
+    assert_eq!(run(root.path(), &["twice.cljc"], ""), ("am\nloading\none\ntwo\n[[1 1] [2 2]]\n".into(), "".into()));
     // A build's own output can be piped.
     let (output, errors) = run(root.path(), &["compile", "app.cljc", "--main", "app", "-o", "app.wasm"], "");
     assert!(output.starts_with("Compiled"), "{output}{errors}");

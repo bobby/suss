@@ -754,6 +754,7 @@ impl SessionHost<'_> {
             compiler: Arc::new(Mutex::new(CompilerState {
                 core: initialized,
                 stdout: None,
+                muted: Default::default(),
                 stderr: None,
                 input: None,
                 linker,

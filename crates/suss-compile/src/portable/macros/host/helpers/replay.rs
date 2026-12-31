@@ -600,6 +600,7 @@ impl MacroHost<'_> {
         // As for a module's imports, what a definition does stays done when
         // the macro's own preparation fails.
         let transactions = std::mem::take(&mut catalog(&self.catalog).declaration_transactions);
+        let _muted = self.session.mute();
         let result = crate::portable::analysis_record::internal_setup(|| {
             let mut prepared = self.prepare_imports(runtime, |host| host.prepare_with_helpers(supply.then_some(runtime), |host, snapshot| {
                 let forms = forms.iter().map(|form| host.copy(form)).collect::<Result<Vec<_>, _>>()?;
