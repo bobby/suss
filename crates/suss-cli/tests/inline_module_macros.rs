@@ -346,6 +346,18 @@ fn a_top_level_do_works_in_the_repl_and_in_builds() {
     assert_eq!(enter(&mut session, &mut macros, "[(look) at @seen]"), "[[2 [1]] 2 [1]]");
     enter(&mut session, &mut macros, "(move-to 3)");
     assert_eq!(enter(&mut session, &mut macros, "[(look) at @seen]"), "[[3 [1 3]] 3 [1 3]]");
+    // Also when it defines a name or a method again later.
+    enter(&mut session, &mut macros, "(defmulti size :k)");
+    for (source, seen) in [
+        ("(do (def at 4) (swap! seen conj 4) (/ 1 0) (def at 5) (swap! seen conj 5))", "[[4 [1 3 4]] 4 [1 3 4]]"),
+        ("(do (defmethod size :a [_] 7) (/ 1 0) (defmethod size :a [_] 8))", "[[4 [1 3 4]] 4 [1 3 4]]"),
+        ("(do (def fresh 1) (/ 1 0) (def fresh 2))", "[[4 [1 3 4]] 4 [1 3 4]]"),
+    ] {
+        assert!(suss_cli::portable_repl::evaluate_compiled(&mut session, &mut macros, source).is_err());
+        assert_eq!(enter(&mut session, &mut macros, "[(look) at @seen]"), seen, "{source}");
+    }
+    enter(&mut session, &mut macros, "(defmacro again [] [fresh (size {:k :a})])");
+    assert_eq!(enter(&mut session, &mut macros, "[(again) fresh (size {:k :a})]"), "[[1 7] 1 7]");
     // Later forms aren't evaluated, and their macros don't stay.
     for (source, message) in [
         ("(do (defmacro gone [] 1) (require 'missing.library) (gone))", "missing.library"),

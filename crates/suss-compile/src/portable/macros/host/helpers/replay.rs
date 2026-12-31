@@ -154,7 +154,7 @@ impl MacroHost<'_> {
                 // The caller follows later changes once it is evaluated.
                 state.helpers.changed = true;
                 state.helpers.extensions.iter().find(|extension| extension.definition.revision < limit
-                    && !state.helpers.applied.contains(&extension.definition.revision) && concerns(&state.helpers, extension))
+                    && !state.helpers.has(&Key::default(), &extension.definition, true) && concerns(&state.helpers, extension))
                     .map(|extension| ((extension.namespace.clone(), extension.names.first().cloned().unwrap_or_default()), extension.definition.clone()))
             };
             let Some((key, extension)) = next else { return Ok(()) };
@@ -206,6 +206,7 @@ impl MacroHost<'_> {
         self.session.charge_host_work(parts.len() as u64 + 1)?;
         let later = parts.partition_point(|(_, part, _)| part.revision < definition.revision);
         self.evaluate_parts(&parts[..later], runtime)?;
+        if catalog(&self.catalog).helpers.stopped.contains(&definition.revision) { return Ok(()); }
         self.evaluate_change(key, definition, None, runtime)?;
         self.evaluate_parts(&parts[later..], runtime)
     }

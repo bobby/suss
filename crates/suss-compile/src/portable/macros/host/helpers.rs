@@ -108,8 +108,10 @@ pub(super) struct Helpers {
     last_call: Option<(Arc<SourceOrigin>, std::ops::Range<usize>, u64)>,
     /// The calls that gave something the Macro session has.
     used_calls: BTreeSet<u64>,
-    /// Effects of failed inputs that Runtime may not have come to.
+    /// Parts of failed inputs that Runtime may not have come to.
     doubtful: BTreeSet<u64>,
+    /// Those of them that it did not come to.
+    stopped: BTreeSet<u64>,
     /// The form being evaluated.
     limit: Option<Scope>,
     revision: u64,
@@ -477,8 +479,13 @@ impl Helpers {
             reread.complete = true;
             self.changed = true;
         }
-        self.doubtful.extend(self.extensions.iter().map(|extension| &extension.definition)
-            .filter(|definition| definition.effect && definition.revision > reached.max(revision)).map(|definition| definition.revision));
+        // Of a name that the input defines twice, only the first is sure.
+        let sure = self.redefined(revision).iter().map(|(key, _)| key).filter(|key| !kept.contains(key))
+            .filter_map(|key| self.definitions.get(key)?.iter().map(|version| version.revision).find(|version| *version > revision))
+            .max().unwrap_or(revision);
+        let doubtful: Vec<_> = self.extensions.iter().map(|extension| &extension.definition).chain(self.definitions.values().flatten())
+            .filter(|definition| definition.call != 0 && definition.revision > sure).map(|definition| definition.revision).collect();
+        self.doubtful.extend(doubtful);
         self.put_back(recent.rereads.into_iter().filter(|reread| !modules.finished.contains(&reread.namespace)).collect());
         // The methods of a file's earlier text stay until it replaces them.
         self.withdraw(|version| stopped.as_ref().is_some_and(|stopped| version >= stopped.revision), recent.replaced);
@@ -529,15 +536,25 @@ impl Helpers {
     }
     /// Whether the Macro session has what a form gave.
     fn has(&self, key: &Key, definition: &Definition, extension: bool) -> bool {
+        if self.stopped.contains(&definition.revision) { return true; }
         if extension { self.applied.contains(&definition.revision) }
         else { self.ready.get(key).is_some_and(|ready| ready.revision >= definition.revision) }
     }
-    /// An effect failed. If its input failed too, that is where it stopped.
+    /// An effect failed. If its input failed too, that is where it stopped, and
+    /// Runtime did not come to what follows.
     fn stop_at(&mut self, effect: &Definition) {
         if !self.doubtful.contains(&effect.revision) { return; }
-        self.applied.extend(self.extensions.iter().map(|extension| &extension.definition)
-            .filter(|later| later.revision > effect.revision && self.doubtful.contains(&later.revision) && Arc::ptr_eq(&later.origin, &effect.origin))
-            .map(|later| later.revision));
+        let later = |other: &Definition, doubtful: &BTreeSet<u64>| other.revision > effect.revision
+            && doubtful.contains(&other.revision) && Arc::ptr_eq(&other.origin, &effect.origin);
+        self.stopped.extend(self.extensions.iter().map(|extension| &extension.definition)
+            .filter(|definition| later(definition, &self.doubtful)).map(|definition| definition.revision));
+        let changed: Vec<_> = self.definitions.iter().filter(|(_, versions)| versions.iter().any(|version| later(version, &self.doubtful)))
+            .map(|(key, versions)| (key.clone(), versions.clone())).collect();
+        for (key, versions) in changed {
+            let (gone, kept): (Vec<_>, Vec<_>) = versions.into_iter().partition(|version| later(version, &self.doubtful));
+            self.stopped.extend(gone.iter().map(|version| version.revision));
+            self.restore(key, kept);
+        }
     }
     /// The other parts of a `do` or a macro call that come with `definition`, in order,
     /// if the call has effects that the Macro session has not seen.
@@ -576,7 +593,7 @@ impl Helpers {
             if !counts(version, &|reached| reached.contains(key)) { return None; }
             Some((key.clone(), version.clone(), false))
         });
-        let extensions = self.extensions.iter().filter(|extension| !self.applied.contains(&extension.definition.revision)
+        let extensions = self.extensions.iter().filter(|extension| !self.has(&Key::default(), &extension.definition, true)
                 && counts(&extension.definition, &|reached| extension.hierarchy || reached.iter().any(|key| extension.concerns(key))))
             .filter_map(|extension| Some((self.uses(extension)?, extension.definition.clone(), true)));
         definitions.chain(extensions).min_by_key(|(_, definition, _)| definition.revision)
