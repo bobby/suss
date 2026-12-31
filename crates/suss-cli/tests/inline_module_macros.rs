@@ -383,6 +383,46 @@ fn a_top_level_do_works_in_the_repl_and_in_builds() {
     assert_eq!(run(&["run", "app.wasm"]), "HI X 6 3 #{1}\n");
 }
 
+/// A library can keep its tests beside its functions (#985).
+#[test]
+fn macros_use_libraries_that_contain_tests() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("lib.cljc"), "(ns lib (:require [clojure.test :as t :refer [are deftest deftest- is testing use-fixtures with-test]]))
+        (def runs (atom 0))
+        (use-fixtures :each (fn [test] (swap! runs inc) (test)))
+        (defn helper [x] (* 2 x))
+        (deftest doubles (testing \"numbers\" (is (= 4 (helper 2)))))
+        (deftest- rows (are [x y] (= x y) 1 1 2 2))
+        (with-test (defn three [] 3) (is (thrown? Exception (throw (ex-info \"x\" {})))))
+        (defmacro four [] (helper 2))
+        (defn tests [] (sort (map name (keep (fn [[name v]] (when (:test (meta v)) name)) (ns-interns 'lib)))))").unwrap();
+    let options = SessionOptions { source_paths: vec![root.path().to_owned()], ..SessionOptions::default() };
+    let mut session = Session::new_repl_with_options(options).unwrap();
+    session.set_operation_fuel(200_000_000);
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.set_operation_fuel(200_000_000);
+    for (source, expected) in [
+        ("(require '[lib :as l] '[clojure.test :as t])", "nil"),
+        ("(defmacro doubled [x] (+ (l/helper x) (l/three)))", "#'user/doubled"),
+        ("[(doubled 4) (l/tests) @l/runs]", "[11 (\"doubles\" \"rows\" \"three\") 0]"),
+        ("(select-keys (binding [t/report (fn [event] (when (#{:pass :fail :error} (:type event)) (t/inc-report-counter (:type event))))]
+            (t/run-tests 'lib)) [:test :pass :fail :error])", "{:test 3, :pass 4, :fail 0, :error 0}"),
+        ("(defmacro passed? [] (t/successful? {:fail 0})) (passed?)", "true"),
+        // Neither the tests nor their fixtures run for macros.
+        ("(defmacro macro-runs [] @l/runs) [(macro-runs) @l/runs]", "[0 3]"),
+    ] {
+        assert_eq!(enter(&mut session, &mut macros, source), expected, "{source}");
+    }
+    std::fs::write(root.path().join("app.cljc"), "(ns app (:require [lib :as l]))
+        (defmacro doubled [x] (l/helper x)) (println (l/four)) (defn -main [] (println (doubled 21) (l/helper 1)))").unwrap();
+    for args in [&["app.cljc"][..], &["compile", "app.cljc", "--main", "app", "--src", ".", "-o", "app.wasm"], &["run", "app.wasm"]] {
+        std::fs::write(root.path().join("deps.edn"), "{:paths [\".\"]}").unwrap();
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root.path()).args(args).output().unwrap();
+        assert!(output.status.success(), "{args:?}: {}", String::from_utf8_lossy(&output.stderr));
+        if args[0] == "run" { assert_eq!(String::from_utf8(output.stdout).unwrap(), "4\n42 2\n"); }
+    }
+}
+
 /// Evaluate one REPL input and return what the REPL shows.
 fn enter(session: &mut Session, macros: &mut CompiledMacros, source: &str) -> String {
     suss_cli::portable_repl::evaluate_compiled(session, macros, source).unwrap()

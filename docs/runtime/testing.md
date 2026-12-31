@@ -36,8 +36,9 @@ and their dependencies counts against the compilation limit, which
 run. Set such a limit with `--fuel`. It does not bound memory.
 
 Use a literal require with an alias, a `:refer` list or `:refer :all`.
-The compiler imports the library's macro companion in the isolated macro
-store. An ordinary application need not import any test code. The private
+The compiler imports the library's macros in the isolated macro store. It adds
+the functions when a macro uses a library that contains tests. Those tests
+don't run there. An ordinary application need not import any test code. The private
 vendored-suite observation harness is absent from this library.
 
 ## Discovery and reporting
