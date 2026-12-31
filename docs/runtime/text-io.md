@@ -20,7 +20,8 @@ component imports. Suss strings use UTF-16 indices.
 
 * `(string-reader text)` creates a cursor. `(with-in-str text & body)`
   binds a fresh cursor to `*in*` and closes it on exit. The default input
-  is nil. Bind a source explicitly, even in a component with WASI imports.
+  is nil, and reading from it throws. Bind a source explicitly, even in a
+  component with WASI imports. Macros have no input either.
 * `(read-line)` reads from `*in*`. `(line-seq reader)` reads the first line
   immediately and the tail on demand. LF, CR and CRLF end a line. Empty
   lines yield an empty string and EOF yields nil. Consume a lazy tail

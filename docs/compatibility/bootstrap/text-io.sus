@@ -114,7 +114,12 @@
       nil)))
 
 (def ^:dynamic *in* nil)
-(def read-line (fn [] (.readLine *in*)))
+(def ^:private input
+  (fn []
+    (if (nil? *in*)
+      (throw (ex-info "No input stream is installed; bind *in*, for example using with-in-str" {}))
+      *in*)))
+(def read-line (fn [] (.readLine (input))))
 (def line-seq
   (fn lines [r]
     (let [line (.readLine r)]
@@ -123,7 +128,7 @@
 
 (def read
   (fn
-    ([] (.readForm *in* {} false))
+    ([] (.readForm (input) {} false))
     ([r] (.readForm r {} false))
     ([opts r] (.readForm r (if (= :eofthrow (:eof opts)) (dissoc opts :eof) opts) false))
     ([r eof-error? eof-value] (.readForm r (if eof-error? {} {:eof eof-value}) false))

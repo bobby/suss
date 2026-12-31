@@ -5,6 +5,8 @@ use super::*;
 pub(super) struct CompilerState {
     pub core: Instance,
     pub stdout: Option<super::OutputSink>,
+    /// While above zero, what the session prints is dropped.
+    pub muted: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     pub stderr: Option<super::OutputSink>,
     /// The source last evaluated, which locates its compile errors.
     pub input: Option<crate::portable::SourceOrigin>,

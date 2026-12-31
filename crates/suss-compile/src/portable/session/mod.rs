@@ -49,7 +49,7 @@ pub(crate) mod suspended;
 mod evaluation;
 /// Destination for one Runtime's *print-fn* or *print-err-fn*. Empty chunks request a flush.
 pub type OutputSink = std::sync::Arc<dyn Fn(&str) -> std::io::Result<()> + Send + Sync>;
-pub(crate) use evaluation::EvaluationMathContext;
+pub(crate) use evaluation::{EvaluationMathContext, standard_error};
 pub(crate) use reentry::ReentryProfile;
 #[cfg(test)]
 mod random_tests;
@@ -754,6 +754,7 @@ impl SessionHost<'_> {
             compiler: Arc::new(Mutex::new(CompilerState {
                 core: initialized,
                 stdout: None,
+                muted: Default::default(),
                 stderr: None,
                 input: None,
                 linker,
@@ -889,9 +890,7 @@ impl SessionHost<'_> {
         if self.bootstrap_core {
             replacement.provision_core()?;
         }
-        let (stdout, stderr) = { let state = registry_lock(&self.compiler); (state.stdout.clone(), state.stderr.clone()) };
-        if let Some(output) = stdout { replacement.redirect_stdout(output)?; }
-        if let Some(output) = stderr { replacement.redirect_stderr(output)?; }
+        replacement.redirect(self.output())?;
         let profiles = registry_lock(&self.native_factories).clone();
         for profile in profiles {
             replacement.install_native_profile(profile)?;

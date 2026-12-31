@@ -10,6 +10,7 @@ use crate::{
 
 mod macro_function;
 mod stdout;
+pub(crate) use stdout::standard_error;
 mod macro_binding;
 pub(super) mod function_pool;
 mod math_context;
@@ -285,14 +286,16 @@ impl Evaluation {
         *registry_lock(&self.bridge) = Some(bridge.clone());
         Ok(bridge)
     }
-    fn service(&self) -> Result<MacroService, SessionError> {
+    fn service(&self, caller: &SessionHost<'_>) -> Result<MacroService, SessionError> {
         let existing = registry_lock(&self.external).clone();
         if let Some(service) = existing {
             return Ok(service);
         }
         // A bare Session has no user macro host yet. Retain one bootstrap host
         // for this Session; never construct a fresh host for each eval input.
-        let service = CompiledMacros::new()?.service();
+        let mut macros = CompiledMacros::new()?;
+        macros.print_with(caller)?;
+        let service = macros.service();
         *registry_lock(&self.external) = Some(service.clone());
         Ok(service)
     }
@@ -362,7 +365,7 @@ impl Evaluation {
         if let Some(authority) = authority {
             return authority.bind(view).evaluate_native_form(form);
         }
-        let service = self.service()?;
+        let service = self.service(&view)?;
         let existing = registry_lock(&self.local).clone();
         let authority = match existing {
             Some(authority) => authority,

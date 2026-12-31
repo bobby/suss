@@ -372,6 +372,16 @@ impl CompiledMacros {
     pub fn set_operation_fuel(&mut self, fuel: u64) {
         self.with_host_mut(|host| host.set_operation_fuel(fuel));
     }
+    /// Macros print where `session` prints.
+    pub fn print_with(&mut self, session: &SessionHost<'_>) -> Result<(), SessionError> {
+        let output = session.output();
+        self.with_host_mut(|host| host.session.redirect(output))
+    }
+    /// Macros print to standard error, as a build's own messages do.
+    pub(crate) fn print_to_stderr(&mut self) -> Result<(), SessionError> {
+        let output = crate::portable_session::standard_error();
+        self.with_host_mut(|host| host.session.redirect((Some(output.clone()), Some(output))))
+    }
     pub fn interrupt_handle(&self) -> crate::portable_session::InterruptHandle {
         self.interrupt.clone()
     }

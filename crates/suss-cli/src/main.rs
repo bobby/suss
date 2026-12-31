@@ -329,6 +329,7 @@ fn evaluate_source(
     runtime.inherit_stdio().map_err(|error| error.to_string())?;
     if let Some(graph) = graph { graph.install(&mut runtime, fuel)?; }
     let mut macros = CompiledMacros::new().map_err(|error| error.to_string())?;
+    macros.print_with(&runtime).map_err(|error| error.to_string())?;
     if let Some(started) = started
         && !started(vec![runtime.interrupt_handle(), macros.interrupt_handle()])
     {
@@ -862,6 +863,7 @@ fn run_repl(paths: Vec<PathBuf>, fuel: Option<u64>, compile_fuel: Option<u64>, e
             live::Graph::resolve(basis, &name)?.install(&mut session, fuel)?;
         }
         let mut macros = CompiledMacros::new()?;
+        macros.print_with(&session)?;
         macros.set_repl_expansion_fuel(expansion_fuel);
         apply_repl_fuel_limits(&mut session, &mut macros, fuel, compile_fuel);
         let stdin = io::stdin();
@@ -906,7 +908,7 @@ fn run_repl(paths: Vec<PathBuf>, fuel: Option<u64>, compile_fuel: Option<u64>, e
             return;
         }
     };
-    let mut macros = match CompiledMacros::new() {
+    let mut macros = match CompiledMacros::new().and_then(|mut macros| { macros.print_with(&session)?; Ok(macros) }) {
         Ok(macros) => macros,
         Err(error) => {
             eprintln!("Error: {error}");

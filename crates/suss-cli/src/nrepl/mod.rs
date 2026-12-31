@@ -446,6 +446,11 @@ mod tests {
         send(json!({"op":"eval","session":a,"code":"(binding [*out* *err*] (print \"to err\"))"}));
         assert_eq!(read()["err"], "to err");
         assert_eq!(read()["value"], "nil");
+        send(json!({"op":"eval","session":a,"code":"(defmacro loud [] (println \"expanding\") 1)"}));
+        assert_eq!(read()["value"], "#'user/loud");
+        send(json!({"op":"eval","session":a,"code":"(loud)"}));
+        assert_eq!((read()["out"].clone(), read()["out"].clone()), (json!("expanding"), json!("\n")));
+        assert_eq!(read()["value"], "1");
         send(json!({"op":"info","session":a,"ns":"user","sym":"map"}));
         let info = read();
         assert_eq!(info["ns"], "suss.core");
