@@ -3,7 +3,7 @@ use suss_reader::Symbol;
 
 /// The end of the error about an unresolved name.
 pub(super) fn advice(symbol: &Symbol) -> String {
-    if symbol.namespace.is_some() { return String::new(); }
+    if let Some(class) = &symbol.namespace { return static_member(class, &symbol.name); }
     match symbol.name.as_str() {
         "time" => ". Suss leaves out time because a program has no clock of its own. To measure a call, see https://bobby.github.io/suss/core-migration.html".into(),
         "locking" => ". Suss leaves out locking because it has no threads. Use swap! to update shared state".into(),
@@ -77,9 +77,100 @@ fn instead_of(package: &str, class: &str) -> (Option<&'static str>, Option<&'sta
     }
 }
 
+/// What to write instead of a static member of a common JVM class.
+fn static_member(class: &str, member: &str) -> String {
+    let full = class;
+    let class = full.strip_prefix("java.lang.").or_else(|| full.strip_prefix("java.util.")).unwrap_or(full);
+    let instead = match (class, member) {
+        ("Math" | "StrictMath", "abs" | "max" | "min") => member,
+        ("Math" | "StrictMath", _) => return math(member).map_or_else(
+            || ". Suss has no JVM static members. Mathematical functions are in clojure.math".into(),
+            |name| format!(". Suss has no JVM static members. Use clojure.math/{name}")),
+        ("Long" | "Integer" | "Short" | "Byte", "parseLong" | "parseInt" | "parseShort" | "parseByte" | "valueOf") => "parse-long",
+        ("Double" | "Float", "parseDouble" | "parseFloat" | "valueOf") => "parse-double",
+        ("Boolean", "parseBoolean" | "valueOf") => "parse-boolean",
+        ("Double" | "Float", "isNaN") => "NaN?",
+        ("Double" | "Float", "isInfinite") => "infinite?",
+        ("Double" | "Float", "NaN") => "##NaN",
+        ("Double" | "Float", "POSITIVE_INFINITY") => "##Inf",
+        ("Double" | "Float", "NEGATIVE_INFINITY") => "##-Inf",
+        ("Long", "MAX_VALUE") => "9223372036854775807",
+        ("Long", "MIN_VALUE") => "-9223372036854775808",
+        ("Integer", "MAX_VALUE") => "2147483647",
+        ("Integer", "MIN_VALUE") => "-2147483648",
+        ("String" | "Integer" | "Long" | "Double", "valueOf" | "toString") => "str",
+        ("String", "format") => "format",
+        ("String", "join") => "clojure.string/join",
+        ("UUID", "randomUUID") => "random-uuid",
+        ("UUID", "fromString") => "parse-uuid",
+        ("System", "currentTimeMillis" | "nanoTime") => return ". Suss has no JVM static members, and a program has no clock of its own. See https://bobby.github.io/suss/core-migration.html".into(),
+        ("Thread" | "System" | "Character" | "Integer" | "Long" | "Short" | "Byte" | "Double" | "Float" | "Boolean" | "String" | "UUID" | "Arrays" | "Collections" | "Objects", _) =>
+            return ". Suss has no JVM static members".into(),
+        _ if full.starts_with("java.") || full.starts_with("javax.") || full.starts_with("clojure.lang.") => return ". Suss has no JVM static members".into(),
+        _ => return String::new(),
+    };
+    format!(". Suss has no JVM static members. Use {instead}")
+}
+
+/// The function or constant of clojure.math that wraps a member of `Math`.
+fn math(member: &str) -> Option<String> {
+    const NAMES: &[&str] = &[
+        "E", "PI", "IEEE-remainder", "acos", "add-exact", "asin", "atan", "atan2", "cbrt", "ceil", "copy-sign", "cos",
+        "cosh", "decrement-exact", "exp", "expm1", "floor", "floor-div", "floor-mod", "get-exponent", "hypot",
+        "increment-exact", "log", "log10", "log1p", "multiply-exact", "negate-exact", "next-after", "next-down", "next-up",
+        "pow", "random", "rint", "round", "scalb", "signum", "sin", "sinh", "sqrt", "subtract-exact", "tan", "tanh",
+        "to-degrees", "to-radians", "ulp",
+    ];
+    NAMES.iter().find(|name| name.replace('-', "").eq_ignore_ascii_case(member)).map(|name| (*name).to_owned())
+}
+
+/// The values that a common method of a JVM class belongs to, and the function
+/// to use instead. Core's `check-jvm-method` knows the names of the values.
+pub(in crate::portable) fn method(name: &str) -> Option<(&'static str, &'static str)> {
+    Some(match name {
+        "toString" => ("any", "str"),
+        "equals" => ("any", "="),
+        "indexOf" => ("string", "clojure.string/index-of"),
+        "lastIndexOf" => ("string", "clojure.string/last-index-of"),
+        "toLowerCase" => ("string", "clojure.string/lower-case"),
+        "startsWith" => ("string", "clojure.string/starts-with?"),
+        "endsWith" => ("string", "clojure.string/ends-with?"),
+        "contains" => ("string", "clojure.string/includes?"),
+        "trim" | "strip" => ("string", "clojure.string/trim"),
+        "isBlank" => ("string", "clojure.string/blank?"),
+        "replace" | "replaceAll" => ("string", "clojure.string/replace"),
+        "replaceFirst" => ("string", "clojure.string/replace-first"),
+        "split" => ("string", "clojure.string/split"),
+        "substring" | "subSequence" => ("string", "subs"),
+        "isEmpty" => ("string", "empty?"),
+        "concat" => ("string", "str"),
+        "matches" => ("string", "re-matches"),
+        "compareTo" => ("string", "compare"),
+        "getMessage" => ("error", "ex-message"),
+        "getCause" => ("error", "ex-cause"),
+        "getData" => ("error", "ex-data"),
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn static_members_name_an_alternative() {
+        for (class, member, instead) in [
+            ("Math", "sqrt", "Use clojure.math/sqrt"), ("Math", "floorMod", "Use clojure.math/floor-mod"),
+            ("java.lang.Math", "IEEEremainder", "Use clojure.math/IEEE-remainder"), ("Math", "abs", "Use abs"),
+            ("Math", "fma", "are in clojure.math"), ("java.util.UUID", "randomUUID", "Use random-uuid"),
+            ("java.util.Base64", "getEncoder", "no JVM static members"), ("Integer", "valueOf", "Use parse-long"),
+        ] {
+            let advice = advice(&Symbol::namespaced(class, member));
+            assert!(advice.contains(instead), "{class}/{member}: {advice}");
+        }
+        assert_eq!(advice(&Symbol::namespaced("my.app", "sqrt")), "");
+        assert_eq!(advice(&Symbol::namespaced("m", "sqrt")), "");
+    }
 
     #[test]
     fn only_class_names_get_advice_about_classes() {

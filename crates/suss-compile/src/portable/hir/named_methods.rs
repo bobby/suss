@@ -1,5 +1,6 @@
 //! Evaluate the receiver once before the property lookup and arguments.
 use super::*;
+use crate::portable::resolve::advice;
 
 impl Analyzer<'_> {
     pub(super) fn named_method(
@@ -78,6 +79,9 @@ impl Analyzer<'_> {
                     body: Box::new(invoke),
                 })),
             })
+        } else if let Some(check) = self.check_jvm_method(form, name, read) {
+            let call = expr(Expression::Let { bindings: vec![method], body: Box::new(invoke) });
+            self.do_hir(form, vec![check, call])
         } else {
             bindings.push(method);
             invoke
@@ -86,5 +90,15 @@ impl Analyzer<'_> {
             bindings,
             body: Box::new(body),
         }))
+    }
+
+    /// Throw if a value lacks a common method of a JVM class that a function
+    /// replaces. Look up nothing first: some lookups throw a vaguer error.
+    fn check_jvm_method(&mut self, form: &Form, name: &str, value: Hir) -> Option<Hir> {
+        let (receiver, instead) = advice::method(name).filter(|_| !self.privileged)?;
+        let arguments = [format!(".{name}"), receiver.into(), instead.into()]
+            .map(|text| self.literal_form(form, Literal::String(text.encode_utf16().collect())));
+        let [member, receiver, instead] = arguments;
+        self.core_helper_call(form, "check-jvm-method", vec![value, member, receiver, instead]).ok()
     }
 }

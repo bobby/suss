@@ -59,6 +59,10 @@ chosen operations. Use `clojure.math/sqrt` for square roots and
 ;; => [true false]
 ```
 
+Static calls such as `Math/sqrt` and string methods such as `.indexOf` are
+errors that name the function to use. Of a string's methods, only `.length`,
+`.charAt` and `.toUpperCase` work.
+
 Replace `System/currentTimeMillis` with an injected clock returning Unix
 milliseconds. The example fixes the reading so it runs deterministically.
 Use a monotonic clock for elapsed durations.
