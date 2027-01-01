@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "4e2c8daad9419a237434770abd03c4da5d82fec84b50192f333dc0a90fcf8d50",
+  "cases-sha256": "c8ef5934a3be1af6075bf6e7912cd0adc32c42a20f41b98f3b7ae85ff8ec907b",
   "cases": [
     {
       "id": "nested",
@@ -37,6 +37,41 @@
       "id": "definitions",
       "source": "(do (define-adder add-five 5) [(add-five 1) (reading \"7\" (read-line))])",
       "expected": "[6 \"7\"]"
+    },
+    {
+      "id": "core-names",
+      "source": "[`inc `let `-> `+ `defn `ns `*ns* `clojure.core/inc]",
+      "expected": "[clojure.core/inc clojure.core/let clojure.core/-> clojure.core/+ clojure.core/defn clojure.core/ns clojure.core/*ns* clojure.core/inc]"
+    },
+    {
+      "id": "core-name-equals-its-symbol",
+      "source": "[(= `inc 'clojure.core/inc) (contains? #{`contains?} 'clojure.core/contains?) (namespace `first)]",
+      "expected": "[true true \"clojure.core\"]"
+    },
+    {
+      "id": "core-names-nested",
+      "source": "`(inc ~(+ 1 1) [map {:a first}] #{conj})",
+      "expected": "(clojure.core/inc 2 [clojure.core/map {:a clojure.core/first}] #{clojure.core/conj})"
+    },
+    {
+      "id": "core-names-in-a-nested-template",
+      "source": "(second (first (filter #(and (seq? %) (= 'quote (first %))) (tree-seq seq? seq '`(inc)))))",
+      "expected": "clojure.core/inc"
+    },
+    {
+      "id": "core-name-resolves",
+      "source": "[((deref (resolve `inc)) 1) (eval `(let [x# 1] (-> x# inc)))]",
+      "expected": "[2 2]"
+    },
+    {
+      "id": "core-names-in-read-string",
+      "source": "(read-string \"[`inc `clojure.core/map `selector-kind]\")",
+      "expected": "[(quote clojure.core/inc) (quote clojure.core/map) (quote user/selector-kind)]"
+    },
+    {
+      "id": "name-that-clojure-core-lacks",
+      "source": "[`selector-kind (= (namespace `selector-kind) (namespace `some-unknown-name))]",
+      "expected": "[user/selector-kind true]"
     }
   ]
 }

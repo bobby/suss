@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "04f1a554643e4c918556a4502fda9a5b2b3918458f0892c77321ed76e0e94291",
+  "cases-sha256": "8f7fc2571af5645f82201989d9f4b64c7c6d914bde0aba8f6dddf58f027fa427",
   "cases": [
     {
       "id": "predicates",
@@ -307,6 +307,11 @@
       "id": "form-keeps-a-local-that-clojure-does-not-name",
       "source": "(s/form ::shapes/text)",
       "expected": "(clojure.core/fn [input] (clojure.core/string? input))"
+    },
+    {
+      "id": "syntax-quoted-names-in-a-set",
+      "source": "[(s/form (s/cat :op #{`contains? 'contains?})) (s/valid? #{`contains?} 'clojure.core/contains?)]",
+      "expected": "[(clojure.spec.alpha/cat :op #{(quote contains?) (quote clojure.core/contains?)}) true]"
     }
   ]
 }

@@ -177,7 +177,7 @@ impl Analyzer<'_> {
                         .collect::<Vec<_>>()
                 };
                 items.push(list(undeclared(resolve::BOOTSTRAP_MACROS)));
-                items.push(list(undeclared(super::super::syntax_quote::core_names::CORE_READER_NAMES)));
+                items.push(list(undeclared(super::super::syntax_quote::core_names::CLOJURE_CORE_NAMES)));
             }
             synthetic(&span, Kind::List(items))
         };

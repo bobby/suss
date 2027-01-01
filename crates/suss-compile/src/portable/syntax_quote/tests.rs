@@ -84,13 +84,13 @@ fn independent_runtime_and_macro_reader_states_do_not_collide() {
 #[test]
 fn reader_core_catalog_qualifies_names_without_claiming_runtime_bindings() {
     let env = Environment::default();
-    for name in ["sequence", "-conj", "->PersistentVector", "map", "when"] {
+    for name in ["sequence", "chunk-cons", "->Vec", "map", "when"] {
         let result = ReaderState::default()
             .expand(&read(&format!("`{name}")), &env, Phase::Runtime)
             .unwrap();
         assert_eq!(
             project(&result)[1][1],
-            json!(["symbol", format!("cljs.core/{name}")])
+            json!(["symbol", format!("clojure.core/{name}")])
         );
         if name != "when" {
             assert!(
@@ -233,7 +233,7 @@ fn namespace_aliases_referrals_exclusions_and_phase_are_observed() {
     let result = ReaderState::default()
         .expand(&read("`+"), &env, Phase::Macro)
         .unwrap();
-    assert_eq!(project(&result)[1][1], json!(["symbol", "cljs.core/+"]));
+    assert_eq!(project(&result)[1][1], json!(["symbol", "clojure.core/+"]));
     env.declare_cell(Phase::Runtime, "runtime.lib", "remote")
         .unwrap();
     env.refer(Phase::Runtime, "renamed", "runtime.lib", "remote")

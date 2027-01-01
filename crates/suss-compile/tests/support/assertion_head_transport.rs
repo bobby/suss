@@ -58,9 +58,9 @@ fn assertion_head_transport_executes_local_macro_and_preserves_comparison_guards
     assert_eq!(observations["skips"], json!([]));
     let captured = observations["assertions"].as_array().unwrap();
     assert_eq!(captured.len(), 7);
-    assert_eq!(captured[0]["source-head"], "cljs.core/=");
+    assert_eq!(captured[0]["source-head"], "clojure.core/=");
     for (row, raw) in captured[..4].iter().zip([
-        "cljs.core/=", "cljs.core/=", "suss.core/=", "clojure.core/=",
+        "clojure.core/=", "cljs.core/=", "suss.core/=", "clojure.core/=",
     ]) {
         assert_eq!(row["head"], "clojure.core/=");
         assert_eq!(row["source-head"], raw);

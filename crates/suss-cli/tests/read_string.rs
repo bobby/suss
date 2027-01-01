@@ -678,9 +678,9 @@ fn components_read_without_a_compiler_or_host_reader() {
     let wasm = std::fs::read(root.path().join("reading.wasm")).unwrap();
     assert!(!wasm.windows(b"suss:lang/reader".len()).any(|window| window == b"suss:lang/reader"));
     for (export, expected) in [
-        // An export called by the host runs with *ns* at its root, suss.core,
-        // so ::k resolves there, as in Clojure outside any load.
-        ("code", "[:suss.core/k 2 #app.reading.P{:x 1, :y 2}]"),
+        // An export called by the host runs with *ns* at its root, the core
+        // namespace, so ::k resolves there, as in Clojure outside any load.
+        ("code", "[:clojure.core/k 2 #app.reading.P{:x 1, :y 2}]"),
         ("data", "{:a [1 2], :b #queue [3]}"),
     ] {
         let output = Command::new(env!("CARGO_BIN_EXE_suss"))
