@@ -1562,6 +1562,11 @@ impl Environment {
                 own
             }
         };
+        // The name of a class is never that of a var, as in Clojure.
+        if symbol.namespace.is_none() && symbol.name.contains('.')
+            && let Some(binding) = self.type_of_class(phase, &symbol.name).and_then(|class| self.bindings.get(class)) {
+            return Ok(binding.clone());
+        }
         self.bindings
             .get(&global)
             .filter(|binding| !matches!(binding, Binding::InternalCell(_) | Binding::ReaderCell(_)))

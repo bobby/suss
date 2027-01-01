@@ -12,6 +12,34 @@ pub(crate) fn unresolved_name(phase: Phase, message: &str) -> Option<Symbol> {
     })
 }
 impl Environment {
+    fn is_type(&self, global: &Global) -> bool {
+        self.definition_info(global).is_some_and(|info| info.type_fields.is_some())
+    }
+    /// The type that a class name stands for, as `my_app.shapes.Point` does for
+    /// `Point` in `my-app.shapes`.
+    pub(crate) fn type_of_class(&self, phase: Phase, class: &str) -> Option<&Global> {
+        let (package, name) = class.rsplit_once('.').filter(|(package, name)| !package.is_empty() && !name.is_empty())?;
+        // A printed name has its special characters replaced, so several names
+        // can match. One that is the same comes first.
+        self.definitions.iter()
+            .filter(|((found, namespace), _)| *found == phase && super::super::hir::class_package(namespace) == package)
+            .flat_map(|((_, namespace), definitions)| definitions.keys().map(move |global| (**namespace == *package, global)))
+            .filter(|(_, global)| (global.name() == name || name.contains('_')
+                && super::super::hir::munge_class_part(global.name()) == name) && self.is_type(global))
+            .max_by_key(|(same, global)| (*same, global.name() == name))
+            .map(|(_, global)| global)
+    }
+    /// The class name that syntax quote gives a type of this name, as in
+    /// Clojure. Code in any namespace can use it.
+    pub(crate) fn quoted_class(&self, phase: Phase, namespace: &str, symbol: &Symbol) -> Option<String> {
+        let (owner, name) = if let Some((owner, name)) = self.runtime_meaning(namespace, &symbol.name) {
+            self.meanings(namespace)?.types.contains(&symbol.name).then_some((owner, name))?
+        } else {
+            let binding = self.resolve(phase, symbol, 0..0).ok()?;
+            self.is_type(binding.global()).then(|| (binding.global().namespace().to_owned(), binding.global().name().to_owned()))?
+        };
+        (owner != "suss.core").then(|| format!("{}.{name}", super::super::hir::class_package(&owner)))
+    }
     pub(crate) fn track_definitions(&mut self) { self.defined = Some(Vec::new()); }
     pub(crate) fn take_definitions(&mut self) -> Option<Vec<Global>> { self.defined.as_mut().map(std::mem::take) }
     pub(crate) fn untrack_definitions(&mut self) { self.defined = None; }
@@ -45,6 +73,9 @@ impl Environment {
                 if !scope.aliases.contains_key(alias) { meanings.aliases.insert(alias.clone(), target.clone()); }
             }
         }
+        let is_type = |owner: &str, name: &str| runtime.is_type(&Global { phase: Phase::Runtime, namespace: owner.into(), name: name.into() });
+        meanings.types = meanings.missing.iter().filter(|name| is_type(namespace, name))
+            .chain(meanings.refers.iter().filter(|(_, (owner, name))| is_type(owner, name)).map(|(name, _)| name)).cloned().collect();
         let work = [meanings.missing.len(), meanings.later.len(), meanings.refers.len(), meanings.aliases.len(), 1].iter().sum::<usize>() as u64;
         if changed { self.source_changed(); }
         self.meanings = Some(std::sync::Arc::new(meanings));
@@ -81,7 +112,10 @@ impl Environment {
             None => match (scope.refers.get(&symbol.name), scope.macro_refers.get(&symbol.name)) {
                 (Some(global), _) => (global.namespace().to_owned(), global.name().to_owned()),
                 (None, Some((owner, name))) => (owner.clone(), name.clone()),
-                _ => (namespace.to_owned(), symbol.name.clone()),
+                _ => match self.type_of_class(phase, &symbol.name) {
+                    Some(class) => (class.namespace().to_owned(), class.name().to_owned()),
+                    None => (namespace.to_owned(), symbol.name.clone()),
+                },
             },
         })
     }
@@ -94,4 +128,6 @@ pub(super) struct Meanings {
     later: BTreeSet<String>,
     refers: BTreeMap<String, (String, String)>,
     aliases: BTreeMap<String, String>,
+    /// Which of these names are types.
+    types: BTreeSet<String>,
 }

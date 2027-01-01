@@ -232,10 +232,18 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
         Ok(result)
     }
     fn resolve(&self, symbol: &Symbol, form: &Form) -> Symbol {
-        if symbol.namespace.is_none() && symbol.name.contains('.') {
-            return symbol.clone();
-        }
         let scope = self.environment.namespace_scope(self.phase);
+        if symbol.namespace.is_none() {
+            // `(Point. x)` constructs a type.
+            let constructor = symbol.name.strip_suffix('.');
+            let name = constructor.unwrap_or(&symbol.name);
+            if !name.contains('.')
+                && let Some(class) = self.environment.quoted_class(self.phase, scope.namespace, &Symbol::new(name))
+            {
+                return Symbol::new(if constructor.is_some() { class + "." } else { class });
+            }
+            if symbol.name.contains('.') { return symbol.clone(); }
+        }
         // Bootstrap macros emit public names at their point of origin. A
         // later walk cannot distinguish these from equal caller symbols.
         let core = if scope.namespace == "suss.core" { "clojure.core" } else { "cljs.core" };
@@ -315,6 +323,26 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
             self.quote_inner(form, gensyms, depth)
         })
     }
+    /// The items of a template that defines a type again. It names a var of
+    /// its namespace there, not the class that the type is now.
+    fn redefined_types(&mut self, items: &[Form]) -> Result<Option<Vec<Form>>, Diagnostic> {
+        let named = match items.first().map(|head| &head.kind) {
+            Some(Kind::Symbol(head)) if matches!(head.name.as_str(), "deftype" | "defrecord") => 1..items.len().min(2),
+            Some(Kind::Symbol(head)) if head.name == "declare" => 1..items.len(),
+            _ => return Ok(None),
+        };
+        let namespace = self.environment.namespace_scope(self.phase).namespace.to_owned();
+        let is_type = |item: &Form| matches!(&item.kind, Kind::Symbol(name) if name.namespace.is_none()
+            && !name.name.contains('.') && self.environment.quoted_class(self.phase, &namespace, name).is_some());
+        if !items[named.clone()].iter().any(is_type) { return Ok(None); }
+        let mut copy = items.iter().map(|item| super::clone_form_metered(item, &mut *self.meter)).collect::<Result<Vec<_>, _>>()?;
+        for item in &mut copy[named] {
+            if let Kind::Symbol(name) = &mut item.kind && name.namespace.is_none() && !name.name.ends_with('#') {
+                name.namespace = Some(namespace.clone());
+            }
+        }
+        Ok(Some(copy))
+    }
     fn quote_inner(
         &mut self,
         form: &Form,
@@ -368,7 +396,10 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
                     call(span, "quote", vec![data(span, Kind::Symbol(s))])
                 }
                 Kind::List(items) if items.is_empty() => call(span, "clojure.core/list", vec![]),
-                Kind::List(items) => self.collection(form, items, gensyms, depth + 1)?,
+                Kind::List(items) => match self.redefined_types(items)? {
+                    Some(items) => self.collection(form, &items, gensyms, depth + 1)?,
+                    None => self.collection(form, items, gensyms, depth + 1)?,
+                },
                 Kind::Vector(items) => {
                     let sequence = self.collection(form, items, gensyms, depth + 1)?;
                     call(span, "clojure.core/vec", vec![sequence])

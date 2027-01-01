@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "37a343b4fa700d95be3157bf36fab8c7b71634606c0146c4b8739b1ceee63485",
+  "cases": [
+    {
+      "id": "constructors-from-another-namespace",
+      "source": "[(= (shapes/point 1) (shapes/->Point 1)) (.-right (shapes/pair 1 2)) (shapes/point? (shapes/point 1)) (shapes/point? 1)]",
+      "expected": "[true 2 true false]"
+    },
+    {
+      "id": "class-names",
+      "source": "(let [Local 1] [(shapes/describe) (shapes/shadowed) `[Local (Local. 1) (new Local ~Local) user.Local (shapes.two_d.Point. 1) shapes/Point]])",
+      "expected": "[[shapes.two_d.Point (shapes.two_d.Point. 1) shapes.two-d/Unknown (Unknown. 1) (.toString shapes.two_d.Point)] (shapes.two_d.Point. 1) [user.Local (user.Local. 1) (new user.Local 1) user.Local (shapes.two_d.Point. 1) shapes.two-d/Point]]"
+    },
+    {
+      "id": "class-names-in-code",
+      "source": "[(= user.Local Local) (:x (user.Local. 1)) (:x (new shapes.two_d.Point 2)) (instance? shapes.two_d.Point (shapes/->Point 1)) (map named [(shapes/point 1) (shapes/pair 1 2)])]",
+      "expected": "[true 1 2 true (:point :pair)]"
+    },
+    {
+      "id": "constructors-while-expanding",
+      "source": "[(shapes/expanded 1) (shapes/expanded nil)]",
+      "expected": "[[true 1] [true nil]]"
+    },
+    {
+      "id": "names-that-differ-only-when-munged",
+      "source": "[(other/same? (other/->Same 1)) (instance? shapes.two_d.Point_QMARK_ (other/->Point_QMARK_ 1))]",
+      "expected": "[true true]"
+    }
+  ]
+}

@@ -292,17 +292,61 @@ fn macros_use_their_namespaces_definitions_as_on_the_jvm() {
 /// forms, as in Clojure (#960).
 #[test]
 fn a_top_level_do_evaluates_its_forms_in_turn_as_on_the_jvm() {
+    script_matches_jvm(include_str!("../../../tests/oracle/preludes/top-level-do.cljc"),
+        include_str!("../../../tests/oracle/top-level-do-cases.json"));
+}
+
+#[test]
+fn syntax_quote_names_types_in_full_as_on_the_jvm() {
+    script_matches_jvm(include_str!("../../../tests/oracle/preludes/quoted-types.cljc"),
+        include_str!("../../../tests/oracle/quoted-type-cases.json"));
+}
+
+/// Evaluate a corpus's prelude as a script, whose macros belong to its
+/// namespaces, and then its cases.
+fn script_matches_jvm(prelude: &str, corpus: &str) {
     #[path = "support/jvm_oracle.rs"]
     mod jvm_oracle;
     let mut session = Session::new_repl().unwrap();
     session.set_operation_fuel(200_000_000);
     let mut macros = CompiledMacros::new().unwrap();
     macros.set_operation_fuel(200_000_000);
-    suss_cli::portable_repl::evaluate_script_compiled(&mut session, &mut macros,
-        include_str!("../../../tests/oracle/preludes/top-level-do.cljc"), None).unwrap();
-    let (failures, _) = jvm_oracle::differences(
-        include_str!("../../../tests/oracle/top-level-do-cases.json"), &mut session, &mut macros);
+    suss_cli::portable_repl::evaluate_script_compiled(&mut session, &mut macros, prelude, None).unwrap();
+    let (failures, _) = jvm_oracle::differences(corpus, &mut session, &mut macros);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// JVM Clojure rejects this template.
+#[test]
+fn a_template_can_define_a_type_again() {
+    let mut session = Session::new_repl().unwrap();
+    session.set_operation_fuel(200_000_000);
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.set_operation_fuel(200_000_000);
+    for source in ["(deftype Inner [v])", "(defmacro wrap [] `(do (deftype Inner [v# w#]) (Inner. 1 2)))", "(wrap)", "(wrap)"] {
+        enter(&mut session, &mut macros, source);
+    }
+    assert_eq!(enter(&mut session, &mut macros, "[(= user.Inner Inner) (instance? user.Inner (->Inner 1 2))]"), "[true true]");
+}
+
+#[test]
+fn macros_construct_types_of_their_own_namespace_in_files_and_builds() {
+    let root = tempfile::tempdir().unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.path().join(name), text).unwrap();
+    write("deps.edn", "{:paths [\".\"]}");
+    write("shapes.cljc", "(ns shapes) (defrecord Point [x]) (deftype Pair [left right])
+        (defmacro point [x] `(Point. ~x)) (defmacro right [x] `(.-right (new Pair 0 ~x))) (defmacro point? [x] `(instance? Point ~x))");
+    write("app.cljc", "(ns app (:require [shapes :as s])) (defprotocol Area (area [x])) (extend-type shapes.Point Area (area [p] (:x p)))
+        (println (s/right 5)) (defn -main [] (println (area (s/point 7)) (s/right 8) (s/point? (shapes.Point. 1)) (s/point? 1)))");
+    for (args, printed) in [
+        (&["app.cljc"][..], "5\n#'app/-main\n"),
+        (&["compile", "app.cljc", "--main", "app", "--src", ".", "-o", "app.wasm"], ""),
+        (&["run", "app.wasm"], "5\n7 8 true false\n"),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root.path()).args(args).output().unwrap();
+        assert!(output.status.success(), "{args:?}: {}", String::from_utf8_lossy(&output.stderr));
+        if args[0] != "compile" { assert_eq!(String::from_utf8(output.stdout).unwrap(), printed, "{args:?}"); }
+    }
 }
 
 #[test]

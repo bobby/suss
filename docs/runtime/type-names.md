@@ -28,6 +28,21 @@ Functions have no type yet, so `(type inc)` throws. Errors raised by the runtime
 with `(Exception. "text")` have the type `Exception`. They print as
 `#error {...}`, and their `str` is `Exception: text`.
 
+## Class names in code
+
+As in Clojure, the class name of a `deftype` or `defrecord` names the type in
+any namespace once the type is loaded: `my_ns.core.R`,
+`(my_ns.core.R. 1)`, `(instance? my_ns.core.R x)`. Syntax quote writes a type
+this way. So a macro whose template has `(R. ~x)` works in a namespace that
+doesn't know `R`:
+
+```clojure
+`[R (R. 1)] ;=> [my_ns.core.R (my_ns.core.R. 1)]
+```
+
+`(R. 1)` stays as it is when `R` isn't a type. Core's own types keep their
+short names.
+
 ## Runtime representation
 
 The name is a string in slot 3 of the type's descriptor. Type descriptors never

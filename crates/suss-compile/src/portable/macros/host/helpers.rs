@@ -222,7 +222,11 @@ fn used_names(form: &Form) -> std::collections::HashSet<Symbol> {
         match &form.kind {
             Kind::Symbol(symbol) if !quoted => {
                 let local = symbol.namespace.is_none() && locals.is_some_and(|locals| locals.has(&symbol.name));
-                if !local { names.insert(symbol.clone()); }
+                if !local {
+                    // `(Point. x)` uses `Point`.
+                    let name = symbol.name.strip_suffix('.').filter(|name| !name.is_empty()).unwrap_or(&symbol.name);
+                    names.insert(Symbol { namespace: symbol.namespace.clone(), name: name.to_owned() });
+                }
             }
             Kind::List(items) => {
                 let head = head(form);

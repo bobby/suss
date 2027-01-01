@@ -30,6 +30,7 @@ mod namespaces;
 mod exceptions;
 mod nominal;
 mod quotes;
+pub(crate) use nominal::{class_package, munge_class_part};
 pub(crate) use quotes::position_name;
 mod vars;
 pub(in crate::portable) use vars::set_docstring;
