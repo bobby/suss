@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "c8ef5934a3be1af6075bf6e7912cd0adc32c42a20f41b98f3b7ae85ff8ec907b",
+  "cases-sha256": "5ba50095c68b9877d10ea9d275cab746872d4b431350371fb6bee32bc3982fd1",
   "cases": [
     {
       "id": "nested",
@@ -72,6 +72,73 @@
       "id": "name-that-clojure-core-lacks",
       "source": "[`selector-kind (= (namespace `selector-kind) (namespace `some-unknown-name))]",
       "expected": "[user/selector-kind true]"
+    },
+    {
+      "id": "expansion-with-a-subvec",
+      "source": "[(rest-of-bindings [a 1 c 2] c) (as-code '(subvec [1 2 3] 1)) (as-data (subvec [1 2 3] 1)) (vector? (as-data (subvec [1 2] 1)))]",
+      "expected": "[2 [2 3] [2 3] true]"
+    },
+    {
+      "id": "expansion-with-sorted-collections",
+      "source": "[(as-code (sorted-map :a '(+ 1 2))) (as-code (sorted-set 1)) (as-code {:a (sorted-map 1 2)})]",
+      "expected": "[{:a 3} #{1} {:a {1 2}}]"
+    },
+    {
+      "id": "quoted-sorted-collections",
+      "source": "[(as-data (sorted-map :b 2 :a 1)) (as-data (sorted-set 3 1)) (as-data (sorted-map))]",
+      "oracle": "suss",
+      "why": "JVM Clojure throws when quoted data in code holds a sorted collection",
+      "expected": "[{:a 1, :b 2} #{1 3} {}]"
+    },
+    {
+      "id": "expansion-with-sequences",
+      "source": "[(as-data (range 3)) (as-data (rseq [1 2])) (as-data (vals {1 2})) (as-data (repeat 2 1)) (as-data (take 2 (cycle [1]))) (as-data (rest (range 3)))]",
+      "expected": "[(0 1 2) (2 1) (2) (1 1) (1 1) (1 2)]"
+    },
+    {
+      "id": "expansion-with-sorted-sequences",
+      "source": "[(as-data (keys (sorted-map 1 2 3 4))) (as-data (vals (sorted-map 1 2))) (as-data (seq (sorted-map 1 2))) (as-data (subseq (sorted-set 1 2 3) > 1)) (as-data (rseq (sorted-set 1 2)))]",
+      "expected": "[(1 3) (2) ([1 2]) (2 3) (2 1)]"
+    },
+    {
+      "id": "expansion-with-collections-inside-others",
+      "source": "(as-data [(subvec [1 2] 1) {:a (subvec [1] 0)} #{(subvec [3] 0)} (cons 1 (range 2)) (concat [0] (range 2))])",
+      "expected": "[[2] {:a [1]} #{[3]} (1 0 1) (0 0 1)]"
+    },
+    {
+      "id": "expansion-that-calls-from-a-sequence",
+      "source": "(as-code (cons '+ (range 4)))",
+      "expected": "6"
+    },
+    {
+      "id": "expansion-keeps-metadata",
+      "source": "[(meta (as-data (with-meta (subvec [1 2] 1) {:a 1}))) (meta (as-data (with-meta (sorted-map 1 2) {:a 1})))]",
+      "expected": "[{:a 1} {:a 1}]"
+    },
+    {
+      "id": "expansion-ends-with-a-spliced-collection",
+      "source": "[(spliced #{1}) (spliced (sorted-set 2 1)) (spliced {2 1}) (spliced (sorted-map 2 1)) (spliced (first {1 2})) (spliced (keys (into (sorted-map) {:b 2 :a 1}))) (spliced [1 2]) (spliced #{}) (spliced nil)]",
+      "expected": "[[1] [1 2] [[2 1]] [[2 1]] [1 2] [:a :b] [1 2] [] []]"
+    },
+    {
+      "id": "rest-of-a-sequence-is-another-collection",
+      "source": "(as-data [(concat [0] {1 2}) (concat [0] #{1}) (lazy-seq #{1}) (lazy-seq (first {1 2})) (mapcat identity [[1] #{2}]) (cons 0 (range 2)) (conj (keys {1 2}) 0)])",
+      "expected": "[(0 [1 2]) (0 1) (1) (1 2) (1 2) (0 0 1) (0 1)]"
+    },
+    {
+      "id": "rest-of-a-sequence-is-sorted",
+      "source": "[(as-data (cons 0 (sorted-set 1))) (as-data (list* 0 (sorted-set 1))) (as-data (conj (keys (sorted-map 1 2)) 0)) (as-data (drop 1 (sorted-set 1 3 4))) (as-data (split-at 1 (sorted-set 1 2 3))) (as-data (concat (range 3) (sorted-set 1)))]",
+      "expected": "[(0 1) (0 1) (0 1) (3 4) [(1) (2 3)] (0 1 2 1)]"
+    },
+    {
+      "id": "keys-of-a-sequence-of-entries",
+      "source": "[(as-data (keys (filter (fn [e] (odd? (val e))) {1 2 3 5}))) (as-data (keys (map identity {1 2}))) (as-data (keys (sort-by key {3 5 1 2}))) (as-data (vals (filter key {1 2})))]",
+      "expected": "[(3) (1) (1 3) (2)]"
+    },
+    {
+      "id": "rest-of-a-sequence-is-reducible-or-an-array",
+      "source": "[(spliced (eduction (map inc) [1 2])) (spliced (boolean-array [true false])) (spliced (long-array [1 2])) (as-code (cons 'vector (seq (boolean-array [true false])))) (as-code (cons 'str (seq (char-array \"ab\")))) (as-data (seq (int-array [1 2])))]",
+      "expected": "[[2 3] [true false] [1 2] [true false] \"ab\" (1 2)]"
     }
   ]
 }

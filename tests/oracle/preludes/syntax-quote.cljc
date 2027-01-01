@@ -11,3 +11,12 @@
 (defmacro quoted-data [x] `(quote {:a [~x] :b #{~x}}))
 
 (defmacro quoted-vector [x xs] `(quote [~x ~@xs]))
+
+;; Macros that return the value of a form, as code and as data.
+(defmacro as-code [form] (eval form))
+
+(defmacro as-data [form] `(quote ~(eval form)))
+
+(defmacro rest-of-bindings [bindings & body] `(let ~(subvec bindings 2) ~@body))
+
+(defmacro spliced [form] `(vector ~@(eval form)))

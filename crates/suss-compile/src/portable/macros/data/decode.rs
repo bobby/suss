@@ -72,8 +72,11 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
             _ => return Err(error("Unknown language sentinel")),
         }
     } else if let Some(reference) = reference
-        && reference.rooted_array(&mut *store)?.is_some()
+        && let Some(array) = reference.rooted_array(&mut *store)?
     {
+        if !matches!(array.ty(&*store)?.element_type(), wasmtime::StorageType::I16) {
+            return Err(error("A macro can't return an array"));
+        }
         DecodedKind::Plain(Kind::String(text(store, value, budget)?))
     } else {
         let structure = reference
@@ -84,12 +87,17 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
         // metadata first keeps hostile arbitrary-width structs off the copying
         // path; this logical decoder does not admit other representations.
         if !matches!(structure.ty(&*store)?.fields().len(), 1 | 2 | 4) {
+            code_data(store, value, budget)?;
             return Err(error("Unexpected structure layout"));
         }
         let values = structure.rooted_fields(&mut *store)?;
         if let [Val::F64(bits)] = values.as_slice() {
             DecodedKind::Plain(Kind::Number(f64::from_bits(*bits)))
         } else if let [Val::AnyRef(Some(_)), Val::AnyRef(Some(_))] = values.as_slice() {
+            // An array of chars or shorts has the same layout as a Ratio.
+            if super::reference(&values[0])?.rooted_array(&mut *store)?.is_some() || super::reference(&values[1])?.rooted_array(&mut *store)?.is_some() {
+                code_data(store, value, budget)?;
+            }
             let numerator = decode(store, &values[0], classes, span, depth+1, budget)?;
             let denominator = decode(store, &values[1], classes, span, depth+1, budget)?;
             let integer = |form: Form| match &form.kind {
@@ -122,6 +130,12 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
             }
             DecodedKind::Plain(Kind::Exact(suss_reader::forms::ExactNumber::integer(*sign < 0, digits, *display == 0)))
         } else {
+            // The entries under a key sequence can be any sequence.
+            if matches!(class_of(store, value, classes)?, None | Some(Class::KeySeq))
+                && let Some(value) = code_data(store, value, budget)?
+            {
+                return decode_datum(store, &value, classes, span, depth + 1, budget);
+            }
             let (class, data) = object_with_budget(store, value, classes, budget)?;
             let slot = match class {
                 Class::Symbol => Some(4),
