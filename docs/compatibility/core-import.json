@@ -188,7 +188,7 @@
     },
     "original": {
       "path": "docs/compatibility/bootstrap/exact-integers.sus",
-      "sha256": "42071f3673827b7d9ab5698d4fb25946e149a27c2af676f780924a6754ee8933"
+      "sha256": "8caa2e651e890f712e0207d06065bbdcf13fc5295a0617c2fca4517bc4c4ebdc"
     },
     "strings": {
       "path": "docs/compatibility/bootstrap/string-methods.sus",

@@ -374,7 +374,7 @@
             (if (some? referred)
               (symbol (reader-core-namespace (.-ns referred)) (.-name referred))
               (if (namespace-declares? ns name)
-                (symbol (str (.-name ns)) name)
+                (symbol (reader-core-namespace (str (.-name ns))) name)
                 (if (if excluded false (namespace-declares? core name))
                   (symbol "clojure.core" name)
                   (let [macro-referred (get (namespace-slot ns ns-macro-refers-slot) name)]
@@ -386,7 +386,7 @@
                               true
                               (name-list-contains? (namespace-slot core ns-reader-names-slot) name)))
                         (symbol "clojure.core" name)
-                        (symbol (str (.-name ns)) name)))))))))
+                        (symbol (reader-core-namespace (str (.-name ns))) name)))))))))
         (let [alias (symbol namespace)
               aliases (namespace-slot ns ns-aliases-slot)
               target (get aliases alias)
@@ -637,7 +637,7 @@
       (if (reader-valid-name? s from end) nil (reader-fail st start "Invalid keyword" false))
       (let [slash (reader-name-slash s from end) ns *ns*]
         (if (< slash 0)
-          (let [namespace (str (.-name ns)) name (suss.bootstrap/string-slice s from end)]
+          (let [namespace (reader-core-namespace (str (.-name ns))) name (suss.bootstrap/string-slice s from end)]
             (Keyword. namespace name (str namespace "/" name) nil))
           (let [namespace (reader-alias (suss.bootstrap/string-slice s from slash))]
             (if (nil? namespace)
@@ -1566,7 +1566,7 @@
                       (and (or (== c 43) (== c 45)) (< (inc from) end)
                            (let [d (.charCodeAt s (inc from))] (and (<= 48 d) (<= d 57))))))))
         (reader-fail st start "Namespaced map must specify a valid namespace" false))
-      (let [prefix (if auto (if current (str (.-name *ns*)) (reader-alias prefix)) prefix)
+      (let [prefix (if auto (if current (reader-core-namespace (str (.-name *ns*))) (reader-alias prefix)) prefix)
             open (reader-padding st end false)]
         (if (nil? prefix)
           (reader-fail st start (str "Unknown auto-resolved namespace alias: " (suss.bootstrap/string-slice s from end)) false))
