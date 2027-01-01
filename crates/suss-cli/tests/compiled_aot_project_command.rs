@@ -50,12 +50,12 @@ fn configured_entry_world_and_mappings_execute_compiled_phases_without_partial_o
     let root = fixture();
     write(
         root.path(),
-        "src/dep.cljs",
+        "src/dep.cljc",
         "(ns dep) (def counter 0) (def counter (+ counter 1))",
     );
     write(
         root.path(),
-        "src/tools.cljs",
+        "src/tools.cljc",
         "(ns tools (:require [dep :as d])) (defmacro twice [x] `(+ ~x ~x ~(- d/counter 1)))",
     );
     write(
@@ -118,7 +118,7 @@ fn retained_world_groups_prepare_shared_roots_once_and_preserve_all_source_effec
     std::os::unix::fs::symlink(".", root.path().join("project/src/again")).unwrap();
     write(
         root.path(),
-        "src/a.cljs",
+        "src/a.cljc",
         "(ns a (gen-world :bundle) (:require [b :as b])) (def ^:export calculate (fn [x] (+ x b/counter))) (def ^:export effects (fn [] b/counter))",
     );
     write(
@@ -1059,5 +1059,6 @@ fn project_basis_why_uses_an_unexcluded_path() {
 mod contracts;
 mod execution;
 mod jvm_only;
+mod clojurescript_files;
 mod providers;
 mod watch;

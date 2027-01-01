@@ -110,7 +110,7 @@ fn scan(path: &Path, files: &mut Snapshot) -> std::io::Result<()> {
         } else if ty.is_file()
             && matches!(
                 path.extension().and_then(|s| s.to_str()),
-                Some("sus" | "cljc" | "cljs")
+                Some("sus" | "cljc")
             )
         {
             files.insert(path);

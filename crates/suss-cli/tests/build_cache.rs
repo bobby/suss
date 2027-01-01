@@ -87,8 +87,8 @@ fn project(root: &Path) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
     };
-    write("src/dep.cljs", "(ns dep) (def counter 0) (def counter (+ counter 1))");
-    write("src/tools.cljs", &tools(0));
+    write("src/dep.cljc", "(ns dep) (def counter 0) (def counter (+ counter 1))");
+    write("src/tools.cljc", &tools(0));
     write(
         "src/app/core.cljc",
         "(ns app.core (:require-macros [tools :refer [twice]])) (def calculate (fn [x] (twice (#(+ % 2) x))))",
@@ -163,7 +163,7 @@ fn warm_builds_reuse_identical_outputs_until_an_input_changes() {
     assert_eq!(output(root.path()), first);
 
     // A changed macro namespace invalidates its user, whose source is unchanged.
-    std::fs::write(root.path().join("project/src/tools.cljs"), tools(100)).unwrap();
+    std::fs::write(root.path().join("project/src/tools.cljc"), tools(100)).unwrap();
     let macro_change = compile(root.path(), Some(&build), &[]);
     success(&macro_change);
     assert_eq!(count(&macro_change, "build-manifest stale"), 1, "{:?}", events(&macro_change));
@@ -383,7 +383,7 @@ fn a_new_program_reuses_the_lifted_runtime_and_core_image() {
     );
     success(&first);
     // A different program: the macro's bias changes the compiled code.
-    std::fs::write(root.path().join("project/src/tools.cljs"), tools(7)).unwrap();
+    std::fs::write(root.path().join("project/src/tools.cljc"), tools(7)).unwrap();
     success(&compile(root.path(), Some(&build), &[]));
     let second = suss(
         root.path(),

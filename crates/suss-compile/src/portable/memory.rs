@@ -200,6 +200,9 @@ pub(crate) fn resident<'a>(
 /// input is a pipe or the file grows after metadata was read.
 pub fn read_source(path: &Path) -> std::io::Result<String> {
     use std::io::{Error, Read};
+    if path.extension().is_some_and(|extension| extension == "cljs") {
+        return Err(Error::other("Suss doesn't compile ClojureScript source. Use a .cljc or .sus file"));
+    }
     let _guard = operation().map_err(Error::other)?;
     let mut file = std::fs::File::open(path)?;
     let mut bytes = Vec::new();

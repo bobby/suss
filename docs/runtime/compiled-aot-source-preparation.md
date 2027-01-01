@@ -86,7 +86,7 @@ pending for this increment. This does not complete M3 or retire the evaluator.
 
 `suss compile -n app.core -w wit --wit-world api-world --src src
 --export 'test:app/api@1.2.3#calculate=app.core/calculate' -o app.wasm`
-uses canonical namespace lookup across `.sus`, `.cljs` and `.cljc` files. The
+uses canonical namespace lookup across `.sus` and `.cljc` files. The
 default source directory is `src`; repeated roots naming the same physical file
 are deduplicated, while distinct matching sources fail as ambiguous. Source
 conditional selection follows the portable ClojureScript branch. The leading

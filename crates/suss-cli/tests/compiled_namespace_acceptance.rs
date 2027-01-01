@@ -57,7 +57,7 @@ fn namespace_session_aliases_refers_renames_exclusions_and_phases_agree_in_repl_
     let root = tempfile::tempdir().unwrap();
     let source = root.path().join("src");
     std::fs::create_dir_all(source.join("app")).unwrap();
-    std::fs::write(source.join("dep.cljs"), "(ns dep) (def answer (fn [] 7))").unwrap();
+    std::fs::write(source.join("dep.cljc"), "(ns dep) (def answer (fn [] 7))").unwrap();
     std::fs::write(source.join("tools.sus"),
         "(ns tools (:require [dep :as d :refer [answer] :rename {answer bias}])) (defmacro twice [x] `(+ ~x ~x ~(bias)))").unwrap();
     std::fs::write(

@@ -85,7 +85,7 @@ records each change and the revision of every test file.
 
 ## Current Limitations
 
-- **Libraries need portable source:** Suss reads `.cljc`, `.cljs` and `.sus` files and selects `:suss` or `:default` reader branches. It has no Java or JavaScript interop. Many libraries have only `:clj` and `:cljs` branches, so they do not load. See the [libraries that are known to work](#libraries-known-to-work), or check one with `suss compatibility -n NAMESPACE`.
+- **Libraries need portable source:** Suss reads `.cljc` and `.sus` files, not `.clj` or `.cljs`, and selects `:suss` or `:default` reader branches. It has no Java or JavaScript interop. Many libraries have only `:clj` and `:cljs` branches, so they do not load. See the [libraries that are known to work](#libraries-known-to-work), or check one with `suss compatibility -n NAMESPACE`.
 - **`clojure.spec` has no generators:** `clojure.spec.alpha` works, but `s/gen`, `s/exercise` and `clojure.spec.test.alpha` need `test.check`, which Suss does not have. See [clojure.spec](https://github.com/bobby/suss/blob/main/docs/runtime/spec.md).
 - **core.async has a Suss name:** channels and `go` blocks are in `suss.core.async`, not `clojure.core.async`:
 

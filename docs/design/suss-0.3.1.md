@@ -88,12 +88,12 @@ origin and patch hashes, and ship the corresponding license. Do not relabel
 upstream code as the repository's MIT/Apache code. Extraction must use forms and
 source provenance, not textual deletion of JS-looking lines.
 
-`suss.core` is canonical; `cljs.core` aliases the same bindings. Accept `.sus`,
-`.cljs` and `.cljc`; reject ambiguous namespace resolutions. Reader conditional
+`suss.core` is canonical; `cljs.core` aliases the same bindings. Accept `.sus`
+and `.cljc`, not `.clj` or `.cljs`; reject ambiguous namespace resolutions. Reader conditional
 features are `:suss` and `:default`, taking the first matching branch in source
 order; Suss claims neither `:cljs` nor `:clj` (2026-11-06 decision,
 [ADR-0003](../adr/0003-clojure-numeric-tower.md), #334), whatever the file's
-extension, so a `.cljs` file is read with the same features.
+extension.
 The reader reads tagged literals, `#tag form`, as Clojure's does. One built-in
 tag is ClojureScript's `#queue [...]`, a deliberate addition: Clojure has no queue
 literal and prints queues as unreadable objects. It reads as a persistent queue

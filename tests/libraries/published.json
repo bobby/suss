@@ -15,7 +15,7 @@
     "revision": "7503d6afe69019afac7301ab8bd80003417cafeb",
     "files": {
      "src/test/clojurescript/clojure/data/zip/xml_test.cljs": {
-      "as": "clojure/data/zip/xml_test.cljs",
+      "as": "clojure/data/zip/xml_test.cljc",
       "sha256": "2ce89e4a499bc20d953e9c4b24d505a38b058533f0faf60b8636307d83f7e290",
       "edits": {
        "why": "The file requires cljs.test, then prints through JavaScript and runs itself",

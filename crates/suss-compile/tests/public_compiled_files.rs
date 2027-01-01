@@ -167,8 +167,7 @@ fn public_namespace_executes_portable_dependency_and_separate_macro_import() {
     );
     write(
         root.path(),
-        "math.cljs",
-        // A .cljs file is read with Suss's features too, not :cljs (#334).
+        "math.cljc",
         "(ns math) (def bias #?(:cljs 99 :suss 21))",
     );
     write(
@@ -192,7 +191,7 @@ fn public_namespace_rejects_ambiguous_source_before_macro_effects() {
     let root = tempfile::tempdir().unwrap();
     let source = "(ns app) (defmacro fail [] (throw 17)) (defn ^:export calculate [x] (fail))";
     write(root.path(), "app.sus", source);
-    write(root.path(), "app.cljs", source);
+    write(root.path(), "app.cljc", source);
     write(root.path(), "api.wit", WIT);
     let error = Compiler::new()
         .compile_with_namespaces(
@@ -207,7 +206,7 @@ fn public_namespace_rejects_ambiguous_source_before_macro_effects() {
         "{error}"
     );
     assert!(
-        error.contains("app.sus") && error.contains("app.cljs"),
+        error.contains("app.sus") && error.contains("app.cljc"),
         "{error}"
     );
 }
@@ -247,7 +246,7 @@ fn public_project_honors_configured_namespace_selected_world_and_explicit_mappin
     std::fs::create_dir(root.path().join("src")).unwrap();
     write(
         root.path(),
-        "src/app.cljs",
+        "src/app.cljc",
         "(ns app) (defmacro twice [x] `(+ ~x ~x)) (defn calculate [x] (twice (+ x 21)))",
     );
     write(

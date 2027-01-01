@@ -57,12 +57,12 @@ fn namespace_command_uses_default_root_compiled_macros_and_runtime_dependencies(
     let source = root.path().join("src");
     std::fs::create_dir_all(source.join("app")).unwrap();
     std::fs::write(
-        source.join("dep.cljs"),
+        source.join("dep.cljc"),
         "(ns dep) (def bias 2) (def counter 0) (def counter (+ counter 1))",
     )
     .unwrap();
     std::fs::write(
-        source.join("tools.cljs"),
+        source.join("tools.cljc"),
         "(ns tools (:require [dep :as d])) (defmacro twice [x] `(+ ~x ~x ~(- d/counter 1)))",
     )
     .unwrap();

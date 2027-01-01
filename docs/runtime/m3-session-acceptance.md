@@ -37,10 +37,10 @@ are intentionally separate phases, not a replay of the Runtime session.
 
 The referenced namespace contract also has executed coverage:
 
-- `.sus`, `.cljs`, `.cljc`, canonical roots, ambiguous sources and located
+- `.sus`, `.cljc`, canonical roots, ambiguous sources and located
   dependency errors: `portable_modules` executes real linked modules; the
   namespace command tests compile and instantiate actual components from
-  `.cljs`/`.cljc` dependencies and reject ambiguous/wrong/missing sources.
+  `.cljc` dependencies and reject ambiguous/wrong/missing sources.
 - Canonical `suss.core`/`cljs.core` aliases, source-order conditional features,
   ordinary refers and renames: `portable_modules` and compiled command macro
   regressions execute the resolved bindings.
@@ -66,7 +66,7 @@ actual isolated phase execution is established by `compiled_phase_session` and
 
 Every `suss_compile::Compiler` entry point uses the compiled Macro/Runtime
 pipeline and the shipped bootstrap. `compile_with_namespaces` resolves sources
-with `portable::resolve::locate_source`, which accepts `.sus`, `.cljs` and
+with `portable::resolve::locate_source`, which accepts `.sus` and
 `.cljc` files and rejects a namespace with more than one candidate. The
 prototype `DependencyResolver`, its `ns_to_path`/`path_to_ns` helpers and the
 tree-walking expander are removed (#596).

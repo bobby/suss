@@ -239,7 +239,7 @@ impl Context<'_> {
         fs::write(tmp.path().join("deps.edn"), manifest).map_err(err)?;
         let mut archive = open(&data)?;
         let mut remaining = 128 * 1024 * 1024u64;
-        // A JVM-only library keeps just its Clojure sources, so that requiring
+        // A library for the JVM or ClojureScript keeps just its sources, so that requiring
         // one can say why Suss has nothing to compile.
         let portable = portable(&archive);
         // File systems may ignore case, so compare names without it.
@@ -248,7 +248,7 @@ impl Context<'_> {
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).map_err(err)?;
             let name = file.name().map_err(err)?;
-            if !portable && (!name.ends_with(".clj") || name == "clojure/core.clj") {
+            if !portable && (!name.ends_with(".clj") && !name.ends_with(".cljs") || name == "clojure/core.clj") {
                 continue;
             }
             if !name.is_ascii()
@@ -347,7 +347,7 @@ fn open(data: &[u8]) -> Result<Archive<'_>, String> {
 fn portable(archive: &Archive<'_>) -> bool {
     archive.file_names().flatten().any(|name| {
         let extension = name.rsplit_once('.').map(|(_, extension)| extension);
-        matches!(extension, Some("cljc" | "sus" | "cljs"))
+        matches!(extension, Some("cljc" | "sus"))
     })
 }
 fn lock(path: &Path) -> Result<fs::File, String> {

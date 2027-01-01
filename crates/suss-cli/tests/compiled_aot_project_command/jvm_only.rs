@@ -3,7 +3,7 @@ use super::Command;
 use sha2::{Digest, Sha256};
 use std::{fs, io::Write, path::Path};
 
-fn publish(repository: &Path, name: &str, model: &str, files: &[(&str, &str)]) {
+pub(super) fn publish(repository: &Path, name: &str, model: &str, files: &[(&str, &str)]) {
     let mut jar = zip::ZipWriter::new(std::io::Cursor::new(vec![]));
     for (path, text) in files {
         jar.start_file(*path, zip::write::SimpleFileOptions::default()).unwrap();
