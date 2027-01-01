@@ -370,6 +370,28 @@ fn macros_use_specs_of_their_own_library_in_files_and_builds() {
     }
 }
 
+/// Syntax quote names core as Clojure does, in programs and in macros.
+#[test]
+fn syntax_quote_names_clojure_core_in_files_and_builds() {
+    let root = tempfile::tempdir().unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.path().join(name), text).unwrap();
+    write("deps.edn", "{:paths [\".\"]}");
+    write("lib.cljc", "(ns lib) (defmacro core-name [] (str `inc)) (defmacro same? [x] (= `inc x)) (defmacro add [x] `(-> ~x inc (+ 1)))");
+    write("app.cljc", "(ns app (:require [lib])) (defn -main [] (println `inc (= `inc 'clojure.core/inc) (lib/core-name) (lib/same? clojure.core/inc)
+        (lib/add 1) (cljs.core/inc 1)))");
+    write("script.cljc", "(require 'app) (app/-main)");
+    let printed = "clojure.core/inc true clojure.core/inc true 3 2\n";
+    for (args, printed) in [
+        (&["script.cljc"][..], format!("{printed}nil\n")),
+        (&["compile", "app.cljc", "--main", "app", "--src", ".", "-o", "app.wasm"], String::new()),
+        (&["run", "app.wasm"], printed.to_owned()),
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root.path()).args(args).output().unwrap();
+        assert!(output.status.success(), "{args:?}: {}", String::from_utf8_lossy(&output.stderr));
+        if args[0] != "compile" { assert_eq!(String::from_utf8(output.stdout).unwrap(), printed, "{args:?}"); }
+    }
+}
+
 /// JVM Clojure rejects this template.
 #[test]
 fn a_template_can_define_a_type_again() {

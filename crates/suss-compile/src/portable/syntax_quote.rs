@@ -158,9 +158,8 @@ fn resolve(environment: &Environment, phase: Phase, symbol: &Symbol, span: Range
         }
         if symbol.name.contains('.') { return symbol.clone(); }
     }
-    // Bootstrap macros emit public names at their point of origin. A
-    // later walk cannot distinguish these from equal caller symbols.
-    let core = if scope.namespace == "suss.core" { "clojure.core" } else { "cljs.core" };
+    // The name that Clojure gives its core, which Suss's core has too.
+    let core = "clojure.core";
     if let Some(namespace) = &symbol.namespace {
         let namespace = scope
             .aliases
@@ -216,10 +215,9 @@ fn resolve(environment: &Environment, phase: Phase, symbol: &Symbol, span: Range
     // Reader resolution knows core declarations before they are loaded in
     // this bounded runtime. Ordinary HIR resolution still requires actual
     // bindings; this catalog never fabricates runtime support.
-    if !scope.excluded_core.contains(&symbol.name)
-        && core_names::CORE_READER_NAMES
-            .binary_search(&symbol.name.as_str())
-            .is_ok()
+    // Core's own source also names declarations that Clojure's core lacks.
+    let names = if scope.namespace == "suss.core" { core_names::CORE_READER_NAMES } else { core_names::CLOJURE_CORE_NAMES };
+    if !scope.excluded_core.contains(&symbol.name) && names.binary_search(&symbol.name.as_str()).is_ok()
     {
         return Symbol::namespaced(core, &symbol.name);
     }
@@ -245,9 +243,8 @@ pub(crate) fn resolved_name(environment: &Environment, phase: Phase, symbol: &Sy
     }
     Some(match full.namespace.as_deref() {
         // Suss's core has names that Clojure's does not.
-        Some("cljs.core" | "clojure.core") if bare && full.name == symbol.name
+        Some("clojure.core") if bare && full.name == symbol.name
             && core_names::CLOJURE_CORE_NAMES.binary_search(&symbol.name.as_str()).is_err() => return None,
-        Some("cljs.core") => Symbol::namespaced("clojure.core", &full.name),
         _ => full,
     })
 }
