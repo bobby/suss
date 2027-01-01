@@ -7,7 +7,7 @@ fn clojurescript_files_are_not_source() {
     let root = tempfile::tempdir().unwrap();
     let root = root.path();
     let repository = root.join("repository");
-    publish(&repository, "browser", "", &[("demo/browser.cljs", "(ns demo.browser) (js/alert 1)"), ("LICENSE", "text")]);
+    publish(&repository, "browser", "", &[("demo/browser.cljs", "(ns demo.browser) (js/alert 1)"), ("LICENSE", "text"), ("data_readers.cljc", "{}")]);
     fs::write(root.join("deps.edn"), format!(
         "{{:paths [\"src\" \"test\"] :mvn/repos {{\"central\" {{:url \"file://{}\"}}}} :deps {{org.demo/browser {{:mvn/version \"1\"}}}}}}",
         repository.display())).unwrap();
@@ -18,6 +18,8 @@ fn clojurescript_files_are_not_source() {
         ("src/app/both.cljs", "(ns app.both) (def value js/window)"),
         ("src/app/only.cljs", "(ns app.only) (def value 1)"),
         ("src/app/wrong.cljc", "(ns app.wrong (:require [app.only]))"),
+        ("src/app/two.clj", "(ns app.two)"),
+        ("src/app/two.cljs", "(ns app.two)"),
         ("src/app/library.cljc", "(ns app.library (:require [demo.browser]))"),
         ("test/app/main_test.cljc", "(ns app.main-test (:require [clojure.test :refer [deftest is]] [app.both :as both]))\n(deftest value (is (= 42 both/value)))\n"),
         ("test/app/browser_test.cljs", "(ns app.browser-test (:require [cljs.test :refer [deftest is]]))\n(deftest fails (is false))\n"),
@@ -40,6 +42,7 @@ fn clojurescript_files_are_not_source() {
     for (namespace, message) in [
         ("app.wrong", "No source for namespace app.only that Suss can compile."),
         ("app.wrong", "has only app/only.cljs, which is ClojureScript source. Require it in a :cljs branch, or supply a .cljc or .sus file"),
+        ("app.two", "has only app/two.clj and app/two.cljs, which are JVM and ClojureScript source. Require it in a :clj or :cljs branch"),
         ("app.library", "org.demo/browser has only demo/browser.cljs, which is ClojureScript source."),
     ] {
         let failed = suss(&["-e", &format!("(require '{namespace})")]);
@@ -52,6 +55,10 @@ fn clojurescript_files_are_not_source() {
 
     let listed = suss(&["deps", "list"]);
     assert_eq!(listed.1, "org.demo/browser 1 (no portable source)\n", "{listed:?}");
+    // Earlier versions extracted every file of such a JAR, and a cache must still match.
+    let jars = fs::read_dir(root.join("cache/jars")).unwrap().flatten().map(|entry| entry.path()).find(|path| path.is_dir()).unwrap();
+    assert!(jars.join("src/LICENSE").is_file() && jars.join("src/demo/browser.cljs").is_file(), "{jars:?}");
+
     let report: serde_json::Value = serde_json::from_str(&suss(&["compatibility", "-n", "app.library"]).1).unwrap();
     assert_eq!(report["problem"]["kind"], "cljs-only-namespace", "{report}");
     assert!(report["problem"]["cljsSource"].as_str().unwrap().ends_with("demo/browser.cljs"), "{report}");

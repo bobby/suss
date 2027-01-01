@@ -124,6 +124,9 @@ impl Session {
                         .enter_namespace(ns)
                         .map_err(|e| e.to_string())?;
                 }
+                if op == "load-file" && let Some(path) = msg["file-path"].as_str() {
+                    memory::check_source_kind(std::path::Path::new(path))?;
+                }
                 if op == "eval" {
                     let forms = memory::read_forms(text("code")?, None).unwrap_or_default();
                     if let Some(found) = answer(basis, &self.runtime, &forms)? {

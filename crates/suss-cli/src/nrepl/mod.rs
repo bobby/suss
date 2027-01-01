@@ -461,6 +461,9 @@ mod tests {
             json!({"op":"load-file","session":b,"file":"(ns demo) (defn answer [] 42)","file-path":"src/demo.cljc"}),
         );
         assert_eq!(read()["ns"], "user");
+        send(json!({"op":"load-file","session":b,"file":"(ns demo) (defn answer [] 1)","file-path":"src/demo.cljs"}));
+        let refused = read();
+        assert!(refused.to_string().contains("Suss doesn't compile ClojureScript source"), "{refused}");
         send(json!({"op":"info","session":b,"sym":"answer","ns":"demo"}));
         assert!(read()["doc"].as_str().unwrap().contains("The result"));
         for (symbol, file, line, arguments) in [

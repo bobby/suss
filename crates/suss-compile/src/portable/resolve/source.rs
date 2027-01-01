@@ -52,15 +52,18 @@ pub(crate) fn missing_source(namespace: &str, roots: &[impl AsRef<Path>]) -> Str
         "clojure.spec.test.alpha" => return format!("{missing}. Suss has clojure.spec.alpha, but can't instrument or check functions"),
         _ => {}
     }
-    let others = [(".clj", "JVM", ":clj"), (".cljs", "ClojureScript", ":cljs")];
-    let Some((root, (extension, language, branch))) = others.into_iter().find_map(|other| {
-        roots.iter().map(AsRef::as_ref).find(|root| root.join(format!("{file}{}", other.0)).is_file()).map(|root| (root, other))
-    }) else {
+    let has = |root: &Path, extension: &str| root.join(format!("{file}{extension}")).is_file();
+    let Some(root) = roots.iter().map(AsRef::as_ref).find(|root| has(root, ".clj") || has(root, ".cljs")) else {
         return missing;
+    };
+    let (files, source, branch) = match (has(root, ".clj"), has(root, ".cljs")) {
+        (true, true) => (format!("{file}.clj and {file}.cljs, which are"), "JVM and ClojureScript", ":clj or :cljs"),
+        (true, false) => (format!("{file}.clj, which is"), "JVM", ":clj"),
+        _ => (format!("{file}.cljs, which is"), "ClojureScript", ":cljs"),
     };
     let libraries = LIBRARIES.lock().unwrap_or_else(|error| error.into_inner());
     let owner = libraries.get(root).map_or_else(|| root.display().to_string(), String::clone);
-    format!("{missing} that Suss can compile. {owner} has only {file}{extension}, which is {language} source. \
+    format!("{missing} that Suss can compile. {owner} has only {files} {source} source. \
         Require it in a {branch} branch, or supply a .cljc or .sus file")
 }
 
