@@ -68,7 +68,8 @@ Use a monotonic clock for elapsed durations.
 
 Suss has no JVM class names such as `clojure.lang.Keyword`. Test values with
 predicates such as `keyword?`. Extend protocols to Suss's own types, with
-`default` in place of `Object`. A library that also runs on the JVM can put
+`default` in place of `Object`. Unlike `Object`, `default` applies to nil too,
+unless the protocol is extended to `nil`. A library that also runs on the JVM can put
 each in its own reader branch:
 
 ```cljc

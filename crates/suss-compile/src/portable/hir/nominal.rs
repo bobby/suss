@@ -504,7 +504,7 @@ impl Analyzer<'_> {
                     return Err(fail(form.span.clone(), "extend-type requires a type"));
                 };
                 if self.names_object(class) {
-                    return Err(fail(class.span.clone(), "A protocol can't be extended to Object in Suss. Use default, which applies to every value whose type has no implementation"));
+                    return Err(fail(class.span.clone(), "A protocol can't be extended to Object in Suss. Use default, which applies to nil too and to every value whose type has no implementation"));
                 }
                 self.check_builtin_extension(class, &args[1..])?;
                 if let Some(kind) = NativeKind::from_form(class) {
