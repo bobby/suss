@@ -64,7 +64,6 @@ Central and Clojars. Add one to `deps.edn` with its `:mvn/version`.
 
 | Library | Namespaces | Tests |
 | --- | --- | --- |
-| `org.clojure/data.zip` 1.1.1 | `clojure.data.zip`, `clojure.data.zip.xml` | All 9 pass |
 | `org.clojure/tools.namespace` 1.5.1 | `clojure.tools.namespace.dependency` only | 7 of 9 pass (1) |
 | `com.stuartsierra/dependency` 1.0.0 | `com.stuartsierra.dependency` | 7 of 9 pass (1) |
 | `weavejester/dependency` 0.2.1 | `weavejester.dependency` | 8 of 11 pass (1) |
@@ -76,10 +75,8 @@ Central and Clojars. Add one to `deps.edn` with its `:mvn/version`.
    `t-topo-comparator-2` and, for `weavejester/dependency`,
    `t-topo-comparator-3`.
 
-Two test files needed a change. The one for `dorothy` chooses test code only for
-the JVM and JavaScript. The one for `data.zip` requires `cljs.test` and prints
-through JavaScript, so its `ns` form and its last lines were replaced. All of its
-tests are kept. The other tests of `tools.namespace` are for namespaces that need
+One test file needed a change. The one for `dorothy` chooses test code only for
+the JVM and JavaScript. The other tests of `tools.namespace` are for namespaces that need
 the JVM, so they don't run. The [list](https://github.com/bobby/suss/blob/main/tests/libraries/published.json)
 records each change and the revision of every test file.
 

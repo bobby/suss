@@ -140,7 +140,7 @@ fn namespace_command_rejects_wrong_missing_or_ambiguous_source_without_replacing
         assert_eq!(std::fs::read(&output_path).unwrap(), b"prior artifact");
     }
     std::fs::write(root.path().join("src/app/core.sus"), "(ns app.core)").unwrap();
-    std::fs::write(root.path().join("src/app/core.cljs"), "(ns app.core)").unwrap();
+    std::fs::write(root.path().join("src/app/core.cljc"), "(ns app.core)").unwrap();
     let output = compile(root.path(), "app.core", &[]);
     assert!(!output.status.success());
     assert!(

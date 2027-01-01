@@ -293,11 +293,10 @@ host branch or install a JVM.
 Resolving a library does not make it portable. Many libraries supply only
 `:clj` and `:cljs` branches, so their functions have no Suss implementation.
 Check one with `suss compatibility -n NAMESPACE`.
-`org.clojure/data.zip` 1.1.1 from Maven Central runs unmodified, online and with
-`--offline --locked`. It passes the tests from its repository, whose `ns` form
-and last lines are changed because they need JavaScript. CI checks this with a
+`mvxcvi/arrangement` 2.1.0 from Clojars runs unmodified, online and with
+`--offline --locked`, and passes the tests from its repository. CI checks this with a
 [list of published libraries](../../tests/libraries/published.json), which has
-the hash of each artifact and the changes. To run the check, use `python3 scripts/published_libraries.py --suss PATH`.
+the hash of each artifact and any changes to a test file. To run the check, use `python3 scripts/published_libraries.py --suss PATH`.
 
 ### Publishing a source library
 

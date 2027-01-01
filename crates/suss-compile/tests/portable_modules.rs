@@ -300,7 +300,7 @@ fn ambiguity_is_rejected_and_duplicate_canonical_roots_do_not_duplicate_modules(
     let value = host.run(plan).unwrap().pop().unwrap();
     assert_eq!(host.bits(&value), (-0.0f64).to_bits());
     let host = Host::new();
-    file(first.path(), "my_app/core.cljs", "(ns my-app.core)");
+    file(first.path(), "my_app/core.cljc", "(ns my-app.core)");
     assert!(
         host.plan("my-app.core", &[first.path()], Phase::Runtime)
             .unwrap_err()
