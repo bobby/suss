@@ -164,7 +164,7 @@ fn macros_see_the_namespace_being_compiled() {
 const CORPUS: &[&str] = &[
     "own", "later", "map", "first", "filter", "when", "deftype", "aget", "foo", "x", "yy", "y", "z",
     "a/z", "a/nowhere", "demo.a/z", "nope/bar", "suss.core/map", "clojure.core/map", "cljs.core/map",
-    "String.", "js/Date", "m/mm", "mm", "current", "*ns*", "ns-name", "the-ns", "ex-info",
+    "String.", "js/Date", "selector-kind", "m/mm", "mm", "current", "*ns*", "ns-name", "the-ns", "ex-info",
 ];
 
 fn agreement(session: &mut Session, macros: &mut CompiledMacros) {
@@ -327,7 +327,7 @@ fn core_names_added_before_the_first_resolution_resolve_to_core() {
         truthy(
             &mut session,
             &mut macros,
-            "(= `later-core-name (suss.core/reader-resolve-symbol 'later-core-name) 'cljs.core/later-core-name)",
+            "(= `later-core-name (suss.core/reader-resolve-symbol 'later-core-name) 'clojure.core/later-core-name)",
         );
     }
 }

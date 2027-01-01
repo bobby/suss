@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "0615eda05a29e83f36ee9775a4ba790a560bc3ffaf1be199cc29ee256a2f56ed",
+  "cases-sha256": "c8ef5934a3be1af6075bf6e7912cd0adc32c42a20f41b98f3b7ae85ff8ec907b",
   "cases": [
     {
       "id": "nested",
@@ -62,6 +62,11 @@
       "id": "core-name-resolves",
       "source": "[((deref (resolve `inc)) 1) (eval `(let [x# 1] (-> x# inc)))]",
       "expected": "[2 2]"
+    },
+    {
+      "id": "core-names-in-read-string",
+      "source": "(read-string \"[`inc `clojure.core/map `selector-kind]\")",
+      "expected": "[(quote clojure.core/inc) (quote clojure.core/map) (quote user/selector-kind)]"
     },
     {
       "id": "name-that-clojure-core-lacks",
