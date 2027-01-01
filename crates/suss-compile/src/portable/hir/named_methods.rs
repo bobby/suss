@@ -28,7 +28,11 @@ impl Analyzer<'_> {
         let mut operands = Vec::new();
         let absent = if self.privileged { None } else {
             let member = self.literal_form(form, Literal::String(format!(".{name}").encode_utf16().collect()));
-            self.core_helper_call(form, "missing-member", vec![member, read.clone()]).ok()
+            let missing = self.core_helper_call(form, "missing-member", vec![member, read.clone()]).ok();
+            missing.map(|missing| match self.check_jvm_method(form, name, read.clone()) {
+                Some(check) => self.do_hir(form, vec![check, missing]),
+                None => missing,
+            })
         };
         if absent.is_some() {
             for argument in &mut arguments[2..] {
@@ -79,9 +83,14 @@ impl Analyzer<'_> {
                     body: Box::new(invoke),
                 })),
             })
-        } else if let Some(check) = self.check_jvm_method(form, name, read) {
-            let call = expr(Expression::Let { bindings: vec![method], body: Box::new(invoke) });
-            self.do_hir(form, vec![check, call])
+        } else if let Some(vague) = self.fails_vaguely(form, name, &read)
+            && let Some(check) = self.check_jvm_method(form, name, read)
+        {
+            expr(Expression::If {
+                condition: Box::new(vague),
+                consequent: Box::new(check),
+                alternative: Box::new(expr(Expression::Let { bindings: vec![method], body: Box::new(invoke) })),
+            })
         } else {
             bindings.push(method);
             invoke
@@ -92,11 +101,34 @@ impl Analyzer<'_> {
         }))
     }
 
+    /// Whether looking up a method of a JVM class throws an error that doesn't
+    /// say what to use. These tests are cheap, as user types have such methods.
+    fn fails_vaguely(&self, form: &Form, name: &str, value: &Hir) -> Option<Hir> {
+        let error = Nominal::Leaf(crate::runtime_abi::leaves::Leaf::IsLanguageError);
+        let tests = match name {
+            "toString" => vec![Nominal::IsString, Nominal::IsNumber, Nominal::IsBoolean, error],
+            "equals" => vec![Nominal::IsNumber, Nominal::IsBoolean, error],
+            "getMessage" | "getCause" | "getData" => vec![error],
+            _ => return None,
+        };
+        tests.into_iter().rev().map(|test| self.nominal(form, test, vec![value.clone()])).reduce(|rest, test| Hir {
+            source: None,
+            span: form.span.clone(),
+            metadata: form.metadata.clone(),
+            ty: Type::Bool,
+            kind: std::sync::Arc::new(Expression::If {
+                condition: Box::new(test),
+                consequent: Box::new(self.literal_form(form, Literal::Bool(true))),
+                alternative: Box::new(rest),
+            }),
+        })
+    }
+
     /// Throw if a value lacks a common method of a JVM class that a function
-    /// replaces. Look up nothing first: some lookups throw a vaguer error.
+    /// replaces, and name the function.
     fn check_jvm_method(&mut self, form: &Form, name: &str, value: Hir) -> Option<Hir> {
         let (receiver, instead) = advice::method(name).filter(|_| !self.privileged)?;
-        let arguments = [format!(".{name}"), receiver.into(), instead.into()]
+        let arguments = [format!(".{name}"), receiver.into(), instead]
             .map(|text| self.literal_form(form, Literal::String(text.encode_utf16().collect())));
         let [member, receiver, instead] = arguments;
         self.core_helper_call(form, "check-jvm-method", vec![value, member, receiver, instead]).ok()

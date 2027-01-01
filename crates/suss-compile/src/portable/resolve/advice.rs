@@ -80,15 +80,18 @@ fn instead_of(package: &str, class: &str) -> (Option<&'static str>, Option<&'sta
 /// What to write instead of a static member of a common JVM class.
 fn static_member(class: &str, member: &str) -> String {
     let full = class;
+    if member.starts_with('.') && member.len() > 1 && class.starts_with(char::is_uppercase) {
+        return ". Suss has no method values. Write a function that calls the method".into();
+    }
     let class = full.strip_prefix("java.lang.").or_else(|| full.strip_prefix("java.util.")).unwrap_or(full);
     let instead = match (class, member) {
         ("Math" | "StrictMath", "abs" | "max" | "min") => member,
         ("Math" | "StrictMath", _) => return math(member).map_or_else(
             || ". Suss has no JVM static members. Mathematical functions are in clojure.math".into(),
-            |name| format!(". Suss has no JVM static members. Use clojure.math/{name}")),
-        ("Long" | "Integer" | "Short" | "Byte", "parseLong" | "parseInt" | "parseShort" | "parseByte" | "valueOf") => "parse-long",
-        ("Double" | "Float", "parseDouble" | "parseFloat" | "valueOf") => "parse-double",
-        ("Boolean", "parseBoolean" | "valueOf") => "parse-boolean",
+            |name| format!(". Suss has no JVM static members. Use {}", qualified(&format!("clojure.math/{name}")))),
+        ("Long" | "Integer" | "Short" | "Byte", "parseLong" | "parseInt" | "parseShort" | "parseByte") => "parse-long, which reads decimal digits",
+        ("Double" | "Float", "parseDouble" | "parseFloat") => "parse-double",
+        ("Boolean", "parseBoolean") => "parse-boolean",
         ("Double" | "Float", "isNaN") => "NaN?",
         ("Double" | "Float", "isInfinite") => "infinite?",
         ("Double" | "Float", "NaN") => "##NaN",
@@ -98,7 +101,7 @@ fn static_member(class: &str, member: &str) -> String {
         ("Long", "MIN_VALUE") => "-9223372036854775808",
         ("Integer", "MAX_VALUE") => "2147483647",
         ("Integer", "MIN_VALUE") => "-2147483648",
-        ("String" | "Integer" | "Long" | "Double", "valueOf" | "toString") => "str",
+        ("String", "valueOf") => "str",
         ("String", "format") => "format",
         ("String", "join") => "clojure.string/join",
         ("UUID", "randomUUID") => "random-uuid",
@@ -109,7 +112,15 @@ fn static_member(class: &str, member: &str) -> String {
         _ if full.starts_with("java.") || full.starts_with("javax.") || full.starts_with("clojure.lang.") => return ". Suss has no JVM static members".into(),
         _ => return String::new(),
     };
-    format!(". Suss has no JVM static members. Use {instead}")
+    format!(". Suss has no JVM static members. Use {}", qualified(instead))
+}
+
+/// A function, and the namespace to require for it.
+fn qualified(function: &str) -> String {
+    match function.split_once('/').filter(|(namespace, _)| !namespace.is_empty()) {
+        Some((namespace, _)) => format!("{function} (require {namespace})"),
+        None => function.into(),
+    }
 }
 
 /// The function or constant of clojure.math that wraps a member of `Math`.
@@ -126,8 +137,8 @@ fn math(member: &str) -> Option<String> {
 
 /// The values that a common method of a JVM class belongs to, and the function
 /// to use instead. Core's `check-jvm-method` knows the names of the values.
-pub(in crate::portable) fn method(name: &str) -> Option<(&'static str, &'static str)> {
-    Some(match name {
+pub(in crate::portable) fn method(name: &str) -> Option<(&'static str, String)> {
+    let (receiver, function) = match name {
         "toString" => ("any", "str"),
         "equals" => ("any", "="),
         "indexOf" => ("string", "clojure.string/index-of"),
@@ -150,7 +161,8 @@ pub(in crate::portable) fn method(name: &str) -> Option<(&'static str, &'static 
         "getCause" => ("error", "ex-cause"),
         "getData" => ("error", "ex-data"),
         _ => return None,
-    })
+    };
+    Some((receiver, qualified(function)))
 }
 
 #[cfg(test)]
@@ -163,7 +175,8 @@ mod tests {
             ("Math", "sqrt", "Use clojure.math/sqrt"), ("Math", "floorMod", "Use clojure.math/floor-mod"),
             ("java.lang.Math", "IEEEremainder", "Use clojure.math/IEEE-remainder"), ("Math", "abs", "Use abs"),
             ("Math", "fma", "are in clojure.math"), ("java.util.UUID", "randomUUID", "Use random-uuid"),
-            ("java.util.Base64", "getEncoder", "no JVM static members"), ("Integer", "valueOf", "Use parse-long"),
+            ("java.util.Base64", "getEncoder", "no JVM static members"), ("Integer", "parseInt", "Use parse-long"), ("String", ".length", "no method values"),
+            ("Integer", "toString", "no JVM static members"),
         ] {
             let advice = advice(&Symbol::namespaced(class, member));
             assert!(advice.contains(instead), "{class}/{member}: {advice}");
