@@ -93,7 +93,7 @@
    (ident? spec) spec
 
    (regex? spec) (::name spec)
-   
+
    :else
    (-> (meta spec) ::name)))
 
@@ -156,7 +156,7 @@
   (identical? ::invalid ret))
 
 (defn conform
-  "Given a spec and a value, returns :clojure.spec.alpha/invalid 
+  "Given a spec and a value, returns :clojure.spec.alpha/invalid
 	if value does not match spec, else the (possibly destructured) value."
   [spec x]
   (conform* (specize spec) x))
@@ -184,7 +184,7 @@
 
                      (clojure.core/and (seq? form) (= 'fn (first form)) (= '[%] (second form)))
                      (last form)
-                     
+
                      :else form))
                   form)
 
@@ -342,7 +342,7 @@
      Specize
      (specize* [s] s)
      (specize* [s _] s)
-     
+
      Spec
      (conform* [_ m]
                (if (keys-pred m)
@@ -409,7 +409,7 @@
        Specize
        (specize* [s] s)
        (specize* [s _] s)
-       
+
        Spec
        (conform* [_ x] (let [ret (pred x)]
                          (if cpred?
@@ -442,7 +442,7 @@
         Specize
         (specize* [s] s)
         (specize* [s _] s)
-        
+
         Spec
         (conform* [_ x] (if-let [pred (predx x)]
                           (dt pred x form)
@@ -470,7 +470,7 @@
         Specize
         (specize* [s] s)
         (specize* [s _] s)
-        
+
         Spec
         (conform* [_ x]
                   (let [specs @specs]
@@ -559,7 +559,7 @@
      Specize
      (specize* [s] s)
      (specize* [s _] s)
-       
+
      Spec
      (conform* [_ x] (cform x))
      (unform* [_ [k x]] (unform (kps k) x))
@@ -632,7 +632,7 @@
      Specize
      (specize* [s] s)
      (specize* [s _] s)
-     
+
      Spec
      (conform* [_ x] (cform x))
      (unform* [_ x] (reduce #(unform %2 %1) x (reverse preds)))
@@ -648,7 +648,7 @@
    Specize
    (specize* [s] s)
    (specize* [s _] s)
-   
+
    Spec
    (conform* [_ x] (let [ms (map #(dt %1 x %2) preds forms)]
                      (if (some invalid? ms)
@@ -679,7 +679,7 @@
                      (bounded-count (if max-count (inc max-count) min-count) x)
                      (clojure.core/or max-count 2147483647))))
      [{:path path :pred (list 'clojure.core/<= (clojure.core/or min-count 0) '(clojure.core/count %) (clojure.core/or max-count 'Integer/MAX_VALUE)) :val x :via via :in in}]
-     
+
      (clojure.core/and distinct (not (empty? x)) (not (apply distinct? x)))
      [{:path path :pred 'distinct? :val x :via via :in in}])))
 
@@ -727,7 +727,7 @@
         Specize
         (specize* [s] s)
         (specize* [s _] s)
-        
+
         Spec
         (conform* [_ x]
                   (let [spec @spec]
@@ -743,8 +743,8 @@
                                ::invalid
                                (recur (add ret i v cv) (inc i) vs)))
                            (complete ret))))
-                     
-                     
+
+
                      :else
                      (if (indexed? x)
                        (let [step (max 1 (long (/ (clojure.core/count x) *coll-check-limit*)))]
@@ -782,7 +782,7 @@
                                                    prob))))
                                            (range) x))))))
         (gen* [_ _ _ _] (gen/unsupported))
-        
+
         (with-gen* [_ gfn] (every-impl form pred opts gfn))
         (describe* [_] (clojure.core/or describe-form (list* 'clojure.spec.alpha/every form (mapcat identity opts))))))))
 
@@ -842,7 +842,7 @@
   (let [[[p1 & pr :as ps] [k1 :as ks] forms] (filter-alt ps ks forms identity)]
     (when ps
       (let [ret {::op ::alt, :ps ps, :ks ks :forms forms}]
-        (if (nil? pr) 
+        (if (nil? pr)
           (if k1
             (if (accept? p1)
               (accept (tagged-ret k1 (:ret p1)))
@@ -953,7 +953,7 @@
             ::rep (alt2 (rep* (deriv p1 x) p2 ret splice forms)
                         (when (accept-nil? p1) (deriv (rep* p2 p2 (add-ret p1 ret nil) splice forms) x)))))))
 
-(defn- op-describe [p]  
+(defn- op-describe [p]
   (let [{:keys [::op ps ks forms splice p1 rep+ maybe amp] :as p} (reg-resolve! p)]
     ;;(prn {:op op :ks ks :forms forms :p p})
     (when p
@@ -1070,7 +1070,7 @@
    Specize
    (specize* [s] s)
    (specize* [s _] s)
-   
+
    Spec
    (conform* [_ x]
              (if (clojure.core/or (nil? x) (sequential? x))
@@ -1097,7 +1097,7 @@
      Specize
      (specize* [s] s)
      (specize* [s _] s)
-       
+
      Spec
      (conform* [this f] (if argspec
                           (if (ifn? f)
@@ -1124,7 +1124,7 @@
      Specize
      (specize* [s] s)
      (specize* [s _] s)
-     
+
      Spec
      (conform* [_ x] (let [ret (conform* @spec x)]
                        (if (invalid? ret)
