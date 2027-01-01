@@ -1585,7 +1585,7 @@ impl Environment {
     }
 }
 
-mod advice;
+pub(super) mod advice;
 mod helpers;
 pub(crate) use helpers::unresolved_name;
 use helpers::unresolved_prefix;

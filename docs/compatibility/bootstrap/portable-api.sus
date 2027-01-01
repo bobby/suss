@@ -387,6 +387,16 @@
 (suss.bootstrap/missing-method-install missing-method-error)
 (def ^:private missing-member
   (fn [member value] (throw (missing-method-error member value))))
+;; Throw for a method of a JVM class that a function replaces. Types of user
+;; code can have a method of that name.
+(def ^:private check-jvm-method
+  (fn [value member receiver instead]
+    (when (let [error (or (suss.bootstrap/error? value) (instance? ExceptionInfo value))]
+            (case receiver
+              "string" (string? value)
+              "error" error
+              (or error (string? value) (number? value) (boolean? value))))
+      (throw (suss.bootstrap/error (str "No field or method " member " on this type: " (kind-name value) ". Use " instead))))))
 
 (def ^:private compare-error
   (fn [x y] (suss.bootstrap/error (str "Cannot compare values: " (kind-name x) " and " (kind-name y)))))
