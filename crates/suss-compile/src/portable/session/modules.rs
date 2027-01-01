@@ -59,7 +59,9 @@ impl SessionHost<'_> {
         let provided = registry_lock(&self.compiler).available_namespaces()
             .into_iter()
             .filter(|module| {
-                if dependencies {
+                if portable::stdlib::survives_reload(module.namespace()) {
+                    true
+                } else if dependencies {
                     module.namespace() == "suss.core" || module.phase() != self.phase
                         || portable::stdlib::binding_library(module.namespace(), module.phase())
                 } else {

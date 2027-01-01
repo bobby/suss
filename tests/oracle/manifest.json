@@ -568,6 +568,14 @@
       ]
     },
     {
+      "name": "spec",
+      "corpus": "tests/oracle/spec-cases.json",
+      "prelude": "tests/oracle/preludes/spec.cljc",
+      "readers": [
+        "crates/suss-cli/tests/inline_module_macros.rs"
+      ]
+    },
+    {
       "name": "syntax-quote",
       "corpus": "tests/oracle/syntax-quote-cases.json",
       "prelude": "tests/oracle/preludes/syntax-quote.cljc",

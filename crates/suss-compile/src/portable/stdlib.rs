@@ -19,6 +19,19 @@ pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]>
             "print-table", "set-pprint-dispatch", "simple-dispatch", "write", "write-out",
         ]),
         "clojure.repl" => Some(&["apropos", "dir-fn", "find-doc", "pst", "root-cause"]),
+        "clojure.spec.alpha" => Some(&[
+            "*coll-check-limit*", "*coll-error-limit*", "*compile-asserts*", "*explain-out*",
+            "*fspec-iterations*", "*recursion-limit*", "Spec", "Specize", "abbrev",
+            "alt-impl", "amp-impl", "and-spec-impl", "assert*", "cat-impl", "check-asserts",
+            "check-asserts?", "conform", "conform*", "def-impl", "describe", "describe*",
+            "every-impl", "exercise", "exercise-fn", "explain", "explain*", "explain-data",
+            "explain-data*", "explain-out", "explain-printer", "explain-str", "form", "fspec-impl",
+            "gen", "gen*", "get-spec", "inst-in-range?", "int-in-range?", "invalid?",
+            "map-spec-impl", "maybe-impl", "merge-spec-impl", "multi-spec-impl", "nilable-impl",
+            "nonconforming", "or-spec-impl", "regex-spec-impl", "regex?", "registry", "rep+impl",
+            "rep-impl", "spec-impl", "spec?", "specize*", "tuple-impl", "unform", "unform*",
+            "valid?", "with-gen", "with-gen*",
+        ]),
         "clojure.test" => Some(&[
             "*initial-report-counters*", "*report-counters*", "*test-out*", "*testing-contexts*",
             "*testing-vars*", "compose-fixtures", "do-report", "inc-report-counter",
@@ -32,12 +45,17 @@ pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]>
 
 /// Libraries whose functions macros don't have at first. Most programs use only
 /// their macros, and compiling the functions for macros too takes time.
-pub(crate) const FUNCTIONS_ON_DEMAND: &[&str] = &["clojure.test"];
+pub(crate) const FUNCTIONS_ON_DEMAND: &[&str] = &["clojure.spec.alpha", "clojure.test"];
+
+/// Whether a reload leaves a library as it is. What programs made with this
+/// one, such as the specs in its registry, needs the protocols it has now.
+pub(crate) fn survives_reload(namespace: &str) -> bool { namespace == "clojure.spec.alpha" }
 
 /// Bundled libraries meant to be required, for searches across them.
 pub const LIBRARIES: &[&str] = &[
-    "clojure.core.reducers", "clojure.data", "clojure.edn", "clojure.math",
-    "clojure.pprint", "clojure.repl", "clojure.set", "clojure.string", "clojure.template",
+    "clojure.core.reducers", "clojure.core.specs.alpha", "clojure.data", "clojure.edn", "clojure.math",
+    "clojure.pprint", "clojure.repl", "clojure.set", "clojure.spec.alpha",
+    "clojure.spec.gen.alpha", "clojure.string", "clojure.template",
     "clojure.test", "clojure.walk", "clojure.zip", "suss.async", "suss.core.async",
     "suss.edn", "suss.io.utf8", "suss.io.wasi", "suss.result", "suss.wit",
 ];
@@ -125,6 +143,22 @@ pub(super) fn source(
         ("suss.io.wasi", Phase::Runtime) => Some((
             "<suss-stdlib>/suss/io/wasi.sus",
             include_str!("stdlib/io-wasi.sus"),
+        )),
+        ("clojure.spec.alpha", Phase::Runtime) => Some((
+            "<suss-stdlib>/clojure/spec/alpha.sus",
+            include_str!("stdlib/clojure-spec.sus"),
+        )),
+        ("clojure.spec.alpha", Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/spec/alpha-macros.sus",
+            include_str!("stdlib/clojure-spec-macros.sus"),
+        )),
+        ("clojure.core.specs.alpha", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/core/specs/alpha.sus",
+            include_str!("stdlib/clojure-core-specs.sus"),
+        )),
+        ("clojure.spec.gen.alpha", Phase::Runtime | Phase::Macro) => Some((
+            "<suss-stdlib>/clojure/spec/gen/alpha.sus",
+            include_str!("stdlib/clojure-spec-gen.sus"),
         )),
         ("clojure.test", Phase::Runtime) => Some((
             "<suss-stdlib>/clojure/test.sus",

@@ -156,6 +156,12 @@ correct rounding over all doubles.
 Use [clojure.test](testing.md) in a native Suss script or the REPL. Load
 test namespaces with an ordinary require and use `run-tests` for a summary.
 
+## Specs
+
+`clojure.spec.alpha` and `clojure.core.specs.alpha` describe and check data.
+Suss has no generators and can't instrument functions. See
+[clojure.spec](spec.md).
+
 ## Text and data output
 
 See [text I/O](text-io.md) for successive reads, scoped resource management

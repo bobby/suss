@@ -92,6 +92,9 @@ pub enum NominalForm {
     Satisfies,
     Implements,
     Reify,
+    /// `(resolved-form* form)` quotes a form with its names resolved, for the
+    /// macros of clojure.spec: a macro does not see what is defined at run time.
+    ResolvedForm,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ControlForm {
@@ -520,6 +523,7 @@ pub(crate) const BOOTSTRAP_MACROS: &[&str] = &[
     "instance?",
     "satisfies?",
     "implements?",
+    "resolved-form*",
     "array",
     "make-array",
     "alength",
@@ -690,6 +694,7 @@ impl Environment {
                 ("satisfies?", NominalForm::Satisfies),
                 ("implements?", NominalForm::Implements),
                 ("reify", NominalForm::Reify),
+                ("resolved-form*", NominalForm::ResolvedForm),
             ] {
                 let global = Global {
                     phase,

@@ -18,13 +18,13 @@ impl MacroHost<'_> {
     }
     pub(in crate::portable::macros::host) fn record_macro_names(&mut self, form: &Form, name: Key) {
         let names = used_names(form);
-        self.note_hierarchy(&names);
+        self.note_reads(reads(&names));
         catalog(&self.catalog).helpers.macros.insert(name, names);
     }
-    fn note_hierarchy(&mut self, names: &std::collections::HashSet<Symbol>) {
-        if !uses_hierarchy(names) { return; }
+    fn note_reads(&mut self, shared: u8) {
         let mut state = catalog(&self.catalog);
-        if !std::mem::replace(&mut state.helpers.hierarchy, true) { state.helpers.changed = true; }
+        let shared = state.helpers.shared | shared;
+        if std::mem::replace(&mut state.helpers.shared, shared) != shared { state.helpers.changed = true; }
     }
 
     /// Whether a recorded form is being evaluated again, and not a library that it requires.
@@ -146,8 +146,8 @@ impl MacroHost<'_> {
             return self.evaluate_change(key, &newest, None, runtime).map(|()| true);
         }
         let limit = catalog(&self.catalog).helpers.limits().first;
-        self.extend_until(limit, runtime, |helpers, extension| (extension.concerns(key) || extension.hierarchy && definition.multimethod)
-            && (extension.hierarchy || extension.definition.revision > definition.revision)
+        self.extend_until(limit, runtime, |helpers, extension| (extension.concerns(key) || extension.shared & HIERARCHY != 0 && definition.multimethod)
+            && (extension.shared != 0 || extension.definition.revision > definition.revision)
             && helpers.ready.contains_key(key)).map(|()| true)
     }
     /// Apply the extensions before `limit` that `concerns` picks.
@@ -393,7 +393,7 @@ impl MacroHost<'_> {
         &mut self, namespace: &str, origin: &Arc<SourceOrigin>, forms: impl Iterator<Item = &'a Form>, unit: Unit, runtime: &Environment,
     ) -> Result<(), SessionError> {
         let forms = forms.map(|form| self.copy(form)).collect::<Result<Vec<_>, _>>()?;
-        let hierarchy = forms.iter().any(|form| uses_hierarchy(&used_names(form)));
+        let shared = forms.iter().fold(0, |shared, form| shared | reads(&used_names(form)));
         let caller = self.session.current_namespace().to_owned();
         let limit = {
             let mut state = catalog(&self.catalog);
@@ -403,7 +403,7 @@ impl MacroHost<'_> {
         let result = self.enter_namespace(namespace).and_then(|()| self.evaluate_helper(forms, Some(origin), runtime, true));
         let mut state = catalog(&self.catalog);
         state.helpers.limit = limit;
-        state.helpers.hierarchy |= hierarchy;
+        state.helpers.shared |= shared;
         drop(state);
         self.enter_namespace(&caller)?;
         result
@@ -531,9 +531,11 @@ impl MacroHost<'_> {
             unit
         };
         let names = used_names(&form);
-        if uses_hierarchy(&names) {
-            self.note_hierarchy(&names);
-            self.extend_until(unit.first, runtime, |_, extension| extension.hierarchy)?;
+        let uses_specs = names.iter().any(|name| runtime.meaning(Phase::Runtime, &key.0, name).is_some_and(|(owner, _)| owner == SPEC));
+        let shared = reads(&names) | if uses_specs { SPECS } else { 0 };
+        if shared != 0 {
+            self.note_reads(shared);
+            self.extend_until(unit.first, runtime, |_, extension| extension.shared & shared != 0)?;
         }
         // A record's macro reads the facts of its protocols.
         if head(&form) == "defrecord" && let Kind::List(items) = &form.kind {
@@ -645,6 +647,7 @@ impl MacroHost<'_> {
             .map_err(|error| SessionError::Compile(Diagnostic { span: error.span, message: error.message }))?;
         let origin = SourceOrigin::new(source, Some(path.into())).located(library);
         let caller = self.session.current_namespace().to_owned();
+        if library == SPEC { self.note_reads(SPECS); }
         let result = forms.into_iter().try_for_each(|form| {
             let span = form.span.clone();
             let prepared = self.session.compilation_snapshot().prepare_with_origin(vec![form], span, self, Some(&origin))?;

@@ -690,6 +690,7 @@ impl MacroHost<'_> {
                     });
                 }
             }
+            crate::portable::MacroReload::Reload if crate::portable::stdlib::survives_reload(namespace) => {}
             crate::portable::MacroReload::Reload => {
                 snapshot.provided.remove(
                     &modules::ModuleIdentity::new(Phase::Macro, namespace)
@@ -699,7 +700,8 @@ impl MacroHost<'_> {
             crate::portable::MacroReload::ReloadAll => {
                 snapshot
                     .provided
-                    .retain(|identity| identity.namespace() == "suss.core");
+                    .retain(|identity| identity.namespace() == "suss.core"
+                        || crate::portable::stdlib::survives_reload(identity.namespace()));
             }
         }
         let graph = modules::discover_phase_modules_metered(

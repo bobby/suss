@@ -171,7 +171,7 @@ fn missing_clojure_libraries_suggest_an_alternative() {
     let root = project(&[]);
     for (namespace, advice) in [
         ("clojure.core.async", "No source for namespace clojure.core.async. Suss's channels and go blocks are in suss.core.async"),
-        ("clojure.spec.alpha", "No source for namespace clojure.spec.alpha. Suss does not have clojure.spec yet"),
+        ("clojure.spec.test.alpha", "No source for namespace clojure.spec.test.alpha. Suss has clojure.spec.alpha, but can't instrument or check functions"),
     ] {
         let error = failure(&suss(root.path(), &["-Srepro", "-e", &format!("(require '{namespace})")]));
         assert!(error.contains(advice), "{error}");

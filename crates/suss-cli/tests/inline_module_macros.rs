@@ -308,12 +308,66 @@ fn script_matches_jvm(prelude: &str, corpus: &str) {
     #[path = "support/jvm_oracle.rs"]
     mod jvm_oracle;
     let mut session = Session::new_repl().unwrap();
-    session.set_operation_fuel(200_000_000);
+    session.set_operation_fuel(2_000_000_000);
     let mut macros = CompiledMacros::new().unwrap();
-    macros.set_operation_fuel(200_000_000);
+    macros.set_operation_fuel(2_000_000_000);
     suss_cli::portable_repl::evaluate_script_compiled(&mut session, &mut macros, prelude, None).unwrap();
     let (failures, _) = jvm_oracle::differences(corpus, &mut session, &mut macros);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn clojure_spec_matches_jvm_clojure() {
+    script_matches_jvm(include_str!("../../../tests/oracle/preludes/spec.cljc"), include_str!("../../../tests/oracle/spec-cases.json"));
+}
+
+/// Specs that exist keep working, in programs and in macros.
+#[test]
+fn reloading_clojure_spec_keeps_the_registry() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("lib.cljc"), "(ns lib (:require [clojure.spec.alpha :as s])) (s/def ::q string?)").unwrap();
+    let mut session = Session::new_repl_with_options(suss_compile::portable_session::SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..Default::default() }).unwrap();
+    session.set_operation_fuel(2_000_000_000);
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.set_operation_fuel(2_000_000_000);
+    for source in ["(require '[clojure.spec.alpha :as s] 'lib)", "(s/def ::p int?)", "(defmacro v [x] (s/valid? ::p x))"] {
+        enter(&mut session, &mut macros, source);
+    }
+    for reload in ["(require '[clojure.spec.alpha :as s] :reload)", "(require 'lib :reload-all)"] {
+        enter(&mut session, &mut macros, reload);
+        assert_eq!(enter(&mut session, &mut macros, "[(v 1) (v :a) (s/valid? ::p 1) (s/valid? :lib/q 1)]"), "[true false true false]", "{reload}");
+    }
+}
+
+/// A macro checks its arguments with specs of its own library, in a script and
+/// in a build. Suss has no generators.
+#[test]
+fn macros_use_specs_of_their_own_library_in_files_and_builds() {
+    let root = tempfile::tempdir().unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.path().join(name), text).unwrap();
+    write("deps.edn", "{:paths [\".\"]}");
+    write("lib.cljc", "(ns lib (:require [clojure.spec.alpha :as s]))
+        (defmacro pairs [bindings & body] (let [parsed (s/conform ::bindings bindings)]
+          (if (s/invalid? parsed) (throw (ex-info (s/explain-str ::bindings bindings) {}))
+            `(let [~@(mapcat (juxt :name :value) parsed)] ~@body))))
+        (s/def ::bindings (s/and vector? (s/* (s/cat :name simple-symbol? :value any?)))) (s/def ::port (s/int-in 1 65536))");
+    write("app.cljc", "(ns app (:require [lib :as l] [clojure.spec.alpha :as s])) (s/def ::even (s/and ::l/port even?))
+        (defn -main [] (println (l/pairs [a 1 b (+ a 1)] [a b]) (s/valid? ::even 80) (s/explain-str ::even 0)))");
+    write("wrong.cljc", "(require '[lib :as l]) (l/pairs [:a 1] 2)");
+    write("generate.cljc", "(require '[clojure.spec.alpha :as s]) (s/exercise int?)");
+    let run = |args: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_suss")).current_dir(root.path()).args(args).output().unwrap();
+    let compiled = run(&["compile", "app.cljc", "--main", "app", "--src", ".", "-o", "app.wasm"]);
+    assert!(compiled.status.success(), "{}", String::from_utf8_lossy(&compiled.stderr));
+    let output = run(&["run", "app.wasm"]);
+    assert_eq!(String::from_utf8(output.stdout).unwrap(), "[1 2] true 0 - failed: (int-in-range? 1 65536 %) spec: :lib/port\n\n",
+        "{}", String::from_utf8_lossy(&output.stderr));
+    for (file, message) in [("wrong.cljc", ":a - failed: simple-symbol? in: [0] at: [:name] spec: :lib/bindings"), ("generate.cljc", "it does not have test.check")] {
+        let output = run(&[file]);
+        assert!(!output.status.success());
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(error.contains(message), "{error}");
+    }
 }
 
 /// JVM Clojure rejects this template.

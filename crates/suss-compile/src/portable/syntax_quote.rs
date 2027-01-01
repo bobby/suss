@@ -144,6 +144,114 @@ fn unquote(form: &Form, splice: bool) -> Option<&Form> {
     })
 }
 
+/// The full name that a template gives a symbol.
+fn resolve(environment: &Environment, phase: Phase, symbol: &Symbol, span: Range<usize>) -> Symbol {
+    let scope = environment.namespace_scope(phase);
+    if symbol.namespace.is_none() {
+        // `(Point. x)` constructs a type.
+        let constructor = symbol.name.strip_suffix('.');
+        let name = constructor.unwrap_or(&symbol.name);
+        if !name.contains('.')
+            && let Some(class) = environment.quoted_class(phase, scope.namespace, &Symbol::new(name))
+        {
+            return Symbol::new(if constructor.is_some() { class + "." } else { class });
+        }
+        if symbol.name.contains('.') { return symbol.clone(); }
+    }
+    // Bootstrap macros emit public names at their point of origin. A
+    // later walk cannot distinguish these from equal caller symbols.
+    let core = if scope.namespace == "suss.core" { "clojure.core" } else { "cljs.core" };
+    if let Some(namespace) = &symbol.namespace {
+        let namespace = scope
+            .aliases
+            .get(namespace)
+            .or_else(|| scope.macro_aliases.get(namespace))
+            .map(String::as_str)
+            .or_else(|| environment.runtime_alias(scope.namespace, namespace))
+            .unwrap_or(namespace);
+        return Symbol::namespaced(
+            if matches!(namespace, "suss.core" | "clojure.core" | "cljs.core") {
+                core
+            } else {
+                namespace
+            },
+            &symbol.name,
+        );
+    }
+    if let Some((namespace, name)) = environment.runtime_meaning(scope.namespace, &symbol.name) {
+        return Symbol::namespaced(if namespace == "suss.core" { core } else { &namespace }, &name);
+    }
+    if let Ok(binding) = environment
+        .resolve(phase, symbol, span)
+    {
+        if let super::resolve::Binding::NumericClass { kind, .. } = &binding {
+            return Symbol { namespace: None, name: crate::runtime_abi::numeric_classes::NAMES[*kind as usize].into() };
+        }
+        let global = binding.global();
+        return Symbol::namespaced(
+            if global.namespace() == "suss.core" {
+                core
+            } else {
+                global.namespace()
+            },
+            global.name(),
+        );
+    }
+    if let Some((namespace, name)) = scope.macro_refers.get(&symbol.name) {
+        return Symbol::namespaced(
+            if namespace == "suss.core" {
+                core
+            } else {
+                namespace
+            },
+            name,
+        );
+    }
+    if environment
+        .resolve_bootstrap_macro(phase, symbol)
+        .is_some()
+    {
+        return Symbol::namespaced(core, &symbol.name);
+    }
+    // Reader resolution knows core declarations before they are loaded in
+    // this bounded runtime. Ordinary HIR resolution still requires actual
+    // bindings; this catalog never fabricates runtime support.
+    if !scope.excluded_core.contains(&symbol.name)
+        && core_names::CORE_READER_NAMES
+            .binary_search(&symbol.name.as_str())
+            .is_ok()
+    {
+        return Symbol::namespaced(core, &symbol.name);
+    }
+    Symbol::namespaced(scope.namespace, &symbol.name)
+}
+
+/// The full name of what a symbol names, as Clojure's `resolve` finds it, or
+/// nothing. With `define`, the name that a definition of the symbol has.
+pub(crate) fn resolved_name(environment: &Environment, phase: Phase, symbol: &Symbol, define: bool) -> Option<Symbol> {
+    let special = ["def", "do", "if", "quote", "var", "recur", "throw", "try", "catch", "finally", "new", "set!", ".", "&",
+        "fn*", "let*", "letfn*", "loop*", "case*", "deftype*", "reify*"];
+    let bare = symbol.namespace.is_none();
+    let scope = environment.namespace_scope(phase);
+    if define && bare { return Some(Symbol::namespaced(scope.namespace, &symbol.name)); }
+    if bare && (special.contains(&symbol.name.as_str()) || symbol.name.starts_with('.') || symbol.name.ends_with('.')) { return None; }
+    let full = resolve(environment, phase, symbol, 0..0);
+    // A template puts a name that means nothing in its own namespace.
+    if bare && full.namespace.as_deref() == Some(scope.namespace) && full.name == symbol.name
+        && environment.resolve(phase, symbol, 0..0).is_err() && !scope.macro_refers.contains_key(&symbol.name)
+        && environment.resolve_source_macro(phase, symbol).is_none()
+    {
+        return None;
+    }
+    Some(match full.namespace.as_deref() {
+        // Suss's core has names that Clojure's does not.
+        Some("cljs.core" | "clojure.core") if bare && full.name == symbol.name
+            && core_names::CLOJURE_CORE_NAMES.binary_search(&symbol.name.as_str()).is_err() => return None,
+        Some("cljs.core") => Symbol::namespaced("clojure.core", &full.name),
+        _ => full,
+    })
+}
+
 struct Pass<'a, M> {
     state: &'a mut ReaderState,
     environment: &'a Environment,
@@ -232,86 +340,7 @@ impl<M: FnMut(u64) -> Result<(), Diagnostic>> Pass<'_, M> {
         Ok(result)
     }
     fn resolve(&self, symbol: &Symbol, form: &Form) -> Symbol {
-        let scope = self.environment.namespace_scope(self.phase);
-        if symbol.namespace.is_none() {
-            // `(Point. x)` constructs a type.
-            let constructor = symbol.name.strip_suffix('.');
-            let name = constructor.unwrap_or(&symbol.name);
-            if !name.contains('.')
-                && let Some(class) = self.environment.quoted_class(self.phase, scope.namespace, &Symbol::new(name))
-            {
-                return Symbol::new(if constructor.is_some() { class + "." } else { class });
-            }
-            if symbol.name.contains('.') { return symbol.clone(); }
-        }
-        // Bootstrap macros emit public names at their point of origin. A
-        // later walk cannot distinguish these from equal caller symbols.
-        let core = if scope.namespace == "suss.core" { "clojure.core" } else { "cljs.core" };
-        if let Some(namespace) = &symbol.namespace {
-            let namespace = scope
-                .aliases
-                .get(namespace)
-                .or_else(|| scope.macro_aliases.get(namespace))
-                .map(String::as_str)
-                .or_else(|| self.environment.runtime_alias(scope.namespace, namespace))
-                .unwrap_or(namespace);
-            return Symbol::namespaced(
-                if matches!(namespace, "suss.core" | "clojure.core" | "cljs.core") {
-                    core
-                } else {
-                    namespace
-                },
-                &symbol.name,
-            );
-        }
-        if let Some((namespace, name)) = self.environment.runtime_meaning(scope.namespace, &symbol.name) {
-            return Symbol::namespaced(if namespace == "suss.core" { core } else { &namespace }, &name);
-        }
-        if let Ok(binding) = self
-            .environment
-            .resolve(self.phase, symbol, form.span.clone())
-        {
-            if let super::resolve::Binding::NumericClass { kind, .. } = &binding {
-                return Symbol { namespace: None, name: crate::runtime_abi::numeric_classes::NAMES[*kind as usize].into() };
-            }
-            let global = binding.global();
-            return Symbol::namespaced(
-                if global.namespace() == "suss.core" {
-                    core
-                } else {
-                    global.namespace()
-                },
-                global.name(),
-            );
-        }
-        if let Some((namespace, name)) = scope.macro_refers.get(&symbol.name) {
-            return Symbol::namespaced(
-                if namespace == "suss.core" {
-                    core
-                } else {
-                    namespace
-                },
-                name,
-            );
-        }
-        if self
-            .environment
-            .resolve_bootstrap_macro(self.phase, symbol)
-            .is_some()
-        {
-            return Symbol::namespaced(core, &symbol.name);
-        }
-        // Reader resolution knows core declarations before they are loaded in
-        // this bounded runtime. Ordinary HIR resolution still requires actual
-        // bindings; this catalog never fabricates runtime support.
-        if !scope.excluded_core.contains(&symbol.name)
-            && core_names::CORE_READER_NAMES
-                .binary_search(&symbol.name.as_str())
-                .is_ok()
-        {
-            return Symbol::namespaced(core, &symbol.name);
-        }
-        Symbol::namespaced(scope.namespace, &symbol.name)
+        resolve(self.environment, self.phase, symbol, form.span.clone())
     }
     fn quote(
         &mut self,

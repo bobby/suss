@@ -322,6 +322,7 @@ impl Environment {
                     "instance?" => NominalForm::Instance,
                     "satisfies?" => NominalForm::Satisfies,
                     "implements?" => NominalForm::Implements,
+                    "resolved-form*" => NominalForm::ResolvedForm,
                     _ => NominalForm::ExtendType,
                 },
             }
