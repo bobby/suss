@@ -402,7 +402,7 @@
 ;; The list that stands for the rest of a sequence, such as the set that
 ;; `(list ~@#{1 2}) ends with.
 (def ^:private code-rest
-  (fn [value] (if (or (coll? value) (array? value)) (apply list value) (code-data value))))
+  (fn [value] (if (seqable? value) (apply list value) (code-data value))))
 ;; Throw for a method of a JVM class that a function replaces. Types of user
 ;; code can have a method of that name.
 (def ^:private check-jvm-method

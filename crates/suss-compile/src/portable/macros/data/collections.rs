@@ -341,6 +341,13 @@ pub(super) fn sequence_inner<T: DatumTarget>(
                 break;
             }
             Class::IndexedSeq => {
+                // Chars and booleans are stored as numbers, so core reads them.
+                if data.len() == 3 && packed_storage(store, &data[0])?.is_some()
+                    && let Some(rest) = code_rest(store, &cursor, budget)?
+                {
+                    cursor = rest;
+                    continue;
+                }
                 if !first_segment && data.len() == 3 {
                     metadata(store, &data[2], classes, span, depth, budget)?;
                 }
@@ -357,6 +364,18 @@ pub(super) fn sequence_inner<T: DatumTarget>(
         }
     }
     Ok(items)
+}
+
+/// The storage of a packed primitive array, which has an identity UID too (#336).
+fn packed_storage(store: &mut StoreContextMut<'_, ()>, value: &Val) -> wasmtime::Result<Option<wasmtime::Rooted<wasmtime::ArrayRef>>> {
+    let fields = match reference(value)?.rooted_struct(&mut *store)? {
+        Some(packed) => packed.rooted_fields(&mut *store)?,
+        None => Vec::new(),
+    };
+    let [Val::AnyRef(Some(storage)), _] = fields.as_slice() else { return Ok(None) };
+    Ok(storage
+        .rooted_array(&mut *store)?
+        .filter(|storage| !matches!(storage.ty(&*store).map(|ty| ty.element_type()), Ok(wasmtime::StorageType::ValType(wasmtime::ValType::Ref(_))))))
 }
 
 pub(super) fn append_indexed<T: DatumTarget>(
@@ -377,18 +396,7 @@ pub(super) fn append_indexed<T: DatumTarget>(
     if !index.is_finite() || index < 0.0 || index.fract() != 0.0 {
         return Err(error("Invalid IndexedSeq index"));
     }
-    // A packed primitive array: its storage and identity UID (#336).
-    let fields = match reference(&data[0])?.rooted_struct(&mut *store)? {
-        Some(packed) => packed.rooted_fields(&mut *store)?,
-        None => Vec::new(),
-    };
-    let packed = match fields.as_slice() {
-        [Val::AnyRef(Some(storage)), _] => storage
-            .rooted_array(&mut *store)?
-            .filter(|storage| !matches!(storage.ty(&*store).map(|ty| ty.element_type()), Ok(wasmtime::StorageType::ValType(wasmtime::ValType::Ref(_))))),
-        _ => None,
-    };
-    if let Some(storage) = packed {
+    if let Some(storage) = packed_storage(store, &data[0])? {
         let element = storage.ty(&*store)?.element_type();
         let length = storage.len(&*store)?;
         if index > f64::from(length) {

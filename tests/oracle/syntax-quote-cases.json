@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "08a5962d3123f14321014379963054796cf5cd45626b3c4aac8341b2c314f759",
+  "cases-sha256": "5ba50095c68b9877d10ea9d275cab746872d4b431350371fb6bee32bc3982fd1",
   "cases": [
     {
       "id": "nested",
@@ -134,6 +134,11 @@
       "id": "keys-of-a-sequence-of-entries",
       "source": "[(as-data (keys (filter (fn [e] (odd? (val e))) {1 2 3 5}))) (as-data (keys (map identity {1 2}))) (as-data (keys (sort-by key {3 5 1 2}))) (as-data (vals (filter key {1 2})))]",
       "expected": "[(3) (1) (1 3) (2)]"
+    },
+    {
+      "id": "rest-of-a-sequence-is-reducible-or-an-array",
+      "source": "[(spliced (eduction (map inc) [1 2])) (spliced (boolean-array [true false])) (spliced (long-array [1 2])) (as-code (cons 'vector (seq (boolean-array [true false])))) (as-code (cons 'str (seq (char-array \"ab\")))) (as-data (seq (int-array [1 2])))]",
+      "expected": "[[2 3] [true false] [1 2] [true false] \"ab\" (1 2)]"
     }
   ]
 }
