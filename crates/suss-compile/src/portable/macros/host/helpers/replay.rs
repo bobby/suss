@@ -69,6 +69,7 @@ impl MacroHost<'_> {
         if owner == namespace {
             return self.define_helper(&key, runtime);
         }
+        if crate::portable::stdlib::FUNCTIONS_ON_DEMAND.contains(&owner.as_str()) { self.load_functions(&owner)?; }
         // An import the Macro session has not seen, as in a namespace entered
         // at the REPL. What was entered there too, or is part of another
         // namespace's file, has no file to load.
@@ -410,7 +411,18 @@ impl MacroHost<'_> {
         mut prepare: impl FnMut(&mut Self) -> Result<crate::portable::modules::PreparedInput, SessionError>,
     ) -> Result<crate::portable::modules::PreparedInput, SessionError> {
         loop {
-            let prepared = prepare(self)?;
+            let prepared = match prepare(self) {
+                // A library can need these functions. Nothing was evaluated yet.
+                Err(error @ (SessionError::Module(_) | SessionError::Compile(_))) if !self.interrupts(&error) => {
+                    let mut loaded = false;
+                    for library in crate::portable::stdlib::FUNCTIONS_ON_DEMAND {
+                        if runtime.has_namespace(Phase::Runtime, library) { loaded |= self.load_functions(library)?; }
+                    }
+                    if loaded { continue; }
+                    return Err(error);
+                }
+                prepared => prepared?,
+            };
             if !self.complete_modules(&prepared.modules, runtime)? { return Ok(prepared); }
         }
     }
@@ -616,6 +628,28 @@ impl MacroHost<'_> {
         Ok(())
     }
 
+    /// Give macros the functions of a bundled library besides its macros.
+    /// Returns whether they were missing.
+    pub(in crate::portable::macros::host) fn load_functions(&mut self, library: &str) -> Result<bool, SessionError> {
+        let phase = self.session.phase();
+        let environment = self.session.compilation_snapshot().environment;
+        let functions = crate::portable::stdlib::paired_exports(library).unwrap_or_default();
+        if functions.iter().all(|name| environment.has_binding(phase, library, name)) { return Ok(false); }
+        let Some((path, source)) = crate::portable::stdlib::source(library, Phase::Runtime, &environment) else { return Ok(false) };
+        self.load_source_namespace(library, crate::portable::MacroReload::Once, None)?;
+        self.session.charge_host_work(source.len() as u64)?;
+        let forms = crate::portable::memory::read_forms(source, None)
+            .map_err(|error| SessionError::Compile(Diagnostic { span: error.span, message: error.message }))?;
+        let origin = SourceOrigin::new(source, Some(path.into())).located(library);
+        let caller = self.session.current_namespace().to_owned();
+        let result = forms.into_iter().try_for_each(|form| {
+            let span = form.span.clone();
+            let prepared = self.session.compilation_snapshot().prepare_with_origin(vec![form], span, self, Some(&origin))?;
+            self.session.eval_prepared(prepared).map(|_| ())
+        });
+        self.enter_namespace(&caller)?;
+        result.map(|()| true)
+    }
     fn evaluate_helper(&mut self, forms: Vec<Form>, origin: Option<&SourceOrigin>, runtime: &Environment, supply: bool) -> Result<(), SessionError> {
         // As for a module's imports, what a definition does stays done when
         // the macro's own preparation fails.

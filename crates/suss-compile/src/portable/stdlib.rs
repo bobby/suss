@@ -30,6 +30,10 @@ pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]>
     }
 }
 
+/// Libraries whose functions macros don't have at first. Most programs use only
+/// their macros, and compiling the functions for macros too takes time.
+pub(crate) const FUNCTIONS_ON_DEMAND: &[&str] = &["clojure.test"];
+
 /// Bundled libraries meant to be required, for searches across them.
 pub const LIBRARIES: &[&str] = &[
     "clojure.core.reducers", "clojure.data", "clojure.edn", "clojure.math",

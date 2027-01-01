@@ -737,6 +737,12 @@ impl MacroHost<'_> {
         let mut reading = None;
         let result = (|| {
             for unit in graph {
+                // A program's own library can call them.
+                if crate::portable::stdlib::bundled(unit.identity.namespace()).is_empty() {
+                    for library in crate::portable::stdlib::FUNCTIONS_ON_DEMAND {
+                        if unit.dependencies.iter().any(|needed| needed.namespace() == *library) { self.load_functions(library)?; }
+                    }
+                }
                 reading = Some((unit.identity.namespace().to_owned(), unit.path.clone()));
                 self.session.charge_host_work(unit.source.len() as u64)?;
                 let source_identity = crate::portable::bootstrap::sha256(
