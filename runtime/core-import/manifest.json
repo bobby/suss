@@ -8,7 +8,7 @@
   "scanner-sha256": "f0f4150ddd151dfa4e1377ca74db691dcaff417a35dd8c5f10c66911352a03a7",
   "review-validator-sha256": "2b723c6d78d562a37ecf9a724a90fe7e6a9063d489f15a9c458cacd866a42a57",
   "recipe": "docs/compatibility/core-import.json",
-  "recipe-sha256": "668bef184001f259d4fa1ed1d462b7b3d06ad6af770729c0c18e372512ea3759",
+  "recipe-sha256": "46400cbc6e8c12184ec06433e3c132000aa90ca6ba4c374646fdcac0d3d93e26",
   "reviews-sha256": "18fa261090686f8b9de2f63c583db55f3d8f561d30b08abfaf9920f95ba48ad4",
   "inventory-sha256": "b6f3bce5e2847efd0eabee1b61c83914be1c659f41c6f51b04fdc4bcb8509f8c",
   "forms": [
@@ -17573,7 +17573,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "1c6499ba5dc6bcc055d5624ef0d5eac974ea736b1ec6689456a7fb63c9d8926e"
+      "sha256": "dbfb6486d7497326ebbc345183221959efe613024d2640a7a7e5b8206e6b4f83"
     },
     "instants": {
       "path": "docs/compatibility/bootstrap/instants.sus",
@@ -18165,6 +18165,6 @@
     "extracted/0563.cljs": "a23855693bbcd67cc9adf36246560acc8b2f402cbd02b3766f5fe62bdb269b1d",
     "extracted/0564.cljs": "5713a69f40bf65acb1f9a5a9074a95ae5a75032911f2910b2aa2c77692eb550e",
     "extracted/0565.cljs": "7607c8a899af02821ea659d637afca288dee0bf3ca1453ee9ebd790a5fe952cf",
-    "suss/core.sus": "a3edb746f3d75dea9206d28f8f86a8dcce68f75c548bbc2dcead207ddbd0767b"
+    "suss/core.sus": "60e347c35b6a77d21bfcaf5f18cbaf4fa8c17b0150ef4c1bf0448ea602e31504"
   }
 }

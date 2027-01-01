@@ -459,26 +459,7 @@ impl MacroHost<'_> {
                         if native || native_owner.is_some() {
                             return Err(error);
                         }
-                        if let SessionError::Language(payload) = &error {
-                            // The native accessor reads canonical exception storage;
-                            // arbitrary thrown values return nil. Keep the original
-                            // failure if extraction cannot produce a String.
-                            if let Ok(message) =
-                                session.invoke_compiler_root(&self.exception_message, &[payload])
-                            {
-                                if let Ok(Form {
-                                    kind: Kind::String(ref units),
-                                    ..
-                                }) = self.bridge.read(session, &message, form.span.clone())
-                                {
-                                    return Err(SessionError::Compile(Diagnostic {
-                                        span: form.span.clone(),
-                                        message: String::from_utf16_lossy(units),
-                                    }));
-                                }
-                            }
-                        }
-                        return Err(error);
+                        return Err(with_message(session, &self.bridge, &self.exception_message, error, &form.span));
                     }
                 };
                 trace_fuel(session, &target, "invoked")?;
@@ -489,7 +470,11 @@ impl MacroHost<'_> {
                         let expanded = session.read_native_evaluation(&self.bridge, &value, form.span.clone())?;
                         session.transport_expansion_constants(expanded, owner)?
                     }
-                    (Expansion::Local(value), None) => self.bridge.read(session, &value, form.span.clone())?,
+                    (Expansion::Local(value), None) => self.bridge.read(session, &value, form.span.clone())
+                        // A lazy sequence can throw when it is read.
+                        .map_err(|error| if native { error } else {
+                            with_message(session, &self.bridge, &self.exception_message, error, &form.span)
+                        })?,
                 };
                 trace_fuel(session, &target, "decoded")?;
                 restore_written_positions(&caller_data, &mut expanded, |work| {
@@ -547,6 +532,20 @@ impl MacroHost<'_> {
             }
         }
     }
+}
+
+/// A diagnostic with the message of an exception. Keep the original failure if
+/// the exception has none: a thrown value can be anything.
+fn with_message(
+    session: &mut SessionHost<'_>, bridge: &FormBridge, exception_message: &CompilerRoot, error: SessionError, span: &std::ops::Range<usize>,
+) -> SessionError {
+    if let SessionError::Language(payload) = &error
+        && let Ok(message) = session.invoke_compiler_root(exception_message, &[payload])
+        && let Ok(Form { kind: Kind::String(ref units), .. }) = bridge.read(session, &message, span.clone())
+    {
+        return SessionError::Compile(Diagnostic { span: span.clone(), message: String::from_utf16_lossy(units) });
+    }
+    error
 }
 
 // The macro bridge transports metadata as ordinary maps, without byte spans.

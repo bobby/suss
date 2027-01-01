@@ -142,6 +142,9 @@ fn macros_name_the_type_of_a_result_that_is_not_code() {
         ("[1 (transient [])]", "A macro can't return a value of this type: suss.core.TransientVector"),
         ("inc", "A macro can't return a value of this type: function"),
         ("(into-array [1])", "A macro can't return an array"),
+        ("(list (char-array \"ab\"))", "A macro can't return an array"),
+        ("(map (fn [_] (throw (ex-info \"lazy boom\" {}))) [1])", "lazy boom"),
+        ("(rest (iterate (fn [_] (throw (ex-info \"iterate boom\" {}))) 1))", "iterate boom"),
     ] {
         let error = failure(&suss(root.path(), &["-Srepro", "-e", &format!("(do (defmacro m [] {value}) (m))")]));
         assert!(error.contains(message), "{value}: {error}");

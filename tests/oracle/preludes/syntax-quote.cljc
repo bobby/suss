@@ -18,3 +18,5 @@
 (defmacro as-data [form] `(quote ~(eval form)))
 
 (defmacro rest-of-bindings [bindings & body] `(let ~(subvec bindings 2) ~@body))
+
+(defmacro spliced [form] `(vector ~@(eval form)))

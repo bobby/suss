@@ -94,6 +94,10 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
         if let [Val::F64(bits)] = values.as_slice() {
             DecodedKind::Plain(Kind::Number(f64::from_bits(*bits)))
         } else if let [Val::AnyRef(Some(_)), Val::AnyRef(Some(_))] = values.as_slice() {
+            // An array of chars or shorts has the same layout as a Ratio.
+            if super::reference(&values[0])?.rooted_array(&mut *store)?.is_some() || super::reference(&values[1])?.rooted_array(&mut *store)?.is_some() {
+                code_data(store, value, budget)?;
+            }
             let numerator = decode(store, &values[0], classes, span, depth+1, budget)?;
             let denominator = decode(store, &values[1], classes, span, depth+1, budget)?;
             let integer = |form: Form| match &form.kind {
@@ -126,18 +130,13 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
             }
             DecodedKind::Plain(Kind::Exact(suss_reader::forms::ExactNumber::integer(*sign < 0, digits, *display == 0)))
         } else {
-            if unrecognized(store, value, classes)?
+            // The entries under a key sequence can be any sequence.
+            if matches!(class_of(store, value, classes)?, None | Some(Class::KeySeq))
                 && let Some(value) = code_data(store, value, budget)?
             {
                 return decode_datum(store, &value, classes, span, depth + 1, budget);
             }
             let (class, data) = object_with_budget(store, value, classes, budget)?;
-            // The keys of a sorted map.
-            if class == Class::KeySeq && !data.is_empty() && unrecognized(store, &data[0], classes)?
-                && let Some(value) = code_data(store, value, budget)?
-            {
-                return decode_datum(store, &value, classes, span, depth + 1, budget);
-            }
             let slot = match class {
                 Class::Symbol => Some(4),
                 Class::PersistentVector

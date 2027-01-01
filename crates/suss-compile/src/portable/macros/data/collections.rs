@@ -60,9 +60,10 @@ pub(super) fn sequence_inner<T: DatumTarget>(
             }
             break;
         }
-        // The rest of a list can be a range, for example.
-        if unrecognized(store, &cursor, classes)?
-            && let Some(rest) = code_data(store, &cursor, budget)?
+        // The rest of a list can be any collection, as in `(list ~@#{1 2}).
+        if matches!(class_of(store, &cursor, classes)?, None | Some(Class::KeySeq | Class::PersistentHashSet
+                | Class::PersistentArrayMap | Class::PersistentHashMap | Class::MapEntry | Class::PersistentQueue))
+            && let Some(rest) = code_rest(store, &cursor, budget)?
         {
             cursor = rest;
             continue;
@@ -116,6 +117,13 @@ pub(super) fn sequence_inner<T: DatumTarget>(
                 }
                 if !first_segment {
                     metadata(store, &data[2], classes, span, depth, budget)?;
+                }
+                // A range has chunks of its own type.
+                if class_of(store, &data[0], classes)? != Some(Class::ArrayChunk)
+                    && let Some(rest) = code_rest(store, &cursor, budget)?
+                {
+                    cursor = rest;
+                    continue;
                 }
                 let (class, chunk) = object_with_budget(store, &data[0], classes, budget)?;
                 if class != Class::ArrayChunk || chunk.len() != 3 {

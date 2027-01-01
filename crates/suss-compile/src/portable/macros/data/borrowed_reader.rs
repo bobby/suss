@@ -57,6 +57,7 @@ impl BorrowedFormReader {
     ) -> wasmtime::Result<Form> {
         let mut roots = wasmtime::RootScope::new(&mut store);
         let code_data = self.core.factories["code-data"].val(&mut roots.as_context_mut());
+        let code_rest = self.core.factories["code-rest"].val(&mut roots.as_context_mut());
         let function = self.core.factories["lazy-sval"].val(&mut roots.as_context_mut());
         let undefined = Val::from(
             self.undefined
@@ -78,6 +79,7 @@ impl BorrowedFormReader {
                 args_new: self.args_new,
                 invoke: self.invoke,
                 code_data,
+                code_rest,
                 function,
                 native_kind: self.native_kind,
                 field_get: self.field_get,

@@ -14402,11 +14402,16 @@ reduces them without incurring seq initialization"
   (fn [value]
     (cond
       (record? value) (str "A macro can't return a record: " (kind-name value))
+      (array? value) "A macro can't return an array"
       (vector? value) (with-meta (into [] value) (meta value))
       (map? value) (with-meta (apply array-map (mapcat identity value)) (meta value))
       (set? value) (with-meta (into #{} value) (meta value))
       (seq? value) (with-meta (apply list value) (meta value))
       :else (str "A macro can't return a value of this type: " (kind-name value)))))
+;; The list that stands for the rest of a sequence, such as the set that
+;; `(list ~@#{1 2}) ends with.
+(def ^:private code-rest
+  (fn [value] (if (or (coll? value) (array? value)) (apply list value) (code-data value))))
 ;; Throw for a method of a JVM class that a function replaces. Types of user
 ;; code can have a method of that name.
 (def ^:private check-jvm-method
