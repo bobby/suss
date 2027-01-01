@@ -7,6 +7,8 @@ use super::*;
 pub(crate) struct BorrowedFormReader {
     core: Arc<BridgeCore>,
     invoke_method: wasmtime::Func,
+    args_new: wasmtime::Func,
+    invoke: wasmtime::Func,
     native_kind: wasmtime::Func,
     field_get: wasmtime::Func,
     undefined: Option<wasmtime::OwnedRooted<AnyRef>>,
@@ -24,7 +26,7 @@ impl FormBridge {
         session.data_inspect_calls(
             &lazy,
             &lazy,
-            |mut store, _, _args_new, _invoke, _closure_new, _, undefined| {
+            |mut store, _, args_new, invoke, _closure_new, _, undefined| {
                 let undefined = undefined
                     .unwrap_anyref()
                     .map(|value| value.to_owned_rooted(&mut store))
@@ -32,6 +34,8 @@ impl FormBridge {
                 Ok(BorrowedFormReader {
                     core: self.core.clone(),
                     invoke_method,
+                    args_new,
+                    invoke,
                     native_kind,
                     field_get,
                     undefined,
@@ -52,6 +56,7 @@ impl BorrowedFormReader {
         span: Range<usize>,
     ) -> wasmtime::Result<Form> {
         let mut roots = wasmtime::RootScope::new(&mut store);
+        let code_data = self.core.factories["code-data"].val(&mut roots.as_context_mut());
         let function = self.core.factories["lazy-sval"].val(&mut roots.as_context_mut());
         let undefined = Val::from(
             self.undefined
@@ -70,6 +75,9 @@ impl BorrowedFormReader {
             lazy_calls: std::cell::Cell::new(0),
             calls: Some(ReadCalls {
                 invoke_method: self.invoke_method,
+                args_new: self.args_new,
+                invoke: self.invoke,
+                code_data,
                 function,
                 native_kind: self.native_kind,
                 field_get: self.field_get,

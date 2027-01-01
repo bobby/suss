@@ -72,8 +72,11 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
             _ => return Err(error("Unknown language sentinel")),
         }
     } else if let Some(reference) = reference
-        && reference.rooted_array(&mut *store)?.is_some()
+        && let Some(array) = reference.rooted_array(&mut *store)?
     {
+        if !matches!(array.ty(&*store)?.element_type(), wasmtime::StorageType::I16) {
+            return Err(error("A macro can't return an array"));
+        }
         DecodedKind::Plain(Kind::String(text(store, value, budget)?))
     } else {
         let structure = reference
@@ -84,6 +87,7 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
         // metadata first keeps hostile arbitrary-width structs off the copying
         // path; this logical decoder does not admit other representations.
         if !matches!(structure.ty(&*store)?.fields().len(), 1 | 2 | 4) {
+            code_data(store, value, budget)?;
             return Err(error("Unexpected structure layout"));
         }
         let values = structure.rooted_fields(&mut *store)?;
@@ -122,7 +126,18 @@ pub(super) fn decode_datum_inner<T: DatumTarget>(
             }
             DecodedKind::Plain(Kind::Exact(suss_reader::forms::ExactNumber::integer(*sign < 0, digits, *display == 0)))
         } else {
+            if unrecognized(store, value, classes)?
+                && let Some(value) = code_data(store, value, budget)?
+            {
+                return decode_datum(store, &value, classes, span, depth + 1, budget);
+            }
             let (class, data) = object_with_budget(store, value, classes, budget)?;
+            // The keys of a sorted map.
+            if class == Class::KeySeq && !data.is_empty() && unrecognized(store, &data[0], classes)?
+                && let Some(value) = code_data(store, value, budget)?
+            {
+                return decode_datum(store, &value, classes, span, depth + 1, budget);
+            }
             let slot = match class {
                 Class::Symbol => Some(4),
                 Class::PersistentVector

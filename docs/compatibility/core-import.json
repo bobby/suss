@@ -212,7 +212,7 @@
     },
     "api": {
       "path": "docs/compatibility/bootstrap/portable-api.sus",
-      "sha256": "085fc56c840d124b19e6ea770152f88b4485b2aa4d73ba9807f4c0005fb668ef"
+      "sha256": "1c6499ba5dc6bcc055d5624ef0d5eac974ea736b1ec6689456a7fb63c9d8926e"
     },
     "tasks": {
       "path": "docs/compatibility/bootstrap/portable-tasks.sus",

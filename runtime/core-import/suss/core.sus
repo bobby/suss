@@ -14396,6 +14396,17 @@ reduces them without incurring seq initialization"
 (suss.bootstrap/missing-method-install missing-method-error)
 (def ^:private missing-member
   (fn [member value] (throw (missing-method-error member value))))
+;; The list, vector, map or set that code can have in place of a collection of
+;; another type, such as a subvec or a range. A string says why there is none.
+(def ^:private code-data
+  (fn [value]
+    (cond
+      (record? value) (str "A macro can't return a record: " (kind-name value))
+      (vector? value) (with-meta (into [] value) (meta value))
+      (map? value) (with-meta (apply array-map (mapcat identity value)) (meta value))
+      (set? value) (with-meta (into #{} value) (meta value))
+      (seq? value) (with-meta (apply list value) (meta value))
+      :else (str "A macro can't return a value of this type: " (kind-name value)))))
 ;; Throw for a method of a JVM class that a function replaces. Types of user
 ;; code can have a method of that name.
 (def ^:private check-jvm-method

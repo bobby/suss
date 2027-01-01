@@ -400,6 +400,7 @@ impl FormBridge {
             };
             factories.insert(name, CompilerRoot::capture(&value)?);
         }
+        factories.insert("code-data", CompilerRoot::capture(&session.data_core_root("code-data")?)?);
         session.charge_host_work((std::mem::size_of::<BridgeCore>()
             + 2 * std::mem::size_of::<usize>()) as u64)?;
         let hash = factories.remove("hash").expect("captured hash callback");
@@ -502,11 +503,13 @@ impl FormBridge {
             let interrupt = session.host_work_interrupt();
             let (native_kind, field_get, invoke_method) = session.data_live_sequence_calls();
             let lazy = self.core.factories["lazy-sval"].value(session)?;
+            let code_data = self.core.factories["code-data"].value(session)?;
             session
                 .data_inspect_calls(
                     value,
                     &lazy,
-                    |mut store, value, _args_new, _invoke, _closure_new, function, undefined| {
+                    |mut store, value, args_new, invoke, _closure_new, function, undefined| {
+                        let code_data = Val::from(code_data.rooted(&mut store));
                         let mut budget = Budget {
                             display: None,
                 native,
@@ -519,6 +522,9 @@ impl FormBridge {
                         lazy_calls: std::cell::Cell::new(0),
                             calls: realize_lazy.then_some(ReadCalls {
                                 invoke_method,
+                                args_new,
+                                invoke,
+                                code_data,
                                 function,
                                 native_kind,
                                 field_get,
@@ -825,6 +831,10 @@ impl NativeRead {
 }
 struct ReadCalls {
     invoke_method: wasmtime::Func,
+    args_new: wasmtime::Func,
+    invoke: wasmtime::Func,
+    /// Core's function that gives a collection the type that code has.
+    code_data: Val,
     function: Val,
     native_kind: wasmtime::Func,
     field_get: wasmtime::Func,
@@ -867,6 +877,29 @@ fn object_with_budget(store: &mut StoreContextMut<'_, ()>, value: &Val,
         fields.push(result[0]);
     }
     Ok((class, fields))
+}
+/// Whether a value is an object of a type that the decoder doesn't read.
+fn unrecognized(store: &mut StoreContextMut<'_, ()>, value: &Val,
+    classes: &BTreeMap<i64, (Class, CompilerRoot)>,
+) -> wasmtime::Result<bool> {
+    let storage = fields(store, value, 4)?;
+    let descriptor = fields(store, &storage[0], 6)?;
+    Ok(matches!(descriptor[0], Val::I64(id) if !classes.contains_key(&id)))
+}
+/// Replace a collection of another type, such as a subvec, by the list, vector,
+/// map or set that code can have. Other values give an error with their type.
+fn code_data(store: &mut StoreContextMut<'_, ()>, value: &Val, budget: &mut Budget) -> wasmtime::Result<Option<Val>> {
+    let Some(calls) = &budget.calls else { return Ok(None) };
+    let mut args = [Val::null_any_ref()];
+    calls.args_new.call_rooted(&mut *store, &[Val::I32(1)], &mut args)?;
+    let array = reference(&args[0])?.rooted_array(&mut *store)?.ok_or_else(|| error("Missing argument array"))?;
+    array.set(&mut *store, 0, *value)?;
+    let mut result = [Val::null_any_ref()];
+    calls.invoke.call_rooted(&mut *store, &[calls.code_data, args[0]], &mut result)?;
+    if sentinel(store, &result[0])?.is_none() && reference(&result[0])?.rooted_array(&mut *store)?.is_some() {
+        return Err(error(&String::from_utf16_lossy(&text(store, &result[0], budget)?)));
+    }
+    Ok(Some(result[0]))
 }
 fn unsupported_datum(budget: &Budget, name: &str) -> wasmtime::Error {
     if budget.display.is_some() {

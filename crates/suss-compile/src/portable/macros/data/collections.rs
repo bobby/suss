@@ -60,6 +60,13 @@ pub(super) fn sequence_inner<T: DatumTarget>(
             }
             break;
         }
+        // The rest of a list can be a range, for example.
+        if unrecognized(store, &cursor, classes)?
+            && let Some(rest) = code_data(store, &cursor, budget)?
+        {
+            cursor = rest;
+            continue;
+        }
         let (class, data) = object_with_budget(store, &cursor, classes, budget)?;
         match class {
             Class::LazySeq => {
