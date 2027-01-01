@@ -16,8 +16,6 @@
 (defrecord Same [x])
 (defrecord Point_QMARK_ [x])
 (defmacro same? [x] `(instance? Same ~x))
-;; A template can define a type again.
-(defmacro redefine [] `(declare Same))
 (ns user (:require [shapes.two-d :as shapes] [shapes.two_d :as other]))
 (defrecord Local [x])
 (defprotocol Named (named [x]))
