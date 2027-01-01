@@ -19,13 +19,15 @@ impl Environment {
     /// `Point` in `my-app.shapes`.
     pub(crate) fn type_of_class(&self, phase: Phase, class: &str) -> Option<&Global> {
         let (package, name) = class.rsplit_once('.').filter(|(package, name)| !package.is_empty() && !name.is_empty())?;
+        // A printed name has its special characters replaced, so several names
+        // can match. One that is the same comes first.
         self.definitions.iter()
             .filter(|((found, namespace), _)| *found == phase && super::super::hir::class_package(namespace) == package)
-            .find_map(|(_, definitions)| {
-                // A printed name has its special characters replaced.
-                definitions.keys().find(|global| (global.name() == name || name.contains('_')
-                    && super::super::hir::munge_class_part(global.name()) == name) && self.is_type(global))
-            })
+            .flat_map(|((_, namespace), definitions)| definitions.keys().map(move |global| (**namespace == *package, global)))
+            .filter(|(_, global)| (global.name() == name || name.contains('_')
+                && super::super::hir::munge_class_part(global.name()) == name) && self.is_type(global))
+            .max_by_key(|(same, global)| (*same, global.name() == name))
+            .map(|(_, global)| global)
     }
     /// The class name that syntax quote gives a type of this name, as in
     /// Clojure. Code in any namespace can use it.

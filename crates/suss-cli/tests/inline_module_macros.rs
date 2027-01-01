@@ -316,6 +316,19 @@ fn script_matches_jvm(prelude: &str, corpus: &str) {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// JVM Clojure rejects this template.
+#[test]
+fn a_template_can_define_a_type_again() {
+    let mut session = Session::new_repl().unwrap();
+    session.set_operation_fuel(200_000_000);
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.set_operation_fuel(200_000_000);
+    for source in ["(deftype Inner [v])", "(defmacro wrap [] `(do (deftype Inner [v# w#]) (Inner. 1 2)))", "(wrap)", "(wrap)"] {
+        enter(&mut session, &mut macros, source);
+    }
+    assert_eq!(enter(&mut session, &mut macros, "[(= user.Inner Inner) (instance? user.Inner (->Inner 1 2))]"), "[true true]");
+}
+
 #[test]
 fn macros_construct_types_of_their_own_namespace_in_files_and_builds() {
     let root = tempfile::tempdir().unwrap();

@@ -9,7 +9,16 @@
 (defmacro shadowed [] (let [Point 1] `'(Point. ~Point)))
 ;; The type also exists while macros run.
 (defmacro expanded [x] (let [made (Point. x)] [(instance? Point made) (:x made)]))
-(ns user (:require [shapes.two-d :as shapes]))
+;; Both namespaces have the package shapes.two_d.
+(defrecord Same [x y])
+(defrecord Point? [x y])
+(ns shapes.two_d)
+(defrecord Same [x])
+(defrecord Point_QMARK_ [x])
+(defmacro same? [x] `(instance? Same ~x))
+;; A template can define a type again.
+(defmacro redefine [] `(declare Same))
+(ns user (:require [shapes.two-d :as shapes] [shapes.two_d :as other]))
 (defrecord Local [x])
 (defprotocol Named (named [x]))
 (extend-type shapes.two_d.Point Named (named [_] :point))

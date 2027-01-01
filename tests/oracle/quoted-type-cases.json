@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "eaaa17307a260c4dfd170271cfea4f843c60fa1adc984825413ee5960acaa1c3",
+  "cases-sha256": "f679f8d70e05ac3e0876c625e4cc97fb10406e66fa6ba724a78a6e6a88e463be",
   "cases": [
     {
       "id": "constructors-from-another-namespace",
@@ -22,6 +22,16 @@
       "id": "constructors-while-expanding",
       "source": "[(shapes/expanded 1) (shapes/expanded nil)]",
       "expected": "[[true 1] [true nil]]"
+    },
+    {
+      "id": "names-that-differ-only-when-munged",
+      "source": "[(other/same? (other/->Same 1)) (instance? shapes.two_d.Point_QMARK_ (other/->Point_QMARK_ 1))]",
+      "expected": "[true true]"
+    },
+    {
+      "id": "template-names-a-type-again",
+      "source": "(do (other/redefine) [(other/same? (other/->Same 1)) (= shapes.two_d.Same (class (other/->Same 1)))])",
+      "expected": "[true true]"
     }
   ]
 }
