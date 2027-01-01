@@ -1,0 +1,297 @@
+{
+  "schema": 1,
+  "clojure": "1.12.6",
+  "cases-sha256": "33ce4cb8408131f377562dc9bc1adcd0ded0cae68bb62a7811eec410ebc073bb",
+  "cases": [
+    {
+      "id": "predicates",
+      "source": "[(s/valid? int? 1) (s/valid? #{1 2} 3) (s/conform nil? nil) (s/conform even? 3) (s/valid? ::even 4) (s/valid? positive? 1)]",
+      "expected": "[true false nil :clojure.spec.alpha/invalid true true]"
+    },
+    {
+      "id": "or-and",
+      "source": "(all ::name \"a\" 101 5 :k)",
+      "expected": "[[:text \"a\"] [:id 101] :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid]"
+    },
+    {
+      "id": "explain-or",
+      "source": "(data ::name 5)",
+      "expected": "{:clojure.spec.alpha/problems ({:path [:text], :pred clojure.core/string?, :val 5, :via [:user/name], :in []} {:path [:id], :pred (clojure.core/fn [%] (clojure.core/> % 100)), :val 5, :via [:user/name], :in []}), :clojure.spec.alpha/value 5}"
+    },
+    {
+      "id": "explain-text",
+      "source": "[(s/explain-str ::name :k) (s/explain-str ::even 2) (s/explain-str ::person {:first \"a\"}) (s/explain-str ::config [\"a\" 1])]",
+      "expected": "[\":k - failed: string? at: [:text] spec: :user/name\\n:k - failed: int? at: [:id] spec: :user/name\\n\" \"Success!\\n\" \"{:first \\\"a\\\"} - failed: (contains? % :last) spec: :user/person\\n\" \"1 - failed: string? in: [1] at: [:val :s] spec: :user/config\\n1 - failed: boolean? in: [1] at: [:val :b] spec: :user/config\\n\"]"
+    },
+    {
+      "id": "explain-prints",
+      "source": "(with-out-str (s/explain ::ingredient [1 \"a\"]))",
+      "expected": "\"\\\"a\\\" - failed: keyword? in: [1] at: [:unit] spec: :user/ingredient\\n\""
+    },
+    {
+      "id": "plain-predicates",
+      "source": "[(data int? \"a\") (data #(> % 1) 0) (data #{1 2} 3) (data positive? -1)]",
+      "expected": "[{:clojure.spec.alpha/problems [{:path [], :pred clojure.core/int?, :val \"a\", :via [], :in []}], :clojure.spec.alpha/value \"a\"} {:clojure.spec.alpha/problems [{:path [], :pred :clojure.spec.alpha/unknown, :val 0, :via [], :in []}], :clojure.spec.alpha/value 0} {:clojure.spec.alpha/problems [{:path [], :pred #{1 2}, :val 3, :via [], :in []}], :clojure.spec.alpha/value 3} {:clojure.spec.alpha/problems [{:path [], :pred shapes.spec/positive?, :val -1, :via [], :in []}], :clojure.spec.alpha/value -1}]"
+    },
+    {
+      "id": "literal-predicates",
+      "source": "[(data (s/spec #(> % 1)) 0) (data (s/spec #{:a}) 1)]",
+      "expected": "[{:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/fn [%] (clojure.core/> % 1)), :val 0, :via [], :in []}], :clojure.spec.alpha/value 0} {:clojure.spec.alpha/problems [{:path [], :pred #{:a}, :val 1, :via [], :in []}], :clojure.spec.alpha/value 1}]"
+    },
+    {
+      "id": "keys",
+      "source": "[(all ::person {:first \"a\" :last \"b\"} {:first \"a\" :last \"b\" :age 200} {:first \"a\"} 1) (all ::shapes/shape {::shapes/size 1} {::shapes/size -1} {})]",
+      "expected": "[[{:first \"a\", :last \"b\"} :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid] [{:shapes.spec/size 1} :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid]]"
+    },
+    {
+      "id": "keys-explain",
+      "source": "[(data ::person {:first 1 :age -1}) (data ::choice {:first \"a\" :age 1}) (data ::person 5)]",
+      "expected": "[{:clojure.spec.alpha/problems ({:path [], :pred (clojure.core/fn [%] (clojure.core/contains? % :last)), :val {:first 1, :age -1}, :via [:user/person], :in []} {:path [:first], :pred clojure.core/string?, :val 1, :via [:user/person :user/first], :in [:first]} {:path [:age], :pred (clojure.core/fn [%] (clojure.spec.alpha/int-in-range? 0 150 %)), :val -1, :via [:user/person :user/age], :in [:age]}), :clojure.spec.alpha/value {:first 1, :age -1}} {:clojure.spec.alpha/problems ({:path [], :pred (clojure.core/fn [%] (clojure.core/or (clojure.core/contains? % :last) (clojure.core/and (clojure.core/contains? % :age) (clojure.core/contains? % :even)))), :val {:first \"a\", :age 1}, :via [:user/choice], :in []}), :clojure.spec.alpha/value {:first \"a\", :age 1}} {:clojure.spec.alpha/problems [{:path [], :pred clojure.core/map?, :val 5, :via [:user/person], :in []}], :clojure.spec.alpha/value 5}]"
+    },
+    {
+      "id": "keys-choice",
+      "source": "(mapv #(s/valid? ::choice %) [{:first \"a\" :last \"b\"} {:first \"a\" :age 1 :even 2} {:first \"a\"}])",
+      "expected": "[true true false]"
+    },
+    {
+      "id": "unregistered-key",
+      "source": "[(s/valid? (s/keys :req [::nothing]) {::nothing 1}) (s/valid? (s/keys) {::even 3})]",
+      "expected": "[true false]"
+    },
+    {
+      "id": "cat",
+      "source": "(all ::ingredient [2 :tsp] [2] [2 :tsp 3] nil '(1.5 :kg))",
+      "expected": "[{:quantity 2, :unit :tsp} :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid {:quantity 1.5, :unit :kg}]"
+    },
+    {
+      "id": "cat-explain",
+      "source": "[(data ::ingredient [2]) (data ::ingredient [2 :a :b]) (data ::ingredient [\"a\" :b]) (data ::ingredient 5)]",
+      "expected": "[{:clojure.spec.alpha/problems [{:path [:unit], :reason \"Insufficient input\", :pred clojure.core/keyword?, :val (), :via [:user/ingredient], :in []}], :clojure.spec.alpha/value [2]} {:clojure.spec.alpha/problems [{:path [], :reason \"Extra input\", :pred (clojure.spec.alpha/cat :quantity clojure.core/number? :unit clojure.core/keyword?), :val (:b), :via [:user/ingredient], :in [2]}], :clojure.spec.alpha/value [2 :a :b]} {:clojure.spec.alpha/problems [{:path [:quantity], :pred clojure.core/number?, :val \"a\", :via [:user/ingredient :user/ingredient], :in [0]}], :clojure.spec.alpha/value [\"a\" :b]} {:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/fn [%] (clojure.core/or (clojure.core/nil? %) (clojure.core/sequential? %))), :val 5, :via [:user/ingredient], :in []}], :clojure.spec.alpha/value 5}]"
+    },
+    {
+      "id": "regex",
+      "source": "[(all ::config [\"-server\" \"foo\" \"-verbose\" true] [] [\"a\"]) (all ::nested [:names [\"a\" \"b\"]] [:names [] 3] [:names [\"a\" 1]])]",
+      "expected": "[[[{:prop \"-server\", :val [:s \"foo\"]} {:prop \"-verbose\", :val [:b true]}] [] :clojure.spec.alpha/invalid] [{:names-kw :names, :names [\"a\" \"b\"]} {:names-kw :names, :names [], :rest 3} :clojure.spec.alpha/invalid]]"
+    },
+    {
+      "id": "regex-explain",
+      "source": "[(data ::config [\"a\" 1]) (data ::nested [:names [\"a\" 1]]) (data ::nested [:names [\"a\"] 1 2])]",
+      "expected": "[{:clojure.spec.alpha/problems ({:path [:val :s], :pred clojure.core/string?, :val 1, :via [:user/config], :in [1]} {:path [:val :b], :pred clojure.core/boolean?, :val 1, :via [:user/config], :in [1]}), :clojure.spec.alpha/value [\"a\" 1]} {:clojure.spec.alpha/problems [{:path [:names], :pred clojure.core/string?, :val 1, :via [:user/nested], :in [1 1]}], :clojure.spec.alpha/value [:names [\"a\" 1]]} {:clojure.spec.alpha/problems [{:path [], :reason \"Extra input\", :pred (clojure.spec.alpha/cat :names-kw #{:names} :names (clojure.spec.alpha/spec (clojure.spec.alpha/* clojure.core/string?)) :rest (clojure.spec.alpha/? clojure.core/int?)), :val (2), :via [:user/nested], :in [3]}], :clojure.spec.alpha/value [:names [\"a\"] 1 2]}]"
+    },
+    {
+      "id": "plus",
+      "source": "[(all (s/+ int?) [1 2] [] [:a]) (all (s/? int?) [] [1] [1 2])]",
+      "expected": "[[[1 2] :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid] [nil 1 :clojure.spec.alpha/invalid]]"
+    },
+    {
+      "id": "plus-explain",
+      "source": "[(data (s/+ int?) []) (data (s/cat :a (s/+ int?) :b string?) [1 2])]",
+      "expected": "[{:clojure.spec.alpha/problems [{:path [], :reason \"Insufficient input\", :pred clojure.core/int?, :val (), :via [], :in []}], :clojure.spec.alpha/value []} {:clojure.spec.alpha/problems [{:path [:b], :reason \"Insufficient input\", :pred clojure.core/string?, :val (), :via [], :in []}], :clojure.spec.alpha/value [1 2]}]"
+    },
+    {
+      "id": "amp",
+      "source": "[(all (s/& (s/* string?) #(even? (count %))) [\"a\" \"b\"] [\"a\"]) (data (s/& (s/* string?) #(even? (count %))) [\"a\"])]",
+      "expected": "[[[\"a\" \"b\"] :clojure.spec.alpha/invalid] {:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/fn [%] (clojure.core/even? (clojure.core/count %))), :val [\"a\"], :via [], :in []}], :clojure.spec.alpha/value [\"a\"]}]"
+    },
+    {
+      "id": "nested-regex",
+      "source": "(s/conform (s/* (s/cat :a int? :b (s/alt :s string? :r (s/+ keyword?)))) [1 \"a\" 2 :b :c 3 :d])",
+      "expected": "[{:a 1, :b [:s \"a\"]} {:a 2, :b [:r [:b :c]]} {:a 3, :b [:r [:d]]}]"
+    },
+    {
+      "id": "coll-of",
+      "source": "[(all (s/coll-of int?) [1 2] #{1} '(1 2) [1 :a] {} 5) (all (s/coll-of int? :kind vector? :count 2 :distinct true :into #{}) [1 2] [1 1] '(1 2) [1])]",
+      "expected": "[[[1 2] #{1} (1 2) :clojure.spec.alpha/invalid {} :clojure.spec.alpha/invalid] [#{1 2} :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid]]"
+    },
+    {
+      "id": "coll-explain",
+      "source": "[(data (s/coll-of int?) [1 :a :b]) (data (s/coll-of int? :kind vector?) '(1)) (data (s/coll-of int? :count 2) [1]) (data (s/coll-of int? :min-count 2) [1]) (data (s/coll-of int? :min-count 1 :max-count 2) [1 2 3]) (data (s/coll-of int? :distinct true) [1 1]) (data (s/coll-of int?) 5)]",
+      "expected": "[{:clojure.spec.alpha/problems ({:path [], :pred int?, :val :a, :via [], :in [1]} {:path [], :pred int?, :val :b, :via [], :in [2]}), :clojure.spec.alpha/value [1 :a :b]} {:clojure.spec.alpha/problems [{:path [], :pred clojure.core/vector?, :val (1), :via [], :in []}], :clojure.spec.alpha/value (1)} {:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/= 2 (clojure.core/count %)), :val [1], :via [], :in []}], :clojure.spec.alpha/value [1]} {:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/<= 2 (clojure.core/count %) Integer/MAX_VALUE), :val [1], :via [], :in []}], :clojure.spec.alpha/value [1]} {:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/<= 1 (clojure.core/count %) 2), :val [1 2 3], :via [], :in []}], :clojure.spec.alpha/value [1 2 3]} {:clojure.spec.alpha/problems [{:path [], :pred distinct?, :val [1 1], :via [], :in []}], :clojure.spec.alpha/value [1 1]} {:clojure.spec.alpha/problems [{:path [], :pred clojure.core/coll?, :val 5, :via [], :in []}], :clojure.spec.alpha/value 5}]"
+    },
+    {
+      "id": "map-of",
+      "source": "[(all (s/map-of keyword? ::name) {:a 101} {:a 5} {\"a\" 101} []) (s/conform (s/map-of ::name int? :conform-keys true) {\"a\" 1})]",
+      "expected": "[[{:a [:id 101]} :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid] {[:text \"a\"] 1}]"
+    },
+    {
+      "id": "map-explain",
+      "source": "(data (s/map-of keyword? int?) {:a \"b\"})",
+      "expected": "{:clojure.spec.alpha/problems ({:path [1], :pred clojure.core/int?, :val \"b\", :via [], :in [:a 1]}), :clojure.spec.alpha/value {:a \"b\"}}"
+    },
+    {
+      "id": "every",
+      "source": "[(all (s/every int?) [1 2] [:a]) (all (s/every-kv keyword? int?) {:a 1} {:a :b}) (data (s/every int?) [1 :a]) (s/valid? (s/every int?) (concat (range 200) [:a]))]",
+      "expected": "[[[1 2] :clojure.spec.alpha/invalid] [{:a 1} :clojure.spec.alpha/invalid] {:clojure.spec.alpha/problems ({:path [], :pred int?, :val :a, :via [], :in [1]}), :clojure.spec.alpha/value [1 :a]} true]"
+    },
+    {
+      "id": "tuple",
+      "source": "[(all (s/tuple int? string?) [1 \"a\"] [1] [\"a\" 1]) (data (s/tuple int? string?) [\"a\" 1]) (data (s/tuple int? string?) [1]) (data (s/tuple int?) 1)]",
+      "expected": "[[[1 \"a\"] :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid] {:clojure.spec.alpha/problems ({:path [0], :pred clojure.core/int?, :val \"a\", :via [], :in [0]} {:path [1], :pred clojure.core/string?, :val 1, :via [], :in [1]}), :clojure.spec.alpha/value [\"a\" 1]} {:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/= (clojure.core/count %) 2), :val [1], :via [], :in []}], :clojure.spec.alpha/value [1]} {:clojure.spec.alpha/problems [{:path [], :pred clojure.core/vector?, :val 1, :via [], :in []}], :clojure.spec.alpha/value 1}]"
+    },
+    {
+      "id": "nilable",
+      "source": "[(all (s/nilable ::name) nil \"a\" 5) (data (s/nilable int?) \"a\")]",
+      "expected": "[[nil [:text \"a\"] :clojure.spec.alpha/invalid] {:clojure.spec.alpha/problems [{:path [:clojure.spec.alpha/pred], :pred clojure.core/int?, :val \"a\", :via [], :in []} {:path [:clojure.spec.alpha/nil], :pred nil?, :val \"a\", :via [], :in []}], :clojure.spec.alpha/value \"a\"}]"
+    },
+    {
+      "id": "merge",
+      "source": "[(s/conform (s/merge ::person (s/keys :req-un [::x])) {:first \"a\" :last \"b\" :x 1}) (data (s/merge ::person (s/keys :req-un [::x])) {:first \"a\" :last \"b\"})]",
+      "expected": "[{:first \"a\", :last \"b\", :x 1} {:clojure.spec.alpha/problems ({:path [], :pred (clojure.core/fn [%] (clojure.core/contains? % :x)), :val {:first \"a\", :last \"b\"}, :via [], :in []}), :clojure.spec.alpha/value {:first \"a\", :last \"b\"}}]"
+    },
+    {
+      "id": "multi-spec",
+      "source": "[(all ::event {:type :move :x 1} {:type :move} {:type :jump}) (data ::event {:type :jump}) (data ::event {:type :move})]",
+      "expected": "[[{:type :move, :x 1} :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid] {:clojure.spec.alpha/problems [{:path [:jump], :pred user/event, :val {:type :jump}, :reason \"no method\", :via [:user/event], :in []}], :clojure.spec.alpha/value {:type :jump}} {:clojure.spec.alpha/problems ({:path [:move], :pred (clojure.core/fn [%] (clojure.core/contains? % :x)), :val {:type :move}, :via [:user/event], :in []}), :clojure.spec.alpha/value {:type :move}}]"
+    },
+    {
+      "id": "conformer",
+      "source": "(let [c (s/conformer #(if (string? %) (str/upper-case %) ::s/invalid) str/lower-case)] [(s/conform c \"a\") (s/conform c 1) (s/unform c \"A\") (s/form c)])",
+      "expected": "[\"A\" :clojure.spec.alpha/invalid \"a\" (clojure.spec.alpha/conformer (clojure.core/fn [%] (if (clojure.core/string? %) (clojure.string/upper-case %) :clojure.spec.alpha/invalid)) clojure.string/lower-case)]"
+    },
+    {
+      "id": "unform",
+      "source": "[(s/unform ::name [:text \"a\"]) (s/unform ::config [{:prop \"a\" :val [:b true]}]) (s/unform ::nested {:names-kw :names :names [\"a\"] :rest 1}) (s/unform (s/map-of keyword? ::name) {:a [:id 101]}) (s/unform (s/coll-of ::name) [[:text \"a\"]]) (s/unform (s/tuple ::name) [[:text \"a\"]])]",
+      "expected": "[\"a\" (\"a\" true) (:names (\"a\") 1) {:a 101} [\"a\"] [\"a\"]]"
+    },
+    {
+      "id": "recursive",
+      "source": "[(s/conform ::tree [1 [2 [3]]]) (data ::tree [1 [:a]])]",
+      "expected": "[[:branch [[:leaf 1] [:branch [[:leaf 2] [:branch [[:leaf 3]]]]]]] {:clojure.spec.alpha/problems ({:path [:leaf], :pred clojure.core/int?, :val [1 [:a]], :via [:user/tree], :in []} {:path [:branch :leaf], :pred clojure.core/int?, :val [:a], :via [:user/tree :user/tree], :in [1]} {:path [:branch :branch :leaf], :pred clojure.core/int?, :val :a, :via [:user/tree :user/tree :user/tree], :in [1 0]} {:path [:branch :branch :branch], :pred clojure.core/coll?, :val :a, :via [:user/tree :user/tree :user/tree], :in [1 0]}), :clojure.spec.alpha/value [1 [:a]]}]"
+    },
+    {
+      "id": "keys*",
+      "source": "[(s/conform (s/keys* :req-un [::first] :opt-un [::age]) [:first \"a\" :age 3]) (s/conform (s/cat :i int? :m (s/keys* :req-un [::first])) [1 :first \"b\"]) (s/valid? (s/keys* :req-un [::first]) [:age 3])]",
+      "expected": "[{:first \"a\", :age 3} {:i 1, :m {:first \"b\"}} false]"
+    },
+    {
+      "id": "ranges",
+      "source": "[(all (s/int-in 1 5) 0 1 4 5 1.0) (all (s/double-in :min 0 :max 1) 0.5 1.5 1) (all (s/double-in :infinite? false :NaN? false) 1.0 ##Inf ##NaN) (s/valid? (s/inst-in #inst \"2020\" #inst \"2021\") #inst \"2020-06-01\") (s/valid? (s/inst-in #inst \"2020\" #inst \"2021\") #inst \"2021\")]",
+      "expected": "[[:clojure.spec.alpha/invalid 1 4 :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid] [0.5 :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid] [1.0 :clojure.spec.alpha/invalid :clojure.spec.alpha/invalid] true false]"
+    },
+    {
+      "id": "ranges-explain",
+      "source": "[(data (s/int-in 1 5) 5) (data (s/double-in :min 0 :max 1) 1.5) (data (s/double-in :infinite? false) ##Inf)]",
+      "expected": "[{:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/fn [%] (clojure.spec.alpha/int-in-range? 1 5 %)), :val 5, :via [], :in []}], :clojure.spec.alpha/value 5} {:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/fn [%] (clojure.core/<= % 1)), :val 1.5, :via [], :in []}], :clojure.spec.alpha/value 1.5} {:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/fn [%] (clojure.core/not (Double/isInfinite %))), :val ##Inf, :via [], :in []}], :clojure.spec.alpha/value ##Inf}]"
+    },
+    {
+      "id": "forms",
+      "source": "(plain (mapv s/form [::even ::name ::person ::choice ::alias ::ingredient ::config ::nested ::event]))",
+      "expected": "[(clojure.spec.alpha/and clojure.core/int? clojure.core/even?) (clojure.spec.alpha/or :text clojure.core/string? :id (clojure.spec.alpha/and clojure.core/int? (fn* [%] (clojure.core/> % 100)))) (clojure.spec.alpha/keys :req-un [:user/first :user/last] :opt-un [:user/age]) (clojure.spec.alpha/keys :req-un [:user/first (or :user/last (and :user/age :user/even))]) (clojure.spec.alpha/keys :req-un [:user/first :user/last] :opt-un [:user/age]) (clojure.spec.alpha/cat :quantity clojure.core/number? :unit clojure.core/keyword?) (clojure.spec.alpha/* (clojure.spec.alpha/cat :prop clojure.core/string? :val (clojure.spec.alpha/alt :s clojure.core/string? :b clojure.core/boolean?))) (clojure.spec.alpha/cat :names-kw #{:names} :names (clojure.spec.alpha/spec (clojure.spec.alpha/* clojure.core/string?)) :rest (clojure.spec.alpha/? clojure.core/int?)) (clojure.spec.alpha/multi-spec user/event :type)]"
+    },
+    {
+      "id": "forms-inline",
+      "source": "(plain [(s/form (s/coll-of int? :kind vector? :min-count 1)) (s/form (s/map-of ::name (s/and string? #(str/starts-with? % \"a\")))) (s/form (s/tuple int? positive?)) (s/form (s/nilable string?)) (s/form (s/every ::even :max-count 3)) (s/form (s/every-kv int? int?)) (s/form (s/& (s/* int?) #(< 1 (count %)))) (s/form (s/+ (s/cat :a int?))) (s/form (s/? string?)) (s/form (s/merge ::person ::choice)) (s/form (s/nonconforming ::name))])",
+      "expected": "[(clojure.spec.alpha/coll-of clojure.core/int? :kind clojure.core/vector? :min-count 1) (clojure.spec.alpha/map-of :user/name (clojure.spec.alpha/and clojure.core/string? (fn* [%] (clojure.string/starts-with? % \"a\")))) (clojure.spec.alpha/tuple clojure.core/int? shapes.spec/positive?) (clojure.spec.alpha/nilable clojure.core/string?) (clojure.spec.alpha/every :user/even :max-count 3) (clojure.spec.alpha/every-kv clojure.core/int? clojure.core/int?) (clojure.spec.alpha/& (clojure.spec.alpha/* clojure.core/int?) (clojure.core/fn [%] (clojure.core/< 1 (clojure.core/count %)))) (clojure.spec.alpha/+ (clojure.spec.alpha/cat :a clojure.core/int?)) (clojure.spec.alpha/? clojure.core/string?) (clojure.spec.alpha/merge :user/person :user/choice) (clojure.spec.alpha/nonconforming (clojure.spec.alpha/or :text clojure.core/string? :id (clojure.spec.alpha/and clojure.core/int? (fn* [%] (clojure.core/> % 100)))))]"
+    },
+    {
+      "id": "forms-ranges",
+      "source": "(plain [(s/form (s/int-in 1 5)) (s/form (s/double-in :infinite? false :NaN? false :min 0 :max 1)) (s/form (s/inst-in #inst \"2020\" #inst \"2021\"))])",
+      "expected": "[(clojure.spec.alpha/and clojure.core/int? (clojure.core/fn [%] (clojure.spec.alpha/int-in-range? 1 5 %))) (clojure.spec.alpha/and clojure.core/double? (clojure.core/fn [%] (clojure.core/not (Double/isInfinite %))) (clojure.core/fn [%] (clojure.core/not (Double/isNaN %))) (clojure.core/fn [%] (clojure.core/<= % 1)) (clojure.core/fn [%] (clojure.core/<= 0 %))) (clojure.spec.alpha/and clojure.core/inst? (clojure.core/fn [%] (clojure.spec.alpha/inst-in-range? #inst \"2020-01-01T00:00:00.000-00:00\" #inst \"2021-01-01T00:00:00.000-00:00\" %)))]"
+    },
+    {
+      "id": "forms-names",
+      "source": "(plain [(s/form (s/spec positive?)) (s/form (s/spec shapes/positive?)) (s/form (s/spec #(let [x (inc %)] (when (str/blank? \"\") (-> x positive? not))))) (s/form (s/spec (fn [x] (if x :thing nil)))) (s/form int?) (s/form #{1})])",
+      "expected": "[shapes.spec/positive? shapes.spec/positive? (clojure.core/fn [%] (clojure.core/let [x (clojure.core/inc %)] (clojure.core/when (clojure.string/blank? \"\") (clojure.core/-> x shapes.spec/positive? clojure.core/not)))) (clojure.core/fn [x] (if x :thing nil)) clojure.core/int? #{1}]"
+    },
+    {
+      "id": "forms-in-macro",
+      "source": "(plain [(spec-of (s/cat :a int? :b #{:x})) (spec-of ::name)])",
+      "expected": "[(clojure.spec.alpha/cat :a clojure.core/int? :b #{:x}) (clojure.spec.alpha/or :text clojure.core/string? :id (clojure.spec.alpha/and clojure.core/int? (fn* [%] (clojure.core/> % 100))))]"
+    },
+    {
+      "id": "describe",
+      "source": "(plain (mapv s/describe [::name ::person ::config ::even (s/int-in 1 5) (s/coll-of int?)]))",
+      "expected": "[(or :text string? :id (and int? (fn* [%] (> % 100)))) (keys :req-un [:user/first :user/last] :opt-un [:user/age]) (* (cat :prop string? :val (alt :s string? :b boolean?))) (and int? even?) (and int? (int-in-range? 1 5 %)) (coll-of int?)]"
+    },
+    {
+      "id": "fdef",
+      "source": "(plain [(s/form `ranged) (s/form (:args (s/get-spec `ranged))) (s/valid? (:args (s/get-spec #'ranged)) [1 2]) (data (:args (s/get-spec `ranged)) [2 1]) (some? (s/get-spec 'clojure.core/symbol)) (s/fdef unknown :ret int?) (s/describe `ranged)])",
+      "expected": "[(clojure.spec.alpha/fspec :args (clojure.spec.alpha/and (clojure.spec.alpha/cat :start clojure.core/int? :end clojure.core/int?) (fn* [%] (clojure.core/< (:start %) (:end %)))) :ret clojure.core/int? :fn (clojure.core/fn [%] (clojure.core/>= (:ret %) (clojure.core/-> % :args :start)))) (clojure.spec.alpha/and (clojure.spec.alpha/cat :start clojure.core/int? :end clojure.core/int?) (clojure.core/fn [%] (clojure.core/< (:start %) (:end %)))) true {:clojure.spec.alpha/problems [{:path [], :pred (clojure.core/fn [%] (clojure.core/< (:start %) (:end %))), :val {:start 2, :end 1}, :via [], :in []}], :clojure.spec.alpha/value [2 1]} true user/unknown (fspec :args (and (cat :start int? :end int?) (fn* [%] (< (:start %) (:end %)))) :ret int? :fn (>= (:ret %) (-> % :args :start)))]"
+    },
+    {
+      "id": "registry",
+      "source": "[(s/get-spec ::nothing) (contains? (s/registry) ::even) (= (s/get-spec ::alias) (s/get-spec ::person)) (s/def ::temporary int?) (s/def ::temporary nil) (s/get-spec ::temporary)]",
+      "expected": "[nil true false :user/temporary :user/temporary nil]"
+    },
+    {
+      "id": "spec-objects",
+      "source": "[(some? (s/spec? (s/spec int?))) (s/spec? 1) (some? (s/regex? (s/* int?))) (s/regex? ::even) (s/invalid? ::s/invalid) (::s/name (meta (s/get-spec ::even)))]",
+      "expected": "[true nil true nil true :user/even]"
+    },
+    {
+      "id": "unknown-spec",
+      "source": "(try (s/valid? ::nothing 1) (catch #?(:clj Exception :default :default) e (ex-message e)))",
+      "expected": "\"Unable to resolve spec: :user/nothing\""
+    },
+    {
+      "id": "check-asserts",
+      "source": "[(s/check-asserts?) (s/assert int? :a) (s/check-asserts true) (s/assert int? 1) (try (s/assert ::even :a) (catch #?(:clj Exception :default :default) e [(ex-message e) (dissoc (ex-data e) ::s/spec)])) (s/check-asserts false)]",
+      "expected": "[false :a true 1 [\"Spec assertion failed\\n:a - failed: int?\\n\" {:clojure.spec.alpha/problems [{:path [], :pred clojure.core/int?, :val :a, :via [], :in []}], :clojure.spec.alpha/value :a, :clojure.spec.alpha/failure :assertion-failed}] false]"
+    },
+    {
+      "id": "explain-out",
+      "source": "(binding [s/*explain-out* (fn [ed] (print (count (::s/problems ed))))] (s/explain-str ::name :k))",
+      "expected": "\"2\""
+    },
+    {
+      "id": "with-gen",
+      "source": "[(s/form (s/with-gen int? (fn [] 1))) (s/valid? (s/spec int? :gen (fn [] 1)) 1) (s/form (s/with-gen (s/* int?) (fn [] 1)))]",
+      "expected": "[clojure.core/int? true (clojure.spec.alpha/* clojure.core/int?)]"
+    },
+    {
+      "id": "nonconforming",
+      "source": "(all (s/nonconforming ::name) \"a\" 5)",
+      "expected": "[\"a\" :clojure.spec.alpha/invalid]"
+    },
+    {
+      "id": "fspec-data",
+      "source": "[(s/form (s/fspec :args (s/cat :x int?) :ret int?)) (data (s/fspec :args (s/cat :x int?)) 5) (= inc (s/unform (s/fspec :ret int?) inc))]",
+      "expected": "[(clojure.spec.alpha/fspec :args (clojure.spec.alpha/cat :x clojure.core/int?) :ret clojure.core/int? :fn nil) {:clojure.spec.alpha/problems [{:path [], :pred ifn?, :val 5, :via [], :in []}], :clojure.spec.alpha/value 5} true]"
+    },
+    {
+      "id": "sets-of-symbols",
+      "source": "[(s/conform (s/cat :op '#{+ -} :n int?) '[+ 1]) (s/form (s/cat :op '#{+ -}))]",
+      "expected": "[{:op +, :n 1} (clojure.spec.alpha/cat :op (quote #{clojure.core/+ clojure.core/-}))]"
+    },
+    {
+      "id": "custom-spec",
+      "source": "(let [r (reify s/Specize (specize* [this] this) (specize* [this _] this) s/Spec (conform* [_ x] (if (= x 1) :one ::s/invalid)) (unform* [_ x] x) (explain* [_ path via in x] [{:path path :pred 'one :val x :via via :in in}]) (gen* [_ _ _ _] nil) (with-gen* [_ _] nil) (describe* [_] 'one))] [(s/conform r 1) (s/valid? r 2) (data r 2) (s/form r)])",
+      "expected": "[:one false {:clojure.spec.alpha/problems [{:path [], :pred one, :val 2, :via [], :in []}], :clojure.spec.alpha/value 2} one]"
+    },
+    {
+      "id": "macro-conforms-with-its-library-specs",
+      "source": "[(shapes/names [a 1 b 2]) (shapes/names [a 1 :b 2])]",
+      "expected": "[[a b] \":b - failed: simple-symbol? in: [2] at: [:name] spec: :shapes.spec/local\\n\"]"
+    },
+    {
+      "id": "set-of-names-is-kept",
+      "source": "(s/form (s/cat :op #{'clojure.core/contains? 'contains?}))",
+      "expected": "(clojure.spec.alpha/cat :op #{(quote contains?) (quote clojure.core/contains?)})"
+    },
+    {
+      "id": "fdef-of-a-special-name",
+      "source": "(do (s/fdef catch :args (s/cat :x int?)) (s/form `user/catch))",
+      "expected": "(clojure.spec.alpha/fspec :args (clojure.spec.alpha/cat :x clojure.core/int?) :ret clojure.core/any? :fn nil)"
+    },
+    {
+      "id": "core-bindings",
+      "source": "[(s/conform ::core/bindings '[a 1 {:keys [b] :as m} 2 [c & d] 3]) (s/valid? ::core/bindings '[a])]",
+      "expected": "[[{:form [:local-symbol a], :init-expr 1} {:form [:map-destructure {:keys [b], :as m}], :init-expr 2} {:form [:seq-destructure {:forms [[:local-symbol c]], :rest-forms {:ampersand &, :form [:local-symbol d]}}], :init-expr 3}] false]"
+    },
+    {
+      "id": "core-macro-specs",
+      "source": "[(s/valid? (:args (s/get-spec 'clojure.core/let)) '([a 1] a)) (s/valid? (:args (s/get-spec 'clojure.core/defn)) '(f \"doc\" ([x] x) ([x & y] y))) (s/valid? (:args (s/get-spec 'clojure.core/ns)) '(a.b (:require [c.d :as e])))]",
+      "expected": "[true true true]"
+    },
+    {
+      "id": "unform-round-trip",
+      "source": "(let [form '(f \"doc\" [x {:keys [y]}] {:pre [x]} y)] (= form (s/unform ::core/defn-args (s/conform ::core/defn-args form))))",
+      "expected": "true"
+    },
+    {
+      "id": "nested-names-that-become-the-same",
+      "source": "(s/form (s/and (s/cat :op (s/nilable #{'clojure.core/contains? 'contains?}))))",
+      "expected": "(clojure.spec.alpha/and (clojure.spec.alpha/cat :op (clojure.spec.alpha/nilable #{(quote clojure.core/contains?)})))"
+    }
+  ]
+}

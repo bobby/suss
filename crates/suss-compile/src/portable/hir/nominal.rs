@@ -499,6 +499,7 @@ impl Analyzer<'_> {
             NominalForm::DefrecordInternal => self.source_type_definition(form, args, true),
             NominalForm::Defprotocol => self.protocol_definition(form, args),
             NominalForm::Reify => self.reify_definition(form, args),
+            NominalForm::ResolvedForm => self.resolved_form(form, args),
             NominalForm::ExtendType => {
                 let Some(class) = args.first() else {
                     return Err(fail(form.span.clone(), "extend-type requires a type"));

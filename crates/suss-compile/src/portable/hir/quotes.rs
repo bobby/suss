@@ -113,6 +113,46 @@ impl Analyzer<'_> {
             Type::Value,
         ))
     }
+    /// `(resolved-form* form)`, or `(resolved-form* symbol :define)` for the
+    /// name that a definition of the symbol has.
+    pub(super) fn resolved_form(&mut self, form: &Form, args: &[Form]) -> Result<Hir, Diagnostic> {
+        let define = match args {
+            [_] => false,
+            [_, mode] if matches!(&mode.kind, Kind::Keyword(mode) if mode.name == "define") => true,
+            _ => return Err(fail(form.span.clone(), "resolved-form* requires a form")),
+        };
+        let mut resolved = args[0].clone();
+        // As clojure.spec does, leave a set or a map that isn't inside a list.
+        if !matches!(resolved.kind, Kind::Set(_) | Kind::Map(_)) { self.resolve_symbols(&mut resolved, define)?; }
+        self.quote_data(&resolved, 0)
+    }
+    fn resolve_symbols(&mut self, form: &mut Form, define: bool) -> Result<(), Diagnostic> {
+        self.expander.charge_expansion_work(1, form.span.clone())?;
+        match &mut form.kind {
+            Kind::Symbol(symbol) => {
+                if let Some(full) = crate::portable::syntax_quote::resolved_name(&self.environment, self.phase, symbol, define) {
+                    *symbol = full;
+                }
+            }
+            Kind::List(items) | Kind::Vector(items) | Kind::Map(items) | Kind::Set(items) => {
+                for item in items { stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || self.resolve_symbols(item, define))?; }
+            }
+            _ => {}
+        }
+        // Two names can be the same in full, as in #{`contains? 'contains?}.
+        if let Kind::Set(items) = &mut form.kind {
+            let mut kept: Vec<Form> = Vec::with_capacity(items.len());
+            for item in items.drain(..) {
+                let mut same = false;
+                for other in &kept {
+                    same = same || reader_key_equal_metered(other, &item, 0, &mut |work| self.expander.charge_expansion_work(work, item.span.clone()))?;
+                }
+                if !same { kept.push(item); }
+            }
+            *items = kept;
+        }
+        Ok(())
+    }
     pub(super) fn quote_data(&mut self, form: &Form, depth: usize) -> Result<Hir, Diagnostic> {
         self.quote_data_impl(form, depth, Quotation::Literal)
     }

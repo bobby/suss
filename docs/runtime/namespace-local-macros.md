@@ -71,7 +71,8 @@ These differences from Clojure follow from the separate session:
   computed symbol doesn't find others. It also doesn't see methods that the
   namespace adds to another namespace's multimethod or protocol.
 - A macro doesn't see other changes to a definition than new definitions,
-  methods, protocol extensions, `derive` and `prefer-method`. For example, a
+  methods, protocol extensions, `derive`, `prefer-method` and the specs of
+  `s/def` and `s/fdef`. For example, a
   top-level `(swap! registry assoc :k 1)` or `alter-var-root` changes only the
   running program. In a `do` or the expansion of a macro call, it does reach
   the macros that use something defined there, as when a macro defines a name and

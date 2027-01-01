@@ -13,7 +13,7 @@ code run without a JVM.
 - **Clojure semantics on WasmGC:** `nil`, truthiness, `try`/`catch`/`throw`, persistent collections, protocols, transducers, atoms, dynamic bindings, and Clojure 1.12's full numeric tower (`Long`, `Double`, `BigInt`, `Ratio`, `BigDecimal`).
 - **Native WIT interoperability:** WIT records lift to generated `defrecord`s, `option<T>` lifts to `nil` or a bare value (`suss.wit/present` for nested options), `result<T, E>` lifts to nominal `Ok`/`Err` (`suss.result/unwrap!`), plus typed resources, futures, and streams across canonical async boundaries (verified with Rust / Wasmtime).
 - **WASI 0.3.1 capabilities with least privilege:** Official WASI CLI, clocks, random, filesystem, sockets (`--dir`, `--env`, `--allow-loopback`), and HTTP service/middleware components (`--http`, `--next`).
-- **Ordinary Clojure projects:** `deps.edn` with aliases, local, Git and Maven source libraries, a lockfile, `clojure.test`, file watching and an nREPL server for your editor.
+- **Ordinary Clojure projects:** `deps.edn` with aliases, local, Git and Maven source libraries, a lockfile, `clojure.test`, `clojure.spec`, file watching and an nREPL server for your editor.
 - **Components in any language:** import functions from C, Rust or other WebAssembly components with generated, type-checked bindings, and ship the result as one file.
 - **Browser packages:** ES modules with TypeScript declarations and typed access to the DOM, events, fetch and timers.
 - **Measured performance:** seven [whole-program benchmarks](https://bobby.github.io/suss/benchmarks.html) took 1.35× to 4.85× the time of JVM Clojure 1.12.6 in the latest published run. Results vary with the CPU.

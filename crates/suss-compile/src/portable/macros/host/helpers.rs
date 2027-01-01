@@ -17,6 +17,10 @@ use suss_reader::Symbol;
 type Key = (String, String);
 /// Forms that change what an earlier definition of the namespace does.
 const EXTENSIONS: [&str; 6] = ["defmethod", "extend-type", "extend-protocol", "extend", "prefer-method", "remove-method"];
+/// What all namespaces share. Macros that read one of these get every change
+/// to it: to the global hierarchy, and to the registry of clojure.spec.
+const HIERARCHY: u8 = 1;
+const SPECS: u8 = 2;
 
 #[derive(Clone)]
 struct Definition {
@@ -38,8 +42,8 @@ struct Definition {
 struct Extension {
     namespace: String,
     names: Vec<String>,
-    /// It changes the global hierarchy.
-    hierarchy: bool,
+    /// What it changes of what namespaces share.
+    shared: u8,
     definition: Definition,
 }
 struct Ready {
@@ -102,8 +106,8 @@ pub(super) struct Helpers {
     broken: BTreeMap<Key, (u64, Option<String>)>,
     /// The extensions that can't be used, likewise.
     failed: BTreeMap<u64, Option<String>>,
-    /// Whether macros use the global hierarchy.
-    hierarchy: bool,
+    /// What macros read of what namespaces share.
+    shared: u8,
     /// The last `do` or macro call that was recorded in parts.
     last_call: Option<(Arc<SourceOrigin>, std::ops::Range<usize>, u64)>,
     /// The calls that gave something the Macro session has.
@@ -138,10 +142,10 @@ pub(super) struct Helpers {
 #[derive(Default)]
 struct Extended {
     names: Vec<String>,
-    hierarchy: bool,
+    shared: u8,
 }
 impl Extended {
-    fn is_empty(&self) -> bool { self.names.is_empty() && !self.hierarchy }
+    fn is_empty(&self) -> bool { self.names.is_empty() && self.shared == 0 }
     /// Add what a form extends when it runs at the top level.
     fn add(&mut self, form: &Form, namespace: &str) {
         let mut pending = vec![form];
@@ -153,7 +157,9 @@ impl Extended {
             let Some(Kind::Symbol(head)) = items.first().map(|head| &head.kind) else { pending.extend(items); continue };
             let name = head.name.as_str();
             if matches!(name, "quote" | "syntax-quote") { continue; }
-            if matches!(name, "derive" | "underive") { self.hierarchy = true; continue; }
+            if matches!(name, "derive" | "underive") { self.shared |= HIERARCHY; continue; }
+            // What `s/def` and `s/fdef` expand to.
+            if name == "def-impl" && head.namespace.as_deref() == Some("clojure.spec.alpha") { self.shared |= SPECS; continue; }
             if !EXTENSIONS.contains(&name) {
                 // A definition's own body runs later, if at all.
                 if !name.starts_with("def") { pending.extend(&items[1..]); }
@@ -171,9 +177,14 @@ fn head(form: &Form) -> &str {
     let Kind::List(items) = &form.kind else { return "" };
     match items.first().map(|head| &head.kind) { Some(Kind::Symbol(head)) => &head.name, _ => "" }
 }
-/// Whether a form reads the global hierarchy.
-fn uses_hierarchy(names: &std::collections::HashSet<Symbol>) -> bool {
-    ["isa?", "parents", "ancestors", "descendants"].iter().any(|name| names.iter().any(|used| used.name == *name))
+/// What a form reads of what namespaces share.
+fn reads(names: &std::collections::HashSet<Symbol>) -> u8 {
+    names.iter().fold(0, |reads, used| reads | match used.name.as_str() {
+        "isa?" | "parents" | "ancestors" | "descendants" => HIERARCHY,
+        "conform" | "valid?" | "explain-data" | "explain-str" | "get-spec" => SPECS,
+        "assert" | "describe" | "explain" | "form" | "registry" | "spec" | "unform" if used.namespace.is_some() => SPECS,
+        _ => 0,
+    })
 }
 /// Whether an expansion changes how later definitions are recorded: a call of
 /// `defmulti`, or a macro that expands to an extension, which its source hides.
@@ -358,7 +369,7 @@ impl Helpers {
             else if adopted { self.ready.insert(key, Ready { revision: self.revision, multimethod, source: String::new() }); }
         }
         if !extended.is_empty() || effect {
-            let extension = Extension { namespace: namespace.to_owned(), names: extended.names, hierarchy: extended.hierarchy, definition };
+            let extension = Extension { namespace: namespace.to_owned(), names: extended.names, shared: extended.shared, definition };
             if adopted { self.applied.insert(self.revision); }
             self.changed |= !adopted && self.uses(&extension).is_some();
             if let Some(journal) = journal { journal.extensions.push(self.revision); }
@@ -428,7 +439,7 @@ impl Helpers {
             if !self.applied.remove(&gone.definition.revision) { continue; }
             // The Macro session has it. What it replaced there applies again.
             for extension in &self.extensions {
-                if extension.namespace == gone.namespace && (extension.hierarchy && gone.hierarchy || extension.names.iter().any(|name| gone.names.contains(name))) {
+                if extension.namespace == gone.namespace && (extension.shared & gone.shared != 0 || extension.names.iter().any(|name| gone.names.contains(name))) {
                     self.applied.remove(&extension.definition.revision);
                     self.changed = true;
                 }
@@ -582,10 +593,10 @@ impl Helpers {
         if extension.definition.effect {
             return self.used_calls.contains(&extension.definition.call).then(|| (extension.namespace.clone(), String::new()));
         }
-        if extension.hierarchy && self.hierarchy { return Some((extension.namespace.clone(), String::new())); }
-        self.ready.iter().find(|(key, ready)| ready.multimethod && extension.hierarchy
+        if extension.shared & self.shared != 0 { return Some((extension.namespace.clone(), String::new())); }
+        self.ready.iter().find(|(key, ready)| ready.multimethod && extension.shared & HIERARCHY != 0
             || extension.concerns(key) && extension.definition.revision > ready.revision)
-            .map(|(key, _)| if extension.hierarchy { (extension.namespace.clone(), String::new()) } else { key.clone() })
+            .map(|(key, _)| if extension.shared != 0 { (extension.namespace.clone(), String::new()) } else { key.clone() })
     }
     /// The oldest change to something the Macro session has. Of files that are
     /// being read again, only `reached` counts.
@@ -598,7 +609,7 @@ impl Helpers {
             Some((key.clone(), version.clone(), false))
         });
         let extensions = self.extensions.iter().filter(|extension| !self.has(&Key::default(), &extension.definition, true)
-                && counts(&extension.definition, &|reached| extension.hierarchy || reached.iter().any(|key| extension.concerns(key))))
+                && counts(&extension.definition, &|reached| extension.shared != 0 || reached.iter().any(|key| extension.concerns(key))))
             .filter_map(|extension| Some((self.uses(extension)?, extension.definition.clone(), true)));
         definitions.chain(extensions).min_by_key(|(_, definition, _)| definition.revision)
     }
