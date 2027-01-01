@@ -469,8 +469,12 @@ fn namespace_sources_reject_extension_and_root_ambiguity() {
         locate_source("app.hello-world", &[first.path(), first.path()], 2..8).unwrap(),
         sus.canonicalize().unwrap()
     );
-    for extension in ["cljs", "cljc"] {
-        let duplicate = first.path().join(format!("app/hello_world.{extension}"));
+    for extension in ["clj", "cljs"] {
+        std::fs::write(first.path().join(format!("app/hello_world.{extension}")), "other source").unwrap();
+    }
+    assert_eq!(locate_source("app.hello-world", &[first.path()], 2..8).unwrap(), sus.canonicalize().unwrap());
+    {
+        let duplicate = first.path().join("app/hello_world.cljc");
         std::fs::write(&duplicate, "(ns app.hello-world)").unwrap();
         let error = locate_source("app.hello-world", &[first.path()], 2..8).unwrap_err();
         assert_eq!(error.span, 2..8);

@@ -38,7 +38,7 @@ function values remain unsupported.
 They never silently fall through to a core intrinsic. Dynamic cells are always
 HIR/IR `Value`; they carry no inferred Number fact across redefinition.
 
-`locate_source` searches all configured roots and `.sus`, `.cljs`, `.cljc`
+`locate_source` searches all configured roots and `.sus` and `.cljc`
 extensions. It canonicalizes paths to deduplicate the same file, maps dotted
 names and hyphens to directories/underscores, and rejects missing or ambiguous
 sources with the supplied span. It uses the canonical core namespace. This is

@@ -257,7 +257,7 @@ public artifact. Redefine `"central"` or `"clojars"` to use a mirror. Each
 artifact needs a SHA-256 or SHA-1 sidecar. For a private repository, set
 `SUSS_MVN_NETRC` to a netrc file and keep credentials out of EDN.
 
-A JAR's `.cljc`, `.cljs` and `.sus` sources and other resources are extracted under `SUSS_GIT_DIR`, or `~/.suss/git`, and verified on
+A JAR's `.cljc` and `.sus` sources and other resources are extracted under `SUSS_GIT_DIR`, or `~/.suss/git`, and verified on
 reuse. The lock, `--offline` and `--locked` rules match Git libraries. Local
 JARs work through `:local/root` and can have a sibling `lib.pom`. A local
 directory with `:deps/manifest :pom` uses the source and resource directories
@@ -293,11 +293,10 @@ host branch or install a JVM.
 Resolving a library does not make it portable. Many libraries supply only
 `:clj` and `:cljs` branches, so their functions have no Suss implementation.
 Check one with `suss compatibility -n NAMESPACE`.
-`org.clojure/data.zip` 1.1.1 from Maven Central runs unmodified, online and with
-`--offline --locked`. It passes the tests from its repository, whose `ns` form
-and last lines are changed because they need JavaScript. CI checks this with a
+`mvxcvi/arrangement` 2.1.0 from Clojars runs unmodified, online and with
+`--offline --locked`, and passes the tests from its repository. CI checks this with a
 [list of published libraries](../../tests/libraries/published.json), which has
-the hash of each artifact and the changes. To run the check, use `python3 scripts/published_libraries.py --suss PATH`.
+the hash of each artifact and any changes to a test file. To run the check, use `python3 scripts/published_libraries.py --suss PATH`.
 
 ### Publishing a source library
 
@@ -532,6 +531,7 @@ library, revision, path, line, column, form and a suggested alternative. Its
 | `java-interop`, `java-import` | An active form uses a Java class |
 | `javascript-api`, `npm-module` | An active form uses a JavaScript global or module |
 | `jvm-only-macro`, `jvm-only-namespace` | The namespace exists only as a `.clj` file, given in `jvmSource` |
+| `cljs-only-namespace` | The namespace exists only as a `.cljs` file, given in `cljsSource` |
 | `missing-namespace` | No source root contains the namespace |
 | `unresolved-name` | A name has no definition for `:suss` or `:default` |
 | `unsupported-form` | Any other analysis error |
@@ -614,7 +614,7 @@ selected-WIT unsupported-feature diagnostics remain in force.
 Without `:namespace`, existing `(ns app.core (gen-world :library) ...)` groups are
 discovered through the same namespace grammar as dependency and source preparation.
 The target directive is a retained Suss project extension, not a ClojureScript
-core form. It has no Runtime or Macro effect. Discovery accepts .sus/.cljs/.cljc,
+core form. It has no Runtime or Macro effect. Discovery accepts .sus/.cljc,
 selects portable conditionals, sorts canonical source paths, deduplicates repeated
 physical roots and avoids directory symlink cycles. Dependencies initialize before
 the requiring source. A selected root already prepared as a dependency is not

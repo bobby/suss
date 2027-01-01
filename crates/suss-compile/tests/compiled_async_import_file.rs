@@ -261,7 +261,7 @@ fn file_async_mapping_cannot_redirect_literal_import_or_export_through_alias() {
 #[test]
 fn file_async_host_namespace_ambiguity_is_not_treated_as_absent_source() {
     let (root, source, wit, options) = mapping_fixture("(ns app) (unresolved-before-macro)");
-    for extension in ["sus", "cljs"] {
+    for extension in ["sus", "cljc"] {
         std::fs::write(root.path().join(format!("host.{extension}")), "(ns host)").unwrap();
     }
     let error = compile_file_with_options(

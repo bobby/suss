@@ -14,7 +14,7 @@ evaluator retirement and lifecycle work remain open.
 ## Discovery and compilation
 
 Source paths use the existing namespace mapping, including hyphens to underscores,
-and accept `.sus`, `.cljs` and `.cljc`. Discovery checks every configured root and
+and accept `.sus` and `.cljc`. Discovery checks every configured root and
 extension, deduplicates identical canonical paths, and rejects multiple distinct
 sources. Each source must have a leading `ns` declaring the requested namespace.
 `cljs.core` and `suss.core` share the canonical identity. Reader conditionals select

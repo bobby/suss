@@ -72,7 +72,7 @@ fn collect(
         }
     } else if matches!(
         path.extension().and_then(|extension| extension.to_str()),
-        Some("sus" | "cljs" | "cljc")
+        Some("sus" | "cljc")
     ) {
         files.insert(path);
     }

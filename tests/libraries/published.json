@@ -1,36 +1,6 @@
 {
  "libraries": [
   {
-   "library": "org.clojure/data.zip",
-   "version": "1.1.1",
-   "artifacts": {
-    "org.clojure/data.zip": "3d3adc844dc474e85f5c8b3519a36e94a424217d4f640d8a878bc8365e75866c"
-   },
-   "namespaces": [
-    "clojure.data.zip",
-    "clojure.data.zip.xml"
-   ],
-   "tests": {
-    "repo": "clojure/data.zip",
-    "revision": "7503d6afe69019afac7301ab8bd80003417cafeb",
-    "files": {
-     "src/test/clojurescript/clojure/data/zip/xml_test.cljs": {
-      "as": "clojure/data/zip/xml_test.cljs",
-      "sha256": "2ce89e4a499bc20d953e9c4b24d505a38b058533f0faf60b8636307d83f7e290",
-      "edits": {
-       "why": "The file requires cljs.test, then prints through JavaScript and runs itself",
-       "ns": "(ns clojure.data.zip.xml-test\n  (:require [clojure.zip :as zip]\n            [clojure.data.zip.xml :refer [xml-> xml1-> attr attr= text text= tag=]]\n            [clojure.test :refer [deftest is testing]]))",
-       "stop-before": "(defn js-print"
-      }
-     }
-    }
-   },
-   "ran": [
-    9,
-    12
-   ]
-  },
-  {
    "library": "org.clojure/tools.namespace",
    "version": "1.5.1",
    "artifacts": {

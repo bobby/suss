@@ -434,7 +434,7 @@ fn namespaces(
         if !ty.is_file()
             || !matches!(
                 path.extension().and_then(|e| e.to_str()),
-                Some("sus" | "cljc" | "cljs")
+                Some("sus" | "cljc")
             )
         {
             continue;

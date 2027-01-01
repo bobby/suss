@@ -118,7 +118,7 @@ impl Request {
             for (path, digest) in observations.files {
                 if !matches!(
                     path.extension().and_then(|s| s.to_str()),
-                    Some("cljc" | "cljs" | "sus")
+                    Some("cljc" | "sus")
                 ) {
                     continue;
                 }

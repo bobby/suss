@@ -194,7 +194,7 @@ fn diamond_graph_initializes_once_in_require_order_and_reuses_provided_modules()
     file(root.path(), "shared.sus", "(ns shared) (def value 1)");
     file(
         root.path(),
-        "left.cljs",
+        "left.cljc",
         "(ns left (:require shared)) (def value 2)",
     );
     file(
@@ -300,7 +300,7 @@ fn ambiguity_is_rejected_and_duplicate_canonical_roots_do_not_duplicate_modules(
     let value = host.run(plan).unwrap().pop().unwrap();
     assert_eq!(host.bits(&value), (-0.0f64).to_bits());
     let host = Host::new();
-    file(first.path(), "my_app/core.cljs", "(ns my-app.core)");
+    file(first.path(), "my_app/core.cljc", "(ns my-app.core)");
     assert!(
         host.plan("my-app.core", &[first.path()], Phase::Runtime)
             .unwrap_err()
@@ -443,7 +443,7 @@ fn immutable_source_snapshots_and_artifact_gates_precede_initialization() {
 #[test]
 fn conditional_dependencies_follow_first_portable_branch_and_phase_identity() {
     let root = tempfile::tempdir().unwrap();
-    file(root.path(), "selected.cljs", "(ns selected) (def value 7)");
+    file(root.path(), "selected.cljc", "(ns selected) (def value 7)");
     file(
         root.path(),
         "app.cljc",

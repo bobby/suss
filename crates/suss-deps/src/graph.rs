@@ -40,8 +40,10 @@ impl Library {
             let Ok(entries) = std::fs::read_dir(directory) else { return false };
             entries.flatten().any(|entry| {
                 let path = entry.path();
+                // This file only names the readers of tags.
+                if entry.file_name() == "data_readers.cljc" { return false; }
                 match path.extension().and_then(|extension| extension.to_str()) {
-                    Some("cljc" | "cljs" | "sus" | "wit" | "wasm") => true,
+                    Some("cljc" | "sus" | "wit" | "wasm") => true,
                     _ => path.is_dir() && !path.is_symlink() && any(&path),
                 }
             })

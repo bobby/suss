@@ -240,15 +240,16 @@ impl Context<'_> {
         let mut archive = open(&data)?;
         let mut remaining = 128 * 1024 * 1024u64;
         // A JVM-only library keeps just its Clojure sources, so that requiring
-        // one can say why Suss has nothing to compile.
-        let portable = portable(&archive);
+        // one can say why Suss has nothing to compile. One with ClojureScript
+        // source keeps everything, as in the caches of earlier versions.
+        let whole = portable(&archive) || archive.file_names().flatten().any(|name| name.ends_with(".cljs"));
         // File systems may ignore case, so compare names without it.
         let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
         archive.validate_header_consistency().map_err(err)?;
         for i in 0..archive.len() {
             let mut file = archive.by_index(i).map_err(err)?;
             let name = file.name().map_err(err)?;
-            if !portable && (!name.ends_with(".clj") || name == "clojure/core.clj") {
+            if !whole && (!name.ends_with(".clj") || name == "clojure/core.clj") {
                 continue;
             }
             if !name.is_ascii()
@@ -347,7 +348,8 @@ fn open(data: &[u8]) -> Result<Archive<'_>, String> {
 fn portable(archive: &Archive<'_>) -> bool {
     archive.file_names().flatten().any(|name| {
         let extension = name.rsplit_once('.').map(|(_, extension)| extension);
-        matches!(extension, Some("cljc" | "sus" | "cljs"))
+        // This file only names the readers of tags.
+        matches!(extension, Some("cljc" | "sus")) && name != "data_readers.cljc"
     })
 }
 fn lock(path: &Path) -> Result<fs::File, String> {

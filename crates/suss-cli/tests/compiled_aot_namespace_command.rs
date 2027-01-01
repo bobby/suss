@@ -57,12 +57,12 @@ fn namespace_command_uses_default_root_compiled_macros_and_runtime_dependencies(
     let source = root.path().join("src");
     std::fs::create_dir_all(source.join("app")).unwrap();
     std::fs::write(
-        source.join("dep.cljs"),
+        source.join("dep.cljc"),
         "(ns dep) (def bias 2) (def counter 0) (def counter (+ counter 1))",
     )
     .unwrap();
     std::fs::write(
-        source.join("tools.cljs"),
+        source.join("tools.cljc"),
         "(ns tools (:require [dep :as d])) (defmacro twice [x] `(+ ~x ~x ~(- d/counter 1)))",
     )
     .unwrap();
@@ -140,7 +140,7 @@ fn namespace_command_rejects_wrong_missing_or_ambiguous_source_without_replacing
         assert_eq!(std::fs::read(&output_path).unwrap(), b"prior artifact");
     }
     std::fs::write(root.path().join("src/app/core.sus"), "(ns app.core)").unwrap();
-    std::fs::write(root.path().join("src/app/core.cljs"), "(ns app.core)").unwrap();
+    std::fs::write(root.path().join("src/app/core.cljc"), "(ns app.core)").unwrap();
     let output = compile(root.path(), "app.core", &[]);
     assert!(!output.status.success());
     assert!(

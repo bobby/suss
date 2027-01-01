@@ -22,9 +22,9 @@ fn after<'a>(message: &'a str, prefix: &str) -> Option<&'a str> {
     rest.split_whitespace().next()
 }
 
-/// A JVM source file for a namespace that has no portable source.
-fn jvm_source(namespace: &str, basis: &Basis) -> Option<PathBuf> {
-    let relative = namespace.replace('.', "/").replace('-', "_") + ".clj";
+/// A JVM or ClojureScript source file for a namespace that has no portable source.
+fn other_source(namespace: &str, extension: &str, basis: &Basis) -> Option<PathBuf> {
+    let relative = namespace.replace('.', "/").replace('-', "_") + extension;
     basis
         .paths()
         .iter()
@@ -63,6 +63,7 @@ pub fn describe(failure: &Failure, basis: &Basis) -> Json {
         .or_else(|| after(message, "Unresolved Macro name "));
     let missing = after(message, "No source for namespace ");
     let mut source = None;
+    let mut cljs_source = None;
     let (kind, advice) = if let Some(name) = name {
         // The analyzer reports the enclosing top-level form.
         // A constructor call names its class with a trailing dot.
@@ -91,8 +92,14 @@ pub fn describe(failure: &Failure, basis: &Basis) -> Json {
             )
         }
     } else if let Some(namespace) = missing {
-        source = jvm_source(namespace, basis);
-        if source.is_none() {
+        source = other_source(namespace, ".clj", basis);
+        if source.is_none() { cljs_source = other_source(namespace, ".cljs", basis); }
+        if cljs_source.is_some() {
+            (
+                "cljs-only-namespace",
+                "This namespace exists only as a ClojureScript .cljs file. Supply a .cljc or .sus source, or require it only in a :cljs branch.",
+            )
+        } else if source.is_none() {
             (
                 "missing-namespace",
                 "Add the library that provides this namespace, or require it only in a host branch.",
@@ -153,6 +160,7 @@ pub fn describe(failure: &Failure, basis: &Basis) -> Json {
         "revision": library.and_then(|library| library.revision.as_ref()),
         "source": position,
         "jvmSource": source,
+        "cljsSource": cljs_source,
         "advice": advice,
     })
 }
