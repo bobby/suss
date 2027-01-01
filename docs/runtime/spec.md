@@ -24,7 +24,11 @@ compares them with Clojure 1.12.6, including the data that `explain-data` and
 and other core macros.
 
 A macro can check its arguments with a spec, also with one that its library
-defines after the macro.
+defines after the macro. It does not see a spec that a function registers when
+it is called, as in `(defn register! [] (s/def ::port int?))`.
+
+Reloading `clojure.spec.alpha` itself does nothing, so the specs of the other
+namespaces keep working after `:reload-all`.
 
 ## Differences
 

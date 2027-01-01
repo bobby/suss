@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "clojure": "1.12.6",
-  "cases-sha256": "33ce4cb8408131f377562dc9bc1adcd0ded0cae68bb62a7811eec410ebc073bb",
+  "cases-sha256": "04f1a554643e4c918556a4502fda9a5b2b3918458f0892c77321ed76e0e94291",
   "cases": [
     {
       "id": "predicates",
@@ -292,6 +292,21 @@
       "id": "nested-names-that-become-the-same",
       "source": "(s/form (s/and (s/cat :op (s/nilable #{'clojure.core/contains? 'contains?}))))",
       "expected": "(clojure.spec.alpha/and (clojure.spec.alpha/cat :op (clojure.spec.alpha/nilable #{(quote clojure.core/contains?)})))"
+    },
+    {
+      "id": "macro-uses-referred-functions",
+      "source": "(shapes/referred)",
+      "expected": "[(clojure.spec.alpha/cat :name :shapes.spec/local :value clojure.core/any?) (a 1) true {:name a, :value 1}]"
+    },
+    {
+      "id": "form-names-a-macro-of-its-namespace",
+      "source": "[(s/form ::shapes/small) (:pred (first (::s/problems (s/explain-data ::shapes/small 11))))]",
+      "expected": "[(clojure.spec.alpha/and (clojure.core/fn [%] (shapes.spec/both (clojure.core/int? %) (clojure.core/< % 10)))) (clojure.core/fn [%] (shapes.spec/both (clojure.core/int? %) (clojure.core/< % 10)))]"
+    },
+    {
+      "id": "form-keeps-a-local-that-clojure-does-not-name",
+      "source": "(s/form ::shapes/text)",
+      "expected": "(clojure.core/fn [input] (clojure.core/string? input))"
     }
   ]
 }

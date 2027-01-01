@@ -1,5 +1,5 @@
 ;; clojure.spec: specs, their data and their explanations.
-(ns shapes.spec (:require [clojure.spec.alpha :as s]))
+(ns shapes.spec (:require [clojure.spec.alpha :as s :refer [conform* form registry unform]]))
 (defn positive? [x] (and (number? x) (pos? x)))
 (s/def ::size positive?)
 (s/def ::shape (s/keys :req [::size] :opt-un [::label]))
@@ -12,6 +12,11 @@
     (s/explain-str ::bindings bindings)))
 (s/def ::local simple-symbol?)
 (s/def ::bindings (s/and vector? (s/* ::binding)))
+(defmacro referred [] `'[~(form ::binding) ~(unform ::binding {:name 'a :value 1}) ~(some? (get (registry) ::binding))
+                         ~(conform* (s/spec ::binding) '[a 1])])
+(defmacro both [a b] `(and ~a ~b))
+(s/def ::small (s/and #(both (int? %) (< % 10))))
+(s/def ::text (fn [input] (string? input)))
 (ns user (:require [clojure.spec.alpha :as s] [clojure.core.specs.alpha :as core] [clojure.string :as str] [clojure.walk :as walk] [shapes.spec :as shapes :refer [positive?]]))
 (s/def ::even (s/and int? even?))
 (s/def ::name (s/or :text string? :id (s/and int? #(> % 100))))

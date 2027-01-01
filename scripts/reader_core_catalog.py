@@ -45,7 +45,8 @@ def generate():
         provenance.append('// ' + relative + ' SHA256 ' + hashlib.sha256(raw).hexdigest())
     # ClojureScript leaves out defn, with-open and others that Clojure has.
     # Clojure qualifies every public name of its core.
-    names.update(json.loads((ROOT / 'docs/compatibility/jvm-core.json').read_text())['public'])
+    clojure = json.loads((ROOT / 'docs/compatibility/jvm-core.json').read_text())['public']
+    names.update(clojure)
     # selector is a Suss core form from Clojure 1.13, newer than the CLJS pin.
     names.add("selector")
     # Removed JS helpers must not be implicitly qualified by syntax quote.
@@ -57,6 +58,10 @@ def generate():
         *provenance,
         'pub(crate) static CORE_READER_NAMES: &[&str] = &[',
         *('    ' + json.dumps(name, ensure_ascii=False) + ',' for name in sorted(names)),
+        '];',
+        '// The public names of clojure.core in docs/compatibility/jvm-core.json.',
+        'pub(crate) static CLOJURE_CORE_NAMES: &[&str] = &[',
+        *('    ' + json.dumps(name, ensure_ascii=False) + ',' for name in sorted(clojure)),
         '];', '',
     ])
 

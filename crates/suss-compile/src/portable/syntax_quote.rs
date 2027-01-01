@@ -239,10 +239,14 @@ pub(crate) fn resolved_name(environment: &Environment, phase: Phase, symbol: &Sy
     // A template puts a name that means nothing in its own namespace.
     if bare && full.namespace.as_deref() == Some(scope.namespace) && full.name == symbol.name
         && environment.resolve(phase, symbol, 0..0).is_err() && !scope.macro_refers.contains_key(&symbol.name)
+        && environment.resolve_source_macro(phase, symbol).is_none()
     {
         return None;
     }
     Some(match full.namespace.as_deref() {
+        // Suss's core has names that Clojure's does not.
+        Some("cljs.core" | "clojure.core") if bare && full.name == symbol.name
+            && core_names::CLOJURE_CORE_NAMES.binary_search(&symbol.name.as_str()).is_err() => return None,
         Some("cljs.core") => Symbol::namespaced("clojure.core", &full.name),
         _ => full,
     })

@@ -18,12 +18,12 @@ impl MacroHost<'_> {
     }
     pub(in crate::portable::macros::host) fn record_macro_names(&mut self, form: &Form, name: Key) {
         let names = used_names(form);
-        self.note_reads(&names);
+        self.note_reads(reads(&names));
         catalog(&self.catalog).helpers.macros.insert(name, names);
     }
-    fn note_reads(&mut self, names: &std::collections::HashSet<Symbol>) {
+    fn note_reads(&mut self, shared: u8) {
         let mut state = catalog(&self.catalog);
-        let shared = state.helpers.shared | reads(names);
+        let shared = state.helpers.shared | shared;
         if std::mem::replace(&mut state.helpers.shared, shared) != shared { state.helpers.changed = true; }
     }
 
@@ -531,9 +531,10 @@ impl MacroHost<'_> {
             unit
         };
         let names = used_names(&form);
-        let shared = reads(&names);
+        let uses_specs = names.iter().any(|name| runtime.meaning(Phase::Runtime, &key.0, name).is_some_and(|(owner, _)| owner == SPEC));
+        let shared = reads(&names) | if uses_specs { SPECS } else { 0 };
         if shared != 0 {
-            self.note_reads(&names);
+            self.note_reads(shared);
             self.extend_until(unit.first, runtime, |_, extension| extension.shared & shared != 0)?;
         }
         // A record's macro reads the facts of its protocols.
@@ -646,6 +647,7 @@ impl MacroHost<'_> {
             .map_err(|error| SessionError::Compile(Diagnostic { span: error.span, message: error.message }))?;
         let origin = SourceOrigin::new(source, Some(path.into())).located(library);
         let caller = self.session.current_namespace().to_owned();
+        if library == SPEC { self.note_reads(SPECS); }
         let result = forms.into_iter().try_for_each(|form| {
             let span = form.span.clone();
             let prepared = self.session.compilation_snapshot().prepare_with_origin(vec![form], span, self, Some(&origin))?;

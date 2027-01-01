@@ -21,6 +21,7 @@ const EXTENSIONS: [&str; 6] = ["defmethod", "extend-type", "extend-protocol", "e
 /// to it: to the global hierarchy, and to the registry of clojure.spec.
 const HIERARCHY: u8 = 1;
 const SPECS: u8 = 2;
+const SPEC: &str = "clojure.spec.alpha";
 
 #[derive(Clone)]
 struct Definition {
@@ -159,7 +160,7 @@ impl Extended {
             if matches!(name, "quote" | "syntax-quote") { continue; }
             if matches!(name, "derive" | "underive") { self.shared |= HIERARCHY; continue; }
             // What `s/def` and `s/fdef` expand to.
-            if name == "def-impl" && head.namespace.as_deref() == Some("clojure.spec.alpha") { self.shared |= SPECS; continue; }
+            if name == "def-impl" && head.namespace.as_deref() == Some(SPEC) { self.shared |= SPECS; continue; }
             if !EXTENSIONS.contains(&name) {
                 // A definition's own body runs later, if at all.
                 if !name.starts_with("def") { pending.extend(&items[1..]); }
@@ -177,14 +178,11 @@ fn head(form: &Form) -> &str {
     let Kind::List(items) = &form.kind else { return "" };
     match items.first().map(|head| &head.kind) { Some(Kind::Symbol(head)) => &head.name, _ => "" }
 }
-/// What a form reads of what namespaces share.
+/// What a form reads of what namespaces share. Macros that call clojure.spec
+/// read its specs, and get its functions first: see `load_functions`.
 fn reads(names: &std::collections::HashSet<Symbol>) -> u8 {
-    names.iter().fold(0, |reads, used| reads | match used.name.as_str() {
-        "isa?" | "parents" | "ancestors" | "descendants" => HIERARCHY,
-        "conform" | "valid?" | "explain-data" | "explain-str" | "get-spec" => SPECS,
-        "assert" | "describe" | "explain" | "form" | "registry" | "spec" | "unform" if used.namespace.is_some() => SPECS,
-        _ => 0,
-    })
+    let hierarchy = names.iter().any(|used| matches!(used.name.as_str(), "isa?" | "parents" | "ancestors" | "descendants"));
+    if hierarchy { HIERARCHY } else { 0 }
 }
 /// Whether an expansion changes how later definitions are recorded: a call of
 /// `defmulti`, or a macro that expands to an extension, which its source hides.

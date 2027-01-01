@@ -321,6 +321,25 @@ fn clojure_spec_matches_jvm_clojure() {
     script_matches_jvm(include_str!("../../../tests/oracle/preludes/spec.cljc"), include_str!("../../../tests/oracle/spec-cases.json"));
 }
 
+/// Specs that exist keep working, in programs and in macros.
+#[test]
+fn reloading_clojure_spec_keeps_the_registry() {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("lib.cljc"), "(ns lib (:require [clojure.spec.alpha :as s])) (s/def ::q string?)").unwrap();
+    let mut session = Session::new_repl_with_options(suss_compile::portable_session::SessionOptions {
+        source_paths: vec![root.path().to_owned()], ..Default::default() }).unwrap();
+    session.set_operation_fuel(2_000_000_000);
+    let mut macros = CompiledMacros::new().unwrap();
+    macros.set_operation_fuel(2_000_000_000);
+    for source in ["(require '[clojure.spec.alpha :as s] 'lib)", "(s/def ::p int?)", "(defmacro v [x] (s/valid? ::p x))"] {
+        enter(&mut session, &mut macros, source);
+    }
+    for reload in ["(require '[clojure.spec.alpha :as s] :reload)", "(require 'lib :reload-all)"] {
+        enter(&mut session, &mut macros, reload);
+        assert_eq!(enter(&mut session, &mut macros, "[(v 1) (v :a) (s/valid? ::p 1) (s/valid? :lib/q 1)]"), "[true false true false]", "{reload}");
+    }
+}
+
 /// A macro checks its arguments with specs of its own library, in a script and
 /// in a build. Suss has no generators.
 #[test]

@@ -47,6 +47,10 @@ pub(super) fn paired_exports(namespace: &str) -> Option<&'static [&'static str]>
 /// their macros, and compiling the functions for macros too takes time.
 pub(crate) const FUNCTIONS_ON_DEMAND: &[&str] = &["clojure.spec.alpha", "clojure.test"];
 
+/// Whether a reload leaves a library as it is. What programs made with this
+/// one, such as the specs in its registry, needs the protocols it has now.
+pub(crate) fn survives_reload(namespace: &str) -> bool { namespace == "clojure.spec.alpha" }
+
 /// Bundled libraries meant to be required, for searches across them.
 pub const LIBRARIES: &[&str] = &[
     "clojure.core.reducers", "clojure.core.specs.alpha", "clojure.data", "clojure.edn", "clojure.math",
